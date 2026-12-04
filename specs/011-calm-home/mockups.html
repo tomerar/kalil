@@ -1,228 +1,357 @@
-<title>סקיצות קליל 1.9</title>
+<title>קליל 1.9 סקיצות</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday: an app's own design review, calm and exact
-   IDEA a row of real phones on a desk, each one screen of the new flow, in the order you'd use them
-   PICTURE five full phone mockups (home, food, add with tray, change bar, changes sheet), Hebrew RTL
-   COLOUR Kalil design system: ground #F6F9F7, brand green #23704F, calories amber, water blue, protein violet
-   TYPE Rubik for everything, as in the app
-   LAYOUT laptop: title strip then a wide snap-scroller of phones with notes under each; phone: one phone per swipe */
-:root{color-scheme:light dark;--bg:light-dark(#EEF3F0,#0B0F0D);--surf:light-dark(#F6F9F7,#101513);--card:light-dark(#FFFFFF,#18201C);--ink:light-dark(#14201A,#E6EEE9);--mute:light-dark(#5B6B63,#9DB0A6);--line:light-dark(#DCE5E0,#26302B);--green:light-dark(#23704F,#5FC29A);--greenbg:light-dark(#DDEFE6,#1D3A2D);--cal:light-dark(#C8742A,#F2A766);--calbg:light-dark(#F3E4D6,#3A2A1C);--water:light-dark(#1F63A8,#62A8F0);--waterbg:light-dark(#E1EEFB,#17283A);--prot:light-dark(#7A5AF8,#A48BFF);--move:light-dark(#A3303E,#F08A94);--movebg:light-dark(#FBE1E4,#3A1E22);--bar:light-dark(#1E2A24,#E6EEE9);--barink:light-dark(#F2F7F4,#14201A)}
+/* VOICE everyday: the app's own design review, calm and exact
+   IDEA real phones laid out in the order the owner uses them: glance, log a meal, fix a mistake, find it later
+   PICTURE fifteen 360dp phones (Material 3 Expressive, Kalil tokens), he/en and light/dark switchable, large text toggle
+   COLOUR Kalil design system: ground #F6F9F7, ink #14201A, brand #23704F, data colours for kcal/water/protein/movement
+   TYPE Rubik only, as in the app (display for the hero number, title/body/label roles)
+   LAYOUT laptop: title + controls, then a snap rail of phones with a short note under each; phone: one phone per swipe */
+:root{color-scheme:light dark;
+--bg:light-dark(#E9EFEB,#080B0A);--surf:light-dark(#F6F9F7,#101513);--c-low:light-dark(#EEF3F0,#161D1A);--c-high:light-dark(#E1E9E4,#222B27);--c-top:light-dark(#FFFFFF,#1B2320);
+--ink:light-dark(#14201A,#E3ECE7);--mute:light-dark(#4F5F57,#A3B5AB);--line:light-dark(#C9D5CE,#36423C);--outline:light-dark(#74827A,#8C9A92);
+--pri:light-dark(#23704F,#7DD3AE);--on-pri:light-dark(#FFFFFF,#00391F);--pri-c:light-dark(#CDEBDC,#1E4A36);--on-pri-c:light-dark(#0B3A25,#C6F0DA);
+--sec-c:light-dark(#DCE7E0,#2A3A32);--on-sec-c:light-dark(#18291F,#D6E8DD);--err:light-dark(#B3261E,#F2B8B5);
+--cal:light-dark(#A85B17,#F2A766);--cal-c:light-dark(#F8EEE5,#3E2A18);--water:light-dark(#1F63A8,#7DB8F5);--water-c:light-dark(#DDEBFA,#16293D);
+--prot:light-dark(#6346E0,#B4A0FF);--move:light-dark(#A3303E,#F29AA3);--move-c:light-dark(#F8DFE2,#3D1E23);--wt:light-dark(#23704F,#7DD3AE);--wt-c:light-dark(#D7ECE1,#1C3A2C);
+--scrim:rgb(0 0 0 / .42);--fs:1}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-h1{font-size:clamp(30px,4.5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;font-weight:700}
-.lead{max-width:62ch;color:var(--mute);margin:0}
-.lead b{color:var(--ink);font-weight:600}
-.rail{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px;scrollbar-width:thin}
-.shot{flex:0 0 auto;width:310px;scroll-snap-align:center;display:flex;flex-direction:column;gap:14px}
-.nav{display:flex;gap:10px;align-items:center;margin:18px 0 6px}
-.nav button{font:500 15px Rubik,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
-.nav button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-.nav span{color:var(--mute);font-size:14px}
-.phone{position:relative;width:310px;height:640px;border-radius:38px;background:var(--surf);border:8px solid light-dark(#1B2420,#2C3833);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 0 var(--line)}
-.status{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.top{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 8px}
-.top h2{font-size:20px;margin:0;font-weight:600}
-.ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--mute);font-size:18px}
-.scroll{flex:1;overflow:hidden;padding:0 12px;display:flex;flex-direction:column;gap:10px}
-.card{background:var(--card);border-radius:20px;padding:12px 14px;border:1px solid var(--line)}
-.hero{display:flex;gap:14px;align-items:center}
-.ring{width:96px;height:96px;flex:0 0 96px}
-.big{font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.sub{font-size:13px;color:var(--mute)}
-.next{background:var(--greenbg);border:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.next b{font-weight:600;font-size:15px}
-.pill{border-radius:999px;padding:7px 12px;font-size:13px;font-weight:500;white-space:nowrap;border:none}
-.p-green{background:var(--green);color:var(--surf)}
-.p-soft{background:var(--surf);color:var(--ink);border:1px solid var(--line)}
-.area{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center}
-.dot{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:700}
-.area h3{margin:0;font-size:15px;font-weight:600}
-.area p{margin:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.status-line{font-size:13px;color:var(--mute);text-align:center;padding:2px 0}
-.fab{position:absolute;left:18px;bottom:78px;width:56px;height:56px;border-radius:18px;background:var(--green);color:var(--surf);display:grid;place-items:center;font-size:28px}
-.bnav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding:8px 4px 12px}
-.bnav div{text-align:center;font-size:11.5px;color:var(--mute)}
-.bnav i{display:block;font-style:normal;margin:0 auto 2px;width:44px;height:26px;border-radius:999px;line-height:26px;font-size:15px}
-.bnav .on{color:var(--ink);font-weight:600}.bnav .on i{background:var(--greenbg)}
-.days{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:0 4px;color:var(--mute)}
-.meal h4{display:flex;justify-content:space-between;margin:0 0 6px;font-size:14px;font-weight:600}
-.meal h4 span{color:var(--cal);font-variant-numeric:tabular-nums}
-.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
-.row .k{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.row.hl{background:var(--greenbg);margin:0 -8px;padding:7px 8px;border-radius:10px;border-top-color:transparent}
-.add{font-size:13px;color:var(--green);font-weight:500;padding-top:6px}
-.search{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mute)}
-.tabs{display:flex;gap:6px;font-size:12.5px}
-.tabs span{padding:5px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
-.tabs .on{background:var(--greenbg);border-color:transparent;font-weight:600}
-.food{display:grid;grid-template-columns:1fr auto 34px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
-.plus{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--green);color:var(--green);display:grid;place-items:center;font-size:18px}
-.plus.done{background:var(--green);color:var(--surf)}
-.tray{margin:0 10px 8px;background:var(--green);color:var(--surf);border-radius:16px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
-.tray b{font-weight:600}
-.cbar{margin:0 10px 8px;background:var(--bar);color:var(--barink);border-radius:16px;padding:10px 12px;font-size:13.5px}
-.cbar .t{display:flex;gap:8px;align-items:flex-start}
-.cbar .acts{display:flex;gap:8px;margin-top:8px;align-items:center}
-.cbar .acts .x{margin-inline-start:auto;opacity:.7;padding:4px 6px}
-.cb{border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;background:var(--barink);color:var(--bar)}
-.cb.ghost{background:transparent;color:var(--barink);border:1px solid color-mix(in srgb,var(--barink) 40%,transparent)}
-.scrim{position:absolute;inset:0;background:rgba(0,0,0,.38)}
-.sheet{position:absolute;inset:auto 0 0 0;height:76%;background:var(--card);border-radius:24px 24px 0 0;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
-.grab{width:36px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 4px}
-.sheet h3{margin:0;font-size:17px}
-.ch{display:grid;grid-template-columns:42px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
-.ch time{color:var(--mute);font-variant-numeric:tabular-nums}
-.ch small{display:block;color:var(--mute);font-size:11.5px}
-.ch .u{color:var(--green);font-weight:600;white-space:nowrap}
-.ch.rev{opacity:.7}
-.note h3{margin:0 0 4px;font-size:17px}
-.note p{margin:0;color:var(--mute);font-size:14.5px}
+.band{padding-block:clamp(24px,4vw,48px) 32px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;font-weight:700;max-width:22ch}
+.lead{max-width:66ch;color:var(--mute);margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:20px 0 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--c-top)}
+.seg button{font:500 14px Rubik,sans-serif;border:0;background:none;color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pri-c);color:var(--on-pri-c)}
+.seg button:focus-visible,.navb:focus-visible{outline:3px solid var(--pri);outline-offset:-3px}
+.navb{font:500 14px Rubik,sans-serif;border:1px solid var(--line);background:var(--c-top);color:var(--ink);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+#pos{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.rail{display:flex;gap:32px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 20px;scrollbar-width:thin}
+.shot{flex:0 0 auto;width:376px;scroll-snap-align:center;display:flex;flex-direction:column;gap:14px}
+.note h2{margin:0 0 4px;font-size:18px;font-weight:600}
+.note p{margin:0;color:var(--mute);font-size:15px;max-width:44ch}
 .note ul{margin:6px 0 0;padding-inline-start:18px;color:var(--mute);font-size:14px}
-.foot{color:var(--mute);font-size:13px;margin-top:14px}
-@media(max-width:600px){.shot{width:100%;max-width:330px}.rail{gap:18px}}
-@media(prefers-reduced-motion:reduce){.rail{scroll-behavior:auto}}
+.foot{color:var(--mute);font-size:13.5px;margin:10px 0 0;max-width:80ch}
+.phone{position:relative;width:376px;height:780px;border-radius:44px;background:var(--surf);border:8px solid light-dark(#1A221E,#2C3833);overflow:hidden;display:flex;flex-direction:column;font-size:calc(14px*var(--fs))}
+.sb{display:flex;justify-content:space-between;padding:10px 22px 4px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.tb{display:flex;align-items:center;gap:4px;padding:4px 8px 6px;flex:none;min-height:56px}
+.tb h3{flex:1;margin:0;font-size:calc(22px*var(--fs));font-weight:500;padding-inline-start:8px;line-height:1.2}
+.ib{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;color:var(--mute);flex:none}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+[dir=rtl] .mir{transform:scaleX(-1)}
+.body{flex:1;overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+.hero{display:flex;gap:18px;align-items:center;padding:8px 4px 4px}
+.ring{width:132px;height:132px;flex:none}
+.num{font-size:calc(40px*var(--fs));font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}.lbl{color:var(--mute);font-size:calc(13.5px*var(--fs));margin-top:4px}
+.prot{color:var(--prot);font-size:calc(13.5px*var(--fs));margin-top:6px;font-weight:500}
+.next{background:var(--pri-c);color:var(--on-pri-c);border-radius:24px;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.next>div{flex:1 1 140px}.next b{display:block;font-weight:600;font-size:calc(15.5px*var(--fs))}
+.next small{font-size:calc(13px*var(--fs));opacity:.85}
+.tonal{background:var(--sec-c);color:var(--on-sec-c);border-radius:999px;padding:0 16px;min-height:40px;display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:calc(14px*var(--fs));white-space:nowrap;flex:none}
+.next .tonal{background:var(--c-top);color:var(--pri)}
+.group{display:flex;flex-direction:column;gap:3px}
+.area{background:var(--c-low);border-radius:6px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px;min-height:72px;flex-wrap:wrap}
+.group .area:first-child{border-radius:24px 24px 6px 6px}.group .area:last-child{border-radius:6px 6px 24px 24px}
+.tile{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.area .t{flex:1 1 150px}.area h4{margin:0;font-size:calc(15px*var(--fs));font-weight:600}
+.area p{margin:2px 0 0;font-size:calc(13px*var(--fs));color:var(--mute)}
+.statusl{display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;min-height:52px;border-radius:16px;border:1px solid var(--outline);color:var(--ink);font-size:calc(14px*var(--fs))}
+.statusl i{width:8px;height:8px;border-radius:50%;background:var(--cal);display:inline-block;margin-inline-end:8px}
+.footer{color:var(--pri);font-weight:500;font-size:calc(14px*var(--fs));text-align:center;padding:6px 0 72px}
+.fab{position:absolute;inset-inline-end:16px;width:56px;height:56px;border-radius:16px;background:var(--pri);color:var(--on-pri);display:grid;place-items:center;box-shadow:0 3px 8px rgb(0 0 0 / .22);z-index:2}
+.bottom{flex:none;display:flex;flex-direction:column}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);height:64px;background:var(--c-low);padding-bottom:4px}
+.nav div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(12px*var(--fs));color:var(--mute);font-weight:500;position:relative}
+.nav span.pill{width:56px;height:30px;border-radius:999px;display:grid;place-items:center}
+.nav .on{color:var(--ink)}.nav .on span.pill{background:var(--sec-c);color:var(--on-sec-c)}
+.dot{position:absolute;top:8px;inset-inline-start:calc(50% + 12px);width:7px;height:7px;border-radius:50%;background:var(--err)}
+.gest{height:18px;display:grid;place-items:center;background:var(--c-low)}.gest::after{content:"";width:108px;height:4px;border-radius:4px;background:var(--mute);opacity:.5}
+.day{display:flex;align-items:center;justify-content:space-between;background:var(--c-low);border-radius:999px;padding:0 4px;min-height:48px}
+.day b{font-weight:600;font-size:calc(15px*var(--fs))}.day b em{font-style:normal;color:var(--cal);font-variant-numeric:tabular-nums}
+.meal{display:flex;flex-direction:column;gap:2px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;padding:6px 4px}
+.mh h4{margin:0;font-size:calc(15px*var(--fs));font-weight:600}.mh span{color:var(--cal);font-weight:600;font-variant-numeric:tabular-nums;font-size:calc(14px*var(--fs))}
+.row{background:var(--c-low);border-radius:6px;display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:56px}
+.meal .row:nth-child(2){border-radius:20px 20px 6px 6px}.meal .row.last{border-radius:6px 6px 20px 20px}.meal .row.only{border-radius:20px}
+.row .t{flex:1}.row .n{font-size:calc(14.5px*var(--fs))}.row .a{font-size:calc(12.5px*var(--fs));color:var(--mute)}
+.row .k{font-variant-numeric:tabular-nums;font-weight:500;font-size:calc(14px*var(--fs))}
+.row.hl{background:var(--pri-c);color:var(--on-pri-c)}.row.hl .a{color:inherit;opacity:.8}
+.addm{display:flex;align-items:center;gap:6px;color:var(--pri);font-weight:500;padding:0 8px;min-height:44px;font-size:calc(14px*var(--fs))}
+.chipr{display:flex;gap:8px;flex-wrap:wrap;padding:2px 0}
+.chip{border:1px solid var(--outline);border-radius:8px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;gap:6px;font-size:calc(13px*var(--fs));color:var(--ink)}
+.cbar{background:var(--c-high);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:10px 8px 4px 16px;display:flex;flex-direction:column;gap:2px}
+.cbar .s{display:flex;gap:10px;align-items:flex-start;padding-top:4px;font-size:calc(14px*var(--fs))}
+.cbar .s b{font-weight:600}
+.cbar .acts{display:flex;align-items:center;flex-wrap:wrap}
+.tbtn{color:var(--pri);font-weight:600;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;font-size:calc(14px*var(--fs));white-space:nowrap}
+.tbtn.q{color:var(--ink);font-weight:500}
+.cbar .x{margin-inline-start:auto}
+.cbar.warn .s svg{color:var(--cal)}
+.tray{background:var(--sec-c);color:var(--on-sec-c);border-radius:24px 24px 0 0;padding:12px 16px 6px;display:flex;flex-direction:column;gap:4px}
+.tray .l1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.tray .l1 div{flex:1;font-size:calc(15px*var(--fs))}.tray b{font-weight:600}
+.done{background:var(--pri);color:var(--on-pri);border-radius:999px;padding:0 22px;min-height:48px;display:inline-flex;align-items:center;font-weight:600;font-size:calc(14px*var(--fs))}
+.tray .l2{display:flex;align-items:center;justify-content:space-between;font-size:calc(13px*var(--fs));border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:2px}
+.search{display:flex;align-items:center;gap:10px;background:var(--c-high);border-radius:999px;padding:0 16px;min-height:52px;color:var(--mute);font-size:calc(15px*var(--fs))}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs span{border:1px solid var(--outline);border-radius:8px;padding:0 12px;min-height:34px;display:inline-flex;align-items:center;font-size:calc(13px*var(--fs))}
+.tabs .on{background:var(--sec-c);color:var(--on-sec-c);border-color:transparent;font-weight:500}
+.food{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 4px 0 14px;background:var(--c-low);border-radius:6px}
+.list{display:flex;flex-direction:column;gap:3px}.list .food:first-child{border-radius:20px 20px 6px 6px}.list .food:last-child{border-radius:6px 6px 20px 20px}
+.food .t{flex:1;font-size:calc(14.5px*var(--fs))}.food .t small{display:block;color:var(--mute);font-size:calc(12.5px*var(--fs))}
+.plus{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.plus span{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--pri);color:var(--pri);display:grid;place-items:center}
+.plus.ok span{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:3}
+.sheet{position:absolute;inset:auto 0 0 0;background:var(--c-top);border-radius:28px 28px 0 0;padding:0 16px 18px;z-index:4;display:flex;flex-direction:column;gap:10px;max-height:82%;overflow:auto}
+.handle{height:28px;display:grid;place-items:center;flex:none}.handle::after{content:"";width:32px;height:4px;border-radius:4px;background:var(--mute);opacity:.6}
+.sheet h3{margin:0;font-size:calc(20px*var(--fs));font-weight:500}
+.field{border:1px solid var(--outline);border-radius:12px;padding:6px 14px;min-height:56px;display:flex;flex-direction:column;justify-content:center}
+.field small{color:var(--mute);font-size:calc(12px*var(--fs))}.field span{font-size:calc(15px*var(--fs))}
+.fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.sact{display:flex;align-items:center;gap:8px;padding-top:6px}
+.del{color:var(--err);font-weight:600;min-height:48px;display:inline-flex;align-items:center;gap:6px;padding:0 8px;font-size:calc(14px*var(--fs))}
+.sact .sp{flex:1}
+.save{background:var(--pri);color:var(--on-pri);border-radius:999px;padding:0 24px;min-height:48px;display:inline-flex;align-items:center;font-weight:600}
+.ghost{color:var(--pri);font-weight:600;min-height:48px;display:inline-flex;align-items:center;padding:0 12px}
+.chg{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.chg time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:calc(13px*var(--fs))}
+.chg .n{font-size:calc(14px*var(--fs))}.chg small{display:block;color:var(--mute);font-size:calc(12.5px*var(--fs))}
+.chg.rev .n{color:var(--mute)}
+.info{background:var(--c-low);border-radius:12px;padding:10px 12px;color:var(--mute);font-size:calc(12.5px*var(--fs))}
+.more{display:flex;flex-direction:column;gap:3px}
+.mi{background:var(--c-low);border-radius:6px;min-height:56px;display:flex;align-items:center;gap:16px;padding:0 16px;font-size:calc(15px*var(--fs))}
+.more .mi:first-child{border-radius:24px 24px 6px 6px}.more .mi:last-child{border-radius:6px 6px 24px 24px}
+.mi .sp{flex:1}.mi small{color:var(--mute);font-size:calc(12.5px*var(--fs))}
+.mi .bd{width:8px;height:8px;border-radius:50%;background:var(--err)}
+.moved{background:var(--c-top);border:1px solid var(--line);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.moved h4{margin:0;font-size:calc(17px*var(--fs));font-weight:600}.moved p{margin:0;color:var(--mute);font-size:calc(14px*var(--fs))}
+.moved .b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.spot{position:absolute;z-index:4;bottom:22px;width:25%;height:62px;border:3px solid var(--pri);border-radius:20px;box-shadow:0 0 0 999px rgb(0 0 0 / .5)}
+.coach{position:absolute;z-index:5;bottom:96px;background:var(--c-top);color:var(--ink);border-radius:16px;padding:12px 14px;font-size:calc(14px*var(--fs));width:220px}
+.coach small{display:block;color:var(--mute);margin-top:4px}
+@media(max-width:600px){.shot{width:100%;max-width:376px}.phone{width:100%;height:740px}.rail{gap:18px}}
+.tight{gap:10px}
+.next .nb .tonal{white-space:normal;max-width:100%;padding-block:6px}
+.nb{display:flex;flex-direction:column;align-items:flex-end;gap:2px}[dir=rtl] .nb{align-items:flex-start}
+.lnk{color:var(--on-pri-c);font-weight:500;min-height:40px;display:inline-flex;align-items:center;padding:0 8px;text-decoration:underline;text-underline-offset:3px;font-size:calc(13.5px*var(--fs))}
+.grp{font-size:calc(12px*var(--fs));color:var(--mute);padding:2px 6px 4px;font-weight:500}
+.meal .grp+.row{border-radius:20px 20px 6px 6px}
+.cpy{display:inline-flex;align-items:center;gap:4px;color:var(--pri);font-weight:600;margin-inline-end:10px;min-height:40px;font-size:calc(13px*var(--fs))}
+.cpy svg{width:18px;height:18px}
+.ck{width:24px;height:24px;border-radius:6px;border:2px solid var(--outline);display:grid;place-items:center;flex:none}
+.ck.on{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}.ck svg{width:18px;height:18px}
+.selbar{background:var(--sec-c);color:var(--on-sec-c)}.selbar .ib{color:inherit}
+.search.on{color:var(--ink);outline:2px solid var(--pri);outline-offset:-2px}.search .q{flex:1}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--pri);vertical-align:-3px;margin-inline-start:1px}
+.split{display:grid;grid-template-columns:1fr auto;gap:3px}
+.split span{background:var(--pri-c);color:var(--on-pri-c);min-height:48px;display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:600;font-size:calc(14px*var(--fs))}
+.split span:first-child{border-start-start-radius:999px;border-end-start-radius:999px}.split span:last-child{border-start-end-radius:999px;border-end-end-radius:999px;font-weight:500}
+.sect{font-size:calc(13px*var(--fs));font-weight:600;color:var(--mute);padding:4px 4px 0}
+.nf{display:flex;align-items:center;gap:8px;color:var(--pri);font-weight:600;min-height:48px;padding:0 6px;font-size:calc(14px*var(--fs))}
+.xn{font-weight:700;font-size:13px}
+.kbd{flex:none;background:light-dark(#D3DAD6,#1E2522);padding:6px 3px 22px;display:flex;flex-direction:column;gap:6px;direction:ltr}
+.kr{display:flex;gap:4px;justify-content:center}
+.kr span{flex:1;max-width:32px;height:40px;border-radius:6px;background:light-dark(#FFF,#3A4440);display:grid;place-items:center;font-size:16px;color:var(--ink)}
+.kr span.w{max-width:54px;flex:1.6;background:light-dark(#B9C3BE,#2C3532);font-size:13px}.kr span.sp2{max-width:none;flex:5;font-size:12px;color:var(--mute)}
+.kbd.num .kr span{max-width:none;height:46px;font-size:20px}
+.bign{display:flex;align-items:baseline;gap:8px;font-size:calc(40px*var(--fs));font-weight:600;font-variant-numeric:tabular-nums;border-bottom:2px solid var(--pri);padding:0 4px 2px}
+.bign span{font-size:calc(17px*var(--fs));font-weight:500;color:var(--mute)}
+.src2{color:var(--mute);font-size:calc(12.5px*var(--fs));margin-top:-6px}
+.ms{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ms span{border:1px solid var(--outline);border-radius:999px;min-height:40px;padding:0 14px;display:inline-flex;align-items:center;font-size:calc(13.5px*var(--fs))}
+.ms span.on{background:var(--sec-c);color:var(--on-sec-c);border-color:transparent;font-weight:600}.ms .gap{flex:1;border:0;padding:0;min-width:4px}
+.live{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px}.live b{color:var(--cal);font-size:calc(18px*var(--fs));font-weight:600}.live span{color:var(--mute);font-size:calc(12.5px*var(--fs))}
+.field.sm{min-height:48px;padding:2px 12px}
+.sheet.amt{bottom:226px;border-radius:28px 28px 0 0}
+.tray.open{position:absolute;inset:auto 0 0 0;z-index:4;padding-bottom:22px;max-height:78%}
+.ti{display:flex;flex-direction:column;gap:2px;padding:4px 0}
+.tirow{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--c-top) 55%,transparent);border-radius:12px;padding:4px 0 4px 12px;min-height:52px}
+[dir=rtl] .tirow{padding:4px 12px 4px 0}
+.tirow .t{flex:1;font-size:calc(14px*var(--fs))}.tirow small{display:block;opacity:.8;font-size:calc(12px*var(--fs))}.tirow .k{font-variant-numeric:tabular-nums;font-weight:500}.tirow .ib{color:inherit}
+.tot{font-size:calc(12.5px*var(--fs));opacity:.85;padding-top:2px}
+.scrim.light{background:rgb(0 0 0 / .28)}
 </style>
 
 <section class="band">
-  <h1>קליל 1.9: מסך בית רגוע, שינויים בטוחים</h1>
-  <p class="lead">סקיצות לאישור לפני בנייה (משימה T600). <b>הבית מסכם, התחומים עורכים, וכל שינוי אפשר לבטל.</b> אין מחיקה בהחלקה. אחרי כל שינוי נשאר פס שלא נעלם מעצמו, ובו כל השינויים של היום. הנתונים לדוגמה בלבד.</p>
-  <div class="nav" aria-label="מעבר בין מסכים">
-    <button id="prev" type="button">‹ הקודם</button>
-    <button id="nextb" type="button">הבא ›</button>
-    <span id="pos">1 מתוך 5</span>
+  <h1 id="h1"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Language"><button id="l-he" type="button">עברית</button><button id="l-en" type="button">English</button></div>
+    <div class="seg" role="group" aria-label="Theme"><button id="t-auto" type="button">Auto</button><button id="t-light" type="button" aria-label="Light">☀</button><button id="t-dark" type="button" aria-label="Dark">☾</button></div>
+    <div class="seg" role="group" aria-label="Text size"><button id="f1" type="button">Aa</button><button id="f2" type="button">Aa 160%</button></div>
+    <button class="navb" id="prev" type="button" aria-label="Previous">‹</button><button class="navb" id="nextb" type="button" aria-label="Next">›</button><span id="pos"></span>
   </div>
-  <div class="rail" id="rail" dir="rtl">
-
-    <article class="shot">
-      <div class="phone" dir="rtl">
-        <div class="status"><span>09:41</span><span>●●● 82%</span></div>
-        <div class="top"><h2>היום · יום ד׳</h2><span class="ic">⚙</span></div>
-        <div class="scroll">
-          <div class="card hero">
-            <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--calbg)" stroke-width="10"/>
-              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--cal)" stroke-width="10" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="118" transform="rotate(-90 50 50)"/>
-              <circle cx="50" cy="50" r="29" fill="none" stroke="var(--waterbg)" stroke-width="6"/>
-              <circle cx="50" cy="50" r="29" fill="none" stroke="var(--water)" stroke-width="6" stroke-linecap="round" stroke-dasharray="182" stroke-dashoffset="95" transform="rotate(-90 50 50)"/>
-            </svg>
-            <div><div class="big">1,070</div><div class="sub">קק״ל נשארו מתוך 2,100</div><div class="sub" style="color:var(--prot)">חלבון 62 מתוך 130 ג׳</div></div>
-          </div>
-          <div class="card next"><div><b>ארוחת צהריים</b><div class="sub">בדרך כלל בסביבות 13:00</div></div><span class="pill p-green">כרגיל · 540</span></div>
-          <div class="card area"><span class="dot" style="background:var(--calbg);color:var(--cal)">🍽</span><div><h3>אוכל</h3><p>בוקר 410 · ביניים 150 · צהריים —</p></div><span class="pill p-soft">+ הוסף</span></div>
-          <div class="card area"><span class="dot" style="background:var(--waterbg);color:var(--water)">💧</span><div><h3>שתייה</h3><p>1.2 מתוך 2.5 ל׳</p></div><span class="pill p-soft">+ כוס</span></div>
-          <div class="card area"><span class="dot" style="background:var(--greenbg);color:var(--green)">⚖</span><div><h3>משקל</h3><p>מגמה 84.6 · ‎−0.4 השבוע</p></div><span class="pill p-soft">שקילה</span></div>
-          <div class="card area"><span class="dot" style="background:var(--movebg);color:var(--move)">🚶</span><div><h3>תנועה</h3><p>32 דק׳ הליכה השבוע</p></div><span class="pill p-soft">פתח</span></div>
-          <div class="status-line">2 דברים מחכים לך ›</div>
-        </div>
-        <div class="fab" aria-hidden="true">+</div>
-        <div class="bnav"><div class="on"><i>⌂</i>היום</div><div><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
-      </div>
-      <div class="note"><h3>1 · הבית מסכם</h3><p>מספר אחד גדול, צעד הבא אחד וכרטיס לכל תחום עם פעולה מהירה אחת. אין כאן רשימות, ושום דבר לא נמחק מכאן.</p><ul><li>"כרגיל" רושם את הארוחה הרגילה בהקשה אחת</li><li>הבאנרים מתקבצים לשורה אחת</li></ul></div>
-    </article>
-
-    <article class="shot">
-      <div class="phone" dir="rtl">
-        <div class="status"><span>09:42</span><span>●●● 82%</span></div>
-        <div class="top"><h2>אוכל</h2><span class="ic">🕒</span></div>
-        <div class="scroll">
-          <div class="days"><span>‹ אתמול</span><b style="color:var(--ink)">היום · 1,030 קק״ל</b><span>📅</span></div>
-          <div class="card meal"><h4>ארוחת בוקר <span>410</span></h4>
-            <div class="row"><span>חביתה, 2 ביצים</span><span class="k">180</span></div>
-            <div class="row"><span>לחם מלא, 2 פרוסות</span><span class="k">230</span></div>
-            <div class="add">+ הוסף לבוקר</div></div>
-          <div class="card meal"><h4>ביניים <span>150</span></h4>
-            <div class="row"><span>יוגורט 3%</span><span class="k">150</span></div>
-            <div class="add">+ הוסף לביניים</div></div>
-          <div class="card meal"><h4>צהריים <span>—</span></h4>
-            <div class="add">+ הוסף לצהריים · 📷 צלם לאחר כך</div></div>
-          <div class="card meal"><h4>ערב <span>—</span></h4><div class="add">+ הוסף לערב</div></div>
-        </div>
-        <div class="fab" aria-hidden="true">+</div>
-        <div class="bnav"><div><i>⌂</i>היום</div><div class="on"><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
-      </div>
-      <div class="note"><h3>2 · אוכל: היומן המלא</h3><p>שורות קומפקטיות, והחלפת יום רק מהכותרת. הקשה על פריט פותחת עריכה, ושם יש "מחק". לחיצה ארוכה פותחת בחירה של כמה פריטים.</p><ul><li>גלילה לעולם לא מוחקת</li><li>🕒 פותח את השינויים של היום</li></ul></div>
-    </article>
-
-    <article class="shot">
-      <div class="phone" dir="rtl">
-        <div class="status"><span>13:05</span><span>●●● 74%</span></div>
-        <div class="top"><h2>הוסף לצהריים</h2><span class="ic">✕</span></div>
-        <div class="scroll">
-          <div class="search">🔎 חפש מזון…</div>
-          <div class="tabs"><span class="on">הרגילים</span><span>אחרונים</span><span>המזונות שלי</span></div>
-          <div class="food"><span>אורז לבן, כוס</span><span class="sub">200</span><span class="plus done">✓</span></div>
-          <div class="food"><span>חזה עוף בגריל, 150 ג׳</span><span class="sub">250</span><span class="plus done">✓</span></div>
-          <div class="food"><span>סלט ירקות</span><span class="sub">90</span><span class="plus">+</span></div>
-          <div class="food"><span>טחינה, כף</span><span class="sub">90</span><span class="plus">+</span></div>
-          <div class="food"><span>פיתה</span><span class="sub">270</span><span class="plus">+</span></div>
-        </div>
-        <div class="tray"><span><b>צהריים: 2 פריטים</b> · 450 קק״ל</span><span class="pill" style="background:var(--surf);color:var(--green)">סיום</span></div>
-        <div class="bnav"><div><i>⌂</i>היום</div><div class="on"><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
-      </div>
-      <div class="note"><h3>3 · נשארים בארוחה</h3><p>כל + מוסיף מיד במנה הרגילה, ואין חזרה לבית בין פריט לפריט. שורת הארוחה למטה סופרת, ו"סיום" מחזיר לאן שהתחלת.</p><ul><li>"חזור" באמצע לא מאבד כלום, כי כל פריט נשמר כשמוסיפים אותו</li><li>הקשה על השורה פותחת בחירת כמות</li></ul></div>
-    </article>
-
-    <article class="shot">
-      <div class="phone" dir="rtl">
-        <div class="status"><span>16:20</span><span>●●● 61%</span></div>
-        <div class="top"><h2>אוכל</h2><span class="ic">🕒</span></div>
-        <div class="scroll">
-          <div class="days"><span>‹ אתמול</span><b style="color:var(--ink)">היום · 1,330 קק״ל</b><span>📅</span></div>
-          <div class="card meal"><h4>ביניים <span>150</span></h4>
-            <div class="row hl"><span>יוגורט 3%</span><span class="k">150</span></div>
-            <div class="add">+ הוסף לביניים</div></div>
-          <div class="card meal"><h4>צהריים <span>450</span></h4>
-            <div class="row"><span>אורז לבן, כוס</span><span class="k">200</span></div>
-            <div class="row"><span>חזה עוף בגריל</span><span class="k">250</span></div></div>
-        </div>
-        <div class="cbar" role="status"><div class="t"><span>🗑</span><span><b>נמחק: יוגורט 3%</b> · 150 קק״ל · מביניים</span></div><div class="acts"><span class="cb">בטל</span><span class="cb ghost">שינויים (6)</span><span class="x">✕</span></div></div>
-        <div class="cbar" role="status" style="margin-top:-2px"><div class="t"><span>↩</span><span><b>הוחזר: יוגורט 3%</b> · השורה מודגשת למעלה</span></div><div class="acts"><span class="cb">בצע שוב</span><span class="cb ghost">שינויים (7)</span><span class="x">✕</span></div></div>
-        <div class="bnav"><div><i>⌂</i>היום</div><div class="on"><i>🍽</i>אוכל</div><div><i>📈</i>התקדמות</div><div><i>☰</i>עוד</div></div>
-      </div>
-      <div class="note"><h3>4 · פס השינוי לא נעלם</h3><p>אחרי כל שינוי נשאר מעל הפס התחתון משפט שאומר בדיוק מה קרה. הוא נשאר עד השינוי הבא, עד ✕ או עד מעבר ללשונית אחרת, ושורד גם סגירה של האפליקציה.</p><ul><li>למעלה: אחרי מחיקה</li><li>למטה: אחרי "בטל", עם "בצע שוב"</li></ul></div>
-    </article>
-
-    <article class="shot">
-      <div class="phone" dir="rtl">
-        <div class="status"><span>16:21</span><span>●●● 61%</span></div>
-        <div class="top"><h2>אוכל</h2><span class="ic">🕒</span></div>
-        <div class="scroll"><div class="card meal"><h4>ביניים <span>150</span></h4></div></div>
-        <div class="scrim"></div>
-        <div class="sheet">
-          <div class="grab"></div>
-          <h3>שינויים היום</h3>
-          <div class="tabs"><span class="on">הכל</span><span>רק מחיקות</span><span>‹ אתמול</span></div>
-          <div class="ch"><time>16:21</time><span>הוחזר: יוגורט 3%</span><span class="u">בצע שוב</span></div>
-          <div class="ch rev"><time>16:20</time><span>נמחק: יוגורט 3% · 150<small>בוטל ב-16:21</small></span><span></span></div>
-          <div class="ch"><time>13:06</time><span>נוסף לצהריים: 2 פריטים · 450</span><span class="u">בטל</span></div>
-          <div class="ch"><time>11:30</time><span>שתייה: כוס מים 250 מ״ל<small>מהתראה</small></span><span class="u">בטל</span></div>
-          <div class="ch"><time>10:15</time><span>עודכן: לחם מלא, 1 ← 2 פרוסות</span><span class="u">בטל</span></div>
-          <div class="ch"><time>08:02</time><span>שקילה: 84.4 ק״ג<small>מ-Health Connect</small></span><span class="u">בטל</span></div>
-        </div>
-      </div>
-      <div class="note"><h3>5 · כל השינויים של היום</h3><p>במשפטים פשוטים, עם המקור (התראה, Claude, Health Connect). "בטל" עובד על כל שורה, גם על שינוי ישן. ביטול נרשם כשינוי חדש, ולכן תמיד אפשר "בצע שוב". השינויים נשמרים 30 יום.</p><ul><li>אם פריט השתנה מאז: "השתנה מאז, פתח לעריכה"</li><li>"נמחקו לאחרונה" הוא הסינון "רק מחיקות"</li></ul></div>
-    </article>
-
-  </div>
-  <p class="foot">ממסמכי ההחלטות: specs/011-calm-home (P14, FR-H01…H73). ברירת המחדל לסגנון היא design-system v2: Rubik, ירוק קליל וצבעי נתונים. אייקוני האמוג׳י כאן הם מקום שמור; באפליקציה יהיו Material Symbols.</p>
+  <div class="rail" id="rail"></div>
+  <p class="foot" id="foot"></p>
 </section>
 
 <script>
 {
-  const rail = document.getElementById('rail');
-  const shots = [...rail.querySelectorAll('.shot')];
-  const pos = document.getElementById('pos');
-  let i = 0;
-  const go = n => { i = Math.max(0, Math.min(shots.length - 1, n)); shots[i].scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); pos.textContent = (i + 1) + ' מתוך ' + shots.length; };
-  document.getElementById('nextb').addEventListener('click', () => go(i + 1));
-  document.getElementById('prev').addEventListener('click', () => go(i - 1));
-  document.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(i + 1); if (e.key === 'ArrowRight') go(i - 1); });
-  const io = new IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting && en.intersectionRatio > .6) { i = shots.indexOf(en.target); pos.textContent = (i + 1) + ' מתוך ' + shots.length; } }); }, {root: rail, threshold: [.6]});
-  shots.forEach(s => io.observe(s));
+const P={home:'M12 3 3 10.5V21h6v-6h6v6h6V10.5z',food:'M8 2v8a2 2 0 0 1-2 2v10H4V12a2 2 0 0 1-2-2V2h1.5v6h1V2h1.5v6h1V2zm9 0c2.2 0 4 2.7 4 6.5 0 2.4-1 3.9-2.5 4.4V22h-2v-9.1C15 12.4 14 10.9 14 8.5 14 4.7 14.8 2 17 2z',chart:'M3 17.5 9 11.5l4 4 8-8V12h2V4h-8v2h4.6L13 12.6l-4-4-7.5 7.5z',menu:'M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z',plus:'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',drop:'M12 2.7S5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-12.3-7-12.3z',scale:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 3a6 6 0 0 0-5.2 3l2.6 1.5L12 9l1.6 1.5 2.6-1.5A6 6 0 0 0 12 6z',walk:'M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6A2 2 0 0 0 11.1 6L6 8.3V13h2V9.6z',hist:'M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.1 5l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z',cal:'M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 10v10h14V10z',x:'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z',undo:'M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.5 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z',del:'M9 3h6l1 1h4v2H4V4h4zM6 7h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z',gear:'M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.6a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.6a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z',check:'M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 11-11-1.4-1.4z',search:'M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z',cam:'M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z',chev:'M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z',back:'M14 6l1.4 1.4L10.8 12l4.6 4.6L14 18l-6-6z',claude:'M12 2l2.2 6.8H21l-5.5 4 2.1 6.7L12 15.4l-5.6 4.1 2.1-6.7-5.5-4h6.8z',info:'M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20z',bowl:'M2 11h20a10 10 0 0 1-20 0zm2 2a8 8 0 0 0 16 0z',bar:'M2 4h2v16H2zm3 0h1v16H5zm2 0h3v16H7zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h3v16h-3z',paste:'M16 3h-2.2a2 2 0 0 0-3.6 0H8a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4 17H8V5h1v2h6V5h1z',copy:'M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z',move:'M16 17.01V10h-2v7.01h-3L15 21l4-3.99zM9 3 5 6.99h3V14h2V6.99h3z',timer:'M15 1H9v2h6zm-4 13h2V8h-2zm8-6.6 1.4-1.4-1.4-1.4-1.4 1.4A9 9 0 1 0 21 13a9 9 0 0 0-2-5.6zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',cookie:'M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5zm-3.5 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-2 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'};
+const I=(k,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+const nw=t=>`<span class="nw">${t}</span>`;
+const L={he:{dir:'rtl',
+h1:'קליל 1.9: מסך בית רגוע, שינויים בטוחים',
+lead:'חמישה-עשר מסכים לאישור לפני הבנייה (T600), אחרי שתי סקירות עיצוב ונגישות וסקירת זרימה חדשה. הבית מסכם, התחומים עורכים, ההזנה נשארת במקום אחד וכל שינוי אפשר לבטל. אפשר להחליף שפה, ערכת נושא וגודל טקסט. הנתונים לדוגמה בלבד.',
+foot:'מקורות: specs/011-calm-home (spec, ux-flows §13, copy, handoff, design-research) ו-design-system §P; סקירות: docs/reviews/2026-12-03_011-design-review.md ו-…_011-flow-review.md. האייקונים מחזיקים מקום ל-Material Symbols. מסגרת הטלפון 360dp.',
+nav:['היום','אוכל','התקדמות','עוד'],today:'היום · יום ד׳',left:'קק״ל נשארו',kc:'קק״ל',g:'ג׳',
+food:'אוכל',water:'שתייה',weight:'משקל',move:'תנועה',add:'+ הוסף',cup:'+ כוס',weigh:'שקילה',workout:'+ אימון',
+waterS1:'1.2 מתוך 2.5 ל׳',waterS2:'1.45 מתוך 2.5 ל׳',weightS:'מגמה 84.6 · ‏−0.4 השבוע',moveS:'32 דק׳ הליכה השבוע',
+status:'2 דברים לראות',footer:'לסגור את היום',
+nextLunch:'ארוחת צהריים',nextLunchS:'בדרך כלל בסביבות 13:00',usual:'כרגיל: סלט עוף · 540',other:'משהו אחר',
+nextSnack:'אחר הצהריים',nextSnackS:'רגע לפני שאוכלים משהו',crave:'בא לי לנשנש',
+bf:'בוקר',sn:'נשנוש',lu:'צהריים',di:'ערב',
+r1:'חביתה',r1a:'2 ביצים',r2:'לחם מלא',r2a:'2 פרוסות',r3:'יוגורט 3%',r3a:'150 ג׳',r4:'אורז לבן',r4a:'כוס',r5:'חזה עוף בגריל',r5a:'150 ג׳',
+addTo:m=>'הוסף ל'+m,snap:'צלם לאחר כך',same:'כמו אתמול',copyToday:'העתק להיום',fromClaude:'מ-Claude · 13:06',
+dayToday:'היום',dayYest:'אתמול · יום ג׳',
+edT:'יוגורט 3%',edSrc:'מהמאגר · 100 קק״ל ל-100 ג׳',amount:'כמות',units:['ג׳','מנות','גביע'],mult:['×½','×1','×2'],forMeal:'לנשנוש ▾',time:'שעה',whole:'כל הארוחה (1 פריט)',del:'מחק',save:'שמור',
+addT:'הוספת מזון · לצהריים ▾',done:'סיום',srch:'חפש מזון או הקלד קלוריות',claudeRow:['צלם ב-Claude','הדבק'],secUsual:'עכשיו בדרך כלל',secMine:'שלך',
+u0:['כמו אתמול: צהריים','3 פריטים',610],u1:['סלט עוף','קערה',540],u2:['אורז לבן','כוס',200],u3:['חזה עוף בגריל','150 ג׳',250],
+typed:'טחי',flt:['הכל','שלך','ארוחות ומתכונים','בסיסי'],res:[['טחינה גולמית','כף · 15 ג׳',90],['טחינה מוכנה','2 כפות',120],['חציל בטחינה','מנה',210]],notFound:'לא מצאת? הוסף „טחי“ ידנית',
+amtT:'טחינה גולמית',amtSrc:'מהמאגר · 595 קק״ל ל-100 ג׳',amtUnits:['כף','ג׳','כפית'],macros:'חלבון 3 · פחמ׳ 1 · שומן 8',log:'רשום',forLunch:'לצהריים ▾',
+tray:'<b>צהריים: נוספו 2</b> · 450 קק״ל',tray3:'<b>צהריים: נוספו 3</b> · 800 קק״ל',trayLast:'נוסף: חזה עוף · 250',trayQuick:'נרשם 350 קק״ל',saveMine:'שמור לאוכל שלי',undo:'בטל',trayTotal:'בצהריים עכשיו 800 קק״ל',
+items3:[['אורז לבן','כוס',200,''],['חזה עוף בגריל','150 ג׳',250,'×1'],['350 קק״ל','בלי שם',350,'']],
+cDel:'<b>נמחק: יוגורט 3%</b> · 150 קק״ל · מנשנוש',cRev:'<b>הוחזר לנשנוש: יוגורט 3%</b> · 150 קק״ל',delAgain:'מחק שוב',changes:n=>`שינויים (${n})`,close:'סגור הודעה',
+cCup:'<b>נוסף: מים</b> · 250 מ״ל',
+shT:'שינויים',chips:['היום','אתמול','עוד ימים'],fl2:['הכל','רק מחיקות','אוכל'],
+ch:[['16:21','הוחזר לנשנוש: יוגורט 3% · 150','','מחק שוב'],['16:20','נמחק: יוגורט 3% · 150','בוטל ב-16:21',''],['13:06','נוספו 2 פריטים לצהריים · 450','אורז לבן נערך אחרי זה, אז אי אפשר לבטל מכאן','פתח'],['11:30','נוסף: מים · 250 מ״ל','מהתראה','הסר'],['10:15','עודכן: לחם מלא · 230 קק״ל (היה 180)','','החזר ל-180'],['08:02','נוסף: 84.2 ק״ג','מ-Health Connect','הסר']],kept:'שינויים נשמרים 30 יום',
+selN:'2 נבחרו',selActs:['העבר','העתק','מחק'],
+moreT:'עוד',more:[['claude','Claude','new'],['drop','שתייה',''],['scale','משקל',''],['walk','תנועה',''],['timer','צום',''],['hist','שינויים',''],['del','נמחקו לאחרונה','30 יום'],['bowl','המזונות שלי',''],['gear','הגדרות',''],['info','אודות','']],
+movT:'מסך „היום“ התחדש',movB:'היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל שינוי אפשר לבטל.',show:'הראה לי',ok:'הבנתי',coach:'כל יומן האוכל נמצא כאן',coachS:'צעד 2 מתוך 3',
+kbd:['קראטוןםפ','שדגכעיחלךף','זסבהנמצתץ'],space:'רווח',
+notes:[
+['1 · הבית מסכם','מספר אחד גדול, צעד הבא אחד וכרטיס לכל תחום. אין כאן רשימות, ושום דבר לא נמחק מכאן.',['„כרגיל: סלט עוף“ רושם בהקשה אחת, ואומר מה','„+ הוסף“ באוכל פותח ישר את החיפוש','בלי „+“ צף בבית (ההחלטה שלך)']],
+['2 · בפעם הראשונה אחרי העדכון','כרטיס חד-פעמי אומר מה זז: היומן ל„אוכל“, ו-Claude ל„עוד“. „הראה לי“ פותח הדרכה של 3 צעדים.',['מי שמתקין מאפס לא רואה אותו']],
+['3 · אוכל: היומן המלא','שורות קומפקטיות לפי ארוחות. ארוחה מ-Claude מקובצת תחת תווית אחת. החלפת יום רק מהכותרת, אין החלקה על שורה.',['שעון = שינויים · לוח שנה = ימים קודמים','„+“ צף רק כאן: כל הדרכים להוסיף']],
+['4 · עריכה ומחיקה','כמות עם יחידות ו-×½ ×1 ×2 כמו היום. „מחק“ לא שואל, כי תמיד אפשר לבטל.',['„כל הארוחה“ לעריכת ארוחה שלמה']],
+['5 · הוספת מזון: לפני הקלדה','נפתח עם מקלדת. למעלה: Claude, „צלם לאחר כך“ וברקוד בשדה. מתחת: „עכשיו בדרך כלל“ ו„כמו אתמול“.',['הקלדת מספר = קלוריות מהירות','שם הארוחה ▾ אפשר להחליף']],
+['6 · תוך כדי הקלדה','תוצאות מקובצות, „לא מצאת? הוסף ידנית“ בסוף. המגש יושב מעל המקלדת, והחיפוש מתנקה אחרי כל „+“.',['פריט ידוע = 2 הקשות מהבית']],
+['7 · כמות','הקשה על שורה פותחת את שלב הכמות: מספר גדול, יחידות, ×½ ×1 ×2, וקלוריות שמתעדכנות. „רשום“ מחזיר לחיפוש.',[]],
+['8 · המגש פתוח','מה נוסף בזרימה הזו, ×2 על פריט שנוסף פעמיים, ✕ להסרה והקשה לעריכה. אחרי קלוריות מהירות: „שמור לאוכל שלי“.',['„סיום“ מחזיר לאן שהתחלת']],
+['9 · אחרי מחיקה','פס מעוגן שאומר בדיוק מה קרה. נשאר בכל הלשוניות עד ✕, שינוי חדש או יום חדש (ההחלטות שלך).',['שתי פעולות: „בטל“ ו„שינויים“']],
+['10 · אחרי „בטל“','השורה חוזרת ומודגשת, והמשפט אומר לאן: „לנשנוש“. הכפתור אומר מה יקרה: „מחק שוב“.',['המספר לא עולה אחרי ביטול']],
+['11 · הבית אחר הצהריים','מ-14:00 הצעד הבא הוא „בא לי לנשנש“, כמו היום. אחרי „+ כוס“ הפס נשאר גם בבית.',[]],
+['12 · כל השינויים','כל שורה עם פעולה שאומרת מה תעשה: „הסר“, „החזר ל-180“, „מחק שוב“. אם ערכת אחרי זה: „פתח“ במקום ביטול עיוור.',['עריכה מראה ישן וחדש','30 יום אחורה']],
+['13 · יום קודם','כל ארוחה ביום קודם: „העתק להיום“ בהקשה אחת.',['ארוחה מאתמול להיום = 3 הקשות']],
+['14 · בחירה מרובה','לחיצה ארוכה: העבר, העתק או מחק כמה פריטים יחד. גם זה מתבטל בהקשה.',[]],
+['15 · עוד','Claude עם נקודה כשיש הודעה, שתייה, משקל, תנועה, צום, שינויים והגדרות.',[]]]},
+en:{dir:'ltr',
+h1:'Kalil 1.9: a calm home, safe changes',
+lead:'Fifteen screens to approve before the build (T600), after a design + accessibility review and a fresh flow review. Home summarizes, areas edit, food entry stays in one place, and every change can be undone. Switch language, theme and text size above. Sample data only.',
+foot:'Sources: specs/011-calm-home (spec, ux-flows §13, copy, handoff, design-research) and design-system §P; reviews: docs/reviews/2026-12-03_011-design-review.md and …_011-flow-review.md. Icons stand in for Material Symbols. Phone frame 360 dp.',
+nav:['Today','Food','Progress','More'],today:'Today · Wed',left:'kcal left',kc:'kcal',g:'g',
+food:'Food',water:'Water',weight:'Weight',move:'Movement',add:'+ Add',cup:'+ Cup',weigh:'Weigh in',workout:'+ Workout',
+waterS1:'1.2 of 2.5 L',waterS2:'1.45 of 2.5 L',weightS:'Trend 84.6 · −0.4 this week',moveS:'32 min walking this week',
+status:'2 things to look at',footer:'Close the day',
+nextLunch:'Lunch',nextLunchS:'Usually around 1:00 pm',usual:'Usual: chicken salad · 540',other:'Something else',
+nextSnack:'Afternoon',nextSnackS:'A moment before you snack',crave:'I want a snack',
+bf:'Breakfast',sn:'Snack',lu:'Lunch',di:'Dinner',
+r1:'Omelette',r1a:'2 eggs',r2:'Whole-wheat bread',r2a:'2 slices',r3:'Yogurt 3%',r3a:'150 g',r4:'White rice',r4a:'1 cup',r5:'Grilled chicken breast',r5a:'150 g',
+addTo:m=>'Add to '+m.toLowerCase(),snap:'Snap for later',same:'Same as yesterday',copyToday:'Copy to today',fromClaude:'From Claude · 1:06 pm',
+dayToday:'Today',dayYest:'Yesterday · Tue',
+edT:'Yogurt 3%',edSrc:'From the food bank · 100 kcal per 100 g',amount:'Amount',units:['g','servings','cup'],mult:['×½','×1','×2'],forMeal:'Snack ▾',time:'Time',whole:'Whole meal (1 item)',del:'Delete',save:'Save',
+addT:'Add food · lunch ▾',done:'Done',srch:'Search food or type calories',claudeRow:['Snap in Claude','Paste'],secUsual:'Usual now',secMine:'Yours',
+u0:['Same as yesterday: lunch','3 items',610],u1:['Chicken salad','bowl',540],u2:['White rice','1 cup',200],u3:['Grilled chicken','150 g',250],
+typed:'tahi',flt:['All','Yours','Meals & recipes','Basic'],res:[['Raw tahini','1 tbsp · 15 g',90],['Prepared tahini','2 tbsp',120],['Eggplant in tahini','serving',210]],notFound:'Not found? Add “tahi” by hand',
+amtT:'Raw tahini',amtSrc:'From the food bank · 595 kcal per 100 g',amtUnits:['tbsp','g','tsp'],macros:'Protein 3 · Carbs 1 · Fat 8',log:'Log',forLunch:'Lunch ▾',
+tray:'<b>Lunch: 2 added</b> · 450 kcal',tray3:'<b>Lunch: 3 added</b> · 800 kcal',trayLast:'Added: chicken · 250 kcal',trayQuick:'Logged 350 kcal',saveMine:'Save to My foods',undo:'Undo',trayTotal:'Lunch now 800 kcal',
+items3:[['White rice','1 cup',200,''],['Grilled chicken breast','150 g',250,'×1'],['350 kcal','no name',350,'']],
+cDel:'<b>Deleted: Yogurt 3%</b> · 150 kcal · from Snack',cRev:'<b>Back in Snack: Yogurt 3%</b> · 150 kcal',delAgain:'Delete again',changes:n=>`Changes (${n})`,close:'Close message',
+cCup:'<b>Added: water</b> · 250 ml',
+shT:'Changes',chips:['Today','Yesterday','More days'],fl2:['All','Deleted only','Food'],
+ch:[['4:21 pm','Back in Snack: Yogurt 3% · 150','','Delete again'],['4:20 pm','Deleted: Yogurt 3% · 150','Undone at 4:21 pm',''],['1:06 pm','Added 2 items to lunch · 450','White rice was edited after this, so it can’t be undone here','Open'],['11:30 am','Added: water · 250 ml','From a notification','Remove'],['10:15 am','Changed: bread · 230 kcal (was 180)','','Back to 180'],['8:02 am','Added: 84.2 kg','From Health Connect','Remove']],kept:'Changes are kept for 30 days',
+selN:'2 selected',selActs:['Move','Copy','Delete'],
+moreT:'More',more:[['claude','Claude','new'],['drop','Water',''],['scale','Weight',''],['walk','Movement',''],['timer','Fasting',''],['hist','Changes',''],['del','Recently deleted','30 days'],['bowl','My foods',''],['gear','Settings',''],['info','About','']],
+movT:'Today got calmer',movB:'Your full diary is in the Food tab, and Claude is in More. Scrolling never deletes anything now, and every change can be undone.',show:'Show me',ok:'Got it',coach:'Your full food diary lives here',coachS:'Step 2 of 3',
+kbd:['qwertyuiop','asdfghjkl','zxcvbnm'],space:'space',
+notes:[
+['1 · Home summarizes','One big number, one next step, and a card per area. No lists here, and nothing is deleted from here.',['“Usual: chicken salad” logs in one tap and says what','“+ Add” on Food opens search directly','No floating “+” on home (owner decision)']],
+['2 · First open after the update','A one-time card says what moved: the diary to Food, Claude to More. “Show me” starts a 3-step tour.',['A fresh install never sees it']],
+['3 · Food: the full diary','Compact rows by meal; a Claude meal is grouped under one label. The day changes from the header only; no swipe on rows.',['Clock = Changes · Calendar = Past days','The floating “+” lives only here: every way to add']],
+['4 · Edit and delete','Amount with units and ×½ ×1 ×2, as today. “Delete” asks nothing, because it can always be undone.',['“Whole meal” edits the entry']],
+['5 · Add food: before typing','Opens with the keyboard up. On top: Claude, “Snap for later”, and a barcode in the field. Below: “Usual now” and “Same as yesterday”.',['Typing a number = quick calories','The meal name ▾ can change']],
+['6 · While typing','Grouped results, “Not found? Add by hand” last. The tray rides above the keyboard; the search clears after each “+”.',['A known food = 2 taps from home']],
+['7 · Amount','Tap a row for the amount step: a big number, units, ×½ ×1 ×2, live calories. “Log” returns to the search.',[]],
+['8 · The tray, open','What this flow added, ×2 on an item added twice, ✕ to remove, tap to edit. After quick calories: “Save to My foods”.',['“Done” returns where you started']],
+['9 · After a delete','A docked bar that says exactly what happened. It stays on every tab until ✕, a new change or a new day (owner decisions).',['Two actions: “Undo” and “Changes”']],
+['10 · After “Undo”','The row comes back highlighted, and the sentence says where: “Back in Snack”. The button says what it will do: “Delete again”.',['The count doesn’t rise after an undo']],
+['11 · Home in the afternoon','From 2:00 pm the next step is “I want a snack”, as today. After “+ Cup” the bar stays on home too.',[]],
+['12 · Every change','Each row’s action says what it does: “Remove”, “Back to 180”, “Delete again”. If you edited after: “Open”, never a blind undo.',['Edits show old and new','30 days back']],
+['13 · A past day','Each meal on a past day: “Copy to today” in one tap.',['Yesterday’s meal to today = 3 taps']],
+['14 · Multi-select','Long-press: move, copy or delete several items at once. That can be undone in one tap too.',[]],
+['15 · More','Claude with a dot for a new message, Water, Weight, Movement, Fasting, Changes and Settings.',[]]]}};
+let lang='he',s=L.he;
+const sb=t=>`<div class="sb"><span>${t}</span><span>5G ▮▮▮ 82%</span></div>`;
+const tb=(h,icons,lead,lbl)=>`<div class="tb">${lead?`<span class="ib" aria-label="${lbl||''}">${I(lead,'mir')}</span>`:''}<h3>${h}</h3>${icons.map(k=>`<span class="ib">${I(k)}</span>`).join('')}</div>`;
+const nav=on=>`<div class="nav">${s.nav.map((n,i)=>`<div class="${i==on?'on':''}"><span class="pill">${I(['home','food','chart','menu'][i])}</span>${n}${i==3?'<span class="dot"></span>':''}</div>`).join('')}</div><div class="gest"></div>`;
+const fab=b=>`<div class="fab" style="bottom:${b}px">${I('plus')}</div>`;
+const ring=(eaten)=>{const o=(351.9*(1-eaten/2100)).toFixed(1);return `<svg class="ring" viewBox="0 0 132 132" role="img" aria-label="${eaten} / 2,100 kcal"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--cal-c)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="var(--calg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="351.9" stroke-dashoffset="${o}" transform="rotate(-90 66 66)"/><circle cx="66" cy="66" r="40" fill="none" stroke="var(--water-c)" stroke-width="8"/><circle cx="66" cy="66" r="40" fill="none" stroke="var(--water)" stroke-width="8" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="130" transform="rotate(-90 66 66)"/></svg>`};
+const area=(ic,c,cc,h,p,a)=>`<div class="area"><span class="tile" style="background:var(${cc});color:var(${c})">${I(ic)}</span><div class="t"><h4>${h}</h4><p>${p}</p></div><span class="tonal">${a}</span></div>`;
+const homeBody=(o={})=>{const eaten=o.eaten||560,left=(2100-eaten).toLocaleString('en-US');
+ const fs=o.lunch?`${nw(s.bf+' 410')} · ${nw(s.sn+' 150')} · ${nw(s.lu+' 450')}`:`${nw(s.bf+' 410')} · ${nw(s.sn+' 150')} · ${nw(s.lu+' —')}`;
+ const next=o.crave?`<div class="next"><div><b>${s.nextSnack}</b><small>${s.nextSnackS}</small></div><span class="tonal">${I('cookie')}${s.crave}</span></div>`:`<div class="next"><div><b>${s.nextLunch}</b><small>${s.nextLunchS}</small></div><div class="nb"><span class="tonal">${s.usual}</span><span class="lnk">${s.other}</span></div></div>`;
+ return `<div class="hero">${ring(eaten)}<div><div class="num"><bdi>${left}</bdi></div><div class="lbl">${s.left} ${nw((lang==='he'?'מתוך ':'of ')+'2,100')}</div><div class="prot">${lang==='he'?'חלבון 48 '+nw('מתוך 130 ג׳'):'Protein 48 of 130 g'}</div></div></div>${next}
+<div class="group">${area('food','--cal','--cal-c',s.food,fs,s.add)}${area('drop','--water','--water-c',s.water,o.cup?s.waterS2:s.waterS1,s.cup)}${area('scale','--wt','--wt-c',s.weight,s.weightS,s.weigh)}${area('walk','--move','--move-c',s.move,s.moveS,s.workout)}</div>
+<div class="statusl"><span><i></i>${s.status}</span><span class="ib">${I('chev','mir')}</span></div><div class="footer">${s.footer}</div>`};
+const row=(n,a,k,cls='',sel)=>`<div class="row ${cls}">${sel!==undefined?`<span class="ck${sel?' on':''}">${sel?I('check'):''}</span>`:''}<div class="t"><div class="n">${n}</div><div class="a">${a}</div></div><span class="k"><bdi>${k}</bdi></span></div>`;
+const day=(lbl,tot,past)=>`<div class="day"><span class="ib" aria-label="${lang==='he'?'יום קודם':'Previous day'}">${I('back','mir')}</span><b>${lbl} · <em>${tot}</em></b><span class="ib" style="${past?'':'opacity:.3'}">${I('chev','mir')}</span></div>`;
+const mh=(n,k,extra='')=>`<div class="mh"><h4>${n}</h4><span>${extra}${k}</span></div>`;
+const foodBody=(o={})=>{const snackOn=o.snack!==false,tot=(410+(snackOn?150:0)+450).toLocaleString('en-US')+' '+s.kc;const sel=o.sel;
+ return `${day(s.dayToday,tot)}
+<div class="meal">${mh(s.bf,410)}${row(s.r1,s.r1a,180,'',sel?false:undefined)}${row(s.r2,s.r2a,230,'last',sel?true:undefined)}${sel?'':`<span class="addm">${I('plus')}${s.addTo(s.bf)}</span>`}</div>
+<div class="meal">${mh(s.sn,snackOn?150:'—')}${snackOn?row(s.r3,s.r3a,150,'only'+(o.hl?' hl':''),sel?true:undefined):''}${sel?'':`<span class="addm">${I('plus')}${s.addTo(s.sn)}</span>`}</div>
+<div class="meal">${mh(s.lu,450)}<div class="grp">${s.fromClaude}</div>${row(s.r4,s.r4a,200,'',sel?false:undefined)}${row(s.r5,s.r5a,250,'last',sel?false:undefined)}</div>
+<div class="meal">${mh(s.di,'—')}<div class="chipr"><span class="chip">${I('cam')}${s.snap}</span><span class="chip">${s.same}</span></div></div>`};
+const pastBody=()=>`${day(s.dayYest,'1,780 '+s.kc,true)}
+<div class="meal">${mh(s.bf,380,`<span class="cpy">${I('copy')}${s.copyToday}</span>`)}${row(s.r1,s.r1a,180)}${row(s.r2,'2 פרוסות'.replace('2 פרוסות',s.r2a),200,'last')}</div>
+<div class="meal">${mh(s.lu,610,`<span class="cpy">${I('copy')}${s.copyToday}</span>`)}${row(s.u1[0],s.u1[1],540)}${row(lang==='he'?'פיתה':'Pita',lang==='he'?'חצי':'half',70,'last')}</div>
+<div class="meal">${mh(s.di,790,`<span class="cpy">${I('copy')}${s.copyToday}</span>`)}${row(lang==='he'?'פסטה ברוטב עגבניות':'Pasta in tomato sauce',lang==='he'?'צלחת':'plate',620)}${row(lang==='he'?'סלט ירקות':'Vegetable salad',lang==='he'?'קערה':'bowl',170,'last')}</div>`;
+const cbar=(icon,text,act,n,warn)=>`<div class="cbar${warn?' warn':''}"><div class="s" role="status">${I(icon,icon==='undo'?'mir':'')}<div>${text}</div></div><div class="acts"><span class="tbtn">${act}</span><span class="tbtn q">${s.changes(n)}</span><span class="ib x" aria-label="${s.close}">${I('x')}</span></div></div>`;
+const kbd=()=>`<div class="kbd" aria-hidden="true">${s.kbd.map(r=>`<div class="kr">${[...r].map(c=>`<span>${c}</span>`).join('')}</div>`).join('')}<div class="kr"><span class="w">123</span><span class="sp2">${s.space}</span><span class="w">⏎</span></div></div>`;
+const numpad=()=>`<div class="kbd num" aria-hidden="true">${['1 2 3','4 5 6','7 8 9',', 0 ⌫'].map(r=>`<div class="kr">${r.split(' ').map(c=>`<span>${c}</span>`).join('')}</div>`).join('')}</div>`;
+const frow=(n,a,k,ok)=>`<div class="food"><div class="t">${n}<small>${a} · <bdi>${k}</bdi> ${s.kc}</small></div><span class="plus${ok?' ok':''}"><span>${ok&&ok!==1?`<b class="xn">${ok}</b>`:I(ok?'check':'plus')}</span></span></div>`;
+const addTop=(q)=>`${tb(s.addT,[],'x',s.done)}<div class="body tight"><div class="search${q?' on':''}">${I('search')}<span class="q">${q?`${q}<i class="caret"></i>`:s.srch}</span>${q?I('x'):I('bar')}</div>`;
+const tray=(t,l2)=>`<div class="tray"><div class="l1"><div>${t}</div><span class="done">${s.done}</span></div>${l2?`<div class="l2">${l2}</div>`:''}</div>`;
+const screens=[
+()=>sb('12:50')+tb(s.today,['gear'])+`<div class="body">${homeBody()}</div><div class="bottom">${nav(0)}</div>`,
+()=>sb('12:50')+tb(s.today,['gear'])+`<div class="body"><div class="moved"><h4>${s.movT}</h4><p>${s.movB}</p><div class="b"><span class="ghost">${s.show}</span><span class="tonal">${s.ok}</span></div></div>${homeBody()}</div><div class="bottom">${nav(0)}</div><div class="spot" style="${s.dir==='rtl'?'right':'left'}:25%"></div><div class="coach" style="${s.dir==='rtl'?'right':'left'}:16%">${s.coach}<small>${s.coachS}</small></div>`,
+()=>sb('13:40')+tb(s.food,['hist','cal'])+`<div class="body">${foodBody()}</div>`+fab(100)+`<div class="bottom">${nav(1)}</div>`,
+()=>sb('13:41')+tb(s.food,['hist','cal'])+`<div class="body">${foodBody()}</div><div class="scrim"></div><div class="sheet"><div class="handle"></div><h3>${s.edT}</h3><div class="src2">${s.edSrc}</div><div class="bign"><bdi>150</bdi><span>${s.units[0]}</span></div><div class="ms">${s.units.map((u,i)=>`<span class="${i?'':'on'}">${u}</span>`).join('')}</div><div class="ms">${s.mult.map((u,i)=>`<span class="${i==1?'on':''}">${u}</span>`).join('')}</div><div class="fr"><div class="field"><small>${lang==='he'?'ארוחה':'Meal'}</small><span>${s.forMeal}</span></div><div class="field"><small>${s.time}</small><span><bdi>10:30</bdi></span></div></div><span class="ghost">${s.whole}</span><div class="sact"><span class="del">${I('del')}${s.del}</span><span class="sp"></span><span class="save">${s.save} · 150 ${s.kc}</span></div></div><div class="bottom">${nav(1)}</div>`,
+()=>sb('13:05')+addTop()+`<div class="split"><span>${I('claude')}${s.claudeRow[0]}</span><span>${I('paste')}${s.claudeRow[1]}</span></div><div class="chipr"><span class="chip">${I('cam')}${s.snap}</span></div><div class="sect">${s.secUsual}</div><div class="list">${frow(s.u0[0],s.u0[1],s.u0[2])}${frow(s.u1[0],s.u1[1],s.u1[2])}${frow(s.u2[0],s.u2[1],s.u2[2])}</div></div>${kbd()}`,
+()=>sb('13:06')+addTop(s.typed)+`<div class="tabs">${s.flt.map((t,i)=>`<span class="${i?'':'on'}">${t}</span>`).join('')}</div><div class="list">${s.res.map(r=>frow(r[0],r[1],r[2])).join('')}</div><div class="nf">${I('plus')}${s.notFound}</div></div><div class="bottom">${tray(s.tray,`<span>${s.trayLast}</span><span class="tbtn" style="color:inherit">${s.undo}</span>`)}</div>${kbd()}`,
+()=>sb('13:06')+addTop(s.typed)+`<div class="list">${s.res.map(r=>frow(r[0],r[1],r[2])).join('')}</div></div><div class="scrim"></div><div class="sheet amt"><div class="handle"></div><h3>${s.amtT}</h3><div class="src2">${s.amtSrc}</div><div class="bign"><bdi>2</bdi><span>${s.amtUnits[0]}</span><i class="caret"></i></div><div class="ms">${s.amtUnits.map((u,i)=>`<span class="${i?'':'on'}">${u}</span>`).join('')}<span class="gap"></span>${s.mult.map((u,i)=>`<span class="${i==1?'on':''}">${u}</span>`).join('')}</div><div class="live"><b><bdi>180</bdi> ${s.kc}</b><span>${s.macros}</span></div><div class="sact"><span class="field sm"><small>${lang==='he'?'ארוחה':'Meal'}</small><span>${s.forLunch}</span></span><span class="sp"></span><span class="save">${s.log}</span></div></div>${numpad()}`,
+()=>sb('13:08')+addTop()+`<div class="sect">${s.secUsual}</div><div class="list">${frow(s.u2[0],s.u2[1],s.u2[2],1)}${frow(s.u3[0],s.u3[1],s.u3[2],'×2')}</div></div><div class="scrim light"></div><div class="tray open"><div class="handle"></div><div class="l1"><div>${s.tray3}</div><span class="done">${s.done}</span></div><div class="ti">${s.items3.map(([n,a,k,x])=>`<div class="tirow"><div class="t">${n}<small>${a}</small></div><span class="k"><bdi>${k}</bdi></span><span class="ib">${I('x')}</span></div>`).join('')}</div><div class="l2"><span>${s.trayQuick}</span><span><span class="tbtn" style="color:inherit">${s.undo}</span><span class="tbtn" style="color:inherit">${s.saveMine}</span></span></div><div class="tot">${s.trayTotal}</div></div>`,
+()=>sb('16:20')+tb(s.food,['hist','cal'])+`<div class="body">${foodBody({snack:false})}</div>`+fab(212)+`<div class="bottom">${cbar('del',s.cDel,s.undo,6)}${nav(1)}</div>`,
+()=>sb('16:21')+tb(s.food,['hist','cal'])+`<div class="body">${foodBody({hl:true})}</div>`+fab(212)+`<div class="bottom">${cbar('undo',s.cRev,s.delAgain,5)}${nav(1)}</div>`,
+()=>sb('16:40')+tb(s.today,['gear'])+`<div class="body">${homeBody({eaten:1010,lunch:true,crave:true,cup:true})}</div><div class="bottom">${cbar('drop',s.cCup,s.undo,7)}${nav(0)}</div>`,
+()=>sb('16:42')+tb(s.food,['hist','cal'])+`<div class="body">${foodBody({hl:true})}</div><div class="scrim"></div><div class="sheet" style="max-height:88%"><div class="handle"></div><h3>${s.shT}</h3><div class="tabs">${s.chips.map((t,i)=>`<span class="${i?'':'on'}">${t}</span>`).join('')}</div><div class="tabs">${s.fl2.map((t,i)=>`<span class="${i?'':'on'}">${t}</span>`).join('')}</div>${s.ch.map(([t,n,sm,a])=>`<div class="chg${a?'':' rev'}"><time><bdi>${t}</bdi></time><div class="n">${n}${sm?`<small>${sm}</small>`:''}</div><span class="tbtn" style="${a?'':'visibility:hidden'}">${a||'·'}</span></div>`).join('')}<div class="info">${s.kept}</div></div><div class="bottom">${nav(1)}</div>`,
+()=>sb('09:15')+tb(s.food,['hist','cal'])+`<div class="body">${pastBody()}</div>`+fab(100)+`<div class="bottom">${nav(1)}</div>`,
+()=>sb('13:45')+`<div class="tb selbar"><span class="ib">${I('x')}</span><h3>${s.selN}</h3>${[['move',0],['copy',1],['del',2]].map(([k,i])=>`<span class="ib" aria-label="${s.selActs[i]}" style="${k==='del'?'color:var(--err)':''}">${I(k)}</span>`).join('')}</div><div class="body">${foodBody({sel:true})}</div><div class="bottom">${nav(1)}</div>`,
+()=>sb('17:00')+tb(s.moreT,[])+`<div class="body"><div class="more">${s.more.map(([ic,n,sm])=>`<div class="mi">${I(ic)}<span class="sp">${n}</span>${sm==='new'?'<span class="bd"></span>':sm?`<small>${sm}</small>`:''}${I('chev','mir')}</div>`).join('')}</div></div><div class="bottom">${nav(3)}</div>`];
+const rail=document.getElementById('rail'),pos=document.getElementById('pos');
+let idx=0;
+const shots=()=>[...rail.querySelectorAll('.shot')];
+const upd=()=>{pos.textContent=(idx+1)+' / '+shots().length};
+function render(){
+  s=L[lang];document.documentElement.lang=lang==='he'?'he':'en';
+  document.getElementById('h1').textContent=s.h1;document.getElementById('lead').textContent=s.lead;document.getElementById('foot').textContent=s.foot;
+  rail.dir=s.dir;document.querySelector('.band').dir=s.dir;
+  rail.innerHTML=screens.map((f,i)=>`<article class="shot"><div class="phone" dir="${s.dir}">${f()}</div><div class="note"><h2>${s.notes[i][0]}</h2><p>${s.notes[i][1]}</p>${s.notes[i][2].length?`<ul>${s.notes[i][2].map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div></article>`).join('');
+  document.getElementById('l-he').setAttribute('aria-pressed',lang==='he');document.getElementById('l-en').setAttribute('aria-pressed',lang==='en');
+  idx=0;upd();
+}
+function go(n){const a=shots();idx=Math.max(0,Math.min(a.length-1,n));a[idx].scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',inline:'center',block:'nearest'});upd()}
+document.getElementById('nextb').onclick=()=>go(idx+1);document.getElementById('prev').onclick=()=>go(idx-1);
+document.addEventListener('keydown',e=>{const f=s.dir==='rtl'?-1:1;if(e.key==='ArrowRight')go(idx+f);if(e.key==='ArrowLeft')go(idx-f)});
+rail.addEventListener('scroll',()=>{const a=shots(),r=rail.getBoundingClientRect(),c=r.left+r.width/2;let b=0,d=1e9;a.forEach((x,i)=>{const q=x.getBoundingClientRect(),dd=Math.abs(q.left+q.width/2-c);if(dd<d){d=dd;b=i}});idx=b;upd()},{passive:true});
+document.getElementById('l-he').onclick=()=>{lang='he';render()};document.getElementById('l-en').onclick=()=>{lang='en';render()};
+const th=t=>{const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.dataset.theme=t;['auto','light','dark'].forEach(k=>document.getElementById('t-'+k).setAttribute('aria-pressed',k===t))};
+['auto','light','dark'].forEach(k=>document.getElementById('t-'+k).onclick=()=>th(k));
+const fs=v=>{document.documentElement.style.setProperty('--fs',v);document.getElementById('f1').setAttribute('aria-pressed',v===1);document.getElementById('f2').setAttribute('aria-pressed',v!==1)};
+document.getElementById('f1').onclick=()=>fs(1);document.getElementById('f2').onclick=()=>fs(1.6);
+th('auto');fs(1);render();
 }
 </script>

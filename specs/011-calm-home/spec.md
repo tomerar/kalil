@@ -1,7 +1,7 @@
 # Feature spec: calm home, safe changes (011) → v1.9.0
 
 **Status**: Approved direction (owner, 2026-12-03, two rounds of multiple-choice answers; see Clarifications).
-Gates before code: the owner approves the mockups (T600), then STEP 0 Goldfish review.
+Gates before code: mockups approved (T600 ✅ 2026-12-03), then STEP 0 Goldfish review.
 **Release**: v1.9.0 · **Schema 5 → 6 (additive: one new table)** · backup formatVersion unchanged (the journal is
 device-only).
 
@@ -81,13 +81,18 @@ Goes into design-system §P with D-86.
   Weight, Movement, then Medication (only when the module is on, P13). Each card has:
   - a title and a one-line summary (Food: „בוקר 410 · צהריים 620 · ערב —“; Water: „1.2 מתוך 2.5 ל׳“; Weight:
     trend and last weigh-in);
-  - **one quick action** (Food: the usual-now chip for the current meal, or „הוסף“; Water: +cup; Weight: „שקילה“);
+  - **one quick action** that never changes under the thumb (Food: always „+ הוסף“ → Add food, search focused;
+    Water: „+ כוס“; Weight: „שקילה“; Movement: „+ אימון“). The one-tap usual lives on the next-step card (FR-H03);
   - tap anywhere else on the card → that area.
 - **FR-H03** The existing next-action hero ("what now") stays as the **one** prominent prompt (the owner likes the
-  reminders). The other banners collapse into **one status line** ("2 things need attention ›") that opens a sheet.
+  reminders). When a meal is due it shows the usual **by name**: „כרגיל: סלט עוף · 540“ (1 tap logs it) + the text
+  action „משהו אחר“ (→ Add food for that meal). From 14:00, when no meal is due, it shows the 1.8 craving chip
+  „בא לי לנשנש“ (`TodayRules.cravingChip`); the 10-minute check-in sheet is hosted app-wide, not only on Today. The other banners collapse into **one status line** ("2 things need attention ›") that opens a sheet.
   Backup-broken stays an inline banner (data safety, P6).
 - **FR-H04** Home contains **no** entry rows, no swipe, no delete, no selection mode, no per-entry ⋮.
-- **FR-H05** The "+" FAB stays on home and in Food (tap = the add sheet, long-press = Claude, D-68/D-71 unchanged).
+- **FR-H05** The "+" FAB lives in **Food only** (tap = the add sheet, long-press = Claude, D-68/D-71 unchanged). Home has
+  no FAB (owner decision 2026-12-03, round 3): the Food card's „+ הוסף“ opens **Add food directly** (owner, round 4), scoped to the
+  current meal, search focused; the full "+" sheet stays on the Food FAB. Home keeps one tool per job (P11).
 - **FR-H06** The day footer (close the day, D-74) stays on home: it is a summary action, not an edit list.
 
 ### H2 Navigation
@@ -134,13 +139,15 @@ Goes into design-system §P with D-86.
   home: an icon, the plain sentence („נמחק: יוגורט · 150 קק״ל“), **„בטל“**, and **„שינויים (4)“**. It stays until:
   - the next change replaces it;
   - the user taps ✕;
-  - the screen is left for another tab.
+  - a new logical day starts.
 
-  It does **not** time out. After „בטל“, it turns into „הוחזר: יוגורט · בצע שוב“ and the restored row scrolls into
+  It **stays across tabs** (owner, round 4): delete in Food, go to Today, and „בטל“ is still there.
+
+  It does **not** time out. After „בטל“, it turns into „הוחזר לנשנוש: יוגורט“ with the effect verb („מחק שוב“, „הוסף שוב“) and the restored row scrolls into
   view with a 2-second highlight.
 - **FR-H43** **Today's changes.** A sheet (from the bar, from each area's top bar 🕒 and from More) lists the
   logical day's changes, newest first, in plain sentences grouped by time („12:40 · נמחק: יוגורט · 150 קק״ל ·
-  [בטל]“). A day picker shows the last 30 days. Reversed changes show „בוטל ב-12:42 · [בצע שוב]“.
+  [בטל]“). A day picker shows the last 30 days. Reversed changes show „בוטל ב-12:42“; the revert row carries the effect verb („מחק שוב“, „הוסף שוב“).
 - **FR-H44** **Recently deleted** (DR-04) becomes a filter of this sheet („רק מחיקות“); the separate screen stays
   as an entry in More for people who know it.
 - **FR-H45** **Retention.** Journal rows are kept 30 days (aligned with tombstones) and pruned in the daily worker.
@@ -160,14 +167,12 @@ Goes into design-system §P with D-86.
 - **FR-H51** A lint/test guard: no `SwipeToDismissBox` with a delete outcome anywhere in `ui/`.
 
 ### H7 After the update
-- **FR-H60** First open after 1.9.0: one dismissible card on home, „המסך הראשי התחדש: הרישום עבר ללשונית „אוכל“,
-  ושום דבר לא נמחק בגלילה. כל שינוי אפשר לבטל.“ with „הראה לי“ (a 3-step coach mark: area card → Food → change bar).
-  It is shown once and never again.
-
-### H8 Copy, accessibility, motion
+- **FR-H60** First open after 1.9.0: one dismissible card on home, „מסך „היום“ התחדש“: „היומן המלא עבר ללשונית „אוכל“,
+  ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל שינוי אפשר לבטל.“ + „הראה לי“ (3 coach steps) / „הבנתי“. Shown
+  once, on upgrade only (copy.md).
 - **FR-H70** All new strings in en + iw, „…“ quotes, bidi-isolated names and numbers (P7), supportive tone. No spec
   ids in copy.
-- **FR-H71** TalkBack: the change bar is a polite live region that reads its sentence once. „בטל“ and „בצע שוב“ are
+- **FR-H71** TalkBack: the change bar is a polite live region that reads its sentence once. „בטל“ and the effect verb are
   real buttons. Area cards read "Food, 1,030 kilocalories, 3 meals, button".
 - **FR-H72** 48 dp targets; the change bar works at 200 % font (it wraps to two lines and never truncates the
   sentence); landscape scrolls.
@@ -178,8 +183,8 @@ Goes into design-system §P with D-86.
 | Job | Today (1.8) | 1.9 target |
 |---|---|---|
 | Usual food for the current meal, from home | 1 (chip) | **1** (chip on the Food card) |
-| Known food by search, from home | 3 | **≤ 3** (FAB → search → +) |
-| 4-item meal from search | ~4 × 3 = 12 + returns | **≤ 9** (FAB, then 4 × (search/+), then Done) |
+| Known food by search, from home | 3 | **2** (Food card „+ הוסף“ opens Add food with search focused → "+") |
+| 4-item meal from search | ~4 × 3 = 12 + returns | **≤ 9** (Food card „+ הוסף“ or the Food FAB, then 4 × (search/+), then Done) |
 | Cup of water from home | 1 | **1** |
 | Weigh-in from home | ~2 | **≤ 2** |
 | See what I ate today | 0 (on home) | **1** (Food tab), plus a glance at the Food card summary |
@@ -221,8 +226,12 @@ Goes into design-system §P with D-86.
 | 1.8 on Today | 1.9 place | Taps 1.8 → 1.9 |
 |---|---|---|
 | Meal lists, rows, swipe-delete | Food area (rows, no swipe) | 0 → 1 to see |
-| Usual-now chip on the current meal | Food card on home + Food area | 1 → 1 |
-| „צלם לאחר כך“ chip | Food card quick action (when it is the current meal's job) + Food area | 1 → 1 |
+| Usual-now chip on the current meal | Next-step card (by name) + Food area meal chips + Add food „עכשיו בדרך כלל“ | 1 → 1 |
+| „צלם לאחר כך“ chip | Add food (chip by the Claude row) + Food area meal; launcher shortcut | 1 → 2 (0 via the shortcut) |
+| Craving chip „בא לי לנשנש“ (14:00–04:00) + 10-min check-in | Next-step card from 14:00 when no meal is due; "+" sheet; check-in sheet app-wide | 1 → 1 |
+| Quick calories „שמור לאוכל שלי“ (FR-M15) | Tray line after a quick log; editor of a nameless entry | 1 → 1 |
+| Fasting split hero + fasting screen | Hero on home (stays) + More › „צום“ | same |
+| Copy a past meal | Food on a past day: „העתק להיום“ on each meal header | ~5 → 3 |
 | Skipped line / „לא אכלתי“ | Food area | 1 → 2 |
 | Pending photos line | Hero line on home (stays) | 1 → 1 |
 | Water card with drink rows | Water card (+cup) → Water area (rows) | 1 → 1 (+cup) |
@@ -258,4 +267,25 @@ Goes into design-system §P with D-86.
 - **OQ-3 / OQ-4** (not asked, recommended defaults): past days on home are a read-only summary, editing happens in the
   area; the change bar also shows on home after a change made in an area, until dismissed.
 - Owner instruction: another agent (the builder) builds this. Everything it needs is in this folder, and the brief is
-  `ops/calm-home-prompt.md`.
+  `ops/launch-and-calm-home-prompt.md`.
+
+### 2026-12-03 (third round)
+- **C4 How long the change bar stays (design-research C4):** the owner chose **until he closes it**. It goes only on
+  the next change, ✕, a tab switch or a new logical day (round 4: a tab switch no longer hides it); there is no time limit, on home or anywhere else.
+- **FAB on home (design critique, 2026-12-03):** at rest the FAB covered the quick action of the card behind it (and
+  the Food card's „+ הוסף“ at large text), and it duplicated that action. The owner chose **no FAB on home**; FR-H05
+  updated. Snap in Claude stays one long-press away in Food, in the add sheet and in the launcher shortcut.
+
+### 2026-12-03 (fourth round: fresh flow review `docs/reviews/2026-12-03_011-flow-review.md`)
+- **Food card „+ הוסף“** opens **Add food directly** (search focused, current meal); the "+" sheet stays on the Food FAB.
+  A known food from home = 2 taps (owner, recommended).
+- **Change bar across tabs:** it **stays on every tab** until ✕, the next change or a new day (owner, recommended).
+  FR-H42 and ux-flows §6.3 updated.
+- Architect decisions from the review (no owner choice reversed): the usual lives on the next-step card by name; the
+  craving chip returns there from 14:00; Add food follows 007 (MealPicker, „עכשיו בדרך כלל“/„שלך“, Claude split row,
+  „חפש מזון או הקלד קלוריות“, barcode in the field); focus and tray rules, the amount step, item vs entry, effect verbs
+  in history, and the copy fixes are in ux-flows §13 and copy.md.
+
+### 2026-12-03 (T600: mockups approved)
+- The owner approved the 15 screens in [mockups.html](./mockups.html) (multiple choice: "approve, go ahead"). These
+  screens are the visual reference for T604–T612. Next: STEP 0 Goldfish, then the build after 1.8.1.

@@ -24,7 +24,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/008-no-empty-day/` — **P12 approximate beats empty** (1.7.0, D-70…D-77): research, gaps N-1…N-15, spec FR-E01…E80, plan (schema 4, backup format 3), tasks T540–T555, qa-flows F41–F45
 - `specs/009-medication-support/` — **P13 optional by default** (1.8.0, D-78…D-85; Draft until the owner answers NC-1…NC-8): research, gaps G-1…G-15, spec FR-RX01…RX73, plan (schema 5, backup format 4, repo scope), tasks T560–T575, qa-flows F46–F52
 - `specs/010-launch-readiness/` — **public launch fixes (1.8.1)** from `docs/reviews/2026-12-03_pre-launch-review.md` (K-1…K-42): spec FR-L01…L56, tasks T580–T596, qa-flows F53–F57; owner answers NC-1…NC-6 first
-- `specs/011-calm-home/` — **P14 home summarizes, areas edit, every change can be reversed** (1.9.0, D-86…D-90): spec FR-H01…H73, plan (schema 6 `change_journal`), gaps, mockups.html (approve first), tasks T600–T614, qa-flows F60–F65
+- `specs/011-calm-home/` — **P14 home summarizes, areas edit, every change can be reversed** (1.9.0, D-86…D-90): research + design-research + handoff, spec FR-H01…H73, plan (schema 6 `change_journal`), data-model, ux-flows, copy, gaps, mockups.html (approve first), tasks T600–T614, qa-flows F60–F65; design-system §P
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -179,6 +179,9 @@ Android project lives in `android/`.
   build/tests/lint green except one flaky test. Fixes planned as 010 → v1.8.1 (owner answers NC-1…NC-6 first).
   The owner then reported deletes while scrolling and an undo that vanishes → 011 calm home → v1.9.0 (D-86…D-90, P14,
   change journal, schema 6), mockups to approve first. Builder brief: `ops/launch-and-calm-home-prompt.md`.
+- 2026-12-03: 011 paperwork done: fresh flow review (`docs/reviews/2026-12-03_011-flow-review.md`), round-4 owner answers
+  (Food „+ הוסף“ → Add food directly, change bar stays across tabs), ux-flows §13 food entry, 15 mockups **approved (T600)**.
+  Builder: after 1.8.1, paste `ops/calm-home-prompt.md` (STEP 0 Goldfish, then T600a…T614).
 - 2026-12-04: 010 launch readiness → v1.8.1 (T580–T596, Amendments A-1…A-30, owner answers NC-1…NC-6 all (a)):
   Constitution 1.3.1 (D-91: a weight-loss target is never above maintenance; `SafeTarget.of`), D-92 public app `app.kalil`
   signed only by Actions › release (owner presses Run workflow; refuses the debug cert; `kalil.apk` + SHA-256 as Latest;
