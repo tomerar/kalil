@@ -68,7 +68,7 @@ class TodayRig(dir: File) {
         app.kalil.ui.changes.ChangeBarViewModel(
             app.kalil.data.journal.ChangeJournalRepository(t.db, food.changes),
             t.dayClock,
-        )
+        ).also { it.tapWindowMs = 0 } // scripted taps follow each other at once (R11's window: its own tests)
     }
     val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
     val selected = SelectedDay(t.dayClock)

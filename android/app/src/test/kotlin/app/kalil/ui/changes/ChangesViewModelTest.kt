@@ -91,7 +91,7 @@ class ChangesViewModelTest {
         val a = log("Apple")
         val b = log("Bread")
         runBlocking { food.softDeleteMany(listOf(a)) }
-        val vm = ChangesViewModel(journal, t.dayClock)
+        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 } // scripted taps (R11 aside)
         val rows = vm.until { it.rows.size == 3 }.rows
         val addB = rows.single { it.summary?.names == listOf("Bread") && it.row.group.kind == Kind.ADD }
         assertThat(addB.row.action).isEqualTo(RowAction.Remove)

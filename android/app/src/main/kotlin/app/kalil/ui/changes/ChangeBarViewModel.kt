@@ -74,12 +74,29 @@ class ChangeBarViewModel
             viewModelScope.launch { today.value = clock.today() }
         }
 
-        /** „בטל“ or the effect verb: both revert the shown group (a redo is the revert of the revert). */
+        private val taps = TapGuard()
+
+        /** 011 review R11: the window after an action in which another tap is the same tap (tests may shorten it). */
+        internal var tapWindowMs: Long
+            get() = taps.windowMs
+            set(value) {
+                taps.windowMs = value
+            }
+
+        /**
+         * „בטל“ or the effect verb: both revert the shown group (a redo is the revert of the revert). 011 review R11:
+         * a double tap acts once — taps while a revert runs, or within [tapWindowMs] after it, are ignored.
+         */
         fun act() {
             val g = state.value?.group ?: return
+            if (!taps.start()) return
             viewModelScope.launch {
-                val result = journal.revert(g.groupId)
-                blocked.value = (result as? RevertResult.Changed)?.let { g.groupId to it.rows }
+                try {
+                    val result = journal.revert(g.groupId)
+                    blocked.value = (result as? RevertResult.Changed)?.let { g.groupId to it.rows }
+                } finally {
+                    taps.end()
+                }
             }
         }
 

@@ -60,7 +60,8 @@ class ChangeBarViewModelTest {
         t.close()
     }
 
-    private fun vm() = ChangeBarViewModel(journal, t.dayClock)
+    /** A scripted tap sequence: no double-tap window (R11's own tests keep it). */
+    private fun vm(tapWindowMs: Long = 0) = ChangeBarViewModel(journal, t.dayClock).also { it.tapWindowMs = tapWindowMs }
 
     /** The bar once [check] holds (Room's flows emit off the test thread); fails after 5 s with the last state. */
     private fun ChangeBarViewModel.until(check: (BarUi?) -> Boolean): BarUi? {
@@ -125,6 +126,24 @@ class ChangeBarViewModelTest {
         assertThat(runBlocking { food.get(id) }!!.entry.deletedAt).isNotNull() // deleted again
         assertThat(again.action).isEqualTo(BarAction.Undo) // the delete is in effect again: „בטל“
         assertThat(again.count).isEqualTo(2) // the add and the delete; undos never raise it
+    }
+
+    @Test
+    fun `R11 a double tap on the bar undoes once - never an undo then a redo, never a false changed-since`() {
+        val vm = vm(tapWindowMs = 500)
+        runBlocking { water.add(250) }
+        val add = vm.shown()
+        vm.act()
+        vm.act() // the same tap twice: while the revert runs
+        val undone = vm.shown { it.group.revertsGroupId == add.group.groupId }
+        vm.act() // …and right after the bar changed to the effect verb
+        Thread.sleep(WAIT_MS / 10)
+        val reverts = runBlocking { t.db.changeJournalDao().all() }.filter { it.kind == Kind.REVERT }
+        assertThat(reverts.map { it.groupId }.distinct()).containsExactly(undone.group.groupId)
+        assertThat(vm.state.value!!.changedSince).isNull()
+        Thread.sleep(600) // a person's next tap: the redo
+        vm.act()
+        vm.shown { it.group.revertsGroupId == undone.group.groupId }
     }
 
     @Test

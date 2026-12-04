@@ -101,13 +101,28 @@ class ChangesViewModel
             filters.value = filters.value.copy(area = area)
         }
 
+        private val taps = TapGuard()
+
+        /** 011 review R11: the window after an action in which another tap is the same tap (tests may shorten it). */
+        internal var tapWindowMs: Long
+            get() = taps.windowMs
+            set(value) {
+                taps.windowMs = value
+            }
+
+        /** A row's „בטל“ / effect verb; 011 review R11: a double tap acts once (see [TapGuard]). */
         fun revert(groupId: String) {
+            if (!taps.start()) return
             viewModelScope.launch {
-                val result = journal.revert(groupId)
-                blocked.value = if (result is RevertResult.Changed) {
-                    blocked.value + (groupId to result.rows)
-                } else {
-                    blocked.value - groupId
+                try {
+                    val result = journal.revert(groupId)
+                    blocked.value = if (result is RevertResult.Changed) {
+                        blocked.value + (groupId to result.rows)
+                    } else {
+                        blocked.value - groupId
+                    }
+                } finally {
+                    taps.end()
                 }
             }
         }
