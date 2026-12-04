@@ -17,6 +17,8 @@ class JournalArchitectureTest {
     private val daos = "foodEntryDao|foodItemDao|libraryFoodDao|waterEntryDao|weightEntryDao|workoutLogDao|" +
         "microWorkoutLogDao|dayStatusDao|checkInDao|medDoseDao|medSideEffectDao|medTaskDao|mealWindowDao"
     private val chainedWrite = Regex("""($daos)\(\)\s*\.\s*(upsert|upsertAll|insertIfAbsent|clear|delete\w*)\b""")
+    /** R14: a DAO held rather than called at once (`val d = db.foodEntryDao(); d.upsert(…)`). */
+    private val heldDao = Regex("""($daos)\(\)(?!\s*\??\.\s*\w+\s*\()""")
     private val daoType = Regex(
         """\b(FoodEntryDao|FoodItemDao|LibraryFoodDao|WaterEntryDao|WeightEntryDao|WorkoutLogDao|""" +
             """MicroWorkoutLogDao|""" +
@@ -53,7 +55,7 @@ class JournalArchitectureTest {
     fun `A-4 journaled tables are written only by the change-writing repositories, their steps and restore`() {
         val writers = sources.filterValues {
             val text = it.readText()
-            chainedWrite.containsMatchIn(text) || daoType.containsMatchIn(text)
+            chainedWrite.containsMatchIn(text) || heldDao.containsMatchIn(text) || daoType.containsMatchIn(text)
         }.keys
         assertWithMessage("write through a repository that journals its change (A-4)")
             .that(writers - repositories - others).isEmpty()
@@ -73,6 +75,10 @@ class JournalArchitectureTest {
         assertWithMessage(
             "a read is fine",
         ).that(chainedWrite.containsMatchIn("db.weightEntryDao().forDay(d)")).isFalse()
+        assertWithMessage("held in a local (R14)")
+            .that(heldDao.containsMatchIn("val d = db.foodEntryDao()\n        d.upsert(e)")).isTrue()
+        assertWithMessage("a chained or null-safe read is not held")
+            .that(heldDao.containsMatchIn("db.foodEntryDao().forDay(d) + db?.foodEntryDao()?.since(1)")).isFalse()
     }
 
     @Test

@@ -794,7 +794,7 @@ class TodayViewModel
         /** FT-09: the window as it was before "Move" — Undo puts it back ([undoMealMove]). */
         val mealMoveUndo: kotlinx.coroutines.flow.SharedFlow<MealWindowEntity> = mealMoveUndos
 
-        fun undoMealMove(before: MealWindowEntity) = viewModelScope.launch { habits.saveWindow(before) }
+        fun undoMealMove(before: MealWindowEntity) = viewModelScope.launch { habits.moveWindow(before) }
 
         /** DR-33: the running fast, as minutes of the day in the phone's zone. */
         private fun fastTimes(logs: List<app.kalil.data.entity.FastLogEntity>): FastTimesUi? {

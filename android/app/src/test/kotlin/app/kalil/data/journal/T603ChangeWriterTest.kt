@@ -266,6 +266,36 @@ class T603ChangeWriterTest {
         t.db.waterEntryDao().upsert(t.db.waterEntryDao().get(cup)!!.copy(ml = 300, updatedAt = stamps.stamp()))
         assertThat(probe.strays()).containsExactly("UPDATE water_entry")
     }
+
+    @Test
+    fun `R14 A-4 the library, medication, micro-workout and meal-move writes are changes too - no stray write`() =
+        runTest {
+            val probe = StrayProbe(t.db)
+            val library = app.kalil.food.LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
+            val med = app.kalil.med.MedicationRepository(t.db, t.dayClock, stamps, changes)
+            val saved = library.saveFood(
+                app.kalil.food.MyFoodDraft(
+                    app.kalil.core.food.FoodDefinition(
+                        "Yogurt",
+                        app.kalil.core.food.FoodBasis.PER_100G,
+                        100.0,
+                        app.kalil.core.food.Nutrients(60.0, 1.0, 1.0, 1.0),
+                    ),
+                ),
+            )!!
+            library.setFavorite(saved.id, true)
+            library.log(saved.id, MealSlot.LUNCH)
+            val task = med.newTask(app.kalil.core.med.MedTaskKind.BLOOD_TEST, "2026-11-20")
+            med.saveTask(task)
+            med.setDone(task.id, true)
+            val now = t.dayClock.nowMillis()
+            habits.moveWindow(
+                app.kalil.data.entity.MealWindowEntity("w", now, now, null, "Lunch", MealSlot.LUNCH, 700, 800),
+            )
+            val ex = movement.allExercises().first()
+            movement.logMicro(ex.id, app.kalil.core.model.MicroStatus.DONE)
+            assertThat(probe.strays()).isEmpty()
+        }
 }
 
 /**
