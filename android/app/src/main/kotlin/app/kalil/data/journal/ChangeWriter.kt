@@ -168,8 +168,8 @@ class ChangeWriter
         }
 
         /**
-         * 011 review R4: a revert that would bring a row back to life where its table allows one live row per key (a
-         * weigh-in per day) while another live row holds that key — the newer one, outside this group — is refused
+         * 011 review R4, R9: a revert that would bring a row back to life while another live row holds its key (a
+         * weigh-in per day; a Claude answer's fingerprint, A-20) — the newer one, outside this group — is refused
          * like a change made since: its first clashing row, which the UI opens („נערך אחרי זה“). Nothing is written.
          */
         private fun liveClash(
@@ -185,7 +185,7 @@ class ChangeWriter
                 val liveAfter = !write.tombstone && (after[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
                 val liveNow = now != null && (now[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
                 if (!liveAfter || liveNow) continue
-                val key = (after[keyColumn] as? JsonPrimitive)?.content ?: continue
+                val key = (after[keyColumn] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: continue
                 val others = sql.query(
                     "SELECT id FROM `${write.table}` WHERE `$keyColumn` = ? AND deletedAt IS NULL AND id != ?",
                     arrayOf<Any?>(key, write.rowId),

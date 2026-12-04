@@ -226,6 +226,19 @@ class T603ChangeWriterTest {
     }
 
     @Test
+    fun `R9 A-20 redo of an undone Claude import refuses while the same answer is logged again`() = runTest {
+        fun claude() = LogRequest(FoodSource.CLAUDE, listOf(rice), slot = MealSlot.LUNCH, fingerprint = "fp-r9")
+        val a = (food.log(claude()) as LogOutcome.Logged).undo
+        assertThat(food.undo(a)).isTrue()
+        val undone = groups().values.single { it.first().kind == Kind.REVERT }.first().groupId
+        val b = (food.log(claude()) as LogOutcome.Logged).undo // shared again: an undone import doesn't count
+        val r = changes.revert(undone) // „הוסף שוב“ on the first one
+        val live = app.kalil.core.journal.RowKey(JournalTables.FOOD_ENTRY, b.entryId)
+        assertThat(r).isEqualTo(RevertResult.Changed(listOf(live))) // never two live copies of one answer
+        assertThat(t.db.foodEntryDao().all().filter { it.deletedAt == null }.map { it.id }).containsExactly(b.entryId)
+    }
+
+    @Test
     fun `A-4 every user write path writes inside a change - no stray write reaches a journaled table`() = runTest {
         val probe = StrayProbe(t.db)
         val undo = logRice()

@@ -49,10 +49,11 @@ object JournalTables {
     val MED = setOf(MED_DOSE, MED_SIDE_EFFECT, MED_TASK)
 
     /**
-     * Tables that hold one live row per key (011 review R4): a weigh-in per logical day (P0-08). A revert never
-     * brings a row back to life while another live row holds its key.
+     * A revert never brings a row back to life while another live row holds its key (011 review R4, R9): a weigh-in
+     * per logical day (P0-08), and a Claude answer's fingerprint (A-20: a redo of an undone import refuses once the
+     * same answer was logged again). A null key never clashes.
      */
-    val ONE_LIVE_PER = mapOf(WEIGHT_ENTRY to "logicalDay")
+    val ONE_LIVE_PER = mapOf(WEIGHT_ENTRY to "logicalDay", FOOD_ENTRY to "claudeFingerprint")
 
     /** Compared and reverted per changed field (shared by every log of the day, J-2). */
     val FIELD_WISE = setOf(DAY_STATUS)
