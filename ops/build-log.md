@@ -2696,7 +2696,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Fixer pass on `ccr-a6cc6426-ttqle1`: every finding checked against the code first; status, commit and red → green
   test per finding in the review's "Fix status" table. Fixed: R1 (8117f88), R2 (b1b876f), R3 + a ThreadLocal group-id
   leak found on the way (bab0601), R4/R5/R12 (bdd670f), R6 (4ebf79f), R7/R8/R15 (dde631c), R9 (1655a44), R11
-  (62b2907), R13 (51e5b0e), R14 test side (60a8da6), R16 (ecde617), R19 (this commit). Deferred with owner questions
+  (62b2907), R13 (51e5b0e), R14 test side (60a8da6), R16 (ecde617), R19 (fcbd135). Deferred with owner questions
   in `ops/questions.md`: R10 (journal the fast's hand actions), R18 („אל תציע“ stays a snackbar); R14's debug-build
   assertion (the alpha is a debug APK the owner keeps data in). R17 not changed — ux-flows asks for the pane title;
   TalkBack device check.
