@@ -28,6 +28,21 @@ class FoodScreenshotTest {
         FoodDayScreen(TodaySamples.lunchtime.copy(dayState = app.kalil.core.day.DayStateKind.COMPLETE))
     }
 
+    /**
+     * D11-08 (owner 2026-12-04): a closed past day — the locked line, „העתק להיום“ on the meal headers; the rows' ⋮
+     * offers only „פתח מחדש כדי לערוך“ and „העתק להיום“ (the menu itself: `D1108ClosedDayRowMenuTest`).
+     */
+    @Test
+    fun foodClosedPastDay() = captureMatrix("food_closed_past_day", MATRIX.filter { it.fontScale == 1f }) {
+        FoodDayScreen(
+            TodaySamples.lunchtime.copy(
+                dayOffset = 1,
+                day = "2026-11-06",
+                dayState = app.kalil.core.day.DayStateKind.COMPLETE,
+            ),
+        )
+    }
+
     /** D-94: home's Food card pill on a closed day reopens it. */
     @Test
     fun homeClosed() = captureMatrix("home_closed", MATRIX.filter { it.fontScale == 1f }) {

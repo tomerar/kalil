@@ -2152,6 +2152,8 @@
     <string name="day_locked_open_add">Reopen and add</string>
     <string name="day_locked_cancel">Cancel</string>
     <string name="day_locked_cd">Day closed. Reopen to change food</string>
+    <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
+    <string name="locked_reopen_to_edit">Reopen to edit</string>
     <!-- 011 T613 (A-19): change sentences for the other areas -->
     <string name="change_weight">Weight: %1$s</string>
     <string name="change_workout">Workout: %1$s · %2$s</string>

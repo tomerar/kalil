@@ -270,6 +270,8 @@ fun FoodDayScreen(
                     entryActions,
                     selection,
                     sameAsToday = ahead,
+                    onReopen = onReopenDay,
+                    copyToToday = if (past) ({ ids, slot -> copyIdsToToday(state, ids, slot, entryActions) }) else null,
                 )
                 items(state.meals, key = { it.slot.name }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
@@ -368,9 +370,13 @@ private fun copyToToday(
     section: app.kalil.ui.today.MealSectionUi,
     actions: TodayEntryActions,
 ): () -> Unit = {
+    copyIdsToToday(state, section.entries.filter { !it.needsReview }.map { it.id }, section.slot, actions)
+}
+
+/** „העתק להיום“: [ids] into the same meal today (journaled COPY). */
+private fun copyIdsToToday(state: TodayUiState, ids: List<String>, slot: MealSlot, actions: TodayEntryActions) {
     val today = runCatching { LocalDate.parse(state.day).plusDays(state.dayOffset.toLong()) }.getOrNull()
-    val ids = section.entries.filter { !it.needsReview }.map { it.id }
-    if (today != null && ids.isNotEmpty()) actions.onMoveCopy(ids, true, listOf(today), section.slot)
+    if (today != null && ids.isNotEmpty()) actions.onMoveCopy(ids, true, listOf(today), slot)
 }
 
 @Composable

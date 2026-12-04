@@ -2198,6 +2198,8 @@
     <string name="day_locked_open_add">פתח והוסף</string>
     <string name="day_locked_cancel">ביטול</string>
     <string name="day_locked_cd">היום סגור. פתח מחדש כדי לשנות אוכל</string>
+    <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
+    <string name="locked_reopen_to_edit">פתח מחדש כדי לערוך</string>
     <!-- 011 T613 (A-19): change sentences for the other areas -->
     <string name="change_weight">משקל: %1$s</string>
     <string name="change_workout">אימון: %1$s · %2$s</string>

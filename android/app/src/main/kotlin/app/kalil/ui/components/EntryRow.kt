@@ -65,6 +65,13 @@ class EntryRowMenu(
     val onDuplicate: (() -> Unit)? = null,
     /** T405: TalkBack's way into selection mode (the long-press is announced too, as "Select"). */
     val onSelect: (() -> Unit)? = null,
+    /**
+     * D-94 (owner 2026-12-04, D11-08): a closed day's row. Its ⋮ (and a tap, and TalkBack) offers only
+     * „פתח מחדש כדי לערוך“ ([onReopen]) and „העתק להיום“ ([onCopyToToday]; null when the closed day is today).
+     */
+    val locked: Boolean = false,
+    val onReopen: (() -> Unit)? = null,
+    val onCopyToToday: (() -> Unit)? = null,
 )
 
 /**
@@ -132,9 +139,13 @@ private fun RowBody(
     undo: app.kalil.ui.changes.UndoAction?,
 ) {
     val selecting = selected != null
+    val locked = menu?.locked == true
+    var menuOpen by remember { mutableStateOf(false) }
     // In selection mode a tap (spoken "Select"/"Unselect") is the only row action (G22).
-    val actions = (rowActions(onClick, onDelete, menu) + listOfNotNull(undo?.accessibilityAction()))
-        .takeIf { !selecting }.orEmpty()
+    val actions = (
+        (if (locked) lockedActions(menu!!) else rowActions(onClick, onDelete, menu)) +
+            listOfNotNull(undo?.accessibilityAction())
+        ).takeIf { !selecting }.orEmpty()
     val clickLabel = stringResource(if (selected == true) R.string.select_unselect else R.string.select_select)
     val longLabel = stringResource(R.string.select_select)
     val stateText = stringResource(if (selected == true) R.string.select_selected else R.string.select_not_selected)
@@ -151,7 +162,8 @@ private fun RowBody(
                 // Kept while selecting (it only adds the row): changing the gesture mid-press would turn the
                 // long-press that started selection mode into a tap on release.
                 onLongClick = onLongClick,
-                onClick = onClick,
+                // D11-08: a closed day's row opens its short menu, never the editor.
+                onClick = if (locked && !selecting) ({ menuOpen = true }) else onClick,
             )
             .semantics {
                 if (selected != null) {
@@ -201,7 +213,7 @@ private fun RowBody(
                     )
                 }
             }
-            if (showMenu) RowMenu(d.name, onClick, onDelete, menu!!)
+            if (showMenu) RowMenu(d.name, onClick, onDelete, menu!!, menuOpen) { menuOpen = it }
         }
     }
 }
@@ -243,24 +255,49 @@ private fun rowActions(
     }
 }
 
+/** D11-08: a closed day's row — only reopen and (on a past day) copy to today, spoken as the menu shows them. */
 @Composable
-private fun RowMenu(name: String, onEdit: () -> Unit, onDelete: (() -> Unit)?, menu: EntryRowMenu) {
-    var open by remember { mutableStateOf(false) }
+private fun lockedActions(menu: EntryRowMenu): List<CustomAccessibilityAction> {
+    val labels = listOf(stringResource(R.string.locked_reopen_to_edit), stringResource(R.string.copy_meal_today))
+    return listOf(menu.onReopen, menu.onCopyToToday).mapIndexedNotNull { i, action ->
+        action?.let {
+            CustomAccessibilityAction(labels[i]) {
+                it()
+                true
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowMenu(
+    name: String,
+    onEdit: () -> Unit,
+    onDelete: (() -> Unit)?,
+    menu: EntryRowMenu,
+    open: Boolean,
+    onOpen: (Boolean) -> Unit,
+) {
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { onOpen(true) }) {
             Icon(Icons.Rounded.MoreVert, stringResource(R.string.cd_more_options, name))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            listOf(
-                R.string.action_edit to onEdit,
-                R.string.action_move to menu.onMove,
-                R.string.action_copy to menu.onCopy,
-                R.string.action_duplicate to menu.onDuplicate,
-                R.string.action_delete to onDelete,
-            ).forEach { (label, action) ->
+        DropdownMenu(expanded = open, onDismissRequest = { onOpen(false) }) {
+            val items = if (menu.locked) {
+                listOf(R.string.locked_reopen_to_edit to menu.onReopen, R.string.copy_meal_today to menu.onCopyToToday)
+            } else {
+                listOf(
+                    R.string.action_edit to onEdit,
+                    R.string.action_move to menu.onMove,
+                    R.string.action_copy to menu.onCopy,
+                    R.string.action_duplicate to menu.onDuplicate,
+                    R.string.action_delete to onDelete,
+                )
+            }
+            items.forEach { (label, action) ->
                 if (action != null) {
                     DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                        open = false
+                        onOpen(false)
                         action()
                     })
                 }

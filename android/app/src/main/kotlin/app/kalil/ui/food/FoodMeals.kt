@@ -176,8 +176,10 @@ internal fun Meal(
                 photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
                 badge = e.badge,
                 onClick = { rows.click(e) },
-                onDelete = { rows.onDelete(e.id) }, // swipe, ⋮ or TalkBack action; Undo in the snackbar (T404)
-                menu = rows.menuFor(e, section.slot),
+                // The ⋮ or the TalkBack action (FR-H50: never a gesture); Undo in the change bar. D11-08: a closed
+                // day's row has no delete — its ⋮ offers only reopen and, on a past day, copy to today.
+                onDelete = if (locked) null else ({ rows.onDelete(e.id) }),
+                menu = if (locked) rows.lockedMenu(e, section.slot) else rows.menuFor(e, section.slot),
                 // T405: long-press = selection mode only (G22); a closed day's rows don't move or go (D-94).
                 onLongClick = { if (!locked) rows.actions.onSelect(e.id) },
                 selected = rows.selected(e),
@@ -368,6 +370,10 @@ internal class MealRows(
     val selection: Set<String>,
     /** FT3-02: on a day ahead the chip copies today's meal ("Same as today"). */
     val sameAsToday: Boolean = false,
+    /** D-94 (D11-08): reopens the shown closed day. */
+    val onReopen: () -> Unit = {},
+    /** D11-08: copies these entries into the same meal today; null when the shown day is today. */
+    val copyToToday: ((List<String>, MealSlot) -> Unit)? = null,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
 
@@ -384,6 +390,13 @@ internal class MealRows(
             else -> androidx.compose.ui.state.ToggleableState.Indeterminate
         }
     }
+
+    /** D11-08: a closed day's row — „פתח מחדש כדי לערוך“ and, on a past day, „העתק להיום“ (a waiting photo: reopen). */
+    fun lockedMenu(e: EntryUi, slot: MealSlot): EntryRowMenu = EntryRowMenu(
+        locked = true,
+        onReopen = onReopen,
+        onCopyToToday = copyToToday?.takeIf { !e.needsReview }?.let { copy -> { copy(listOf(e.id), slot) } },
+    )
 
     /** A meal still waiting for review only opens, deletes or is selected (it isn't counted, so it isn't copied). */
     fun menuFor(e: EntryUi, slot: MealSlot): EntryRowMenu = if (e.needsReview) {
