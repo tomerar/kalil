@@ -911,7 +911,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **M1** [A] Denied → no water alarm; granted and back in the app → water is armed again (one recompute). — F56NotificationsDeniedTest.F56_M1
 - ✅ **E1** [A] A life-mode „Drop“ window (Sick) with notifications on → at most one per channel per hour. — F56NotificationsDeniedTest.F56_E1
 - ✅ **E2** [A] A water alarm armed before notifications went off records its attempt; the next one is spaced. — F56NotificationsDeniedTest.F56_E2
-- ✅ **E3** [D] Exact alarms revoked (Android 12–13 settings) → reminders still come, inexact, no storm. — manual script
+- ✅ **E3** [D] Exact alarms revoked (Android 12–12L, API 31–32 settings; 13+ uses USE_EXACT_ALARM) → reminders still come, inexact, no storm. — manual script
 - ✅ **R1** [A] A-28: clock +2 h, water fires, clock back 2 h → no stamp in the future, the next water rings. — T592ClockChangeTest.F56_R1
 - ✅ **R2** [A] A-28: a medication stamp and a „אחר כך“ made while the clock was ahead are cleared; past ones stay. — T592ClockChangeTest.F56_R2
 - ✅ **I1** [D] Doze overnight with notifications denied → battery stats show no wake-up storm in the morning. — manual script
