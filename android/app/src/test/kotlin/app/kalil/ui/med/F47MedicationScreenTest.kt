@@ -249,7 +249,7 @@ class F47MedicationScreenTest {
         open()
         waitTag("med_screen")
         compose.onNodeWithTag("med_add").assertDoesNotExist()
-        compose.onNodeWithText("Up to 5 medications. Use „End treatment“ on one to add another.").performScrollTo()
+        compose.onNodeWithText("Up to 5 medications. Use “End treatment” on one to add another.").performScrollTo()
         compose.onNodeWithContentDescription("End treatment with Example 1").performScrollTo().performClick()
         waitText("Treatment ended — history kept")
         runBlocking {

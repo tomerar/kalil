@@ -19,15 +19,16 @@ Kalil is local-first. There is no Kalil server, no account, no analytics and no 
 
 The Claude features go through your own Claude app or your own GitHub repository, under your accounts. The sync alone
 sends nothing to anyone else; the hourly Claude review is an advanced scheduled task you set up and run yourself. When
-both are off, Kalil only goes online for barcode lookups.
+both are off, Kalil only goes online for barcode lookups (and the scanner's ML Kit metrics above).
 
 ## Medication data
 The optional *Medication support* module stays on the phone. It is in your local and Android backups, so you can
 restore it. It is never part of the GitHub sync, never sent to Claude, and masked in crash reports.
 
 ## Crash reports
-If Kalil crashes, it writes a report to your phone (`Download/Kalil`). Nothing is uploaded. You decide whether to
-share it. Text you typed in the medication module is masked.
+If Kalil crashes, it keeps a report inside the app (the newest five) and puts a copy in your backup folder's `logs/`.
+Nothing is uploaded. You decide whether to share it: Settings › About › **Share crash report**. Text you typed in the
+medication module is masked.
 
 ## Deleting your data
 Uninstalling Kalil deletes its app data. Backup files in your folder stay until you delete them. The medication module

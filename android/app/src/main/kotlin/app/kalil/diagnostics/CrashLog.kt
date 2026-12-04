@@ -22,7 +22,8 @@ import java.time.format.DateTimeFormatter
  * [exportPending] copies each report to `logs/` in the backup folder and keeps it in app-private
  * `crash/reports/` (the newest [KEEP]); Settings › About shares the latest through the FileProvider.
  * 010 T593 (FR-L51, A-24, D-93 amends D-46): never `Download/Kalil` any more — public storage.
- * Beta builds are minified: the matching `*-mapping.txt` on the GitHub release decodes the trace.
+ * Release builds are minified: the `kalil-<v>-mapping.txt` asset on the `v<v>` release decodes the trace (an internal
+ * beta build's mapping is in its `kalil-beta-apk` Actions artifact).
  */
 object CrashLog {
     private const val DIR = "crash"

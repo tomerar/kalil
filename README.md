@@ -56,7 +56,8 @@ for what changed.
 **Optional modules** (off by default, turned on in Settings)
 - *Medication support* — for people taking a prescribed weight-loss medication: a dose log and reminder, eating
   enough protein, side effects with when to call a doctor, medical tasks and a visit summary (text or PDF). Kalil
-  never recommends or changes a dose. This data never leaves the phone.
+  never recommends or changes a dose. This data stays on the phone and in Kalil's own and Android's backups — never in
+  the GitHub sync or sent to Claude.
 
 **Made for everyday use**
 - English and full Hebrew (right-to-left), light and dark themes, large-text and TalkBack support.
@@ -68,9 +69,11 @@ Kalil is local-first: there is no Kalil server and no account.
 
 - Your data lives in the app's own storage on your phone.
 - Backups go to a folder **you** choose and to Android's own backup.
-- The app connects to the internet only for features you use: barcode lookups (Open Food Facts) and the optional
-  GitHub sync for the Claude companion.
-- Medication data is never sent anywhere — not to Claude and not to the GitHub sync.
+- The app connects to the internet only for features you use: barcode lookups (Open Food Facts), the barcode
+  scanner's Google ML Kit (which may send usage metrics to Google) and the optional GitHub sync for the Claude
+  companion.
+- Medication data stays on the phone and in Kalil's own and Android's backups. It is never sent to Claude or to the
+  GitHub sync.
 
 Full details: [PRIVACY.md](PRIVACY.md).
 

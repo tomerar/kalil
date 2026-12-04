@@ -156,7 +156,7 @@
     <string name="setup_floor_value">%1$s kcal</string>
     <string name="setup_floor_less_cd">Lower the minimum by 50 kcal</string>
     <string name="setup_floor_more_cd">Raise the minimum by 50 kcal</string>
-    <string name="setup_floor_warning">A safety limit: the target never goes below it. Lower it only with a dietitian or doctor.</string>
+    <string name="setup_floor_warning">A safety limit: your target stays at or above it — or at your maintenance, if that is lower. Lower it only with a dietitian or doctor.</string>
     <string name="setup_floor_low_title">Under 1,200 kcal a day (%1$s)?</string>
     <string name="setup_floor_low_body">That is below what most adults need. It is best done with a professional who knows you.</string>
     <string name="setup_floor_low_yes">Yes, change it</string>
@@ -168,7 +168,7 @@
     <string name="target_reason_pace">Estimated use %1$s kcal minus %2$s for your chosen pace</string>
     <string name="target_reason_one_percent">Estimated use %1$s kcal minus %2$s (capped at 1%% of your weight per week)</string>
     <string name="target_reason_max_deficit">Estimated use %1$s kcal minus %2$s (the safe maximum)</string>
-    <string name="target_reason_floor">Kept at the safe minimum (estimated use %1$s kcal)</string>
+    <string name="target_reason_floor">Kept at a safe level: your minimum, or your maintenance when that is lower (estimated use %1$s kcal)</string>
     <string name="target_reason_manual">Your own target (estimated use %1$s kcal)</string>
     <string name="target_reason_none">Matches your estimated use of %1$s kcal</string>
     <string name="setup_manual_target">Use my own target (e.g. from a dietitian)</string>
@@ -407,7 +407,7 @@
     <string name="progress_maintenance_switch">Switch to maintenance</string>
     <string name="reason_updated">You burn about %1$s kcal a day (trend %2$s).</string>
     <string name="reason_clamped">You burn about %1$s kcal a day — changed by at most 150 kcal this week.</string>
-    <string name="reason_floor">Kept at your calorie floor for safety.</string>
+    <string name="reason_floor">Kept at a safe level: your calorie floor, or your maintenance when that is lower.</string>
     <string name="reason_not_enough">Your target updates once %2$d of the last 14 days are fully logged (now %1$d).</string>
     <string name="settings_health">Steps and weight from other apps</string>
     <string name="health_import_weight">Import weight from Health Connect</string>
@@ -1769,7 +1769,7 @@
     <string name="med_form_change_day">Change date</string>
     <string name="med_form_sites">Injection sites</string>
     <string name="med_form_arms_note">Arm — per the leaflet, when someone else injects.</string>
-    <string name="med_form_too_many">Up to 5 medications. Use „End treatment“ on one to add another.</string>
+    <string name="med_form_too_many">Up to 5 medications. Use “End treatment” on one to add another.</string>
     <string name="med_form_required">Fill in a name and the dose as prescribed.</string>
     <string name="med_reminders_off">Medication reminders are off in Android’s notification settings, so a dose time won’t ring. You can turn them back on there.</string>
     <string name="med_reminders_fix">Turn on reminders</string>

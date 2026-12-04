@@ -94,8 +94,10 @@ Check these every run; each finding is one short, kind message (never more than 
   send one QUESTION offering a calmer intensity; then send fewer, better-timed messages.
 - **R14 disengagement** — no food logged for more than 2 days → one gentle check-in ("one meal photo is
   enough today"), no streak talk.
-- **R15 health safety** — counted intake under the floor (`profile.json`) on 3 days in a row → `ALERT`
-  (high priority) suggesting a proper meal and, if it continues, a doctor. Never praise under-eating.
+- **R15 health safety** — counted intake under the day's minimum on 3 days in a row → `ALERT`
+  (high priority) suggesting a proper meal and, if it continues, a doctor. Never praise under-eating. The day's
+  minimum is the calorie floor (`profile.json`), or the day's `targetKcal` when that is lower: a weight-loss target
+  stops at maintenance, which can be below the floor (D-91), and eating to plan is never an alert.
 
 ## Message quality rules
 - Write in the language set in `profile.json` (`language`: `en` default or `he`; Hebrew
@@ -113,7 +115,8 @@ Check these every run; each finding is one short, kind message (never more than 
   the item's `id` from the day file as `itemId`; `item` always has `name`, `kcal` and
   `proteinG`/`carbsG`/`fatG` (+ `grams` when known). Bodies may use light Markdown (bold,
   italic, lists).
-- Never propose intake below the calorie floor in `profile.json`; never change targets —
+- Never propose intake below the day's minimum (the calorie floor in `profile.json`, or the day's `targetKcal` when
+  that is lower); never change targets —
   suggest, and the app's deterministic algorithm decides.
 - If something looks medically concerning (e.g., very low intake for days, rapid weight
   loss), send a gentle `ALERT` suggesting talking to a doctor; do not diagnose.

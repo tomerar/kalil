@@ -152,7 +152,7 @@
     <string name="setup_floor_value">%1$s קק״ל</string>
     <string name="setup_floor_less_cd">הורדת המינימום ב-50 קק״ל</string>
     <string name="setup_floor_more_cd">העלאת המינימום ב-50 קק״ל</string>
-    <string name="setup_floor_warning">גבול בטיחות: היעד לא יורד ממנו. כדאי להוריד אותו רק בליווי דיאטנית או רופא.</string>
+    <string name="setup_floor_warning">גבול בטיחות: היעד לא יורד ממנו — או נשאר על השמירה על המשקל, אם היא נמוכה יותר. כדאי להוריד אותו רק בליווי דיאטנית או רופא.</string>
     <string name="setup_floor_low_title">פחות מ-1,200 קק״ל ביום (%1$s)?</string>
     <string name="setup_floor_low_body">זה פחות ממה שרוב המבוגרים צריכים. עדיף לעשות את זה בליווי איש מקצוע שמכיר אותך.</string>
     <string name="setup_floor_low_yes">כן, לשנות</string>
@@ -164,7 +164,7 @@
     <string name="target_reason_pace">הוצאה משוערת %1$s קק״ל פחות %2$s לפי הקצב שבחרת</string>
     <string name="target_reason_one_percent">הוצאה משוערת %1$s קק״ל פחות %2$s (מוגבל ל-1%% מהמשקל בשבוע)</string>
     <string name="target_reason_max_deficit">הוצאה משוערת %1$s קק״ל פחות %2$s (המקסימום הבטוח)</string>
-    <string name="target_reason_floor">נשמר על המינימום הבטוח (הוצאה משוערת %1$s קק״ל)</string>
+    <string name="target_reason_floor">נשמר ברמה בטוחה: המינימום שלך, או השמירה על המשקל כשהיא נמוכה יותר (הוצאה משוערת %1$s קק״ל)</string>
     <string name="target_reason_manual">היעד שבחרת (הוצאה משוערת %1$s קק״ל)</string>
     <string name="target_reason_none">תואם להוצאה המשוערת: %1$s קק״ל</string>
     <string name="setup_manual_target">להשתמש ביעד משלי (למשל מתזונאי)</string>
@@ -399,7 +399,7 @@
     <string name="progress_maintenance_switch">עבור לשמירה</string>
     <string name="reason_updated">אתה שורף בערך %1$s קק״ל ביום (מגמה %2$s).</string>
     <string name="reason_clamped">אתה שורף בערך %1$s קק״ל ביום — שינוי של עד 150 קק״ל השבוע.</string>
-    <string name="reason_floor">נשאר ברצפת הקלוריות ליתר ביטחון.</string>
+    <string name="reason_floor">נשאר ברמה בטוחה: רצפת הקלוריות שלך, או השמירה על המשקל כשהיא נמוכה יותר.</string>
     <string name="reason_not_enough">היעד יתעדכן כשיהיו %2$d ימים רשומים במלואם מתוך 14 האחרונים (עכשיו %1$d).</string>
     <string name="settings_health">צעדים ומשקל מאפליקציות אחרות</string>
     <string name="health_import_weight">ייבא משקל מ-Health Connect</string>

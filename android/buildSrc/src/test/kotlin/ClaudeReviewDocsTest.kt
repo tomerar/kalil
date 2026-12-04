@@ -19,7 +19,7 @@ class ClaudeReviewDocsTest {
 
     @Test
     fun `T596 M2 the Claude review docs carry no owner name, time zone or data repo`() {
-        listOf("claude-scheduled-task.md", "claude-review-prompt.md").forEach { name ->
+        listOf("claude-scheduled-task.md", "claude-review-prompt.md", "kalil-data-README.md").forEach { name ->
             val text = opsDir.resolve(name).readText()
             banned.forEach { assertFalse("owner text /${it.pattern}/ in ops/$name", it.containsMatchIn(text)) }
         }

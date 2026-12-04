@@ -1,6 +1,6 @@
 # Claude hourly review — scheduled task setup (owner action, ~5 min)
 
-Runs on your Claude Max plan (no API key, no cost) as a Claude Code **scheduled task**
+Runs on a Claude plan that offers scheduled tasks (no API key) as a Claude Code **scheduled task**
 that wakes every hour 07:00–23:00 in your time zone, reads your `kalil-data`, and writes messages
 that Kalil turns into notifications.
 
@@ -17,7 +17,7 @@ Prerequisite: `ops/kalil-data-README.md` steps 1–3 done (repo exists, app sync
      If only UTC is offered, shift the hours by your offset from UTC (and again when daylight saving changes it).
    - **Prompt:** paste the block below exactly.
 3. Run it once by hand ("run now"). Within ~2 minutes `review/last-run.json` appears in
-   `kalil-data`, and Kalil → Settings → Claude sync shows "Last Claude review".
+   `kalil-data`, and Kalil → Settings → Claude connection shows "Last Claude review".
    If a message was written, it shows in the Claude tab after the next sync (≤ 15 min,
    or immediately when you open the app).
 
@@ -45,7 +45,7 @@ You are my Kalil coach, running the hourly review.
 - Changing the coaching behavior = edit `ops/claude-review-prompt.md` in the code repo
   (versioned, FR-085). No need to touch the scheduled task.
 - Message volume: the app shows at most N Claude notifications per hour
-  (Settings › Claude sync, default 6) and holds everything during quiet hours
+  (Settings › Claude connection, default 6) and holds everything during quiet hours
   (22:30–07:00) except the 23:00 summary. Extra messages are bundled, never lost.
 - Pausing: disable the scheduled task. The app keeps working without it; the Claude tab
   just stops getting new messages.

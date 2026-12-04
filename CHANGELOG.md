@@ -8,8 +8,8 @@ versions follow SemVer. Each entry: English + one Hebrew summary line.
 - **The public app:** Kalil now comes from GitHub Releases ("Latest"), signed with a private key, with its SHA-256
   next to the APK. It installs as a new app next to the old beta: back up in the beta, restore in the new app. The
   in-app "Update" link opens the latest release.
-- **Calorie target:** a weight-loss target never goes below your daily floor and never above what your body burns. When
-  the two meet, Kalil keeps you at maintenance and says so kindly. New profiles get a floor of 1,200 or your resting
+- **Calorie target:** a weight-loss target stays at or above your daily floor and never above what your body burns.
+  When your floor is at or above what your body burns, the target is your maintenance, and Kalil says so kindly. New profiles get a floor of 1,200 or your resting
   burn, whichever is higher; your saved floor stays as it is. You can change it in Settings, with a warning.
 - A goal weight below the healthy range for your height asks once more before it is saved.
 - Photo sharing with the sync is off for new installs. The sync refuses to send data to a public repository.

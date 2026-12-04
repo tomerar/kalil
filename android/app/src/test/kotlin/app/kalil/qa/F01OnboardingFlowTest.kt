@@ -221,7 +221,7 @@ class F01OnboardingFlowTest {
         compose.onNodeWithText("Up to 0.6 kg/week (1% of your weight)").assertIsDisplayed()
         // 010 D-91: a new profile's floor is max(1,200, BMR) rounded to 50 — here BMR 1,275 → 1,300.
         compose.onNodeWithText("1,300").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Kept at a safe level", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -235,7 +235,7 @@ class F01OnboardingFlowTest {
         type("Daily target", "1200")
         // 010 D-91: this profile's floor is BMR 1,847.5 rounded to 50 = 1,850 (new profiles only, A-8).
         compose.onNodeWithText("1,850").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Kept at a safe level", substring = true).assertIsDisplayed()
         tap("Start using Kalil")
         waitFor("Your day")
         tap("Continue")

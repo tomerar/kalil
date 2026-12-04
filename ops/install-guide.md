@@ -47,7 +47,7 @@ Open Releases › Latest → download → install over. Done.
 
 **Never install an older Kalil over a newer one** (for example a 1.3 APK over 1.4). Newer versions change the
 data format, and an older app can't read it. From 1.4 on, an older app that finds newer data does not crash: it
-shows "this data needs a newer Kalil" with an **Export** button — export, then install the newest version again
+shows "this data needs a newer Kalil" with a **Share a copy of the data** button — share a copy, then install the newest version again
 (G6).
 
 ## Move data to a new phone
@@ -56,9 +56,10 @@ choose **the same folder** → Restore → pick the newest file. The app keeps a
 before restoring.
 
 ## If Kalil crashes
-Open Kalil again once. A report appears in `Download/Kalil/kalil-crash-<time>.txt` (Files app)
-and in `logs/` inside your backup folder. Attach that file in the chat with the architect.
-Beta builds are minified; the release's `*-mapping.txt` decodes the report.
+Open Kalil again once. Kalil keeps the report inside the app: Settings › About › **Share crash report** sends it
+where you choose (for example the chat with the architect). A copy also appears in `logs/` inside your backup folder
+(`kalil-crash-<time>.txt`). Release builds are minified: the `kalil-<version>-mapping.txt` asset on the `v<version>`
+release decodes the report (for an internal beta build, the mapping is in its `kalil-beta-apk` Actions artifact).
 
 ## Later (optional)
 - Claude companion (hourly review): needs the private `kalil-data` repo + a fine-grained token
