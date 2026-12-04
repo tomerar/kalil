@@ -345,18 +345,30 @@ fun KalilApp(
     var changesOpen by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(false)
     }
+    // 011 ux §7: 🕒 in an area pre-filters the sheet to that area and its day (null = all, today).
+    var changesArea by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<String?>(null)
+    }
+    var changesDay by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<String?>(null)
+    }
+    val openChanges: (app.kalil.core.journal.Area?, String?) -> Unit = { area, day ->
+        changesArea = area?.name
+        changesDay = day
+        changesOpen = true
+    }
     // „פתח“ after "changed since" (bar and sheet): a meal opens in its editor; other rows stay where they are.
     val openChangedRow: (app.kalil.core.journal.RowKey) -> Unit = { row ->
         if (row.table == app.kalil.core.journal.JournalTables.FOOD_ENTRY) {
             changesOpen = false
-            navController.navigate(TodayRoute) {
-                popUpTo(navController.graph.findStartDestination().id)
-                launchSingleTop = true
-            }
-            runCatching { navController.getBackStackEntry<TodayRoute>() }.getOrNull()
+            // 011 T608: a meal is edited in the Food area (FR-H22).
+            navController.openFood()
+            runCatching { navController.getBackStackEntry<app.kalil.ui.navigation.FoodRoute>() }.getOrNull()
                 ?.savedStateHandle?.set(EDIT_REQUEST, row.rowId)
         }
     }
+    // 011 A-29: „בטל: …“ on the rows of the area where the bar's change happened.
+    val undoAction = app.kalil.ui.changes.rememberUndoAction(changeBar)
     if (changesOpen) {
         app.kalil.ui.changes.ChangesSheet(
             viewModel = hiltViewModel(),
@@ -366,6 +378,8 @@ fun KalilApp(
                 navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
             },
             onOpenRow = openChangedRow,
+            area = changesArea?.let { a -> app.kalil.core.journal.Area.entries.firstOrNull { it.name == a } },
+            day = changesDay,
         )
     }
     Scaffold(
@@ -375,7 +389,7 @@ fun KalilApp(
                 if (!inOnboarding) {
                     app.kalil.ui.changes.ChangeBarHost(
                         changeBar,
-                        onOpenChanges = { changesOpen = true },
+                        onOpenChanges = { openChanges(null, null) },
                         onOpenRow = openChangedRow,
                     )
                 }
@@ -434,6 +448,7 @@ fun KalilApp(
                 app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
                 app.kalil.ui.components.LocalPasteHint provides pasteHint,
+                app.kalil.ui.changes.LocalUndoAction provides undoAction,
             ) {
                 NavHost(
                     navController = navController,
@@ -626,6 +641,31 @@ fun KalilApp(
                             )
                         }
                     }
+                    composable<app.kalil.ui.navigation.FoodRoute> { foodEntry ->
+                        val editRequest by foodEntry.savedStateHandle.getStateFlow<String?>(EDIT_REQUEST, null)
+                            .collectAsStateWithLifecycle()
+                        ProvideNavScope {
+                            app.kalil.ui.food.FoodDayRoute(
+                                onCapture = { method, slot ->
+                                    navController.capture(method, slot, openClaude, pasteFromClaude)
+                                },
+                                onCaptureOnDay = { method, slot, day ->
+                                    navController.capture(method, slot, openClaude, pasteFromClaude, day)
+                                },
+                                onAddToDay = { day, slot ->
+                                    navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
+                                },
+                                onOpenReview = { id -> navController.navigate(ReviewDest(id)) },
+                                onOpenChanges = { day -> openChanges(app.kalil.core.journal.Area.FOOD, day) },
+                                onOpenCoach = { coachClaude() },
+                                onCravingOpen = {
+                                    claudeFood.record(app.kalil.core.claude.LoopEventType.CRAVING_OPEN)
+                                },
+                                editRequest = editRequest,
+                                onEditRequestHandled = { foodEntry.savedStateHandle[EDIT_REQUEST] = null },
+                            )
+                        }
+                    }
                     composable<DiaryRoute> {
                         // T416: a tapped day opens on Today (SelectedDay), as the Today tab.
                         DiaryRoute(onOpenDay = {
@@ -670,7 +710,7 @@ fun KalilApp(
                                 navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
                             },
                             onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
-                            onOpenChanges = { changesOpen = true },
+                            onOpenChanges = { openChanges(null, null) },
                         )
                     }
                     composable<app.kalil.ui.navigation.RecentlyDeletedDest> {
@@ -767,6 +807,13 @@ fun KalilApp(
 /** A new answer always gets a fresh review: one already open is replaced (the newest block wins, T351). */
 private fun NavHostController.openClaudeMeal() = navigate(ClaudeMealDest) {
     popUpTo<ClaudeMealDest> { inclusive = true }
+}
+
+/** The Food tab (011 T608), as a tab switch keeps each tab's stack. */
+private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.FoodRoute) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
 }
 
 /** Leaves onboarding for Today, clearing the onboarding back stack. */

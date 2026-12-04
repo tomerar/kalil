@@ -23,6 +23,7 @@ import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.repo.DayStatusRepository
 import app.kalil.data.repo.ProfileRepository
 import app.kalil.ui.eventually
+import app.kalil.ui.food.MonthCalendar
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.SelectedDay
 import app.kalil.ui.today.TodayRig

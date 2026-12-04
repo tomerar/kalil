@@ -5,7 +5,7 @@ import app.kalil.core.history.DayMark
 import app.kalil.core.history.DayRow
 import app.kalil.ui.diary.DiaryScreen
 import app.kalil.ui.diary.HistoryUiState
-import app.kalil.ui.diary.MonthCalendar
+import app.kalil.ui.food.MonthCalendar
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config

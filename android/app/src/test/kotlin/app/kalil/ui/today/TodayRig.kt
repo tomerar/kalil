@@ -179,7 +179,7 @@ class TodayRig(dir: File) {
             val h by history.state.collectAsStateWithLifecycle()
             val day by vm.state.collectAsStateWithLifecycle()
             KalilTheme {
-                app.kalil.ui.diary.HistoryCalendarSheet(
+                app.kalil.ui.food.HistoryCalendarSheet(
                     h,
                     runCatching { java.time.LocalDate.parse(day.day) }.getOrNull(),
                     onOpen = history::open,
@@ -343,6 +343,54 @@ class TodayRig(dir: File) {
                     }
                 }
                 app.kalil.ui.changes.ChangeBarHost(bar)
+            }
+        }
+    }
+
+    /** 011 T608: the Food area on the same view model, as `FoodDayRoute` wires it (+ the change bar under it). */
+    @Composable
+    fun Food(
+        snackbar: SnackbarHostState = remember { SnackbarHostState() },
+        onCapture: (app.kalil.ui.add.CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
+        onOpenEntry: (EntryUi) -> Unit = {},
+        onOpenCalendar: () -> Unit = {},
+        onOpenChanges: () -> Unit = {},
+        onCloseDay: () -> Unit = {},
+    ) {
+        val vm = restarted ?: vm
+        val state by vm.state.collectAsStateWithLifecycle()
+        val selection by vm.selection.collectAsStateWithLifecycle()
+        val allSelected by vm.allPicked.collectAsStateWithLifecycle()
+        val usualChips by vm.usualChips.collectAsStateWithLifecycle()
+        KalilTheme {
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.kalil.ui.changes.LocalUndoAction provides app.kalil.ui.changes.rememberUndoAction(bar),
+            ) {
+                androidx.compose.foundation.layout.Column {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                        app.kalil.ui.food.FoodDayScreen(
+                            state,
+                            onPreviousDay = { vm.previousDay() },
+                            onNextDay = { vm.nextDay() },
+                            onToday = { vm.toToday() },
+                            onOpenChanges = onOpenChanges,
+                            onOpenCalendar = onOpenCalendar,
+                            onCapture = onCapture,
+                            onOpenEntry = onOpenEntry,
+                            onDeleteEntry = { vm.deleteEntry(it) },
+                            onCloseDay = onCloseDay,
+                            onReopenDay = { vm.reopenDay() },
+                            entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
+                                remember(vm, snap) { vm.entryActions(snap::launch) }
+                            },
+                            usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
+                            selection = selection,
+                            allSelected = allSelected,
+                            snackbar = snackbar,
+                        )
+                    }
+                    app.kalil.ui.changes.ChangeBarHost(bar)
+                }
             }
         }
     }

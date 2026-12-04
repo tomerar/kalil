@@ -5,11 +5,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.kalil.R
 import kotlinx.serialization.Serializable
@@ -18,6 +18,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object TodayRoute
 
 @Serializable data object DiaryRoute
+
+/** 011 T608 (FR-H20): the Food area — the day's full food diary (the day Today shows). */
+@Serializable data object FoodRoute
 
 @Serializable data object ProgressRoute
 
@@ -127,7 +130,9 @@ enum class TopLevelDestination(
     val icon: ImageVector,
 ) {
     TODAY(TodayRoute, R.string.nav_today, Icons.Rounded.Home, Icons.Outlined.Home),
-    DIARY(DiaryRoute, R.string.nav_diary, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
+
+    // 011 T608 (D-87): Food replaces the Diary tab; the history calendar opens from Food's 📅.
+    FOOD(FoodRoute, R.string.nav_food, Icons.Rounded.Restaurant, Icons.Outlined.Restaurant),
     PROGRESS(
         ProgressRoute,
         R.string.nav_progress,

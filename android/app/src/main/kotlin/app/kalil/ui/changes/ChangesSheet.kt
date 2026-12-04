@@ -46,7 +46,14 @@ fun ChangesSheet(
     onDismiss: () -> Unit,
     onOpenRecentlyDeleted: () -> Unit,
     onOpenRow: ((RowKey) -> Unit)? = null,
+    /** 011 ux §7: 🕒 in an area opens the sheet pre-filtered to that area (and the day it shows); null = all. */
+    area: app.kalil.core.journal.Area? = null,
+    day: String? = null,
 ) {
+    androidx.compose.runtime.LaunchedEffect(area, day) {
+        viewModel.area(area)
+        day?.let { viewModel.showDay(it) }
+    }
     val ui by viewModel.state.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss) {
         ui?.let { ChangesContent(it, viewModel, onOpenRecentlyDeleted, onOpenRow) }

@@ -132,7 +132,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: 31-day-old groups are deleted and 29-day-old ones are kept (fake clock); the prune is idempotent and runs
     off the main thread.
 
-- [ ] **T608 Food area** (FR-H20…H23; ux-flows §3; G-8)
+- [x] **T608 Food area** (FR-H20…H23; ux-flows §3; G-8)
   - Files: new `ui/food/FoodDayScreen.kt` + `FoodDayViewModel.kt`; **move** (not rewrite) the meal composables out
     of `ui/today/TodayScreen.kt` (`Meal` ~1917 and its helpers: `SkippedLine`, `SnapLaterChip`, `UsualFoodChip`,
     the waiting-photo badge) into `ui/food/`; the Diary calendar from `ui/diary/DiaryScreen.kt` becomes

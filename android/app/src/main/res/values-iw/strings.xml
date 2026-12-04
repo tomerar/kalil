@@ -2117,4 +2117,17 @@
     <string name="changes_empty">אין שינויים ביום הזה</string>
     <string name="changes_after_restore">השחזור החליף את הנתונים — שינויים מלפני כן לא מופיעים כאן</string>
     <string name="changes_kept_days">שינויים נשמרים 30 יום</string>
+    <string name="nav_food">אוכל</string>
+    <string name="food_title">אוכל</string>
+    <string name="food_day_total">%1$s · %2$s קק״ל</string>
+    <string name="food_calendar">ימים קודמים</string>
+    <string name="food_changes">שינויים</string>
+    <string name="food_totals">%1$s קק״ל · חלבון %2$s ג׳ · פחמימות %3$s ג׳ · שומן %4$s ג׳</string>
+    <string name="copy_meal_today">העתק להיום</string>
+    <string name="copy_meal_today_cd">העתק את %1$s להיום</string>
+    <string name="day_prev">יום קודם</string>
+    <string name="day_next">יום הבא</string>
+    <string name="day_label_today">היום</string>
+    <string name="day_label_yesterday">אתמול</string>
+    <string name="a11y_undo_action">בטל: %1$s</string>
 </resources>

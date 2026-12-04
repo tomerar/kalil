@@ -413,3 +413,6 @@ fun SaveMealDialog(initialName: String, onSave: (String) -> Unit, onDismiss: () 
 }
 
 private const val MAX_MEAL_NAME = 80
+
+/** 011 T608: the usual-now chips' actions moved with the meal sections to the Food area (`ui/food`). */
+typealias UsualChipsActions = app.kalil.ui.food.UsualChipsActions

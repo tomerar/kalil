@@ -90,6 +90,8 @@ fun EntryRow(
     selected: Boolean? = null,
     /** T407: the amount as logged ("2 slices · 60 g"), under the name; null = not shown. */
     amount: String? = null,
+    /** 011 A-29: „בטל: …“ while the change bar shows a change of this area; null = none. */
+    undo: app.kalil.ui.changes.UndoAction? = null,
 ) {
     val row = @Composable {
         RowBody(
@@ -99,6 +101,7 @@ fun EntryRow(
             menu,
             onLongClick,
             selected,
+            undo,
         )
     }
     // 011 FR-H50 (G-1): no gesture deletes — a scroll that drifts sideways can't lose a meal. Delete is the ⋮ menu,
@@ -126,10 +129,12 @@ private fun RowBody(
     menu: EntryRowMenu?,
     onLongClick: (() -> Unit)?,
     selected: Boolean?,
+    undo: app.kalil.ui.changes.UndoAction?,
 ) {
     val selecting = selected != null
     // In selection mode a tap (spoken "Select"/"Unselect") is the only row action (G22).
-    val actions = rowActions(onClick, onDelete, menu).takeIf { !selecting }.orEmpty()
+    val actions = (rowActions(onClick, onDelete, menu) + listOfNotNull(undo?.accessibilityAction()))
+        .takeIf { !selecting }.orEmpty()
     val clickLabel = stringResource(if (selected == true) R.string.select_unselect else R.string.select_select)
     val longLabel = stringResource(R.string.select_select)
     val stateText = stringResource(if (selected == true) R.string.select_selected else R.string.select_not_selected)

@@ -2495,3 +2495,22 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   dispatcher for the test); `DailyChecksWorker.doWork` prunes first, before the self-checks.
 - Green: `JournalPruneTest` 4/4 (31 days goes, 29 stays, a second run removes 0; a day later the 29-day group goes;
   the prune hops to its dispatcher; the worker calls it); `app.kalil.data.journal.*` 23/23.
+
+### T608 Food area (2026-12-04)
+- SC-H4 pins first: `T608FoodAreaTest` measures each 1.8 Today job on Today (green on the 1.8 layout), then on Food —
+  delete via ⋮ 2→2, edit 1→1, move/copy ≤ Today+1, selection delete 2→2, „כמו אתמול“ 1→1, skipped-meal Undo 1→1, a
+  past day ≤ +1, a waiting photo's review 1→1, „צלם לאחר כך“ on both. Red: `rig.Food` / `FoodDayScreen` unresolved.
+- `ui/food/`: `FoodDayScreen` (top bar „אוכל“ + 🕒 „שינויים“ pre-filtered to FOOD and the day + 📅 „ימים קודמים“;
+  day header with ‹ › and a swipe on the header only, RTL-aware; meals, totals, close-the-day footer, FAB/selection);
+  `FoodMeals` / `FoodHosts` / `FoodSelection` = the meal list, edit sheet, events, craving sheet and selection hosts
+  moved out of `TodayScreen` so Today and Food share them (Today keeps its meals until T611). `HistoryCalendar` →
+  `food/HistorySheet`. Past days: „העתק להיום“ on each meal header (1 tap, a journaled COPY into the same meal today).
+- A-29: `LocalUndoAction` gives the rows of the changed area a TalkBack action „בטל: <sentence>“ (bar's Undo).
+- Deviation (ponytail): no `FoodDayViewModel` — Food reuses `TodayViewModel` (its own nav-entry instance; the day is
+  the shared `SelectedDay`), which already holds every meal action; a copy would duplicate ~1,200 lines. T611 then
+  renders only summaries on home instead of dropping the lists from `TodayUiState`.
+- The Diary tab is replaced by Food now (T612 does the full bar/More); `DiaryScreen` stays unrouted until T612.
+- Green: `T608FoodAreaTest` 16/16 (pins, header swipe both directions and RTL, F60 on Food: sideways drags/flings
+  delete nothing, copy to today = 1 tap, top-bar callbacks, A-29 action reverts the add); `MainShellTest` updated
+  (Today · Food · Progress); new `FoodScreenshotTest` (food_today 8 variants, food_past_day 4). Full
+  `:app:testDebugUnitTest`: 1806 tests, the one failure was the shell's tab label (fixed). ktlint, detekt green.

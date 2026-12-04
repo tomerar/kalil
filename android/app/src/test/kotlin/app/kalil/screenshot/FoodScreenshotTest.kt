@@ -1,0 +1,24 @@
+package app.kalil.screenshot
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.ui.food.FoodDayScreen
+import app.kalil.ui.today.TodaySamples
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** 011 T608 (ux §3, design-system §P): the Food area — light/dark × en/he × 100/200 %, today and a past day. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class FoodScreenshotTest {
+    @Test
+    fun foodToday() = captureMatrix("food_today") { FoodDayScreen(TodaySamples.lunchtime) }
+
+    /** A past day: each meal header offers „העתק להיום“ (ux §13.6). */
+    @Test
+    fun foodPastDay() = captureMatrix("food_past_day", MATRIX.filter { it.fontScale == 1f }) {
+        FoodDayScreen(TodaySamples.lunchtime.copy(dayOffset = 1, day = "2026-11-06"))
+    }
+}

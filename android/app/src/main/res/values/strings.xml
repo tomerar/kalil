@@ -2075,4 +2075,17 @@
     <string name="changes_empty">No changes on this day</string>
     <string name="changes_after_restore">The restore replaced your data — changes from before it aren\'t listed here</string>
     <string name="changes_kept_days">Changes are kept for 30 days</string>
+    <string name="nav_food">Food</string>
+    <string name="food_title">Food</string>
+    <string name="food_day_total">%1$s · %2$s kcal</string>
+    <string name="food_calendar">Past days</string>
+    <string name="food_changes">Changes</string>
+    <string name="food_totals">%1$s kcal · protein %2$s g · carbs %3$s g · fat %4$s g</string>
+    <string name="copy_meal_today">Copy to today</string>
+    <string name="copy_meal_today_cd">Copy %1$s to today</string>
+    <string name="day_prev">Previous day</string>
+    <string name="day_next">Next day</string>
+    <string name="day_label_today">Today</string>
+    <string name="day_label_yesterday">Yesterday</string>
+    <string name="a11y_undo_action">Undo: %1$s</string>
 </resources>

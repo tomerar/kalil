@@ -40,6 +40,9 @@ import app.kalil.core.history.DayRow
 import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.food.DayDot
+import app.kalil.ui.food.HistoryCalendarSheet
+import app.kalil.ui.food.dayDescription
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
