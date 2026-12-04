@@ -2325,3 +2325,25 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - 2026-12-04: PR #30 merged (6deaa8f). Owner: no public release now — beta 1.8.1-beta.113 (`app.kalil.beta`, fixed key,
   installs over 1.8.0, sha256 75a4df43…891512fe) sent as a chat file. `ci` and `dev-build` are manual-only (save
   Actions minutes). The private release key is not created in the repo or secrets yet; the public release waits.
+
+## v1.9.0 (011)
+
+### STEP 0 (2026-12-04)
+- Goldfish review `docs/reviews/2026-12-04_011-goldfish.md` committed; Amendments A-1…A-31 in `specs/011-calm-home/tasks.md`
+  (A-11 replaced by the owner: local beta, run 114; A-7 recommended option); round 5 owner answers (Q1–Q8 all (a)) in
+  spec › Clarifications; C-1…C-12 fixed in the documents.
+
+### T600a Compose BOM → material3 1.5 (2026-12-04)
+- No red test (a dependency bump): the gate is the check. BOM `2026.09.00` → `2026.11.01` — the first BOM mapping
+  material3 1.5.0 (Compose 1.13.0). `2026.12.00` (1.13.1) also maps 1.5.0; both need `compileSdk` 37.1
+  (`checkDebugAarMetadata` failed on 37.0: "requires … compile against version 37.1"), so `:app` compiles against
+  `release(37) { minorApiLevel = 1 }` (platform `android-37.1` installed here with sdkmanager; CI's AGP downloads it).
+  `targetSdk` stays 37: no runtime behaviour change.
+- `KalilTheme` → `MaterialExpressiveTheme(motionScheme = MotionScheme.standard())` (design-system §P). The code had no
+  `LocalMotionScheme` use. Expressive APIs (javap of material3 1.5.0 `classes.jar`): `ShortNavigationBar`,
+  `FloatingActionButtonMenu`, `FloatingToolbar`, `MaterialExpressiveTheme` carry no `ExperimentalMaterial3ExpressiveApi`
+  → stable, no wrapper needed (`SearchBar` still carries `ExperimentalMaterial3Api`, which proves the check reads them).
+  New deprecation warnings only (`rememberModalBottomSheetState`, old `ListItem`, `Slider`, `PasswordVisualTransformation`,
+  `LocalClipboardManager`); left as they are (no behaviour change, not this task).
+- Green: `:core:test` 805/805; `verifyRoborazziDebug` (all `:app` unit tests in verify mode) 1738, 1 skipped, 0 failed —
+  the 578 screenshot goldens are unchanged (no diff to review).

@@ -43,7 +43,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: the owner's answer is recorded in spec › Clarifications with the date. Any change he asks for is copied
     into ux-flows.md / copy.md before T604.
 
-- [ ] **T600a Compose BOM → material3 1.5 (Expressive APIs)** (design-research Verdict 1; D-31 "wait for material3 1.5
+- [x] **T600a Compose BOM → material3 1.5 (Expressive APIs)** (design-research Verdict 1; D-31 "wait for material3 1.5
   stable" is now met: stable 2026-11-18)
   - Files: `android/gradle/libs.versions.toml` (`composeBom` 2026.09.00 → the first BOM that maps material3 1.5.x,
     expected 2026.12.00; confirm on the BOM mapping page), `ui/theme/` (`MaterialExpressiveTheme`,

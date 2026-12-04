@@ -69,7 +69,10 @@ if (hasReleaseKey) {
 
 android {
     namespace = "app.kalil"
-    compileSdk = 37
+    // 011 T600a: Compose 1.13 (BOM 2026.11.01, material3 1.5) requires compiling against 37.1; targetSdk stays 37.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "app.kalil"
