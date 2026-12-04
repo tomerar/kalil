@@ -32,7 +32,7 @@ CREATE TABLE change_journal (
   afterUpdatedAt INTEGER,                -- precondition token
   summaryJson TEXT NOT NULL,             -- structured, locale-free: {name, kcal, ml, kg, slot, count…}
   revertsGroupId TEXT,                   -- set on REVERT groups
-  dismissedAt INTEGER                    -- the change bar's ✕ (group level, written on the first row)
+  dismissedAt INTEGER                    -- the change bar's ✕ (group level, written on all rows)
 );
 CREATE INDEX index_change_journal_logicalDay_at ON change_journal(logicalDay, at);
 CREATE INDEX index_change_journal_groupId ON change_journal(groupId);
@@ -40,12 +40,13 @@ CREATE INDEX index_change_journal_groupId ON change_journal(groupId);
 - One row per touched row. A group = all rows of one user action (e.g. a meal with 4 items + a library use-count
   delta + a day-state clear = 6 rows, 1 group, 1 sentence).
 - Snapshots use the same kotlinx-serialization DTOs as the backup file (no second schema of the entities).
-- `MIGRATION_5_6` = the two statements above. Exported `6.json`, `FROZEN_V6_SHA256`. Schema 5 stays frozen.
+- `MIGRATION_5_6` = the CREATE TABLE + the index statements above (STEP 0 A-2/A-3 add `role`, `madeDay` and a
+  `(madeDay, at)` index). Exported `6.json`, `FROZEN_V6_SHA256`. Schema 5 stays frozen.
 - **Backup / repo:** `BackupData` gets no journal field. `DataRepoExporter` is unchanged (it never sees the table). Add
   a test that the exported JSON has no `change_journal`. Android Auto Backup carries the DB file, journal included,
   like every table.
-- **Retention:** `DailyChecksWorker` deletes groups whose `at` is older than 30 days (the same as tombstone
-  retention, D-42).
+- **Retention:** `DailyChecksWorker` deletes groups whose `at` is older than 30 days (the Recently-deleted window,
+  DR-04; tombstones themselves are kept forever, D-40).
 
 ## 2. One writer: `ChangeWriter`
 ```kotlin
@@ -58,7 +59,7 @@ interface ChangeTx {          // used inside block
   fun summary(s: ChangeSummary)                                      // the sentence's data
 }
 ```
-- `change()` = `mutex.withLock { db.withTransaction { … } }`. It reads `before` for each touched row, runs the block
+- `change()` = `withContext(NonCancellable) { db.withTransaction { … } }`, never `DataMutex` (STEP 0 A-1). It reads `before` for each touched row, runs the block
   and writes the journal rows in the **same** transaction (a crash leaves either both or neither).
 - **Inventory (G-5), all routed through `ChangeWriter` in T603:**
   - `FoodRepository` (log, edit, move, copy, delete, bulk)
@@ -103,8 +104,8 @@ interface ChangeTx {          // used inside block
   slot directly above the bar. The bar's state comes from a `ChangeBarViewModel` (activity-scoped) that collects
   `journalDao.latestUndismissedGroup()` together with the in-memory `UndoEvent`, so the bar survives process death
   (FR-H46).
-  - Hidden when the latest group is dismissed, older than the logical day, or replaced by a newer one.
-  - Leaving to another tab sets `dismissedAt`.
+  - Hidden when the shown group is dismissed (✕), made before the current logical day, or replaced by a newer one.
+    A tab switch never dismisses it (owner, round 4).
 - **Home (H1):** `TodayScreen` shrinks to hero + area cards + status line + footer.
   - Its `TodayUiState` drops the meal lists and keeps per-area summaries (cheaper recomposition; it also fixes
     pre-launch K-22 by moving the computation off the main thread, `flowOn(Default)`, and sharing one minute ticker).

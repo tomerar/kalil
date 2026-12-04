@@ -347,7 +347,7 @@ Spec, colours and the generator: `docs/brand/README.md`.
 | Job | Taps |
 |---|---|
 | Log the usual for the current meal from home | 1 |
-| Log a known food from home via the Food card „+ הוסף“ | ≤ 3 |
+| Log a known food from home via the Food card „+ הוסף“ | 2 |
 | A 4-item meal | ≤ 9 |
 | A cup of water from home | 1 |
 | Weigh-in from home | ≤ 2 |

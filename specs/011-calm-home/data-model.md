@@ -88,13 +88,15 @@ a **new** `updatedAt` (so a later redo has a precondition). A null `beforeJson` 
 It is never a hard delete.
 
 ## 6. Retention, backup, privacy
-- `DailyChecksWorker` deletes groups whose `at` < now − 30 days, in one statement per day. Tombstones follow D-42.
+- `DailyChecksWorker` deletes groups whose `at` < now − 30 days, in one statement per day (the Recently-deleted window, DR-04).
+  Tombstones themselves are kept forever (D-40).
 - **Not** in `BackupData` and **not** in `DataRepoExporter`. Tests assert that the backup JSON and the repo export have
   no journal key. The backup format stays 4.
 - Restore (`RestoreService`) deletes all journal rows in the same transaction and writes one info flag
   (`DeviceLocalStore.journalResetAt`) for the sheet's "restore replaced the data" line.
 - Android Auto Backup copies the DB file with the journal like any table (D-88).
-- Crash reports and DB copies mask `change_journal.*Json` like the medication tables (009 masking).
+- Journal JSON and sentences are never logged (`KLog`); `Redaction`/`MedNames` already cover names in crash text. The
+  user-shared DB copy (D-93) includes the journal like every table (STEP 0 A-21).
 - With the medication module off, `MED` groups are hidden in the sheet and the bar but kept. „מחק את נתוני הליווי“
   also deletes `MED` journal rows.
 

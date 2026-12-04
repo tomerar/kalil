@@ -21,7 +21,8 @@ Bottom bar (always 4) ───────────────────�
   התקדמות Progress  ← unchanged from 1.8
   עוד    More       ← list screen (§8)
 FAB "+": on Food only (owner decision, round 3). Tap = the add sheet (unchanged, D-68); long-press = Claude
-(unchanged). On Today the Food card's „+ הוסף“ opens the same sheet.
+(unchanged). On Today the Food card's „+ הוסף“ opens **Add food directly** (§13, owner round 4); the "+" sheet
+stays on the Food FAB.
 Change bar: a slim bar docked above the bottom bar on all 4 tabs and on area screens (§6).
 Area screens (pushed, predictive back): Water (§4) · Weight (§5) · Movement · Medication (P13 gate).
 Sheets: Today's changes (§7) · Status („דברים לראות“, §2.4) · Past days calendar (from Food).
@@ -62,7 +63,7 @@ Navigation rules:
 | Card | Summary (examples) | Quick action | Tap on the card |
 |---|---|---|---|
 | Food | „בוקר 410 · נשנוש 150 · צהריים —“ (logged meals only; "—" for a meal whose time has passed) | Always „+ הוסף“ → Add food (§13) for the current meal, search focused (the usual lives on the next-step card) | Food (§3), scrolled to the current meal |
-| Water | „1.2 מתוך 2.5 ל׳“ | „+ כוס“ (default cup, one tap, journaled) | Water (§4) |
+| Water | „1.2 מתוך 2.5 ל׳“ | „+<last drink>“ like 1.8 (e.g. „+330“; round 5 Q2), one tap, journaled | Water (§4) |
 | Weight | „מגמה 84.6 · ‎−0.4 השבוע“ / „עוד לא נשקלת היום“ | „שקילה“ → the weight dialog (as 1.8) | Weight (§5) |
 | Movement | „32 דק׳ הליכה השבוע“ / today's workout | „+ אימון“ → the workout dialog | Movement area |
 | Medication | „המנה של היום: עוד לא סומנה“ / „נלקחה 09:00“ | „נלקח“ when a dose is due (the 1.8 med card's due action) | Medication screen |
@@ -173,7 +174,7 @@ any SHOWN* ──process death──▶ restored from the journal (latest undism
 
 ## 7. Today's changes (sheet)
 - Opens from: the bar's „שינויים (n)“; 🕒 in Food, Water, Weight, Movement and Medication (pre-filtered to that area);
-  More › „שינויים אחרונים“.
+  More › „שינויים“.
 - Header: „שינויים היום“ + day chips („היום“, „אתמול“, „‹ עוד ימים“ → a 30-day list).
 - Filters: „הכל“ · „רק מחיקות“ (this replaces Recently deleted) · area (when not pre-filtered).
 - Rows, newest first: `time · sentence (+ source line) · [בטל]` or, for a reverted group, „בוטל ב-12:42“ in secondary
@@ -192,11 +193,12 @@ A plain list with icons, in this order:
 4. Movement
 5. Medication (only when on)
 6. „צום“ (the fasting screen; the hero keeps its fasting split)
-7. „שינויים אחרונים“
-7. „נמחקו לאחרונה“ (opens the changes sheet with „רק מחיקות“)
-8. My foods
-9. Settings
-10. About
+7. „שינויים“ (the changes sheet)
+8. „נמחקו לאחרונה“ (the 1.8 Recently deleted screen, kept: deletes made before 1.9 are only there; the sheet's
+   „רק מחיקות“ filter links to it)
+9. My foods
+10. Settings
+11. About
 
 ## 9. Add flow without bouncing (meal tray)
 Entry points: the Food card's „+ הוסף“, a meal's „+ הוסף ל<meal>“, the next-step „משהו אחר“ and the "+" sheet's
@@ -205,7 +207,7 @@ is superseded where §13 is more precise.
 
 | Step | What the user sees |
 |---|---|
-| Open | Full screen with **no bottom navigation**: the tray takes that slot and shows the flow's last change with „בטל“ (design-research C3). Search field focused only when opened by the FAB; tabs „הרגילים · אחרונים · המזונות שלי“; empty tray hidden |
+| Open | Full screen with **no bottom navigation**: the tray takes that slot and shows the flow's last change with „בטל“ (design-research C3). Search field autofocused from every entry point (§13.1); tabs „הרגילים · אחרונים · המזונות שלי“; empty tray hidden |
 | Tap "+" on a row | The item is logged immediately with its default portion (journaled). The "+" turns into ✓ for 1 s. The tray appears: „<meal>: 1 פריט · 200 קק״ל — סיום“ |
 | Tap a row | The amount step (as 1.8). Saving returns **to this add screen**, the search clears and the tray updates |
 | Search → result → save | Same: back to this screen |
@@ -220,9 +222,15 @@ item is saved at tap 2; „סיום“ only leaves). A 4-item meal with one amou
 ## 10. Notifications and deep links
 | Source | 1.8 target | 1.9 target |
 |---|---|---|
-| Meal reminder "log lunch" | Today (+ edit request) | Food › lunch section, with the add flow open when the action was „הוסף“ |
-| Quick drink action | (in-app write) | Same write, journaled with source NOTIFICATION; the bar shows it when the app opens that day |
-| Weigh-in reply | Today | Weight area |
+| Meal reminder (`ACTION_SNAP`) | Camera / Snap in Claude | unchanged |
+| Meal reminder in-notification `LOG_FAVORITE` / `SAME_AS_YESTERDAY` | (in-notification write) | Same write, journaled with source NOTIFICATION (history only, Q1) |
+| Review › „הזן ידנית“ (`editRequest`) | Today + editor | `FoodRoute(day)` + editor |
+| Quick drink action | (in-app write) | Same write, journaled with source NOTIFICATION; shown in „שינויים“ with its source (Q1: never replaces the bar) |
+| Weigh-in reply (`ACTION_WEIGHT`, inline RemoteInput) | (no app) | unchanged write, journaled NOTIFICATION |
+| `OPEN_FEED` | Claude tab | More › Claude |
+| `ACTION_SEND` (share into Kalil) | Claude import | unchanged |
+| `OPEN_PROGRESS` | Progress | unchanged |
+| `CloseDayPlanner.ACTION_OPEN` | Today + close-day sheet | unchanged |
 | Close the day | Today footer | Today footer (unchanged) |
 | Dose „נלקח“ | (write) | Journaled, source NOTIFICATION |
 | Launcher shortcut „צלם ארוחה“ | Today + snap | unchanged |
@@ -230,10 +238,11 @@ item is saved at tap 2; „סיום“ only leaves). A 4-item meal with one amou
 
 ## 11. First run after the update (H7)
 A one-time card at the top of Today (above the hero):
-„מסך „היום“ התחדש“ — „היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל שינוי
-אפשר לבטל.“
+„מסך „היום“ התחדש“ — „היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל מה
+שתרשום אפשר לבטל 30 יום.“
 Buttons: „הראה לי“ (a 3-step coach mark: Food card → Food tab → a demo change bar) and „הבנתי“. It is shown once
-(a `DeviceLocalStore` flag) and is never shown to a fresh install (a stranger has nothing to relearn).
+(a `DeviceLocalStore` flag) whenever the data is from before 1.9 (an in-place update or a restore, round 5 Q6) and is
+never shown to an empty fresh install (a stranger has nothing to relearn).
 
 ## 12. Accessibility and RTL checklist (every screen above)
 - 48 dp targets; 200 % font with nothing truncated in sentences or numbers; landscape scrolls.
@@ -294,7 +303,7 @@ journaled as COPY; the bar says „הועתקו 2 פריטים להיום · ל�
   opposite verb („מחק שוב“, „הוסף שוב“). A reverted original shows „בוטל ב-HH:MM“ and no button.
 - Edits show old and new: „עודכן: לחם מלא · 230 קק״ל (היה 180)“. Restores name the meal: „הוחזר לנשנוש: יוגורט 3%“.
 - The count in „שינויים (n)“ counts groups that are not reverted pairs, so an undo never raises it.
-- Names: the 🕒 button is „שינויים“; the 📅 button is „ימים קודמים“. „נמחקו לאחרונה“ in More opens the same sheet filtered.
+- Names: the 🕒 button is „שינויים“; the 📅 button is „ימים קודמים“. „נמחקו לאחרונה“ in More opens the 1.8 screen (pre-1.9 deletes); the sheet's „רק מחיקות“ filter links to it.
 
 ### 13.8 Focus after delete (TalkBack)
 After a row disappears, focus moves to the next row, or to the meal header if the meal is now empty. When the editor

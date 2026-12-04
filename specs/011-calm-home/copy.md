@@ -27,7 +27,6 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | area_weight_trend | Trend %1$s · %2$s this week | מגמה %1$s · %2$s השבוע |
 | area_weight_none_today | Not weighed in today | עוד לא נשקלת היום |
 | area_movement_week | %1$d min walking this week | %1$d דק׳ הליכה השבוע |
-| area_quick_usual | Usual · %1$s | כרגיל · %1$s |
 | area_quick_add | + Add | + הוסף |
 | area_quick_cup | + Cup | + כוס |
 | area_quick_weigh | Weigh in | שקילה |
@@ -128,8 +127,8 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 ## "What moved" card (H7, once)
 | Key | en | iw |
 |---|---|---|
-| moved_title | Today got calmer | מסך „היום“ התחדש |
-| moved_body | Your full diary is in the Food tab, and Claude is in More. Scrolling never deletes anything now, and every change can be undone. | היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל שינוי אפשר לבטל. |
+| moved_title | Today has a new look | מסך „היום“ התחדש |
+| moved_body | Your full diary is in the Food tab, and Claude is in More. Scrolling never deletes anything now, and anything you log can be undone for 30 days. | היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל מה שתרשום אפשר לבטל 30 יום. |
 | moved_show | Show me | הראה לי |
 | moved_ok | Got it | הבנתי |
 | coach_1 | Tap a card to open its area | הקש על כרטיס כדי לפתוח את התחום |

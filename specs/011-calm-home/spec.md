@@ -82,7 +82,7 @@ Goes into design-system §P with D-86.
   - a title and a one-line summary (Food: „בוקר 410 · צהריים 620 · ערב —“; Water: „1.2 מתוך 2.5 ל׳“; Weight:
     trend and last weigh-in);
   - **one quick action** that never changes under the thumb (Food: always „+ הוסף“ → Add food, search focused;
-    Water: „+ כוס“; Weight: „שקילה“; Movement: „+ אימון“). The one-tap usual lives on the next-step card (FR-H03);
+    Water: „+<last drink>“ like 1.8 (round 5 Q2); Weight: „שקילה“; Movement: „+ אימון“). The one-tap usual lives on the next-step card (FR-H03);
   - tap anywhere else on the card → that area.
 - **FR-H03** The existing next-action hero ("what now") stays as the **one** prominent prompt (the owner likes the
   reminders). When a meal is due it shows the usual **by name**: „כרגיל: סלט עוף · 540“ (1 tap logs it) + the text
@@ -145,12 +145,12 @@ Goes into design-system §P with D-86.
 
   It does **not** time out. After „בטל“, it turns into „הוחזר לנשנוש: יוגורט“ with the effect verb („מחק שוב“, „הוסף שוב“) and the restored row scrolls into
   view with a 2-second highlight.
-- **FR-H43** **Today's changes.** A sheet (from the bar, from each area's top bar 🕒 and from More) lists the
+- **FR-H43** **Today's changes („שינויים“).** A sheet (from the bar, from each area's top bar 🕒 and from More › „שינויים“) lists the
   logical day's changes, newest first, in plain sentences grouped by time („12:40 · נמחק: יוגורט · 150 קק״ל ·
   [בטל]“). A day picker shows the last 30 days. Reversed changes show „בוטל ב-12:42“; the revert row carries the effect verb („מחק שוב“, „הוסף שוב“).
 - **FR-H44** **Recently deleted** (DR-04) becomes a filter of this sheet („רק מחיקות“); the separate screen stays
   as an entry in More for people who know it.
-- **FR-H45** **Retention.** Journal rows are kept 30 days (aligned with tombstones) and pruned in the daily worker.
+- **FR-H45** **Retention.** Journal rows are kept 30 days (the Recently-deleted window, DR-04; tombstones themselves are kept forever, D-40) and pruned in the daily worker.
   The journal is **device-only**: not in Kalil's backup file and not in the data repo (it contains snapshots, so for
   the medication module P13/D-79 apply too). Android Auto Backup copies the whole database file, so the journal goes
   with it like every other table. After a restore it starts empty, with a „השחזור החליף את הנתונים — שינויים מלפני כן
@@ -162,14 +162,16 @@ Goes into design-system §P with D-86.
   answerable.
 
 ### H6 No destructive gestures
-- **FR-H50** Remove `SwipeToDismissBox` from entry rows and drink rows (G-1). Delete = the editor's „מחק“, selection
+- **FR-H50** Remove `SwipeToDismissBox` from entry rows and drink rows (G-1), and the one-tap trash icons for
+  weigh-ins and workouts in Progress (round 5 Q4). Delete = the editor's „מחק“, selection
   mode, or the TalkBack custom action. All of these are journaled with Undo.
 - **FR-H51** A lint/test guard: no `SwipeToDismissBox` with a delete outcome anywhere in `ui/`.
 
 ### H7 After the update
 - **FR-H60** First open after 1.9.0: one dismissible card on home, „מסך „היום“ התחדש“: „היומן המלא עבר ללשונית „אוכל“,
-  ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל שינוי אפשר לבטל.“ + „הראה לי“ (3 coach steps) / „הבנתי“. Shown
-  once, on upgrade only (copy.md).
+  ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל מה שתרשום אפשר לבטל 30 יום.“ + „הראה לי“ (3 coach steps) / „הבנתי“.
+  Shown once, whenever the data is from before 1.9 (an in-place update **or** a restore; never on an empty fresh
+  install; round 5 Q6, A-16) (copy.md).
 - **FR-H70** All new strings in en + iw, „…“ quotes, bidi-isolated names and numbers (P7), supportive tone. No spec
   ids in copy.
 - **FR-H71** TalkBack: the change bar is a polite live region that reads its sentence once. „בטל“ and the effect verb are
@@ -182,7 +184,7 @@ Goes into design-system §P with D-86.
 ## Tap budgets (P10)
 | Job | Today (1.8) | 1.9 target |
 |---|---|---|
-| Usual food for the current meal, from home | 1 (chip) | **1** (chip on the Food card) |
+| Usual food for the current meal, from home | 1 (chip) | **1** (next-step card „כרגיל: <name>“ when the meal is the next step); else **2** (Food tab → meal chip) |
 | Known food by search, from home | 3 | **2** (Food card „+ הוסף“ opens Add food with search focused → "+") |
 | 4-item meal from search | ~4 × 3 = 12 + returns | **≤ 9** (Food card „+ הוסף“ or the Food FAB, then 4 × (search/+), then Done) |
 | Cup of water from home | 1 | **1** |
@@ -194,7 +196,8 @@ Goes into design-system §P with D-86.
 ## Success criteria
 - **SC-H1** A scripted diagonal scroll over a day with 20 entries deletes nothing (QA F60).
 - **SC-H2** Every write path in the function table produces exactly one journal group, and reversing then
-  re-applying it leaves the database byte-identical in the touched rows (property test over all kinds).
+  re-applying it leaves the touched rows identical in every column except `updatedAt` (property test over all
+  kinds; A-9).
 - **SC-H3** The tap budgets above hold, measured by UI tests.
 - **SC-H4** Every function on 1.8 Today exists in 1.9 at ≤ its old tap count + 1 (function table).
 - **SC-H5** Cold start to the first frame of home is not slower than 1.8 (benchmark on the owner's phone).
@@ -241,6 +244,35 @@ Goes into design-system §P with D-86.
 | Meal-move suggestion, story, spotlight | Status sheet / Progress | same or +1 |
 | Close the day footer | Home (stays) | same |
 | ⋮ › Recently deleted | Change bar › history, and More | 3 → 2 |
+| *Rows added by STEP 0 (`docs/reviews/2026-12-04_011-goldfish.md` §2, A-13):* | | |
+| Next action „צלם את <ארוחה>“ → Snap in Claude | Next-step „רשום <ארוחה>“ → Add food, „צלם ב-Claude“ as a small extra when Claude is installed (round 5 Q3); Food card „+ הוסף“ → Claude split row; Food FAB long-press | 1 → 1 (extra) / 2; launcher shortcut 0 |
+| Next action `LogMissed(slot)` „רשום <ארוחה>“ | Next-step card, same rule; action = Add food for that slot | 1 → 1 |
+| Next action `FastClosesSoon`, `DrinkWater`, `ClaudeNudge`, `Yesterday` (+ lapse card), `SuggestLifeMode` | Next-step card, unchanged (while one of these is the next step the usual is not on home, A-9) | 1 → 1 |
+| Avatar menu: Settings, Life mode, Coach, My foods | ⚙ on the Today top bar; Life mode: header chip when on + More; Coach → More › Claude; My foods → More | 1 → 1; 2 → 2 |
+| Life-mode chip on the header | Today top bar when a mode is active | 1 → 1 |
+| Consistency chip „השבוע: X מתוך Y“ + sheet (D-77) | Hero | 1 → 1 |
+| Rings legend (tap) + day timeline (long-press ring) | Hero, unchanged | same |
+| Protein-gap chips + low-intake header (med on, P13) | Hero, unchanged, P13-gated | same |
+| Fasting start / end / edit start / edit end + fast history | Hero, all four actions kept; history sheet | 1 → 1 |
+| Water tile „+ <last drink>“ (T414a) | Water card pill „+<last drink>“ (round 5 Q2) | 1 → 1 |
+| Water sheet: add any drink, remove last, edit, delete, „ערוך כוסות“ | Water area | 1 → 2 (remove last 2 → 3) |
+| Steps tile → 7-day sheet | Movement card → Movement area | 1 → 1 |
+| Micro-exercise „done“ (one tap) | Movement area, or the workout spotlight on the next-step card | 1 → 2 |
+| Workout log (tile/sheet → `WorkoutDialog`) | Movement card „+ אימון“ | 2 → 1 |
+| Weight tile → sheet → weight dialog; widget `ACTION_LOG_WEIGHT` | Weight card „שקילה“; widget unchanged | 2 → 1 |
+| Spotlight: Claude note → feed; workout spotlight + micro done | Claude note → status sheet; workout spotlight → next-step card | +1 / same |
+| "+" FAB sheet from home (Claude, paste, barcode, manual, water, weight, workout, craving) | Home: card pills + Food card „+ הוסף“ (barcode/paste in Add food); full sheet = Food tab + FAB | 1 → 2 |
+| Craving before 14:00 via the "+" sheet | Food → FAB → „בא לי לנשנש“ | 2 → 3 |
+| Break-fast confirm when logging during a fast | Kept for Add food / tray "+" logs, once per flow (A-28) | same |
+| Selection mode: move, copy, delete all, save as My food, select all | Food area, unchanged | 2 → 3 |
+| Per-entry ⋮ and tap → `EditEntrySheet` (`editRequest` from Review › Enter manually) | Food row → ItemEditor; `editRequest` → `FoodRoute(day)` + editor | 1 → 2 |
+| „אל תציע“ on a usual chip + undo | Food meal chips + Add food „עכשיו בדרך כלל“; undo in the bar | same |
+| Meal-move card „להזיז?“ + undo | Status sheet; undo via the bar (`meal_window` journaled for this answer only, A-24) | same or +1 |
+| Coach marks 0/1/2 + gesture hint | Coach marks re-pointed to the new home (T613); gesture hint deleted | — |
+| Days ahead (CR-07: planned meals, ⋮, swipe; new logs go to today) | Home = read-only summary; Food shows and edits planned meals like 1.8, new logs go to today (A-15) | same |
+| Celebration overlay | App-wide host | same |
+| Med card: due line, „נלקח“ + site chips, 4-week strip, menu, its own undo | Medication card pill „נלקח“ (site chips: a sheet, 1 → 2); strip + menu → Medication area; undo in the bar | 1 → 1 / 2 |
+| Delete a food from home (swipe) | Food › row › „מחק“ (owner: no swipe) — the SC-H4 exception, measured against the 1.8 ⋮ path | 2 → 3 |
 
 ## Clarifications
 ### 2026-12-03 (owner, multiple choice)
@@ -289,3 +321,21 @@ Goes into design-system §P with D-86.
 ### 2026-12-03 (T600: mockups approved)
 - The owner approved the 15 screens in [mockups.html](./mockups.html) (multiple choice: "approve, go ahead"). These
   screens are the visual reference for T604–T612. Next: STEP 0 Goldfish, then the build after 1.8.1.
+
+### Round 5 (2026-12-04, owner, all (a); questions Q1–Q8 of the STEP 0 review)
+- **Q1 Background changes:** changes that don't come from a tap in Kalil (Health Connect, a notification button, the
+  widget or the Quick Settings tile) go only to „שינויים“, with their source. The bar keeps the user's last in-app
+  change (A-12).
+- **Q2 Water quick button:** stays „+<last drink>“ like 1.8 (e.g. „+330“), not a default cup.
+- **Q3 No usual / no Claude:** when a meal is due and there is no usual, the next-step card shows „רשום <ארוחה>“ → Add
+  food for that meal; „צלם ב-Claude“ is a small extra only when Claude is installed (fixes pre-launch K-11; A-14).
+- **Q4 One-tap trash icons in Progress:** removed for weigh-ins and workouts; delete from the row's editor, with
+  „בטל“ in the bar (A-27).
+- **Q5 = OQ-1 (a):** the journal starts empty after a restore, with one info line in the sheet.
+- **Q6 „מה זז“ card:** shows whenever the data is from before 1.9 (an in-place update or a restore), never on an empty
+  fresh install (A-16).
+- **Q7 K-24:** fixed in 1.9: on the welcome screen „התחל“ is primary and „שחזר מגיבוי“ secondary.
+- **Q8 Past-day changes:** a change is listed under the day it was **made** (`madeDay`), with „מאתמול“ / a day label
+  for the day it affects (A-3).
+- **Release (owner 2026-12-04):** no public release now. T614 builds a local beta (`KALIL_CHANNEL=beta`, next run number
+  114 per `ops/local-release.md`) sent as a chat file; the D-92 Actions release stays for later (A-11 replaced).

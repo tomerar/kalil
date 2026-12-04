@@ -86,7 +86,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Steps:
     1. Write a test per write path (the function table in spec.md) asserting exactly one group with the right
        area/kind/source/summary (SC-H2). It is red first.
-    2. Route each writer through `ChangeWriter.change {}`; keep `DataMutex` inside it.
+    2. Route each writer through `ChangeWriter.change {}`; it never takes `DataMutex` (A-1).
     3. Replace the per-kind `SideEffects` reversal with `revert(groupId)` + after-revert hooks (fasting recompute,
        day-state restore, D-54).
     4. Add `JournalArchitectureTest`: scan `app/src/main` sources and fail on a DAO `@Insert/@Update/@Upsert/@Delete`
@@ -119,7 +119,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
 
 - [ ] **T606 The changes sheet** (FR-H43, H44; ux-flows §7; G-4, G-11)
   - Files: `ui/changes/ChangesSheet.kt`, `ui/changes/ChangesViewModel.kt`; entry points: the bar's „שינויים (n)“,
-    🕒 in each area top bar (pre-filtered), More › „שינויים אחרונים“ and „נמחקו לאחרונה“ (filter „רק מחיקות“).
+    🕒 in each area top bar (pre-filtered), More › „שינויים“ and „נמחקו לאחרונה“ (the 1.8 screen, kept; the sheet's „רק מחיקות“ filter links to it).
     `ui/deleted/` keeps working; its restore calls `revert` when a journal group exists, otherwise the old path
     (deletes made before 1.9).
   - Steps: day chips (today, yesterday, 30-day list), filters, rows per ux-flows §7, the post-restore info line,
@@ -161,7 +161,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Steps: UI tests first: F63 (4 items through search + "+", Back halfway → all 4 saved), the tray ✕ (a journaled
     delete with Undo), and process death mid-flow (the items are saved; the tray rebuilds from the DB for the graph's
     groups).
-  - Accept: the tap budgets hold (1 from the next-step chip, ≤ 3 via the Food card „+ הוסף“ or the Food FAB, ≤ 9 for 4 items, SC-H3); no route pops
+  - Accept: the tap budgets hold (1 from the next-step chip when the meal is the next step, 2 via the Food card „+ הוסף“, ≤ 3 via the Food FAB, ≤ 9 for 4 items, SC-H3); no route pops
     to Today except from an origin of Today.
 
 - [ ] **T610 Water and other areas** (FR-H11, OQ-2 (a); ux-flows §4, §5)
@@ -212,4 +212,48 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     3-line Hebrew summary.
 
 ## Amendments
-*(empty until STEP 0)*
+STEP 0 (2026-12-04): fresh-context Goldfish review `docs/reviews/2026-12-04_011-goldfish.md` (40 cites re-verified: 27
+true, 2 moved, 11 wrong; findings J-1…J-12, C-1…C-12) + owner answers round 5 (spec › Clarifications, Q1–Q8 all (a)).
+**Binding.** Where an amendment and a task or FR disagree, the amendment wins.
+
+| A | Changes | Binding change |
+|---|---|---|
+| A-1 | plan §2, T603 step 2, qa F62 | `ChangeWriter.change {}` = `withContext(NonCancellable) { db.withTransaction { … } }`, stamps with `WriteClock` (B1), **never takes `DataMutex`**. It runs inside the repositories' existing `write {}` (nested `withTransaction` is fine), so the fast recompute and after-hooks stay in the same transaction. F62 "revert during a backup run" = the revert commits before or after the backup's read transaction, never inside it. |
+| A-2 | data-model §1/§3/§5, plan §3, T601, T602, T603 | New column `role TEXT NOT NULL` = `ROW` · `TOUCH` · `DELTA`. `ROW`: before/after snapshot; precondition = current **content** (all columns except `updatedAt`) equals `afterJson`; revert writes `beforeJson` content with a new stamp. `TOUCH`: bookkeeping-only change (`updatedAt`, `importedAt`, `claudeRef`), recorded, never checked, never reverted. `DELTA`: `library_food` side effects store `{useCount: +1, lastUsed…}`; revert applies the inverse to the current row (clamped ≥ 0), no precondition. `day_status`: `ROW` but compared and reverted **field-wise** (only the fields the group changed; `skippedSlots` as set add/remove). `fast_log`: not journaled; every revert runs the fast recompute hook (D-54). Fast start/end/edit groups are `DAY` groups whose revert re-applies the old fast fields via `FoodFastStep`. |
+| A-3 | data-model §1/§7, plan §1/§4, T602, T605, T606; round 5 Q8 | New column `madeDay TEXT NOT NULL` (the logical day the change was **made**) + index `(madeDay, at)`. Bar = the newest group with `at ≥` the start of the current logical day (any affected day), shown only if **that** group's `dismissedAt` is null (replaces `latestUndismissed`). „שינויים (n)“ and the sheet group by `madeDay`; a sentence about another day names it („מאתמול“ / a day label). Retention by `at`. |
+| A-4 | plan §2, T603 step 4, R61 | `JournalArchitectureTest` = a source scan for `.upsert(`, `.upsertAll(`, `.clear()` (and the DAOs' write `@Query` methods) whose receiver is one of the journaled DAOs, allowed only in an allow-list of files that call them inside `ChangeTx` (`FoodRepository`, `FoodDrinkStep`, `BodyRepositories`, `MovementRepository` (log rows), `HabitsRepository.checkIn`, `MedicationRepository`, `LibraryRepository` (DELTA/My foods), `ChangeWriter`, `BackupSerializer`/`RestoreService`, migrations). Plus a **runtime completeness check** in debug/test: at commit `ChangeWriter` reads the journaled tables' rows with `updatedAt > mark` and fails if one is not in the group. `CoachContextLoader`, `DataRepoExporter`, `WidgetData`, `diagnostics/*` never reference `ChangeJournalDao`. |
+| A-5 | T603 Files, plan §2 inventory | The write-path inventory is review §3.5 (adds `ClaudeActions.accept`, the receiver actions, the three notification Undo actions as `revert(groupId)` with `groupId` in the extras, `WaterTileService`, `WeighInsSheet`, Progress workouts, `RecentlyDeletedViewModel`, My foods, `DayStatusRepository`; drops `OutboxImporter`, `ClaudeMeals`). `Source` is a coroutine-context element set at each entry point (receiver, widget, tile, HC worker); repository signatures don't change. |
+| A-6 | data-model §6, T602, T603 | `MedicationRepository.deleteAll` is not journaled and, in its own transaction, hard-deletes every `MED` journal row **and** every group whose summary names a medication; `restoreModuleOnly` does the same before writing. Test: after deleteAll no journal column contains a former medication name, `doseText`, note or task title (D-79, D-80). |
+| A-7 | T602 Accept, `backup-format.md`, plan §1 | (recommended option, architect 2026-12-04) `BackupSerializer` writes `schemaVersion = BACKUP_SCHEMA` (= 5), a constant that changes only when a backup-visible column changes; the newer-file guard compares against it. Backup format stays 4; the golden files stay byte-identical; 1.8.x keeps reading 1.9 backups (rollback path, R63). |
+| A-8 | plan §4, qa F61, D-89, ux §1/§8/§9/§10, design-system §P, T609, spec tap table, FR-H43, copy | C-1…C-12 fixed in the documents in the STEP 0 commit: a tab switch never dismisses the bar; effect verbs instead of „בצע שוב“; Food card → Add food; autofocus from every entry point; budget 2 via the Food card; the usual row; the More list (Recently deleted screen kept); one name „שינויים“; `area_quick_usual` deleted; `dismissedAt` on all rows; en `moved_title`; ux §10 1.8 targets. |
+| A-9 | spec SC-H2, SC-H3, SC-H4 | SC-H2: identical in every column except `updatedAt`. SC-H3: usual from home = 1 when the meal is the next step, else 2. SC-H4 exception: delete a food from home 1 (swipe) → 3 (owner: no swipe), measured against the 1.8 ⋮ path (2 → 3). |
+| A-10 | T605 Files/Steps | Every existing Undo is mapped: `TodayScreen.kt` UndoEvents → bar; „אל תציע“ → bar; quick save → tray/bar; meal move → bar (A-24); movement → bar; `MedicationCard` undo → bar; `CloseDaySheet` → bar; `AddFoodScreen` → tray line 2; edit-not-saved „שחזר טיוטה“ **keeps** a snackbar (not a data change); `SnapHandoff` keeps its own; `MyFoodsScreen` → bar; Settings module hide keeps its own (settings); `WeighInsSheet` inline undo → bar; notification Undo actions → `revert`. `UNDO_SNACKBAR_MILLIS` goes only when no caller is left (`QuickSnackbar` included). |
+| A-11 | T614 step 7 | **Replaced by the owner (2026-12-04):** no public release now. T614 builds a **local beta** (`KALIL_CHANNEL=beta`, next run number **114**, `ops/local-release.md`) sent to the owner as a chat file. The D-92 Actions release stays for later. The local gate (D-50) stays. |
+| A-12 | ux §6.1, §10, FR-H47; round 5 Q1 | Changes with source ≠ `APP` (notification, widget, tile, Health Connect, Claude from a notification) go to „שינויים“ with their source and **never replace the bar**; the bar keeps the user's last in-app change. |
+| A-13 | spec › Function table | The STEP 0 rows (review §2) are added to the function table; each is pinned by T608–T611 like the others. |
+| A-14 | FR-H03, ux §2.1, T611; round 5 Q3 | Meal due + usual → „כרגיל: <name>“ + „משהו אחר“; meal due, no usual → „רשום <ארוחה>“ → Add food for that meal, with „צלם ב-Claude“ as a small extra only when Claude is installed (fixes K-11). |
+| A-15 | FR-H01, H21, ux §2.3, §3.3, T608, T611 | Days ahead: home = read-only summary („מתוכנן“); Food shows and edits planned meals like 1.8 CR-07; new logs go to today (1.8 rule). |
+| A-16 | FR-H60, T613; round 5 Q6 | Show the „מה זז“ card once whenever the database holds data created before the first 1.9 launch (in-place upgrade **or** restore), never on an empty fresh install. |
+| A-17 | T603, T605, T606, T611, T614 step 3 | Tests feasible here (review §3.7): an app-level Robolectric revert property test over a real in-memory Room DB (fixed seed); per-write-path completeness diff; process death = a new `ChangeBarViewModel` over the same DB (+ `ActivityScenario.recreate()` where a screen exists); the 600-group sheet = a JVM timing check (< 50 ms); cold start (SC-H5) and 60 fps = owner-phone items logged at the beta, not gates. |
+| A-18 | FR-H45, plan §1, data-model §6 | Journal kept 30 days = the Recently-deleted window (DR-04); tombstones themselves are kept forever (D-40). |
+| A-19 | copy `moved_body`, `coach_3`, sentences | „…וכל מה שתרשום אפשר לבטל 30 יום“ / "…and anything you log can be undone for 30 days". Add sentences for weight, workout, check-in, side effect, task, dose status and a no-meal `change_reverted`. |
+| A-20 | plan §3, T603 | Redo of a Claude import refuses („השתנה מאז“) when a live entry has the same `claudeFingerprint`; a Health Connect sync is one group per run. |
+| A-21 | T602 Steps | No "masking of DB copies" step (it doesn't exist in 009). Never `KLog` journal JSON or sentences; `Redaction`/`MedNames` already cover names in crash text. |
+| A-22 | T602 | Guard test: no `change_journal` column is named `updatedAt` (keeps it out of `WriteClock.maxUpdatedAt`). |
+| A-23 | T602 Steps | The journal clear runs inside `replaceAtomically`'s transaction (all rows; MED rows only for `restoreModuleOnly`); `journalResetAt` is set after commit. |
+| A-24 | data-model §3, T603, T605 | `meal_window` is journaled **only** for the meal-move card's answer (area DAY, kind EDIT), so its Undo moves to the bar; other window edits stay settings. |
+| A-25 | T610, T611 | The hero and `AreaSummaries` take the target from `CurrentTarget` (`SafeTarget`, D-91), never recompute. |
+| A-26 | T610 | The Movement area is a **new** screen built from `WorkoutsCard`, `MovementCharts`, `WalkingBar`, micro „done“; the Weight area = `WeighInsSheet` content + the trend chart, and Progress links to it (P11). |
+| A-27 | T604, FR-H50/H51; round 5 Q4 | Remove the one-tap trash icons (`ui/progress/WeighInsSheet.kt`, `ui/movement/WorkoutsCard.kt`); delete from the row's editor with „בטל“ in the bar. `NoSwipeDeleteTest` also fails on an `IconButton` whose click calls a delete outside an editor/selection bar. |
+| A-28 | T609 | `AddFlowViewModel` keeps `{slot, day, origin, addedGroupIds}` in `SavedStateHandle`; the tray rebuilds from those groups. Tray "+" during an active fast shows the 1.8 break-fast confirm once per flow. |
+| A-29 | ux §6.3 a11y, T605, T608 | The custom action „בטל: …“ only on rows of the area where the change happened, plus the bar. |
+| A-30 | T611, T613 (owner round 5 Q7) | K-24: the welcome screen shows „התחל“ as the primary button and „שחזר מגיבוי“ as the secondary one. |
+| A-31 | T602, T606 (round 5 Q5 = OQ-1 (a)) | The journal starts empty after a restore; the sheet shows one info line (`changes_after_restore`). |
+
+Per task (folded in): **T601** A-2, A-3 (pure `madeDay` grouping), A-9. **T602** A-2/A-3 columns, A-6, A-7, A-21, A-22,
+A-23, A-31; `FROZEN_V6_SHA256` is set when `6.json` is final for this release (T614 at the latest). **T603** A-1, A-2,
+A-4, A-5, A-6, A-10 (notification Undo → `revert`), A-12 (source), A-17, A-20, A-24. **T604** A-27. **T605** A-3, A-10,
+A-12, A-17, A-29. **T606** A-3 (Q8), A-17, A-31; the Recently-deleted screen stays (C-7). **T608** A-13, A-15, A-29.
+**T609** A-8 (budget 2), A-28. **T610** A-25, A-26, A-27. **T611** A-13, A-14, A-15, A-17, A-25, A-30; water pill
+„+<last drink>“ (Q2). **T612** C-12 table; state-changing new links use `InternalIntents`. **T613** A-16, A-19, A-30.
+**T614** A-11 (local beta, run 114), A-17 (SC-H5 as an owner item).
