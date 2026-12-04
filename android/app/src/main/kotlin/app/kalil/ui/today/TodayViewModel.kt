@@ -403,7 +403,7 @@ class TodayViewModel
 
         /** Swipe-to-delete on Today (U-D-07): soft delete + the usual Undo. */
         fun deleteEntry(id: String) = viewModelScope.launch {
-            if (food.softDelete(id)) undoEvents.emit(UndoEvent.Deleted(id))
+            food.deleteWithUndo(id)?.let { undoEvents.emit(it) }
         }
 
         /**
@@ -1039,17 +1039,20 @@ class TodayViewModel
         /** 008 FR-E09: Today's footer „פתח מחדש“ — no state, the skipped meals kept; Undo. */
         fun reopenDay() = viewModelScope.launch {
             val day = state.value.day.takeIf { it.isNotEmpty() } ?: return@launch
-            val before = dayStatus.reopen(day)
-            undoEvents.emit(app.kalil.food.UndoEvent.DayChanged(day, before, app.kalil.food.DayChange.REOPENED))
+            val event = dayStatus.oneChange {
+                app.kalil.food.UndoEvent.DayChanged(day, dayStatus.reopen(day), app.kalil.food.DayChange.REOPENED)
+            }
+            undoEvents.emit(event)
         }
 
         /** 008 FR-E08: the meal card's „לא אכלת · בטל“ — the skip goes; Undo puts it back. */
         fun unskip(slot: MealSlot) = viewModelScope.launch {
             val day = state.value.day.takeIf { it.isNotEmpty() } ?: return@launch
-            val before = dayStatus.unskip(day, setOf(slot))
-            undoEvents.emit(
-                app.kalil.food.UndoEvent.DayChanged(day, before, app.kalil.food.DayChange.UNSKIPPED, setOf(slot)),
-            )
+            val event = dayStatus.oneChange {
+                val before = dayStatus.unskip(day, setOf(slot))
+                app.kalil.food.UndoEvent.DayChanged(day, before, app.kalil.food.DayChange.UNSKIPPED, setOf(slot))
+            }
+            undoEvents.emit(event)
         }
 
         /** +250 from the tile, the next-action card and the capture sheet (T062): a glass of water, undoable. */

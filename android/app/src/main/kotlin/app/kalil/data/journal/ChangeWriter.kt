@@ -16,7 +16,6 @@ import app.kalil.data.entity.ChangeJournalEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.WriteClock
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -90,13 +89,22 @@ class ChangeWriter
             val active = ActiveChange(groupId, hint)
             val source = coroutineContext[ChangeSource]
             return try {
-                withContext(NonCancellable + active + CURRENT.asContextElement(groupId)) {
+                withContext(NonCancellable + active) {
                     db.withTransaction {
-                        JournalRecorder.begin(db)
-                        val result = block()
-                        val touched = JournalRecorder.end(db)
-                        journal(groupId, hint, rowsOf(touched))
-                        result
+                        // 011 review: set on the transaction's own thread (Room confines a transaction to one thread)
+                        // and put back here — a context element leaked the group to the caller's thread under an
+                        // undispatched Main, so an Undo event built after a change could carry a stale group.
+                        val outer = CURRENT.get()
+                        CURRENT.set(groupId)
+                        try {
+                            JournalRecorder.begin(db)
+                            val result = block()
+                            val touched = JournalRecorder.end(db)
+                            journal(groupId, hint, rowsOf(touched))
+                            result
+                        } finally {
+                            CURRENT.set(outer)
+                        }
                     }
                 }
             } catch (e: DayClosedException) {

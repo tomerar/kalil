@@ -58,6 +58,11 @@ class TodayRig(dir: File) {
     val food = FoodRepository(t.db, t.dayClock)
     val undo = UndoEvents()
 
+    /** As the app wires it: one writer, so a day write is one journaled change (011 review R3). */
+    val days by lazy {
+        app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock, food.writeClock, food.changes)
+    }
+
     /** 011 T605: the change bar over the rig's journal (the app docks it above the navigation bar). */
     val bar by lazy {
         app.kalil.ui.changes.ChangeBarViewModel(
@@ -98,7 +103,7 @@ class TodayRig(dir: File) {
             t.db.mealWindowDao(),
             settings,
             undo,
-            app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
+            days,
             t.db.targetHistoryDao(),
             habits,
             library,
@@ -208,7 +213,7 @@ class TodayRig(dir: File) {
                 library,
             ),
             food,
-            app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
+            days,
             library,
             undo,
         ).also { made += it }

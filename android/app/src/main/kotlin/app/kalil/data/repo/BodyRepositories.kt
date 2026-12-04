@@ -313,4 +313,10 @@ class DayStatusRepository
         }
 
         suspend fun restore(day: String, before: DayStatusEntity?) = changes.record { writes.restore(day, before) }
+
+        /**
+         * 011 review R3: [block]'s day writes as one change — an Undo event built inside it carries the group, so the
+         * bar offers it (never a snackbar beside it) and its Undo is the journal revert.
+         */
+        suspend fun <T> oneChange(block: suspend () -> T): T = changes.record(block = block)
     }

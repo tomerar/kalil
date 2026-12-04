@@ -1368,6 +1368,14 @@ class FoodRepository
         suspend fun softDelete(entryId: String): Boolean = write { setDeleted(entryId, deleted = true) }
 
         /**
+         * 011 review R3: [softDelete] with its Undo event built inside the change, so it carries the group — the bar
+         * offers it (no snackbar beside it) and its Undo is the journal revert. Null = nothing was deleted.
+         */
+        suspend fun deleteWithUndo(entryId: String): UndoEvent.Deleted? = write {
+            UndoEvent.Deleted(entryId).takeIf { setDeleted(entryId, deleted = true) }
+        }
+
+        /**
          * DR-04 "Recently deleted": entries deleted since [since], newest first, each with the items that
          * were deleted together with it (the ones [restore] brings back).
          */

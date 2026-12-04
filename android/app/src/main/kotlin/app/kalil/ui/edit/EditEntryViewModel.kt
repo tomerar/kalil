@@ -562,7 +562,7 @@ class EditEntryViewModel
         fun delete() = viewModelScope.launch {
             val form = _state.value.form ?: return@launch
             if (_state.value.done) return@launch
-            if (food.softDelete(form.entryId)) undo.emit(UndoEvent.Deleted(form.entryId))
+            food.deleteWithUndo(form.entryId)?.let { undo.emit(it) }
             _state.update { it.copy(done = true) }
         }
 
