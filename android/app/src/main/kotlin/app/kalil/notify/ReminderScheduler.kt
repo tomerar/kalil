@@ -320,7 +320,9 @@ class ReminderScheduler
             val id = notificationId(ReminderType.MEAL, slot)
             if (!canNotify(context)) return nm.cancel(id)
             // 011 review R6: the Undo reverts the change that logged them (its group), never a later one.
-            val group = ids.firstOrNull()?.let { db.changeJournalDao().createdBy(app.kalil.core.journal.JournalTables.FOOD_ENTRY, it) }
+            val group = ids.firstOrNull()?.let {
+                db.changeJournalDao().createdBy(app.kalil.core.journal.JournalTables.FOOD_ENTRY, it)
+            }
             val undo = undo(UNDO_FOOD, ids.joinToString(IDS_SEPARATOR), slot, group)
             val b = NotificationCompat.Builder(context, CHANNEL_MEALS)
                 .setSmallIcon(R.drawable.ic_stat_kalil)
@@ -516,7 +518,8 @@ class ReminderScheduler
                 // CR-03 (G20): with Undo it stays 10 min; a plain "saved" leaves after a few seconds (R-08).
                 .setTimeoutAfter(if (entryId != null) UNDO_ANSWER_TIMEOUT_MS else ANSWER_TIMEOUT_MS)
             entryId?.let {
-                val group = db.changeJournalDao().createdBy(app.kalil.core.journal.JournalTables.WATER_ENTRY, it) // 011 review R6
+                // 011 review R6
+                val group = db.changeJournalDao().createdBy(app.kalil.core.journal.JournalTables.WATER_ENTRY, it)
                 b.addAction(0, context.getString(R.string.action_undo), undo(UNDO_WATER, it, group = group))
             }
             nm.notify(id, b.build())

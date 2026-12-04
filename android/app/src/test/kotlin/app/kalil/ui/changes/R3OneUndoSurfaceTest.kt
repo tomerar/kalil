@@ -29,7 +29,8 @@ import org.junit.runner.RunWith
 /**
  * 011 review R3 (FR-H42, A-10, owner 2026-12-04 "never two Undo surfaces for one change"): every Undo event of a
  * journaled change is built inside that change, so it carries the group — the host sends it to the change bar (no
- * timed snackbar beside it), and its Undo (the bar, the close-day sheet) is the journal revert, so the redo chain holds.
+ * timed snackbar beside it), and its Undo (the bar, the close-day sheet) is the journal revert, so the redo chain
+ * holds.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -64,7 +65,6 @@ class R3OneUndoSurfaceTest {
     }
 
     private fun dayChange() = (rig.undo.flow.replayCache.lastOrNull() as? UndoEvent.DayChanged)?.change
-
 
     @Test
     fun `R3 the editor's delete offers its Undo with the change's group - the bar, not a snackbar`() {

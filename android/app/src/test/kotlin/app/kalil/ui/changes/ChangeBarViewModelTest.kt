@@ -61,7 +61,8 @@ class ChangeBarViewModelTest {
     }
 
     /** A scripted tap sequence: no double-tap window (R11's own tests keep it). */
-    private fun vm(tapWindowMs: Long = 0) = ChangeBarViewModel(journal, t.dayClock).also { it.tapWindowMs = tapWindowMs }
+    private fun vm(tapWindowMs: Long = 0) =
+        ChangeBarViewModel(journal, t.dayClock).also { it.tapWindowMs = tapWindowMs }
 
     /** The bar once [check] holds (Room's flows emit off the test thread); fails after 5 s with the last state. */
     private fun ChangeBarViewModel.until(check: (BarUi?) -> Boolean): BarUi? {

@@ -47,8 +47,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -358,6 +358,7 @@ class AddFoodViewModel
          * twice; 011 T609: a new one after each log, as the flow stays open for the next item.
          */
         private var entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
+
         /** The rows whose "+" is saving now; [writes] lets one write run at a time. */
         private val saving = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         private val writes = kotlinx.coroutines.sync.Mutex()

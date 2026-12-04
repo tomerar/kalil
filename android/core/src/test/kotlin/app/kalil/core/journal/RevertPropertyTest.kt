@@ -121,6 +121,21 @@ class RevertPropertyTest {
         db.groups.toList().asReversed().forEach { revertAndCheck(db, it) }
     }
 
+    /**
+     * 011 review R16: the content goes back to [RowChange.before]; a bookkeeping column touched since (a Claude round)
+     * keeps its newer value ([was] = the row just before the revert), one untouched since goes back too.
+     */
+    private fun assertRevertedRow(c: RowChange, now: JsonObject, was: JsonObject) {
+        val before = c.before!!
+        assertThat(now.filterKeys { it !in JournalTables.BOOKKEEPING })
+            .isEqualTo(before.filterKeys { it !in JournalTables.BOOKKEEPING })
+        (JournalTables.BOOKKEEPING - JournalTables.UPDATED_AT).forEach { k ->
+            val prior = was[k] ?: JsonNull
+            val expected = if (prior == (c.after?.get(k) ?: JsonNull)) before[k] ?: JsonNull else prior
+            assertThat(now[k] ?: JsonNull).isEqualTo(expected)
+        }
+    }
+
     private fun revertAndCheck(db: Db, group: List<RowChange>) {
         val keysBefore = db.rows.keys.toSet()
         val snapshot = db.rows.toMap()
@@ -131,16 +146,7 @@ class RevertPropertyTest {
                 group.filter { it.role == Role.ROW && it.table != "day_status" }.forEach { c ->
                     val now = db.rows.getValue(c.key)
                     if (c.before != null) {
-                        // 011 review R16: the content goes back; a bookkeeping column touched since (a Claude
-                        // round) keeps its newer value, one untouched since goes back too.
-                        val bookkeeping = JournalTables.BOOKKEEPING - JournalTables.UPDATED_AT
-                        assertThat(now.filterKeys { it !in JournalTables.BOOKKEEPING })
-                            .isEqualTo(c.before.filterKeys { it !in JournalTables.BOOKKEEPING })
-                        bookkeeping.forEach { k ->
-                            val was = snapshot.getValue(c.key)[k] ?: JsonNull
-                            val expected = if (was == (c.after?.get(k) ?: JsonNull)) c.before[k] ?: JsonNull else was
-                            assertThat(now[k] ?: JsonNull).isEqualTo(expected)
-                        }
+                        assertRevertedRow(c, now, snapshot.getValue(c.key))
                     } else {
                         assertThat(now["deletedAt"]).isNotEqualTo(JsonNull)
                     }

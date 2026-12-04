@@ -17,6 +17,7 @@ class JournalArchitectureTest {
     private val daos = "foodEntryDao|foodItemDao|libraryFoodDao|waterEntryDao|weightEntryDao|workoutLogDao|" +
         "microWorkoutLogDao|dayStatusDao|checkInDao|medDoseDao|medSideEffectDao|medTaskDao|mealWindowDao"
     private val chainedWrite = Regex("""($daos)\(\)\s*\.\s*(upsert|upsertAll|insertIfAbsent|clear|delete\w*)\b""")
+
     /** R14: a DAO held rather than called at once (`val d = db.foodEntryDao(); d.upsert(…)`). */
     private val heldDao = Regex("""($daos)\(\)(?!\s*\??\.\s*\w+\s*\()""")
     private val daoType = Regex(

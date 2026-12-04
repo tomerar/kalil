@@ -18,7 +18,6 @@ import app.kalil.data.repo.EditOutcome
 import app.kalil.data.repo.EntryEdit
 import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
-import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.itemProblem

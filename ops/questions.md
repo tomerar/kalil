@@ -1546,3 +1546,29 @@ opens Kalil (while the phone keeps the app in memory) „היום סגור. לפ
 (b) Also open Kalil straight away with the question when he taps the action.
 (c) Hide those actions from a closed day's notifications.
 — status: answered 2026-12-04 by the owner: **(a)** keep it so.
+
+## 2026-12-04 — 011 review R10: journal the fast's start, end and time edit? (fixer, safer option chosen)
+A-2 says a hand fast action is a DAY change in the bar and „שינויים“. Today they are not journaled: `fast_log` is
+derived from the food, and journaling hand actions needs a per-change role, new sentences („הצום התחיל“, „הצום
+הסתיים“, „שעות הצום תוקנו“ and their Undo forms) and a precondition the hourly recompute often breaks. Safer option
+taken: unchanged in 1.9.0 — End fast is corrected by the fast's own time edit (DR-33), Start fast by End fast.
+(a) Keep it so; record in the spec that the fast's controls are its own Undo (current build).
+(b) Journal them in 1.9.1 (new copy to approve; „נערך אחרי זה“ when the plan has moved the fast since).
+— status: open
+
+## 2026-12-04 — 011 review R18: „אל תציע“ Undo (fixer, safer option chosen)
+Hiding a suggestion („אל תציע“) is a device-only setting, not a table, so it is not in the journal and keeps its 1.6
+timed snackbar Undo (A-10 maps it to the change bar). Safer option taken: unchanged (no journal kind for settings).
+(a) Keep the snackbar; record in the spec that settings stay outside the bar (current build).
+(b) Journal it as a FOOD/EDIT change in the bar (a new non-table journal kind, 1.9.1).
+(c) No Undo; the hidden suggestion comes back from My foods.
+— status: open
+
+## 2026-12-04 — 011 review R4/R13: weigh-in Undo on a re-weighed day; asks after rotation (fixer, safer options chosen)
+R4: Undo of a weigh-in's delete on a day that has a newer weigh-in refuses („נערך אחרי זה“ opens the newer one);
+Recently deleted's restore still sets the newer one aside, as in 1.8. R13: a closed-day ask is a queue (never replaced);
+an in-app ask leaves with the screen on rotation — he taps the "+" again; a notification keeps its own question.
+(a) Keep both (current build).
+(b) R4: the Undo replaces the newer weigh-in (it goes to Recently deleted) like the restore does.
+(c) R13: keep the in-app ask across rotation (needs a saved intent per screen).
+— status: open

@@ -178,21 +178,25 @@ class ChangeWriter
             current: Map<RowKey, JsonObject?>,
         ): RowKey? {
             val tombstoned = plan.writes.filter { it.tombstone }.map { RowKey(it.table, it.rowId) }.toSet()
-            for (write in plan.writes) {
-                val keyColumn = JournalTables.ONE_LIVE_PER[write.table] ?: continue
-                val now = current[RowKey(write.table, write.rowId)]
-                val after = write.applyTo(now, 0L)
-                val liveAfter = !write.tombstone && (after[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
-                val liveNow = now != null && (now[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
-                if (!liveAfter || liveNow) continue
-                val key = (after[keyColumn] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: continue
-                val others = sql.query(
+            return plan.writes.asSequence().mapNotNull { write ->
+                val (keyColumn, key) = revivedKey(write, current[RowKey(write.table, write.rowId)])
+                    ?: return@mapNotNull null
+                sql.query(
                     "SELECT id FROM `${write.table}` WHERE `$keyColumn` = ? AND deletedAt IS NULL AND id != ?",
                     arrayOf<Any?>(key, write.rowId),
                 ).use { c -> buildList { while (c.moveToNext()) add(RowKey(write.table, c.getString(0))) } }
-                others.firstOrNull { it !in tombstoned }?.let { return it }
-            }
-            return null
+                    .firstOrNull { it !in tombstoned }
+            }.firstOrNull()
+        }
+
+        /** The one-live key column and value of a row [write] brings back to life (dead [now], live after), or null. */
+        private fun revivedKey(write: RowWrite, now: JsonObject?): Pair<String, String>? {
+            val keyColumn = JournalTables.ONE_LIVE_PER[write.table] ?: return null
+            val after = write.applyTo(now, 0L)
+            val liveAfter = !write.tombstone && (after[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
+            val liveNow = now != null && (now[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
+            val key = (after[keyColumn] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+            return if (liveAfter && !liveNow && key != null) keyColumn to key else null
         }
 
         /**
@@ -206,7 +210,8 @@ class ChangeWriter
             val byGroup = rowIds.groupBy { dao.latestGroupOf(table, it) }
             return byGroup.flatMap { (group, ids) ->
                 val sole = !soleRow ||
-                    group != null && dao.group(group).filter { it.tableName == table }.map { it.rowId }.toSet() ==
+                    group != null &&
+                    dao.group(group).filter { it.tableName == table }.map { it.rowId }.toSet() ==
                     ids.toSet()
                 if (group != null && sole && revert(group) is RevertResult.Reverted) emptyList() else ids
             }

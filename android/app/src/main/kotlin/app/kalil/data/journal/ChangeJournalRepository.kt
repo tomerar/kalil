@@ -5,11 +5,13 @@ import app.kalil.core.journal.GroupMeta
 import app.kalil.core.journal.RowKey
 import app.kalil.data.KalilDatabase
 import app.kalil.data.dao.ChangeGroupRow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,8 +30,10 @@ class ChangeJournalRepository
         private val db: KalilDatabase,
         private val writer: ChangeWriter,
     ) {
-        /** Every group (≤ 30 days), newest first. */
-        fun groups(): Flow<List<JournalGroup>> = db.changeJournalDao().groups().map { rows -> rows.map { it.group() } }
+        /** Every group (≤ 30 days), newest first; decoded off the main thread (011 review R19). */
+        fun groups(): Flow<List<JournalGroup>> = db.changeJournalDao().groups()
+            .map { rows -> rows.map { it.group() } }
+            .flowOn(Dispatchers.Default)
 
         /** P13 / D-80: medication groups show only while the module is on. */
         val medOn: Flow<Boolean> = db.medSettingsDao().observe().map { it?.enabled == true }.distinctUntilChanged()

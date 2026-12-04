@@ -2691,3 +2691,18 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   itself (same 3-tap count).
 - T611 follow-up: the „כרגיל“ button isolated its name with raw U+2068/U+2069 characters (lint BidiSpoofing); it
   uses `isolate()` now.
+
+## 2026-12-04 — 011 fresh review fixes (R1–R19, `docs/reviews/2026-12-04_011-fresh-review.md`)
+- Fixer pass on `ccr-a6cc6426-ttqle1`: every finding checked against the code first; status, commit and red → green
+  test per finding in the review's "Fix status" table. Fixed: R1 (8117f88), R2 (b1b876f), R3 + a ThreadLocal group-id
+  leak found on the way (bab0601), R4/R5/R12 (bdd670f), R6 (4ebf79f), R7/R8/R15 (dde631c), R9 (1655a44), R11
+  (62b2907), R13 (51e5b0e), R14 test side (60a8da6), R16 (ecde617), R19 (this commit). Deferred with owner questions
+  in `ops/questions.md`: R10 (journal the fast's hand actions), R18 („אל תציע“ stays a snackbar); R14's debug-build
+  assertion (the alpha is a debug APK the owner keeps data in). R17 not changed — ux-flows asks for the pane title;
+  TalkBack device check.
+- No schema change (6.json untouched), backup format 4, nothing hard-deleted, no new strings.
+- Gate: ktlintCheck, detekt, lint green; `:core:test` 863/863; `:app:testDebugUnitTest` 1898 (1 skipped) — green in the
+  first full run; the second run had two known timing flakes (FT-01 Water card, T416 L9 calendar) that pass alone and
+  passed in the first run; `verifyRoborazziDebug` and `assembleDebug` green; `qa_coverage.py --check` 748/748.
+- Device checks: TalkBack on the change bar (read once?), a closed-day ask after rotation (taps "+" again), a
+  notification Undo after a later edit (nothing written), the what-moved card after the bar's in-place update.

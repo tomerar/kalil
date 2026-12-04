@@ -85,11 +85,18 @@ object ChangeGroups {
     fun count(groups: List<GroupMeta>): Int = groups.distinctBy { it.groupId }.count { it.kind != Kind.REVERT }
 
     /** An odd link of a revert chain undid the change (the effect verb redoes it); an even one redid it („בטל“). */
-    fun barAction(group: GroupMeta, groups: List<GroupMeta>): BarAction =
-        if (revertDepth(group, groups) % 2 == 1) BarAction.Redo(originalKindOf(group, groups)) else BarAction.Undo
+    fun barAction(group: GroupMeta, groups: List<GroupMeta>): BarAction = barAction(group, byId(groups))
 
-    private fun revertDepth(group: GroupMeta, groups: List<GroupMeta>): Int {
-        val byId = groups.associateBy { it.groupId }
+    /** The first non-revert group of a revert chain (what the effect verb names). */
+    fun originalKindOf(group: GroupMeta, groups: List<GroupMeta>): Kind? = originalKindOf(group, byId(groups))
+
+    // 011 review R19: the chain walks take the id index built once per call (the sheet's rows share one).
+    private fun byId(groups: List<GroupMeta>) = groups.associateBy { it.groupId }
+
+    private fun barAction(group: GroupMeta, byId: Map<String, GroupMeta>): BarAction =
+        if (revertDepth(group, byId) % 2 == 1) BarAction.Redo(originalKindOf(group, byId)) else BarAction.Undo
+
+    private fun revertDepth(group: GroupMeta, byId: Map<String, GroupMeta>): Int {
         var g: GroupMeta? = group
         var depth = 0
         val seen = mutableSetOf<String>()
@@ -100,9 +107,7 @@ object ChangeGroups {
         return depth
     }
 
-    /** The first non-revert group of a revert chain (what the effect verb names). */
-    fun originalKindOf(group: GroupMeta, groups: List<GroupMeta>): Kind? {
-        val byId = groups.associateBy { it.groupId }
+    private fun originalKindOf(group: GroupMeta, byId: Map<String, GroupMeta>): Kind? {
         var g: GroupMeta? = group
         val seen = mutableSetOf<String>()
         while (g != null && g.kind == Kind.REVERT && seen.add(g.groupId)) g = g.revertsGroupId?.let(byId::get)
@@ -131,14 +136,14 @@ object ChangeGroups {
         area: Area? = null,
         medOn: Boolean = true,
     ): List<SheetRow> {
-        val byId = groups.associateBy { it.groupId }
+        val byId = byId(groups)
         val revertsOf = newestFirst(groups).filter { it.revertsGroupId != null }.groupBy { it.revertsGroupId!! }
         return onDay(groups, day)
             .filter { (medOn || it.area != Area.MED) && (area == null || it.area == area) }
             .filter { !deletedOnly || effectiveKind(it, byId) == Kind.DELETE }
             .map { g ->
                 val undoneBy = revertsOf[g.groupId]?.firstOrNull()?.takeIf { live(it, revertsOf) }
-                SheetRow(g, if (undoneBy != null) null else actionOf(g, groups), undoneBy?.at)
+                SheetRow(g, if (undoneBy != null) null else actionOf(g, byId), undoneBy?.at)
             }
     }
 
@@ -161,10 +166,10 @@ object ChangeGroups {
         return cur?.kind?.takeIf { it != Kind.REVERT }
     }
 
-    private fun actionOf(g: GroupMeta, groups: List<GroupMeta>): RowAction? {
-        val kind = when (val a = barAction(g, groups)) {
+    private fun actionOf(g: GroupMeta, byId: Map<String, GroupMeta>): RowAction? {
+        val kind = when (val a = barAction(g, byId)) {
             is BarAction.Redo -> return RowAction.Redo(a.originalKind)
-            BarAction.Undo -> if (g.kind == Kind.REVERT) originalKindOf(g, groups) else g.kind
+            BarAction.Undo -> if (g.kind == Kind.REVERT) originalKindOf(g, byId) else g.kind
         }
         return when (kind) {
             Kind.ADD, Kind.COPY -> RowAction.Remove

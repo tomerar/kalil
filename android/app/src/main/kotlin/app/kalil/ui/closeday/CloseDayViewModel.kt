@@ -210,7 +210,8 @@ class CloseDayViewModel
         private fun closeAs(kind: DayStateKind?) {
             kind ?: return
             write { d ->
-                // 011 review R3: built inside the change — the bar shows it once the sheet closed, never a snackbar too.
+                // 011 review R3: built inside the change — the bar shows it once the sheet closed, never a snackbar
+                // too.
                 val event = days.oneChange {
                     val (before, change) = when (kind) {
                         DayStateKind.FASTED -> days.fasted(d.day, d.windowSlots) to DayChange.FASTED
