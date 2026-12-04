@@ -2308,3 +2308,17 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   Hebrew strings use `›` (`med_restore_hidden`, the walking item of the what's-new list).
 - L3 (I/O dispatcher): kept — not in this fix round per the architect (no change).
 - L5 (a single second warning): kept — intended per A-7.
+
+### T596 Release 1.8.1 — gate, PR, merge (2026-12-04)
+- Fresh review after the build (H1, M1–M3, L1–L4) fixed; L3/L5 kept (above). EGM drift report
+  `docs/reviews/2026-12-04_010_DRIFT_REPORT.md` (D10-01…D10-14) fixed or logged (`ops/questions.md` [T596 drift]).
+  Ponytail plugin not installed in this environment — not run; the review and drift passes covered simplification notes.
+- Gate fixes: `T404DeleteAnyWayTest` import order; `F02_R3` full-suite-only failure → root cause in the app:
+  `RestoreService.restoredEvents` (one-slot buffer) dropped the signal when another collector was slow → DROP_OLDEST
+  + `RestoredEventsTest` (red without, green with); `T460SnapAppTest` R3-04 steps frames instead of auto-advancing past
+  the 3 s focus wait.
+- Full gate twice with `--rerun-tasks`, no failure: ktlint, detekt, lint 0 errors, `:core` 805/805, `:app` 1738
+  (1 skipped, 0 failed), buildSrc green, Roborazzi verify green, assembleDebug, QA coverage 748/748.
+- Old GitHub releases: owner chose to keep them (2026-12-04). 1.8.1 becomes Latest when the owner runs Actions › release.
+- Owner next: run `ops/create-signing-key.sh` (a NEW key, even if secrets exist — D10-02), then Actions › release ›
+  Run workflow; verify cert ≠ debug, Latest, SHA-256, in-app update link.
