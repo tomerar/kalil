@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The camera capture temp folder (the system camera app) and, 009 FR-RX45, the visit summary's files (the share
-     sheet; swept after 24 h and when the module goes off). -->
+     sheet; swept after 24 h and when the module goes off). 010 T593 (FR-L51, A-24): crash reports and the newer-data
+     database copy (files/crash/, app-private; shared one URI at a time). -->
 <paths>
     <cache-path name="capture" path="capture/" />
     <cache-path name="summary" path="summary/" />
+    <files-path name="crash" path="crash/" />
 </paths>

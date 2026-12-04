@@ -344,7 +344,10 @@ class T414DrinksTodayTest {
                 it.name == "נענע" && it.ml == 300 && it.hidden
             }
         }
-        compose.onNodeWithText("מוסתרת", substring = true).performScrollTo().assertExists()
+        // 010 FR-L56 (K-40): the store is saved before the list recomposes — wait for the UI, not only DataStore
+        // (under a full run's load the assert ran one frame too early).
+        until { runCatching { compose.onNodeWithText("מוסתרת", substring = true).performScrollTo() }.isSuccess }
+        compose.onNodeWithText("מוסתרת", substring = true).assertExists()
     }
 
     private val extra = listOf(Cup("j", "", "juice", 330, order = 9))

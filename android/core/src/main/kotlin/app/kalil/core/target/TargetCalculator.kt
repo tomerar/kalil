@@ -1,6 +1,5 @@
 package app.kalil.core.target
 
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -49,12 +48,14 @@ data class TargetResult(
     val deficitKcal: Int,
     val targetKcal: Int,
     val limitedBy: Limit,
+    /** 010 D-91: the floor is at or above maintenance → the target is maintenance (the kind line shows). */
+    val atMaintenance: Boolean = false,
 )
 
 /**
  * Initial calorie target (plan.md §2, FR-042, Constitution IV):
- * deficit = min(pace·7700/7, 1%·weight·7700/7, 1000); target = max(TDEE − deficit, floor).
- * A manual override (e.g. from a dietitian) replaces the algorithm but is still floored.
+ * deficit = min(pace·7700/7, 1%·weight·7700/7, 1000); target = [SafeTarget.of] = min(max(TDEE − deficit, floor), TDEE)
+ * (010 D-91). A manual override (e.g. from a dietitian) replaces the algorithm and follows the same rule.
  */
 object TargetCalculator {
     const val DEFAULT_FLOOR_KCAL = 1500
@@ -100,15 +101,17 @@ object TargetCalculator {
             null -> (tdee - deficit).roundToInt() to deficitLimit
             else -> manual to Limit.MANUAL
         }
-        val target = max(raw, floor)
         val tdeeKcal = tdee.roundToInt()
+        val safe = SafeTarget.of(raw, floor, tdeeKcal.takeIf { input.mode == Mode.LOSS }) // D-91: LOSS mode
+        val target = safe.targetKcal
         return TargetResult(
             bmrKcal = bmr.roundToInt(),
             tdeeKcal = tdeeKcal,
             // The deficit actually planned (after floor / manual override), never the algorithm's wish.
             deficitKcal = (tdeeKcal - target).coerceAtLeast(0),
             targetKcal = target,
-            limitedBy = if (raw < floor) Limit.FLOOR else limit,
+            limitedBy = if (safe.floored || safe.atMaintenance) Limit.FLOOR else limit,
+            atMaintenance = safe.atMaintenance,
         )
     }
 

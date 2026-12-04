@@ -86,7 +86,11 @@ object LowIntake {
     const val MORNING_END_MIN = 12 * 60
     private const val MINUTES_PER_HOUR = 60
 
-    fun threshold(floorKcal: Int): Int = floorKcal * SHARE_PERCENT / PERCENT
+    /** 010 A-8: the floor is user-set now (1,000–3,000); the reference stays 1,200…1,500 (1.8.0: 1,500 → 900). */
+    private const val REF_MIN = 1200
+    private const val REF_MAX = 1500
+
+    fun threshold(floorKcal: Int): Int = floorKcal.coerceIn(REF_MIN, REF_MAX) * SHARE_PERCENT / PERCENT
 
     /** A low day for the 3-of-7 count (FASTED included). */
     fun lowDay(countedKcal: Int, floorKcal: Int, reading: DayReading): Boolean {

@@ -75,7 +75,8 @@ object CoachContextBuilder {
             Use only the data in the context; if something isn't there, say you don't know.
             Be brief (≤ 120 words), warm and practical. Never judge or shame.
             You can only suggest: you never change targets, logs or settings, and you never
-            give a calorie number below the floor. Medical questions → suggest a professional.
+            give a calorie number below the floor (or below today's target, when that is lower).
+            Medical questions → suggest a professional.
             """.trimIndent()
     }
 

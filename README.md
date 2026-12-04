@@ -1,7 +1,7 @@
 # <img src="docs/brand/kalil-mark.svg" width="40" alt=""> Kalil
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Latest beta](https://img.shields.io/badge/beta-1.8.0-2e7d5b)](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)
+[![Download](https://img.shields.io/badge/download-latest%20release-2e7d5b)](https://github.com/tomerar/kalil/releases/latest)
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Hebrew-lightgrey)
 
@@ -21,8 +21,8 @@ No account, no subscription, no ads. Your data stays on your phone.
 
 ## Download
 
-**[⬇ Download the latest APK](https://github.com/tomerar/kalil/raw/downloads/kalil-beta.apk)** — 1.8.0 (beta) ·
-[version and SHA-256](https://github.com/tomerar/kalil/blob/downloads/README.txt) · Android 10 or newer
+**[⬇ Download the latest release](https://github.com/tomerar/kalil/releases/latest)** — the APK and its SHA-256 are
+listed under *Assets* (the first public release will be 1.8.1) · Android 10 or newer
 
 1. Open the link on your phone and allow your browser to install apps when Android asks.
 2. To update later, install the new APK **over** the old one. Never uninstall first — uninstalling deletes your data.
@@ -56,7 +56,8 @@ for what changed.
 **Optional modules** (off by default, turned on in Settings)
 - *Medication support* — for people taking a prescribed weight-loss medication: a dose log and reminder, eating
   enough protein, side effects with when to call a doctor, medical tasks and a visit summary (text or PDF). Kalil
-  never recommends or changes a dose. This data never leaves the phone.
+  never recommends or changes a dose. This data stays on the phone and in Kalil's own and Android's backups — never in
+  the GitHub sync or sent to Claude.
 
 **Made for everyday use**
 - English and full Hebrew (right-to-left), light and dark themes, large-text and TalkBack support.
@@ -68,9 +69,11 @@ Kalil is local-first: there is no Kalil server and no account.
 
 - Your data lives in the app's own storage on your phone.
 - Backups go to a folder **you** choose and to Android's own backup.
-- The app connects to the internet only for features you use: barcode lookups (Open Food Facts) and the optional
-  GitHub sync for the Claude companion.
-- Medication data is never sent anywhere — not to Claude and not to the GitHub sync.
+- The app connects to the internet only for features you use: barcode lookups (Open Food Facts), the barcode
+  scanner's Google ML Kit (which may send usage metrics to Google) and the optional GitHub sync for the Claude
+  companion.
+- Medication data stays on the phone and in Kalil's own and Android's backups. It is never sent to Claude or to the
+  GitHub sync.
 
 Full details: [PRIVACY.md](PRIVACY.md).
 

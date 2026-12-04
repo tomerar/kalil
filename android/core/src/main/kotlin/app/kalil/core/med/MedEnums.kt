@@ -54,25 +54,55 @@ object SitesOff {
 /** One entry on a medication's dose timeline (FR-RX11): from [fromDay] the dose text read [text]. */
 data class DoseChange(val fromDay: LocalDate, val text: String)
 
-/** The `medication.doseChangesJson` column: `[{fromDay, text}]`. Kalil never reads anything from the text. */
+/**
+ * 010 FR-L44 (A-12): a schedule change in the same column — the plan in force from [fromDay]. Never carries a text,
+ * so 1.8.0 (which drops rows without a text) reads only the dose-text rows.
+ */
+data class ScheduleChange(val fromDay: LocalDate, val schedule: MedSchedule, val weekday: Int?, val timeMin: Int?)
+
+/**
+ * The `medication.doseChangesJson` column: dose-text rows `{fromDay, text}` (FR-RX11) and, since 1.8.1, schedule rows
+ * `{fromDay, schedule, weekday, timeMin}` (A-12). Kalil never reads anything from the text.
+ */
 object DoseChanges {
     @Serializable
-    private data class Row(val fromDay: String? = null, val text: String? = null)
-
-    private val json = Json { ignoreUnknownKeys = true }
-
-    fun encode(changes: List<DoseChange>): String = json.encodeToString(
-        kotlinx.serialization.builtins.ListSerializer(Row.serializer()),
-        changes.map { Row(it.fromDay.toString(), it.text) },
+    private data class Row(
+        val fromDay: String? = null,
+        val text: String? = null,
+        val schedule: String? = null,
+        val weekday: Int? = null,
+        val timeMin: Int? = null,
     )
 
-    /** Bad rows (no day, no text, a bad date) and bad JSON are dropped, never fail. */
-    fun decode(text: String): List<DoseChange> = runCatching {
-        json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Row.serializer()), text)
-    }.getOrDefault(emptyList()).mapNotNull { r ->
-        val day = r.fromDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
-        DoseChange(day, r.text ?: return@mapNotNull null)
+    private val json = Json { ignoreUnknownKeys = true }
+    private val list = kotlinx.serialization.builtins.ListSerializer(Row.serializer())
+
+    /** Text rows first (byte-identical to 1.8.0 when there are no schedule rows), then the schedule rows. */
+    fun encode(changes: List<DoseChange>, schedules: List<ScheduleChange> = emptyList()): String = json.encodeToString(
+        list,
+        changes.map { Row(it.fromDay.toString(), it.text) } +
+            schedules.map { Row(it.fromDay.toString(), null, it.schedule.name, it.weekday, it.timeMin) },
+    )
+
+    private fun rows(text: String): List<Row> =
+        runCatching { json.decodeFromString(list, text) }.getOrDefault(emptyList())
+
+    private fun day(r: Row) = r.fromDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    /** Bad rows (no day, no text, a bad date) and bad JSON are dropped, never fail. Schedule rows are not texts. */
+    fun decode(text: String): List<DoseChange> = rows(text).mapNotNull { r ->
+        DoseChange(day(r) ?: return@mapNotNull null, r.text ?: return@mapNotNull null)
     }
+
+    /** 010 FR-L44: the schedule rows, oldest first; a row with a text or an unknown schedule is not one. */
+    fun decodeSchedules(text: String): List<ScheduleChange> = rows(text).mapNotNull { r ->
+        if (r.text != null) return@mapNotNull null
+        val schedule = MedSchedule.entries.firstOrNull { it.name == r.schedule } ?: return@mapNotNull null
+        ScheduleChange(day(r) ?: return@mapNotNull null, schedule, r.weekday, r.timeMin)
+    }.sortedBy { it.fromDay }
+
+    /** Re-encode with new [changes] and the schedule rows of [old] kept (every re-encode preserves them, A-12). */
+    fun withTexts(old: String, changes: List<DoseChange>): String = encode(changes, decodeSchedules(old))
 }
 
 /** A-2: a scheduled answer's id = the medication and the local due date, so every device writes the same row. */

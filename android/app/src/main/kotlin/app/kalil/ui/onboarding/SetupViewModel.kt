@@ -7,6 +7,8 @@ import app.kalil.core.habits.DefaultSchedule
 import app.kalil.core.model.Language
 import app.kalil.core.onboarding.OnboardingStep
 import app.kalil.core.target.ActivityLevel
+import app.kalil.core.target.Bmr
+import app.kalil.core.target.SafeTarget
 import app.kalil.core.target.Sex
 import app.kalil.core.target.TargetCalculator
 import app.kalil.core.target.TargetInput
@@ -54,7 +56,19 @@ data class SetupUiState(
     val saving: Boolean = false,
     /** Opened from Settings › My goal (re-audit A-02): the last button says "Save". */
     val editing: Boolean = false,
+    /** 010 FR-L20 (A-8): the stored floor when editing; null on a new profile (the per-body default is used). */
+    val floorKcal: Int? = null,
+    /** A floor under 1,200 waiting for the second warning's „כן“ (A-7). */
+    val pendingFloor: Int? = null,
+    /** 010 FR-L21: the goal is under BMI 18.5 — the confirm dialog is open. */
+    val lowGoalAsk: Boolean = false,
+    /** He confirmed this low goal once (reset when the goal or height changes). */
+    val lowGoalConfirmed: Boolean = false,
 ) {
+    /** 010 FR-L21: the age (from the birth year and [currentYear]) is under 18 — a kind note on the goal step. */
+    fun minor(currentYear: Int): Boolean =
+        birthYear.toIntOrNull()?.let { app.kalil.core.target.GoalCheck.minor(currentYear - it) } ?: false
+
     companion object {
         const val DEFAULT_PACE = 0.5
         const val DEFAULT_MAX_PACE = 1.0
@@ -72,6 +86,15 @@ sealed interface SetupEvent {
     data class PaceChanged(val kg: Double) : SetupEvent
 
     data class ManualTargetToggled(val on: Boolean) : SetupEvent
+
+    /** 010 FR-L20: the floor's −/+ (steps of 50, 1,000–3,000). */
+    data class FloorChanged(val kcal: Int) : SetupEvent
+
+    /** The second warning (under 1,200): [apply] true = „כן, לשנות“. */
+    data class FloorConfirmed(val apply: Boolean) : SetupEvent
+
+    /** 010 FR-L21: the low-goal dialog — [keep] true = save this goal anyway. */
+    data class LowGoalConfirmed(val keep: Boolean, val language: Language) : SetupEvent
 
     data object Next : SetupEvent
 
@@ -93,6 +116,7 @@ private data class SetupDraft(
     val paceKgPerWeek: Double,
     val manualTargetOn: Boolean,
     val manualTarget: String,
+    val floorKcal: Int? = null,
 )
 
 /** Onboarding steps 3–4 (ux-flows §9, T035): profile + goal → TargetCalculator (:core). */
@@ -132,6 +156,7 @@ class SetupViewModel
                         paceKgPerWeek = d.paceKgPerWeek,
                         manualTargetOn = d.manualTargetOn,
                         manualTarget = d.manualTarget,
+                        floorKcal = d.floorKcal,
                     )
                 }
                 recompute()
@@ -151,6 +176,7 @@ class SetupViewModel
                             s.paceKgPerWeek,
                             s.manualTargetOn,
                             s.manualTarget,
+                            s.floorKcal,
                         ),
                     )
                 }
@@ -181,6 +207,7 @@ class SetupViewModel
                     paceKgPerWeek = p.paceKgPerWeek,
                     manualTargetOn = p.manualTargetKcal != null,
                     manualTarget = p.manualTargetKcal?.toString().orEmpty(),
+                    floorKcal = p.calorieFloorKcal, // A-8: the stored floor, never recomputed
                 )
             }
             recompute()
@@ -223,7 +250,12 @@ class SetupViewModel
                 is SetupEvent.ActivityChanged -> update { copy(activity = e.level) }
                 is SetupEvent.PaceChanged -> update { copy(paceKgPerWeek = e.kg) }
                 is SetupEvent.ManualTargetToggled -> update { copy(manualTargetOn = e.on) }
-                is SetupEvent.Field -> update { withField(e.key, e.value) }
+                is SetupEvent.FloorChanged -> floorChanged(e.kcal)
+                is SetupEvent.LowGoalConfirmed -> lowGoalConfirmed(e)
+                is SetupEvent.FloorConfirmed -> update {
+                    copy(floorKcal = if (e.apply) pendingFloor ?: floorKcal else floorKcal, pendingFloor = null)
+                }
+                is SetupEvent.Field -> update { fieldChanged(e.key, e.value) }
                 SetupEvent.Next -> next()
                 SetupEvent.Back -> {
                     _state.update { it.copy(step = 0) }
@@ -231,6 +263,29 @@ class SetupViewModel
                 }
                 is SetupEvent.Finish -> finish(e.language)
             }
+        }
+
+        /** 010 FR-L21: the low-goal question answered — keeping the goal saves at once. */
+        private fun lowGoalConfirmed(e: SetupEvent.LowGoalConfirmed) {
+            _state.update { it.copy(lowGoalAsk = false, lowGoalConfirmed = e.keep) }
+            if (e.keep) finish(e.language)
+        }
+
+        /** 010 FR-L20, A-7: a floor below the warning line asks a second time before it is used. */
+        private fun floorChanged(raw: Int) {
+            val kcal = SafeTarget.clampFloor(raw)
+            val current = _state.value.floorKcal ?: kcal
+            if (kcal < SafeTarget.FLOOR_WARN_BELOW && current >= SafeTarget.FLOOR_WARN_BELOW) {
+                _state.update { it.copy(pendingFloor = kcal) } // A-7: the second warning first
+            } else {
+                update { copy(floorKcal = kcal) }
+            }
+        }
+
+        /** A changed goal or height asks the low-goal question again (FR-L21). */
+        private fun SetupUiState.fieldChanged(key: String, value: String): SetupUiState {
+            val changed = withField(key, value)
+            return if (key == GOAL || key == HEIGHT) changed.copy(lowGoalConfirmed = false) else changed
         }
 
         private fun SetupUiState.withField(key: String, value: String): SetupUiState = when (key) {
@@ -292,7 +347,14 @@ class SetupViewModel
                 goalWeightKg = s.goalWeightKg.toKg() ?: weight,
                 paceKgPerWeek = s.paceKgPerWeek,
                 manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
+                calorieFloorKcal = s.floorKcal ?: defaultFloor(s.sex, weight, height, year),
             )
+        }
+
+        /** 010 FR-L20 (A-7): a new profile's floor — max(1,200, BMR) rounded to 50. */
+        private fun defaultFloor(sex: Sex, weight: Double, height: Double, birthYear: Int): Int {
+            val age = TargetCalculator.ageFrom(birthYear, today().year)
+            return SafeTarget.defaultFloor(Bmr.mifflinStJeor(sex, weight, height, age))
         }
 
         private fun validateProfile(s: SetupUiState): Map<String, FieldError> = buildMap {
@@ -316,18 +378,17 @@ class SetupViewModel
         private fun finish(language: Language) = viewModelScope.launch {
             val s = _state.value
             val goal = s.goalWeightKg.toKg()
-            val errs = buildMap {
-                check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
-                // F01 B2: a weight-loss goal must be below today's weight.
-                val current = s.weightKg.toKg()
-                if (goal != null && current != null && goal >= current) put(GOAL, FieldError.GOAL_NOT_BELOW)
-                if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
-            }
+            val errs = finishErrors(s, goal)
             val height = s.heightCm.toKg()
             val weight = s.weightKg.toKg()
             val complete = goal != null && height != null && weight != null
             if (errs.isNotEmpty() || !complete) {
                 _state.update { it.copy(errors = errs) }
+                return@launch
+            }
+            // 010 FR-L21 (K-8): a goal under BMI 18.5 asks once more (never silent, never blocked).
+            if (app.kalil.core.target.GoalCheck.lowGoal(goal, height) && !s.lowGoalConfirmed) {
+                _state.update { it.copy(errors = emptyMap(), lowGoalAsk = true) }
                 return@launch
             }
             _state.update { it.copy(saving = true) }
@@ -345,6 +406,7 @@ class SetupViewModel
                         goalWeightKg = goal,
                         paceKgPerWeek = s.paceKgPerWeek,
                         manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
+                        calorieFloorKcal = s.floorKcal ?: existing.calorieFloorKcal, // A-8
                     ) ?: ProfileEntity(
                         createdAt = now,
                         updatedAt = at,
@@ -357,6 +419,7 @@ class SetupViewModel
                         manualTargetKcal = if (s.manualTargetOn) s.manualTarget.toIntOrNull() else null,
                         proteinTargetG = TargetCalculator.defaultProteinG(goal),
                         language = language,
+                        calorieFloorKcal = s.floorKcal ?: defaultFloor(s.sex, weight, height, s.birthYear.toInt()),
                     ),
                 )
                 if (!editing || weight != loadedWeight) weights.logToday(weight)
@@ -365,6 +428,14 @@ class SetupViewModel
             // SM-F-01: not "done" yet — that is written only when he leaves the last onboarding step.
             _state.update { it.copy(saving = false) }
             _done.send(Unit)
+        }
+
+        private fun finishErrors(s: SetupUiState, goal: Double?): Map<String, FieldError> = buildMap {
+            check(GOAL, goal, TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG)
+            // F01 B2: a weight-loss goal must be below today's weight.
+            val current = s.weightKg.toKg()
+            if (goal != null && current != null && goal >= current) put(GOAL, FieldError.GOAL_NOT_BELOW)
+            if (s.manualTargetOn) check(MANUAL, s.manualTarget.toIntOrNull()?.toDouble(), MIN_MANUAL..MAX_MANUAL)
         }
 
         private suspend fun seedMealWindows(now: Long, at: Long) {

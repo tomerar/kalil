@@ -112,10 +112,23 @@ class AlarmCoordinator(
     /** The intensity the planners scale by (DR-02). */
     suspend fun intensity() = intensity.intensity()
 
-    /** Re-arms everything from saved state. Safe to call any number of times, from any trigger. */
-    suspend fun recompute() {
+    /**
+     * Re-arms everything from saved state. Safe to call any number of times, from any trigger. T583 (A-6):
+     * [onlyIfNotifyChanged] — there is no broadcast for a runtime permission grant, so the app re-checks when it comes
+     * to the foreground (and back from the permission dialog or system settings): one recompute only when what can be
+     * shown changed since the last one.
+     */
+    suspend fun recompute(onlyIfNotifyChanged: Boolean = false) {
+        if (onlyIfNotifyChanged && blockedChannels() == lastBlocked) return
         mutex.withLock { recomputeLocked() }
     }
+
+    /** T583 (A-5): the reminder channels that can't show a notification now; tests may replace it. */
+    @androidx.annotation.VisibleForTesting
+    internal var blockedChannels: () -> Set<AlarmChannel> = { NotifyAccess.blocked(context) }
+
+    /** What [blockedChannels] said at the last recompute (null = none yet in this process). */
+    @Volatile private var lastBlocked: Set<AlarmChannel>? = null
 
     private suspend fun recomputeLocked(): LedgerState {
         val now = clock.nowMillis()
@@ -127,12 +140,18 @@ class AlarmCoordinator(
         // SM-T-03 (G18): a "Later" comes back only on the logical day it was asked on — one that lands after the
         // day start (e.g. moved past quiet hours to 07:00) is never armed: no nag about yesterday's dinner.
         val lives = { r: SnoozeRecord -> r.day == today && LogicalDay.of(r.until, zone, dayStart).toString() == r.day }
+        // 010 FR-L41 (A-13): a medication „אחר כך“ is exempt — a Later at 03:40 on a 02:00 dose rings at ~04:10 and
+        // answers that same due (the planner takes the latest due at or before it), never the new day's.
+        val livesFor = { channel: AlarmChannel -> if (channel == AlarmChannel.MED_DOSE) MED_LATER_LIVES else lives }
         val managed = mutableSetOf(AlarmChannel.HELD, AlarmChannel.PLANNED_ENTRY)
+        // T583 (FR-L30, K-4): a reminder that can't be shown (notifications off, permission denied, its channel off)
+        // is not armed at all — like a channel that is off; it comes back when the app sees the change (A-6).
+        val blocked = blockedChannels().also { lastBlocked = it }
         val raw = planners().flatMap { p ->
             // A planner that fails keeps its alarms as they are (never cancelled by an error).
             runCatching { p.inputs(ctx) }.onSuccess { managed += p.channels }
                 .onFailure { app.kalil.util.KLog.w(TAG, "planner failed", it) }.getOrDefault(emptyList())
-        }.filter { it.channel in managed }
+        }.filter { it.channel in managed && it.channel !in blocked }
         val plannedEntries = db?.foodEntryDao()?.loggedTimesSince(now + 1).orEmpty()
         // NEW-08: planned and armed against the ledger as it is NOW, under its lock — an alarm whose firing was
         // recorded (AlarmTriggerReceiver, first thing) while the planners ran is never taken for a missed one.
@@ -140,7 +159,7 @@ class AlarmCoordinator(
             // R2-06: a held notice whose delivery died before it was posted is due again.
             val fresh = AlarmLedger.revive(saved, now)
             val inputs = raw.map { input ->
-                input.copy(snooze = fresh.nextSnooze(input.channel, lives)?.snooze()) // CR-18: per meal slot
+                input.copy(snooze = fresh.nextSnooze(input.channel, livesFor(input.channel))?.snooze()) // CR-18
             }
             val state = AlarmState(
                 channels = inputs,
@@ -184,7 +203,7 @@ class AlarmCoordinator(
                 val channel = AlarmChannel.entries.firstOrNull { it.name == AlarmLedger.snoozeChannel(c) }
                 // A "Later" lives on the logical day it was asked on (G18): yesterday's is gone at 04:00.
                 channel !in r.managed ||
-                    (snooze.until > r.now && r.lives(snooze)) ||
+                    (snooze.until > r.now && (channel == AlarmChannel.MED_DOSE || r.lives(snooze))) ||
                     AlarmLedger.snoozeChannel(c) in catchUpChannels
             },
             // R2-06: one being delivered stays until it is posted. R3-04: a retry waits for its own due time.
@@ -345,7 +364,7 @@ class AlarmCoordinator(
             clock.dayStartHour(),
             moveOutOfQuiet,
         )
-        ledger.snooze(channel, snooze, extra)
+        ledger.snooze(channel, snooze, extra, clock.nowMillis())
         recompute()
     }
 
@@ -462,6 +481,7 @@ class AlarmCoordinator(
     companion object {
         private const val TAG = "KalilAlarms"
         private const val DEBOUNCE_MILLIS = 1_000L
+        private val MED_LATER_LIVES: (SnoozeRecord) -> Boolean = { true }
         private val TABLES = arrayOf(
             "food_entry",
             "day_status",

@@ -84,7 +84,7 @@ class SummarySource
                 medications = repo.medications().map { m ->
                     val timeline = DoseChanges.decode(m.doseChangesJson)
                         .ifEmpty { listOf(DoseChange(LocalDate.parse(m.startDay), m.doseText)) }
-                    SummaryMedInput(m.plan(), m.name, m.form, timeline)
+                    SummaryMedInput(m.plan(), m.name, m.form, timeline, DoseChanges.decodeSchedules(m.doseChangesJson))
                 },
                 doses = repo.doses().map { d ->
                     SummaryDoseInput(

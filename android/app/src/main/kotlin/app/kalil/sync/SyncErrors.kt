@@ -6,6 +6,7 @@ import app.kalil.R
 fun syncErrorText(code: String): Int = when (code) {
     SyncService.ERROR_UNAUTHORIZED -> R.string.sync_error_token
     SyncService.ERROR_REPO_NOT_FOUND -> R.string.sync_error_repo
+    SyncService.ERROR_REPO_PUBLIC -> R.string.sync_error_public
     SyncService.ERROR_REMOTE_EXISTS -> R.string.sync_error_remote_exists
     SyncService.ERROR_TOKEN_MISSING -> R.string.sync_error_token_missing
     SyncService.ERROR_OFFLINE -> R.string.sync_error_offline

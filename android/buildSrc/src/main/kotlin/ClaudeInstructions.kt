@@ -18,6 +18,12 @@ const val CLAUDE_INSTRUCTIONS_ASSET = "kalil-instructions.txt"
 /** More than this pasted into a chat starts to read like a document, not instructions (Goldfish #3). */
 const val CLAUDE_INSTRUCTIONS_MAX_CHARS = 6_000
 
+/**
+ * T582 (FR-L10, A-30): the instructions ship in every APK, so they are generic. Any of these words in the generated
+ * text fails the build (case-insensitive): the owner's name, city/time zone and account.
+ */
+val CLAUDE_INSTRUCTIONS_BANNED = listOf("Tomer", "טומר", "Bangkok", "tomerar")
+
 private const val START = "<!-- compact:start -->"
 private const val END = "<!-- compact:end -->"
 private const val SHA_CHARS = 8
@@ -48,6 +54,11 @@ fun generateClaudeInstructions(skillMd: String): String {
     require(out.length <= CLAUDE_INSTRUCTIONS_MAX_CHARS) {
         "The bundled Claude instructions are ${out.length} characters (limit $CLAUDE_INSTRUCTIONS_MAX_CHARS): " +
             "keep less between the compact markers in SKILL.md"
+    }
+    CLAUDE_INSTRUCTIONS_BANNED.forEach { word ->
+        require(!out.contains(word, ignoreCase = true)) {
+            "The bundled Claude instructions contain owner text \"$word\" (FR-L10): keep SKILL.md generic"
+        }
     }
     return out
 }

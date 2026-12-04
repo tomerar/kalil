@@ -32,7 +32,8 @@ class MedCardTest {
 
     @Test
     fun `F47_G1 a dose day from the day start - the full card with the due, then the answered line, then the door`() {
-        val morning = card(listOf(weekly), emptyList(), at(thursday, 4, 30))
+        // 010 FR-L40: the due is asked about from 12 h before it (06:00 for an 18:00 dose).
+        val morning = card(listOf(weekly), emptyList(), at(thursday, 6, 30))
         assertThat(morning.lines.single()).isInstanceOf(MedCardLine.Due::class.java)
         assertThat(morning.collapsed).isFalse()
         val done = card(listOf(weekly), listOf(taken(weekly, thursday)), at(thursday, 19))
@@ -53,8 +54,8 @@ class MedCardTest {
         assertThat(q.dose.date).isEqualTo(thursday)
         assertThat(card(listOf(weekly), emptyList(), at(thursday.plusDays(3), 12)).lines.single())
             .isInstanceOf(MedCardLine.Unmarked::class.java)
-        // The next Thursday's day start (04:00): a new due, the old question is gone (history says „לא סומן“).
-        val nextWeek = card(listOf(weekly), emptyList(), at(thursday.plusDays(7), 5))
+        // 12 h before the next Thursday's due (010 FR-L40): a new due, the old question is gone (history: „לא סומן“).
+        val nextWeek = card(listOf(weekly), emptyList(), at(thursday.plusDays(7), 6))
         assertThat((nextWeek.lines.single() as MedCardLine.Due).dose.date).isEqualTo(thursday.plusDays(7))
     }
 

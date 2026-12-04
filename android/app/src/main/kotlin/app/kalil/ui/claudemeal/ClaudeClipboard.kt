@@ -67,7 +67,7 @@ class ClaudeClipboardViewModel
         val offer: StateFlow<Offer?> = _offer.asStateFlow()
 
         /** The last clip read: its timestamp and the meal in it (null = not a Claude meal). */
-        private var clip: Pair<Long, Offer?>? = null
+        @Volatile private var clip: Pair<Long, Offer?>? = null
 
         data class Offer(val text: String, val fingerprint: String)
 
@@ -78,7 +78,8 @@ class ClaudeClipboardViewModel
 
         /** The Claude meal on the clipboard not yet imported or declined (T460b #13: Snap asks about it first). */
         suspend fun pending(): Offer? {
-            val candidate = candidate() ?: return null
+            val candidate = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { candidate() }
+                ?: return null
             val fp = candidate.fingerprint
             val known = food.importedEntry(fp) != null ||
                 fp in settings.legacyClaudeImported(clock.nowMillis()) ||
@@ -98,7 +99,8 @@ class ClaudeClipboardViewModel
             val description = cm.primaryClipDescription ?: return null
             val stamp = description.timestamp
             clip?.takeIf { it.first == stamp }?.let { return it.second }
-            val text = text(cm, description)
+            // 010 A-27: the same cap as a share (the last block wins, so the end is kept).
+            val text = text(cm, description)?.takeLast(ClaudeMealParser.MAX_TEXT_CHARS)
             val meal = text?.takeIf { ClaudeMealParser.mayContain(it) }
                 ?.let { ClaudeMealParser.parse(it) as? ClaudeMealParse.Meal }
             val offer = meal?.let { Offer(text, it.fingerprint) }

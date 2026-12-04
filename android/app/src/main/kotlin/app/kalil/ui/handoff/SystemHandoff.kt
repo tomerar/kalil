@@ -57,6 +57,13 @@ object SystemIntents {
         appDetails(context),
     )
 
+    /** 010 FR-L32: one notification channel's own page (API 26+), then Kalil's notifications, then App info. */
+    fun channel(context: Context, id: String): List<Intent> = listOf(
+        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, id),
+    ) + notifications(context)
+
     /** The system "allow unrestricted battery?" dialog for Kalil, then App info. */
     @android.annotation.SuppressLint("BatteryLife") // reminders are the core function; documented in FR-024
     fun battery(context: Context): List<Intent> = listOf(
@@ -105,15 +112,19 @@ object SystemIntents {
         Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")),
     )
 
+    /**
+     * T581 (FR-L02, A-15): the ONE place the newest public Kalil is downloaded — the Latest release page (notes,
+     * `kalil.apk`, its SHA-256). Used by every "update Kalil" button (re-audit E-05, E-13, C-05).
+     */
+    const val UPDATE_URL = "https://github.com/tomerar/kalil/releases/latest"
+
     /** Where the newest Kalil is downloaded (a backup from a newer Kalil needs it first — re-audit E-05, E-13). */
-    fun updateKalil(): List<Intent> = listOf(
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tomerar/kalil/releases/latest")),
-    )
+    fun updateKalil(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_URL)))
 
-    /** Google's free key page for photo recognition (FR-E08). */
-    const val AI_KEY_URL = "https://aistudio.google.com/apikey"
+    /** 010 FR-L11: the owner-run hourly Claude review is an advanced, optional setup — its guide. */
+    const val REVIEW_GUIDE_URL = "https://github.com/tomerar/kalil/blob/main/ops/claude-scheduled-task.md"
 
-    fun aiKeyPage(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(AI_KEY_URL)))
+    fun reviewGuide(): List<Intent> = listOf(Intent(Intent.ACTION_VIEW, Uri.parse(REVIEW_GUIDE_URL)))
 
     /**
      * Opens the first intent that works; returns its index in [chain], or -1 when nothing could open (the card

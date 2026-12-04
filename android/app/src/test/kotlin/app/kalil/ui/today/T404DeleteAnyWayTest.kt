@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -171,6 +172,8 @@ class T404DeleteAnyWayTest {
         compose.scrollTo("Tip: press and hold", substring = true)
         compose.onNodeWithText("Got it").performClick()
         until { kotlinx.coroutines.runBlocking { rig.settings.current().gestureHint } == null }
+        // 010 K-40: the setting is written before Today recomposes — wait for the UI, not one frame.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Got it").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Got it").assertDoesNotExist()
     }
 

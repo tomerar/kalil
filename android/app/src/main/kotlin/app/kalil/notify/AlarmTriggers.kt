@@ -72,6 +72,10 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             EXACT_ALARM_PERMISSION,
+            // T583 (A-6): Kalil's notifications or one of its channels were turned on/off → re-arm or drop.
+            android.app.NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED,
+            android.app.NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED,
+            android.app.NotificationManager.ACTION_NOTIFICATION_CHANNEL_GROUP_BLOCK_STATE_CHANGED,
         )
     }
 }
@@ -89,6 +93,9 @@ class AlarmTriggers
                 // An alarm due while the phone was off was missed by the phone, not the OS (ReminderReliability).
                 Intent.ACTION_BOOT_COMPLETED -> coordinator.ledger.booted(clock.nowMillis())
                 Intent.ACTION_MY_PACKAGE_REPLACED -> cancelLegacyOnce(context, coordinator.ledger)
+                // 010 T592 (FR-L31, A-28): stamps from a clock that was ahead would silence the next reminders.
+                Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED ->
+                    coordinator.ledger.clockChanged(clock.nowMillis())
             }
             coordinator.recompute()
         }

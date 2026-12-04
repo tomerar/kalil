@@ -1438,3 +1438,46 @@ No owner question; each is the smallest reading of the round-2 fix, noted for th
   (2026-12-03, (a)): say so openly in SECURITY.md and plan a move to a private release key (needs a spec: one-time backup →
   uninstall → install → restore, announced in the changelog, D-43 to be superseded by a new decision). Until then, no key
   change. — status: open (planned)
+- [T580] A-4 vs T580 "remove every public link to app.kalil.beta": A-4 (binding) says README/SECURITY/downloads switch
+  to a public link only when the public release exists (T596). So T580 stops every *workflow* from publishing the
+  beta/alpha (A-2), makes `release.yml` the only public path and writes the move guide; the README/SECURITY download
+  links are swapped to `releases/latest` (`kalil.apk`) in T596 once the owner has run the workflow. Safer: no README link
+  to a file that doesn't exist yet. — status: assumed (T596 owner of the swap)
+- [2026-12-03, public repo] (above) → superseded by D-92 (010 T580): `app.kalil` signed only by Actions. — status: done
+  in workflow; waits for the owner's key
+
+## [T584] A-10 needs no matching rule (2026-12-03, builder)
+Evidence: 1.8.0 already keyed a weekly due by the weekday he chose (`DoseIds.scheduled(m, Thursday)` for "Thursday
+01:30"); only its instant was Friday 01:30 (`atClock`). 010 moves the instant to Thursday 01:30 and keeps the date, so
+every 1.8.0 weekly row still matches a due (`DoseIds.dueDate` → Thursday → `isDueDate` true). Daily ids and instants
+are unchanged (`T584NightDoseTest › A-10 …`). The 24 h matching rule of A-10 would never trigger, so it was not added
+(safer: no new matching code; no behaviour change).
+
+## [T593] A-25 [nice] deferred to the backlog (2026-12-03, builder)
+Done in T593: `DatabaseVersionGuard`'s own opens (version read, WAL checkpoint) use a no-op `DatabaseErrorHandler`
+(Android's default deletes a corrupt file). Not done in 1.8.1 (A-25 allows backlog): a Room
+callback that keeps a corrupt file aside, excluding `restore-safety/` from Auto Backup + keeping the newest 3, and
+reading `source` once in `FolderBackupWriter.preserveExisting`. Reason: each touches the open/restore path that the
+schema-5 freeze and the byte-identical backup goldens protect; they need their own tests (corrupt-file fixture, Auto
+Backup rules) and are not launch blockers. Note: `DatabaseVersionGuard.exportCopy` (T593) opens the database
+read-write only for `PRAGMA wal_checkpoint(TRUNCATE)` — never a schema or `user_version` change. — status: deferred
+
+## [T596 drift] D10-09 / D10-14 code-side items to the backlog (2026-12-04, builder)
+From `docs/reviews/2026-12-04_010_DRIFT_REPORT.md`. The doc side is fixed (the review prompt R15 and the coach system
+prompt use "the day's minimum" = the floor, or the day's target when lower). Not changed in code for 1.8.1:
+- **Fasting lift** (`FloorSafety.liftToday`, `HabitsRepository.shouldAskToBreakFast`, `TodayViewModel`): with a target
+  at maintenance below the floor, the fast lifts for today once eating time is over and the day is under the floor.
+  The right "day minimum" is `min(floor, target)`, but that needs the day's target at three call sites and changes
+  F09 behaviour; the current behaviour errs on the side of eating more (it only stops asking "break the fast?").
+- **Medication low intake** (`MedCareSource.lowIntake` / `lowIntakeOn`, `LowIntake.lowDay`): uses the floor as the
+  day minimum, so a user at maintenance below the floor can see "low intake". For a medication user eating too little
+  is the main risk the module watches (P13, FR-RX), so lowering the line is a health-safety choice for the architect,
+  not a drift fix; it also needs the per-day target in the med source.
+- **WeeklyTarget maintenance mode** (`WeeklyTarget.kt:134`) floors with `maxOf`, not `SafeTarget.of`: correct for
+  MAINTAIN (no loss cap applies); D-91's wording is narrowed to "every target" instead.
+- **50 MB cap on folder restore** (`BackupFolder.read` → `RestoreService.scanFolder`, `listBackups`): reading through
+  `BackupIo.readCapped` would throw `TOO_LARGE` from inside the scan, which today maps any I/O error to "unreadable"
+  for the whole folder or skips a file — the fallback to an older backup when the latest is too large needs its own
+  design and tests on the restore path (data-safety). Low risk: the folder is the user's own. FR-L53's cap covers the
+  file picker (Settings › import).
+— status: backlog (architect: decide the fasting and low-intake "day minimum"; design the capped folder read)

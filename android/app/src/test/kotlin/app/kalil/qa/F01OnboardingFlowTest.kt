@@ -205,7 +205,7 @@ class F01OnboardingFlowTest {
     }
 
     @Test
-    fun `F01_E1 pace slider pushed past max - capped at 1 percent per week, target never below 1,500`() {
+    fun `F01_E1 pace slider past max - capped at 1 percent a week, target never below the body floor (FR-L20)`() {
         startFreshAndPickFolder()
         // A small, older, sedentary owner: even the max pace must not undercut the floor.
         type("Birth year", "1960")
@@ -219,12 +219,13 @@ class F01OnboardingFlowTest {
             .performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
         compose.onNodeWithText("Pace: 0.6 kg per week", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Up to 0.6 kg/week (1% of your weight)").assertIsDisplayed()
-        compose.onNodeWithText("1,500").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
+        // 010 D-91: a new profile's floor is max(1,200, BMR) rounded to 50 — here BMR 1,275 → 1,300.
+        compose.onNodeWithText("1,300").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Kept at a safe level", substring = true).assertIsDisplayed()
     }
 
     @Test
-    fun `F01_E2 manual target 1,200 - floored to 1,500 with an explanation, Today uses 1,500`() {
+    fun `F01_E2 manual target 1,200 - floored to the per-body 1,850 with an explanation, Today uses 1,850`() {
         startFreshAndPickFolder()
         fillProfile()
         tap("Continue")
@@ -232,8 +233,9 @@ class F01OnboardingFlowTest {
         type("Goal weight (kg)", "80")
         tap("Use my own target (e.g. from a dietitian)")
         type("Daily target", "1200")
-        compose.onNodeWithText("1,500").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Kept at the safe minimum", substring = true).assertIsDisplayed()
+        // 010 D-91: this profile's floor is BMR 1,847.5 rounded to 50 = 1,850 (new profiles only, A-8).
+        compose.onNodeWithText("1,850").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Kept at a safe level", substring = true).assertIsDisplayed()
         tap("Start using Kalil")
         waitFor("Your day")
         tap("Continue")
@@ -242,7 +244,7 @@ class F01OnboardingFlowTest {
         waitFor("Claude recognizes food for you") // last step (D-52): how food gets in, nothing to set up
         tap("Continue")
         compose.waitUntilAtLeastOneExists(
-            hasContentDescription("1,500 kilocalories left of 1,500"),
+            hasContentDescription("1,850 kilocalories left of 1,850"),
             timeoutMillis = WAIT_MS,
         )
     }

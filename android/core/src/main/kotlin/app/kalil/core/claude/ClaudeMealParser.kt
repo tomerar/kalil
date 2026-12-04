@@ -86,6 +86,15 @@ object ClaudeMealParser {
     private const val OTHER = "other"
     private const val SERVING = "serving"
 
+    /** 010 A-27 (FR-L53): a share or a clip is read only up to its last this many characters (the last block wins). */
+    const val MAX_TEXT_CHARS = 100_000
+
+    /** 010 A-27: a meal block is a few kB; no `{…}` scan runs further than this. */
+    private const val MAX_BLOCK_CHARS = 20_000
+
+    /** 010 A-27: at most this many unfenced `"kalil":"meal"` objects are looked at (the last ones — last wins). */
+    private const val MAX_BARE = 32
+
     /** Units of the contract. */
     val UNITS = setOf("piece", "g", "ml", "cup", "tbsp", "slice", SERVING)
 
@@ -129,8 +138,7 @@ object ClaudeMealParser {
     fun parse(text: String): ClaudeMealParse {
         if (INSTRUCTIONS_HEADER.containsMatchIn(text)) return ClaudeMealParse.NoBlock
         val fenced = FENCE.findAll(text).map { it.groupValues[1] }.toList()
-        val candidate = fenced.lastOrNull() ?: KALIL_MEAL.findAll(text).toList().asReversed()
-            .firstNotNullOfOrNull { objectAround(text, it.range.first) }
+        val candidate = fenced.lastOrNull() ?: bareObjects(text, KALIL_MEAL.findAll(text).toList()).lastOrNull()?.second
             ?: return ClaudeMealParse.NoBlock
         return block(candidate)
     }
@@ -157,11 +165,29 @@ object ClaudeMealParser {
      */
     private fun candidates(text: String): List<String> {
         val fences = FENCE.findAll(text).toList()
-        val bare = KALIL_MEAL.findAll(text)
-            .filter { a -> fences.none { a.range.first in it.range } }
-            .mapNotNull { a -> objectAround(text, a.range.first)?.let { text.lastIndexOf('{', a.range.first) to it } }
-            .distinctBy { it.first }
+        var f = 0 // both lists are in text order: one pass (A-27, never matches × fences)
+        val outside = KALIL_MEAL.findAll(text).filter { a ->
+            while (f < fences.size && fences[f].range.last < a.range.first) f++
+            f >= fences.size || a.range.first !in fences[f].range
+        }.toList()
+        val bare = bareObjects(text, outside).distinctBy { it.first }
         return (fences.map { it.range.first to it.groupValues[1] } + bare).sortedBy { it.first }.map { it.second }
+    }
+
+    /**
+     * 010 A-27: the objects around the last [MAX_BARE] [matches] (start, text), in text order. Scanned last first; once
+     * a scan runs off its end unclosed, an earlier one may only close before that start — so the total work stays
+     * linear, never one scan to the end per match (1.8.0: quadratic on crafted text).
+     */
+    private fun bareObjects(text: String, matches: List<MatchResult>): List<Pair<Int, String>> {
+        var limit = text.length
+        val found = mutableListOf<Pair<Int, String>>()
+        for (a in matches.takeLast(MAX_BARE).asReversed()) {
+            val start = text.lastIndexOf('{', a.range.first).takeIf { it in 0 until limit } ?: continue
+            val obj = objectAround(text, start, minOf(limit, start + MAX_BLOCK_CHARS))
+            if (obj == null) limit = minOf(limit, start) else found += start to obj
+        }
+        return found.asReversed()
     }
 
     private fun block(candidate: String): ClaudeMealParse {
@@ -232,15 +258,14 @@ object ClaudeMealParser {
     }
 
     /**
-     * The `{…}` holding the `"kalil":"meal"` at [at] (no fence): scanning starts at the nearest `{` before it, so a
+     * The `{…}` starting at [start] (the nearest `{` before a `"kalil":"meal"`, no fence), closed before [end] — so a
      * Hebrew gershayim `"` earlier in the answer (סה"כ, קק"ל) can't throw the string tracking off (review L7).
      */
-    private fun objectAround(text: String, at: Int): String? {
-        val start = text.lastIndexOf('{', at).takeIf { it >= 0 } ?: return null
+    private fun objectAround(text: String, start: Int, end: Int): String? {
         var depth = 0
         var inString = false
         var escaped = false
-        for (i in start until text.length) {
+        for (i in start until end) {
             val c = text[i]
             when {
                 escaped -> escaped = false

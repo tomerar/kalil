@@ -222,18 +222,44 @@ private fun Collapsed(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kal
 @Composable
 private fun DueLine(ui: MedCardUi, med: MedicationEntity, dose: DueDose, actions: MedCardActions) {
     val time = clockOf(dose.at, ui.zone)
-    val cd = stringResource(R.string.med_card_due_cd, med.name, time)
+    // 010 FR-L40: a dose after midnight (before the day start) says its own calendar day — „חמישי · 01:30“, not „היום“.
+    val calendar = Instant.ofEpochMilli(dose.at).atZone(ui.zone).toLocalDate()
+    val night = calendar != ui.today
+    val day = weekday(calendar)
+    val cd = if (night) {
+        stringResource(R.string.med_card_due_day_cd, med.name, day, time)
+    } else {
+        stringResource(R.string.med_card_due_cd, med.name, time)
+    }
     Text(
-        stringResource(R.string.med_card_due, ltr(time), isolate(med.name)),
+        if (night) {
+            stringResource(R.string.med_card_due_day, day, ltr(time), isolate(med.name))
+        } else {
+            stringResource(R.string.med_card_due, ltr(time), isolate(med.name))
+        },
         style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
         modifier = Modifier.semantics { contentDescription = cd },
     )
     var site by rememberSaveable(med.id) { mutableStateOf(ui.suggestions[med.id]?.site?.name) }
     if (med.form == MedForm.INJECTION) SiteChips(med, ui.suggestions[med.id], site, ui.now) { site = it.name }
-    Button(
-        onClick = { actions.onAnswer(dose, DoseStatus.TAKEN, null, siteOf(site)) },
-        modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_${med.id}"),
-    ) { Text(stringResource(R.string.med_action_taken)) }
+    // 010 FR-L42: „עכשיו / בשעה אחרת“ at any time, not only after due + 4 h.
+    var otherTime by rememberSaveable(dose.id) { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { actions.onAnswer(dose, DoseStatus.TAKEN, null, siteOf(site)) },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_${med.id}"),
+        ) { Text(stringResource(R.string.med_action_taken)) }
+        OutlinedButton(
+            onClick = { otherTime = true },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_other_${med.id}"),
+        ) { Text(stringResource(R.string.med_card_other_time)) }
+    }
+    if (otherTime) {
+        TimeDialog(med.timeMin ?: DEFAULT_MINUTE, onDismiss = { otherTime = false }) { minute ->
+            otherTime = false
+            actions.onAnswer(dose, DoseStatus.TAKEN, actions.otherTime(minute), siteOf(site))
+        }
+    }
 }
 
 /** „נלקח 18:04 · הבא: חמישי · בטל“ for the rest of the day. */
@@ -312,10 +338,11 @@ private fun UnmarkedLine(ui: MedCardUi, med: MedicationEntity, dose: DueDose, ac
         }
     }
     Text(stringResource(R.string.med_card_leaflet), style = MaterialTheme.typography.bodyMedium)
-    med.leafletUrl?.takeIf { it.isNotBlank() }?.let { url ->
+    med.leafletUrl?.let(::withScheme)?.let { url ->
+        // FR-L53: only http, https, tel
         val uri = LocalUriHandler.current
         TextButton(
-            onClick = { runCatching { uri.openUri(withScheme(url)) } },
+            onClick = { runCatching { uri.openUri(url) } },
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.med_card_open_leaflet)) }
     }
@@ -378,12 +405,15 @@ private fun choiceLabel(c: TakenChoice, dose: DueDose, ui: MedCardUi): String {
 
 /** „הבא: חמישי“; today's next dose names its time, tomorrow says „מחר“. */
 @Composable
-private fun nextWord(next: DueDose, ui: MedCardUi): String =
-    if (next.date == ui.today) {
+private fun nextWord(next: DueDose, ui: MedCardUi): String {
+    // 010 FR-L40: the calendar day of the dose itself (a night dose is on the day he chose).
+    val calendar = Instant.ofEpochMilli(next.at).atZone(ui.zone).toLocalDate()
+    return if (calendar == ui.today) {
         stringResource(R.string.med_choice_today, ltr(clockOf(next.at, ui.zone)))
     } else {
-        dayWord(next.date, ui.today)
+        dayWord(calendar, ui.today)
     }
+}
 
 @Composable
 private fun dayWord(date: LocalDate, today: LocalDate): String = when (date) {

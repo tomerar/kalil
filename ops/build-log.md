@@ -1928,3 +1928,397 @@ Fresh review R1–R7 (`docs/reviews/2026-12-03_009-code-review.md`) and EGM drif
   41f7f37068b95ab7a88d57621ad2665067c1c81251365faf637562ca5ae4b16d. Next run number 113.
 - Owner on the phone: M-DOSE, M-WALK, M-PDF, F47 U2, F50 U2, F52 U2 (`ops/manual-tests.md` › QA pass 1.8.0). Install over
   1.7.0 — schema 4 → 5 and backups move to format 4 by themselves.
+
+## v1.8.1 (010)
+Launch readiness (specs/010-launch-readiness, T580–T595; T596 release by the architect). Amendments A-1…A-30 bind.
+Red/green lines per task below; docs/workflow parts are exempt from regression-first (A-29) and log a concrete check.
+
+### Owner actions (v1.8.1)
+1. **Create the release key** on your own computer: `ops/create-signing-key.sh` (needs JDK keytool + `gh` logged in).
+   It creates `~/kalil-signing/` and sets the 4 Actions secrets (`KALIL_KEYSTORE_B64`, `KALIL_KEYSTORE_PASSWORD`,
+   `KALIL_KEY_ALIAS`, `KALIL_KEY_PASSWORD`). Back up `~/kalil-signing/` to your password manager. Never paste the key
+   or its passwords into a chat. The certificate subject is now just `CN=Kalil` (A-3).
+2. **Publish the public app** once 1.8.1 is on main: GitHub › Actions › release › Run workflow (branch main). It creates
+   the tag `v1.8.1` itself, refuses the public debug key, uploads `kalil.apk` + SHA-256 and marks it Latest.
+3. **Turn on private vulnerability reporting:** GitHub › Settings › Security (Code security) › Private vulnerability
+   reporting › Enable. SECURITY.md already points there (checked 2026-12-03: `{"enabled":false}`); until then
+   SECURITY.md and the issue chooser offer a no-details "Security contact request" issue as the fallback (T595).
+4. **Approve the GitHub release cleanup** (list below, T581): reply "approved" and the old debug-signed `beta-*` /
+   `alpha-*` releases are deleted; nothing is deleted before that.
+5. **Move your data once** from Kalil beta to Kalil: `ops/install-guide.md` › "Moving from beta to Kalil".
+6. **Your personal Claude instructions** (T582): the bundled instructions are generic now; paste your personal
+   version (handed to you separately, not in the repo) into your own Claude Project / skill.
+7. **Your private context note** (T595, NC-6 (a)): the personal lines removed from CLAUDE.md, the product brief and
+   the skills are in one private file handed to you with this report (not committed). Keep it outside the repo.
+8. **`downloads` branch README.txt** still says "local release (D-50)" and links `kalil-beta.apk` (K-38): T596
+   replaces it with one normal commit (A-15) — this builder never touches other branches.
+
+### T580 Public channel with a private key (FR-L01, A-1…A-4, A-17, A-23)
+- Workflow/docs part exempt from regression-first (A-29). Checks: `release.yml` now `workflow_dispatch` only (main),
+  reads `version.properties`, refuses an existing `v<version>` tag (`git ls-remote`), refuses missing secrets and a
+  missing CHANGELOG section, tests, builds `assembleRelease`, `apksigner verify --print-certs` FAILS the job when the
+  cert SHA-256 is 3f247ba3…11684 (D-43 debug key), smoke-tests, creates + pushes the tag itself, publishes `kalil.apk`
+  (fixed name), `kalil.apk.sha256`, `kalil-<v>.apk`, `kalil-<v>.apk.sha256`, the mapping, `--latest`, notes = the
+  CHANGELOG section (awk checked on 1.8.0). `beta-build.yml`: no `push` trigger, `--prerelease --latest=false`, no fixed
+  `kalil-beta.apk`. `dev-build.yml`: no release at all (no `alpha-*`, no `dev-*`), debug APK as a 2-day artifact,
+  `contents: read`. All four YAML files parse. `grep kalil-beta.apk .github/` → none.
+- `ops/create-signing-key.sh`: `-dname "CN=Kalil"` (A-3), last line → Actions › release › Run workflow; `bash -n` ok.
+- `ops/install-guide.md` § "Moving from beta to Kalil" (A-17: what doesn't move — permissions, token, photo sharing,
+  Health Connect, widgets).
+- Fixture (green at once, coverage): `T580MoveToPublicAppTest › T580 A-17 a folder holding only the beta's latest file is
+  found and restored by the public app` 1/1.
+- README/SECURITY download links: swapped in T596 (A-4), see ops/questions.md [T580]. SC-L1 apksigner check runs in
+  `release.yml` and in T596 (A-4).
+- A-1 (1): this commit is pushed WITHOUT `[skip ci]` so `ci.yml` runs once on the public repo; result below.
+
+### T581 GitHub releases (read-only listing, 2026-12-03, `gh api repos/tomerar/kalil/releases`) — waiting for the owner's OK
+15 releases, all signed with the public debug key (D-43); `releases/latest` = `beta-1.1.0.8` (November, can't install
+over 1.8.0). **Proposed cleanup (A-15), only after the owner says "approved":** delete all 15 (`DELETE
+/repos/tomerar/kalil/releases/{id}` + their tags `beta-*`/`alpha-*`); on the `downloads` branch one normal commit
+removes `kalil-beta.apk` and points README.txt to Releases › Latest (never force). After the owner's Run workflow,
+`v1.8.1` is the only release and is Latest. Nothing was deleted or edited.
+
+| Tag | Type | Created | Assets |
+|---|---|---|---|
+| `beta-1.1.0.8` | release (Latest) | 2026-11-08 | kalil-beta-1.1.0.8-mapping.txt, kalil-beta-1.1.0.8.apk, kalil-beta.apk |
+| `beta-1.0.2.7` | release | 2026-11-08 | kalil-beta-1.0.2.7-mapping.txt, kalil-beta-1.0.2.7.apk, kalil-beta.apk |
+| `beta-1.0.1.6` | release | 2026-11-08 | kalil-beta-1.0.1.6-mapping.txt, kalil-beta-1.0.1.6.apk, kalil-beta.apk |
+| `beta-1.0.0.5` | release | 2026-11-08 | kalil-beta-1.0.0.5-mapping.txt, kalil-beta-1.0.0.5.apk, kalil-beta.apk |
+| `beta-0.10.0.4` | release | 2026-11-08 | kalil-beta-0.10.0.4-mapping.txt, kalil-beta-0.10.0.4.apk, kalil-beta.apk |
+| `alpha-31` | pre-release | 2026-11-08 | kalil-alpha-1.1.0.31.apk |
+| `alpha-30` | pre-release | 2026-11-08 | kalil-alpha-1.0.2.30.apk |
+| `alpha-29` | pre-release | 2026-11-08 | kalil-alpha-1.0.2.29.apk |
+| `alpha-28` | pre-release | 2026-11-08 | kalil-alpha-1.0.2.28.apk |
+| `alpha-27` | pre-release | 2026-11-08 | kalil-alpha-1.0.1.27.apk |
+| `alpha-26` | pre-release | 2026-11-08 | kalil-alpha-1.0.1.26.apk |
+| `alpha-25` | pre-release | 2026-11-08 | kalil-alpha-1.0.0.25.apk |
+| `alpha-24` | pre-release | 2026-11-08 | kalil-alpha-0.10.0.24.apk |
+| `alpha-22` | pre-release | 2026-11-08 | kalil-alpha-0.9.0.22.apk |
+| `alpha-21` | pre-release | 2026-11-08 | kalil-alpha-0.9.0.21.apk |
+
+### T581 One update link (FR-L02, A-15)
+- Red: `T581UpdateLinkTest › T581 the update link is the Latest release page of the public repo` and `… the Claude
+  screen and the backup and restore screens use the same constant` — compile error on 1.8.0 (`SystemIntents.UPDATE_URL`
+  didn't exist; two string copies).
+- Fix: `SystemIntents.UPDATE_URL = "https://github.com/tomerar/kalil/releases/latest"`; `updateKalil()` and
+  `ClaudeApp.UPDATE_URL` (`openUpdate`) use it. Green 2/2 + `F13UpdateFlowTest`.
+- Release cleanup: listed above (read-only); waits for the owner's OK (Owner actions 4).
+- T580 A-1 (1) result: 41f8214 was pushed alone without `[skip ci]`; GitHub created **no** workflow run for it (`GET
+  /commits/41f8214/check-runs` → 0; newest run on the branch is still 2026-11-30, failed with 0 steps; the
+  `/actions/permissions` path is blocked by this session's proxy, so the reason — billing or Actions disabled — can't be
+  read here). → question for the owner (reported to the architect, A-1): enable Actions billing at a $0 limit, or build
+  and sign on his computer (`KALIL_CHANNEL=release ./gradlew :app:assembleRelease` + the 4 env vars).
+
+### T582 Generic bundled Claude instructions (FR-L10, A-30)
+- Red: `ClaudeInstructionsTest › T582 FR-L10 the bundled instructions are generic - no owner name, city or account` and
+  `… owner text in SKILL_md fails the build` (compile error: no `CLAUDE_INSTRUCTIONS_BANNED`; the 1.8.0 text says
+  "Tomer … (Hebrew UI, Bangkok time)" and "One short Hebrew line").
+- Fix: `skills/kalil-meal/SKILL.md` speaks of "the user" (they/their), "Reply in the language the user writes in; `name`
+  in that language (add `nameEn` when it isn't English)"; `time: null` = when shared, in their time zone; Hebrew-only
+  quoted user phrases in the compact parts replaced by neutral ones (examples keep their Hebrew meals). The generator
+  `require`s none of `Tomer`, `טומר`, `Bangkok`, `tomerar` (case-insensitive) → the app build fails on owner text.
+  The 6,000-char limit held (trimmed wording). Golden updated (header `KALIL-INSTRUCTIONS vad5556a1`, still the first
+  line; no runtime injection). Green: `-p buildSrc test` 20/20.
+- The owner's 1.8.0 personal SKILL.md is handed to the architect outside the repo (scratchpad
+  `owner-private-context.md`); A-30: his installed skill copy changes too — tell him before merge.
+
+### T583 No alarm storm when notifications can't show (FR-L30, K-4, SC-L3, A-5, A-6)
+- Red (1.8.0 code, new tests): `F56NotificationsDeniedTest › F56_G1 … POST_NOTIFICATIONS denied (API 33+) - no alarm
+  storm` and `… notifications switched off for Kalil (API 29-32 check)` → "expected to be at most: 24 but was: 300"
+  (the harness stops at 300 firings; the water pace re-armed `now + 1 s` because a skipped post recorded nothing);
+  `F56_B1 … only the water channel turned off` → water was armed. `T583MinGapTest` (core) → compile error (no
+  `AlarmPlan.MIN_GAP_MS`).
+- Fix (A-5 all three): (1) `NotifyAccess` maps each reminder channel to its Android channel; `AlarmCoordinator`
+  doesn't arm a channel that can't show (app off, permission denied, channel or group set to none) — like a channel
+  that is off; (2) the water pace records its nudge whether or not the post was shown (`ReminderScheduler`); (3)
+  `AlarmPlan.MIN_GAP_MS` = 60 s after the channel's own last firing (reminder channels only). A-6: `MainActivity
+  .onResume` → `recomputeIfNotifyChanged()` (one recompute only when what can show changed); the receiver also listens
+  to `APP_BLOCK_STATE_CHANGED` and the two channel/group block broadcasts.
+- Harness: 24 h of real coordinator firings on the fake clock (`FakeAlarms`/`ShadowAlarmManager`: next alarm → move
+  the clock → `dispatching` + `deliver`). API 29 = `areNotificationsEnabled` off (only the API 36 jar is offline). A-5's
+  "life-mode Drop" for water doesn't exist (life modes never drop water) → Sick mode case + `F56_E2` (an alarm armed
+  before a revoke records its attempt; the next is ≥ 60 min away).
+- Green: F56 6/6, `T583MinGapTest` 3/3. Full run: 1696 app tests, the expected FR-L30 changes in 5 older tests
+  (F02 ×3, F06_B2, T418 F27_G2 — they now grant POST_NOTIFICATIONS, as the other reminder tests do; F06_B2 renamed
+  "…not re-armed until they are back" and asserts the re-arm on grant). `F37AddFoodBudgetTest › F37_G1` failed once
+  under load and passed alone (load-flaky).
+
+### T584 Night dose times and a med „אחר כך“ across 04:00 (FR-L40, FR-L41, K-2, K-12, NC-4 (a), A-10, A-13)
+- Red (1.8.0 code): `T584NightDoseTest` 7/8 failed — e.g. `FR-L40 weekly Thursday 01_30 rings on Thursday 01_30, not
+  Friday` (rang Friday 01:30), `FR-L40 daily 02_00 - a morning answer is for last night's dose, never tonight's` (the
+  07:00 card offered tonight's due), DST IL/NY, the card at Wednesday 23:00. `A-10 daily plans keep their 1_8_0
+  instants and ids` passed on 1.8.0 too (by design). `F47DoseReminderTest › T584 A-13 FR-L41 a Later at 03_40 on a
+  02_00 dose rings at 04_10 and answers that night's due` failed (the Later died at the day start).
+- Fix (`:core`): weekly dues are the calendar day he chose (`calendarAt`); daily keep `atClock` (same instants, same
+  ids). The card asks about today's due only from 12 h before it (`ANSWER_AHEAD_MIN`), otherwise the nearest past due;
+  unmarked lasts until the next due is asked about (never before the due's logical day ends). `LOOK_AHEAD_DAYS` 9 → 10
+  (a night due's logical day is the day before — the next weekly due was out of reach). `MedCard`: the answered line
+  uses the due's logical day; taken choices skip a day whose clock time is the due itself. A-13: a MED_DOSE snooze
+  lives across the day start (`AlarmPlan.channelSlot`, `AlarmCoordinator` lives/afterPlan) and answers its own due.
+- A-10: no matching rule needed — weekly ids already carry the weekday he chose (`dose-<m>-<Thursday>`); only the
+  instant moves (Friday 01:30 → Thursday 01:30), so 1.8.0 rows keep matching their due (logged in questions.md).
+- UI: the Due line of a dose on another calendar day says the day („חמישי · 01:30 · <name>“, new
+  `med_card_due_day`/`_cd` en+iw; same isolation as `med_card_due`: `ltr(time)`, `isolate(name)`); „הבא:“ uses the
+  dose's calendar day. No screenshot shows a night dose (the seeded doses are daytime); the Hebrew string was read.
+- Tests changed for the 12 h rule: `MedCardTest` F47_G1 (06:30, not 04:30) and F47_B3 (06:00), `MedModelTest` F47_B3
+  (`until` = next due − 12 h). Green: `:core:test` 780/780; app med suites (`app.kalil.ui.med.*`, `app.kalil.med.*`,
+  F46*) green.
+
+### T585 First dose, „רשום מנה שלקחתי“, time choices (FR-L42, FR-L43, K-9, K-16, A-11)
+- Red (1.8.0): `T585FirstDoseTest` (core, 7 tests: F53_G1/E1/M1/B1/R1/B2) and `F53FirstDoseTest` (app, Hebrew, 4
+  tests) — compile errors (no `FirstDose`, no `answerFirst`, no `med_first`/`med_log_taken`/`med_extra_time`).
+- Fix: `:core` `FirstDose.question` (daily: today's passed due; weekly: today and the 6 days before — the same weekday
+  a week ago is not asked), `latest` (the last week, start day relaxed), `takenAtFor` (another time: due − 12 h … now,
+  nearest the due), `acceptsTakenAt`, `startDayFor`. `MedicationRepository.answerFirst`: one transaction — a due
+  before `startDay` moves `startDay` (and the first dose-text entry) back to it, then the scheduled answer
+  (`DoseIds.scheduled`, never EXTRA); one Undo restores both (A-11). `MedicationViewModel`: asked once right after a
+  NEW medication is saved; `FirstDoseDialog` „כבר לקחת את המנה של <יום>?“ — „כן, ב-09:00“ / „כן, בשעה אחרת“ (time
+  picker) / „עדיין לא“ (writes nothing). Empty history → „רשום מנה שלקחתי“ per scheduled medication (same dialog,
+  latest due). Today's Due line: „נלקח“ + „שעה אחרת“ at any time. Extra dose: „שעה: עכשיו“ by default, or a clock
+  time (today, or yesterday when still ahead). Never a dose amount (D-80).
+- UI checks: 48 dp on every new button, TalkBack label on „רשום מנה שלקחתי“ (names the medication), name `isolate`d,
+  time `ltr`. Screenshots `med_card_*` re-recorded (the Due line's new „שעה אחרת“): read `med_card_light_he_100pct`
+  and `med_card_dark_he_200pct` at native size — RTL order right (נלקח first on the right), nothing clipped at 200 %,
+  dark contrast fine. The dialog itself is not in the matrix (a dialog window); its Hebrew text is asserted in F53.
+- Green: core med 100 %, `F53FirstDoseTest` 4/4 (Hebrew, per keystroke), `F47MedicationScreenTest` 7/7, all
+  `app.kalil.ui.med.*` + `app.kalil.med.*`.
+
+### T586 Schedule timeline (FR-L44, K-10, A-12)
+- Tolerance check first (A-12): 1.8.0's `DoseChanges` (frozen copy in `T586ScheduleTimelineTest`) uses
+  `ignoreUnknownKeys` and drops rows without a text → schedule rows go in the same column with no `text`.
+- Red: `T586ScheduleTimelineTest` (core, 5: `A-12 1_8_0's parser reads the new JSON and returns exactly the dose-text
+  rows`, `… text-only JSON is byte-identical to 1_8_0's`, the first-change rule, `past dues use the plan in force each
+  day`, `the visit summary counts a Thursday answered before the change - n of n, no extra`) and
+  `T586ScheduleChangeRepoTest` (app, 2) — compile errors on 1.8.0 (no `ScheduleChange`, `decodeSchedules`,
+  `ScheduleTimeline`); on 1.8.0 a moved weekday made the old Thursdays "unmarked Mondays + extras".
+- Fix: `ScheduleChange` rows `{fromDay, schedule, weekday, timeMin}` (no text; nulls are not written, so text-only JSON
+  is byte-identical → backup goldens unchanged); `DoseChanges.decodeSchedules`, `encode(texts, schedules)`,
+  `withTexts` (every re-encode keeps them: the dose-text timeline, A-11's start-day move). `ScheduleTimeline.append`:
+  first change = the old plan from `startDay` + the new one from today; same-day change replaces; no past → nothing.
+  `ScheduleTimeline.dues` (the plan in force per day) feeds `VisitSummary` (`SummaryMedInput.schedules`). The card and
+  reminders keep the current plan.
+- Green: `:core:test` all, `T586ScheduleChangeRepoTest` 2/2, `app.kalil.ui.med.*`, `app.kalil.med.*`,
+  `app.kalil.backup.*` (goldens byte-identical).
+
+### T587 Idempotent task done, med copy, Undo of the end (FR-L45, FR-L46, K-14, K-15, A-20)
+- Red (1.8.0 logic): `T587TaskAndUndoTest` 3/3 failed — `FR-L45 done twice from the notification - one done stamp,
+  one next repeat` (a second „בוצע“ re-stamped and created a second repeat), `A-20 save A, end A, save B, undo the end
+  - distinct notification slots` (both live on slot 0), `A-20 with 5 active the undone end keeps the medication ended
+  and says so` (a 6th active medication).
+- Fix: `MedActions.taskDone` returns early (cancels the notification) when the task is already done;
+  `MedicationRepository.setDone` writes nothing when the task is already in the asked state; the app's „בוצע“ cancels
+  the task's notification (`MedicationViewModel.setTaskDone`). A-20: `undo` re-checks a medication that comes back
+  active — a live one on its slot → the lowest free slot; 5 active → it stays ended, `undo` returns false and Settings
+  shows `med_undo_kept_ended` („כבר יש 5 תרופות פעילות — התרופה נשארה בסיום טיפול.“).
+- Copy (FR-L46, iw + en): „שנה“ → „שינוי תאריך“; „הסתיים“ button → „סיום טיפול“ (+ its TalkBack label, the snack, the
+  5-limit line); „%1$s מ%2$s“ → „%1$s של %2$s“. Re-read every `med_` string: „מנות“ (doses / food portions) →
+  „מנות שנרשמו“; the rest reads unambiguously (verbs are imperatives on buttons, nouns on titles).
+- Screenshots re-recorded (`med_form_*`, `med_screen_*`, `med_card_he_*`); read `med_screen_light_he_100pct` at native
+  size: „סיום טיפול“ fits its 48 dp button, RTL order right.
+- Green: T587 3/3, `app.kalil.ui.med.*`, `app.kalil.med.*`, F46* (F47 tests updated to the new English copy).
+
+### T588 The floor rule, the floor setting, adaptive window (FR-L20, FR-L22, K-7, K-19, SC-L5, A-7, A-8, A-9, D-91)
+- Constitution IV 1.3.0 and D-91 were already in place (architect, before T588), so A-7's "amend first" held.
+- Red: `T588SafeTargetTest` (core) — compile error on 1.8.0 (no `SafeTarget`, no `TargetResult.atMaintenance`); in
+  1.8.0 terms SC-L5 gave 1,500 for a woman whose TDEE is 1,172 (a "loss" target that makes her gain), and
+  `A-9 FR-L22 two weigh-ins one day apart` returned `Updated` (span 1 day). `T588FloorSettingTest` (app) — compile
+  error (no `floorKcal`/`FloorChanged`).
+- Fix (`:core`): `SafeTarget.of(raw, floor, maintenance)` = `min(max(raw, floor), maintenance)`, with `atMaintenance`
+  (the kind line) — used by `TargetCalculator.compute`, `AdaptiveTdee.safeTarget`, `DayTarget.kcal` (new
+  `maintenanceKcal`: the weekly estimate in effect, else the formula's TDEE). The cap only in LOSS mode (D-91 says
+  LOSS; maintenance mode keeps `max(estimate, floor)`). `SafeTarget.defaultFloor` = max(1,200, BMR) rounded to 50 in
+  1,000–3,000, used ONLY when setup creates a new profile (A-8: `editExisting`, restore and the model default 1,500
+  untouched). A-9: the span is between two real weigh-ins (not interpolated, not outliers) ≥ 7 days apart, else
+  `NotEnoughData`; the pace exception (`PACE`) unchanged. A-8: `LowIntake.threshold` uses the floor clamped to
+  1,200–1,500 (1.8.0's 900 at 1,500; 720 at 1,000; 900 at 2,000).
+- UI: Settings › My goal (the setup's goal step when editing): „מינימום קלוריות ביום“ with −/+ (48 dp, TalkBack
+  labels), steps of 50, the warning always shown, and under 1,200 a second warning dialog („כן, לשנות“ / „ביטול“).
+  The target card shows the kind line when the floor ≥ maintenance (`setup_target_at_maintenance`). iw + en.
+- Tests changed on purpose: `F01OnboardingFlowTest › F01_E1` (floor 1,300 for that body, was 1,500) and `F01_E2`
+  (1,850). `F02RestoreRearmTest › F02_R3` failed twice under load (a virtual 5 s `withTimeout` around a restore that
+  runs on Room's threads) and passed alone → waits in real time now (10 s).
+- Green: `:core:test` (T588 11/11), `T588FloorSettingTest` 2/2, `app.kalil.qa.*`, target/domain/onboarding/med
+  suites, `verifyRoborazziDebug` (screenshots unchanged: no screenshot shows My goal's editing state).
+
+### T589 The goal against height and the age note (FR-L21, K-8, NC-3)
+- Red: `T589GoalCheckTest` (core) and `T589GoalWarningTest` (app) — compile errors on 1.8.0 (no `GoalCheck`, no
+  `lowGoalAsk`/`LowGoalConfirmed`/`minor`); 1.8.0 saved a goal at BMI 18 silently.
+- Fix: `:core` `GoalCheck` (BMI, `lowGoal` < 18.5, `minor` < 18). Setup and My goal (the same goal step): saving a
+  goal under BMI 18.5 opens „היעד הזה מתחת למשקל תקין לגובה שלך“ (a doctor or dietitian suggested) with „לשנות את
+  היעד“ / „לשמור בכל זאת“ — one extra confirmation, never silent, never blocked; changing the goal or height asks
+  again. Under 18 a kind note on the goal step. iw + en, 48 dp buttons.
+- Green: core target 13/13, `T589GoalWarningTest` 2/2, F01 onboarding, F12 goal edit, T588, onboarding UI suites.
+
+### T590 Private-repo check before sync (FR-L12, K-6, A-18)
+- Red: `SyncServiceTest › T590 FR-L12 a public repo - nothing is sent, the plain-words error` (and the private and
+  A-18 outcome tests) — compile errors on 1.8.0 (no `ERROR_REPO_PUBLIC`, the fake had no `GET /repos/o/r`); 1.8.0
+  pushed to any repo the token could write, public or not.
+- Fix: `GitHubClient.isPrivate()` (`GET /repos/{repo}`, Metadata:read only). `SyncService.push` checks it before
+  anything else, and `pull` checks it when a writing step (the outbox clean-up commit) would run; read-only pulls and
+  restore-from-GitHub reads aren't gated (A-18). Outcomes: private → go on; public → nothing sent, `repo_public` →
+  „התיקייה ב-GitHub ציבורית, ולכן קליל לא שלח אליה כלום…“ with the next step; 404 → `repo_not_found`; 401/403 →
+  token; network/5xx → retry, never "public". `FakeGitHub` answers the repo call (private/public/404).
+- Green: `app.kalil.sync.*` (3 new), F07, F28, F02, F04 flows.
+
+### T591 Sync copy, PRIVACY.md, photo default for new installs (FR-L11, FR-L50, K-26, K-18, NC-5, A-16, A-19)
+- Red: `T591PhotoDefaultTest` (4) — compile error on 1.8.0 (no `pinPhotoDefault`); 1.8.0 read an absent
+  `share_photos_with_claude` as on, so a new install uploaded meal photos to GitHub as soon as sync was set up.
+- Fix: the read default is `false`; `SettingsStore.pinPhotoDefault(DeviceLocalStore)` runs once per install at start
+  (flag `photoDefaultPinned`, noBackupFilesDir): key absent AND `dataRepo` set → pinned `true` (the owner's 1.8.0
+  behaviour kept); his stored choice is never touched. Sync copy: `your-name/kalil-data` (placeholder and wizard step
+  3), `sync_intro` says the sync alone sends nothing to anyone else and the hourly review is an advanced, owner-run
+  scheduled task, with a 48 dp „איך מגדירים את הסקירה השעתית“ link to `ops/claude-scheduled-task.md`; the photo switch
+  says photos are uploaded to his GitHub repo. PRIVACY.md: meal photos (off by default) to the private repo, the
+  public-repo refusal, ML Kit / Play services metrics (A-19), the owner-run review. F07_G1 now turns photos on itself.
+- Green: `T591PhotoDefaultTest` 4/4, `data.settings.*`, `sync.*`, F07, F28, ReauditFixes, F02, `backup.*`,
+  `closeday.*`; `settings_claude_sync` screenshots re-recorded (Hebrew read at native size: RTL, link visible).
+
+### T592 Clock change clears future stamps; the medication channel off is shown (FR-L31, FR-L32, K-13, K-27, A-28)
+- Red: `T592ClockChangeTest › F56_R1` (clock +2 h, water fires, clock back 2 h) — "expected to be empty but was
+  [<+2 h>]": 1.8.0 kept the future nudge and "fired at", so the next water/medication reminders looked delivered
+  (`fired >= due`) or spaced into the future; `F56_R2` — the med `firedAt` stayed 2 h ahead (both red with the
+  trigger change reverted). `F56MedChannelTest › F56_B2` — 1.8.0 had no card when the `medication` channel was off.
+- Fix: `AlarmLedger.clockChanged(now)` on TIME_SET / TIMEZONE_CHANGED before the recompute (A-28): a future
+  `firedAt` moves back to now (a due after it rings; one before it is not caught up twice — the safer reading of
+  "cleared", which would re-post a passed due), future nudges and a „Later“ asked in the future go (`SnoozeRecord.createdAt`,
+  optional, the ledger is install-local JSON — not a backup), a held notice "dispatched" in the future is due again.
+  Medication screen: `RemindersOffCard` (`med_reminders_off`, 48 dp „להדלקת התזכורות“) when an active medication has a
+  time and `NotifyAccess.allowed(MED_DOSE)` is false (channel or app), re-checked on resume; opens the channel's own
+  settings (`SystemIntents.channel`), then Kalil's notifications, then App info.
+- Green: T592ClockChangeTest 2/2, F56MedChannelTest 2/2, `ui.med.*`, `notify.*`, F56, F47, F05, F06;
+  `med_reminders_off` screenshots recorded (Hebrew read at native size, 100 % and 200 %, light and dark).
+
+### T593 Private crash reports and DB copy, the internal-action token (FR-L51, FR-L52, K-20, K-28, K-34, A-21, A-24, A-25, D-93)
+- Red: `T593PrivateStorageTest` (4) and `ClaudeNotifierTest › 010 FR-L52 …` — compile errors on 1.8.0 (no
+  `CrashLog.latest/shareIntent`, `DatabaseVersionGuard.exportCopy`, `InternalIntents`); 1.8.0 wrote reports and the
+  DB copy to public `Download/Kalil`, copied the DB without a WAL checkpoint (the test's plain copy shows the last
+  writes missing), and `MainActivity` marked any `OPEN_CLAUDE_FEED` message id as opened, from any app.
+- Fix: reports move from `files/crash/` (pending) to `files/crash/reports/` (newest 5) after the `<backup>/logs` copy;
+  Settings › About „שיתוף דוח קריסה“ (48 dp, shown only while a report exists) shares the latest via FileProvider
+  (`files-path crash/` only, one URI, read grant). NewerDataScreen „שיתוף עותק של הנתונים“: `PRAGMA
+  wal_checkpoint(TRUNCATE)`, one private copy, the share sheet. `InternalIntents`: a 32-byte token in
+  noBackupFilesDir, stamped on the Claude notification tap and the med-summary reminder; MainActivity needs it only
+  for `opened(id)` and the summary flag (A-21: navigation stays open). A-25 partly: the guard's own opens use a no-op
+  `DatabaseErrorHandler` (the default deletes a corrupt file); the rest → `ops/questions.md`. D-93 added (amends
+  D-46); CHANGELOG notes old `Download/Kalil` files are left alone.
+- Green: `diagnostics.*` (8), `notify.*`, `med.*`, `ui.med.*`, DatabaseVersionGuardTest, T473LoopStats, F07.
+
+### T594 Input caps, link allow-list, decimal comma, import guards, off-main JSON (FR-L53, FR-L54, K-21, K-29…K-32, A-27)
+- Red: `:core` `T594ParserLimitsTest` on 1.8.0 — 100 k unclosed bare blocks took 1,174 ms, 100 k nested blocks 257 ms
+  (< 200 ms asked; one scan to the end per match), and no `MACRO_OUT_OF_RANGE` (5,000 g protein was kept).
+  `T594InputLimitsTest` (5) — compile errors on 1.8.0 (`BackupIo`, `proposalOf`, `TOO_LARGE`); in 1.8.0
+  `withScheme("intent://…")` passed through (it contains "://"), the feed editor's filter turned „1,5“ into 15, an
+  import read any size into memory, and `"formatVersion": {}` threw IllegalArgumentException (not a BackupException).
+- Fix: `:core` parser — bare objects are scanned last first, at most 32 (`MAX_BARE`), each ≤ 20,000 chars, and after
+  an unclosed scan an earlier one may only close before it (A-27's "stop after the first unclosed scan", kept
+  behaviour-preserving for a truncated block after a whole one); fences vs bare matches in one pass;
+  `MAX_TEXT_CHARS` 100,000 shared by the share and the clipboard (A-27; the spec's "64 kB" is the older figure —
+  A-27 binds). `NutritionValidator`: protein/carbs/fat > 1,000 g → `MACRO_OUT_OF_RANGE`. `withScheme`: http, https,
+  tel only (else no button; `host:port` still reads as https). Feed editor: `proposalOf` reads a decimal comma.
+  `BackupIo.readCapped` (50 MB → `TOO_LARGE` → "couldn't import"), `formatVersion`/`schemaVersion` read with `as?`.
+  `BackupIo.cpu` (Dispatchers.Default) wraps export, back-up-now and import parsing; the clip and the round parse
+  run on Default too.
+- Green: `:core:test` (T594 4/4, parser suites), T594InputLimitsTest 5/5, `backup.*` (goldens byte-identical),
+  `ui.claudemeal.*`, `ui.claude.*`, `ui.med.*`, `med.*`, F28.
+
+### T595 Docs and repo hygiene, Gemini leftovers, the flaky test, NC-6 (FR-L03, FR-L55, FR-L56, K-17, K-38…K-40, K-42, A-14)
+- Docs part exempt (A-29); checks: `gh api repos/tomerar/kalil/private-vulnerability-reporting` → `{"enabled":false}`
+  → owner action 3 + SECURITY.md/issue-chooser fallback ("Security contact request", no details). SECURITY.md: the
+  lock-screen line is now true (only medication notifications hide their text), medication data "stays on the phone
+  and in Kalil's own backups" (K-42, same in CLAUDE.md), crash reports stay in the app. CHANGELOG: `grep -E
+  "\b(D|FR|NC)-[0-9]+|\bT[0-9]{2,3}\b|PR #|Phase [0-9]"` → 0 lines (63 lines cleaned, text unchanged otherwise).
+- Code: Open Food Facts User-Agent `Kalil/<version> (Android)` (`OpenFoodFactsTest › 010 K-38…` — red on 1.8.0:
+  "Kalil/0.1 (Android; personal food diary)"). Gemini (A-14): `SystemIntents.AI_KEY_URL`/`aiKeyPage` removed;
+  `geminiModel`/`aiEnabled` stay in `PortableSettings` and the retired-key clean-up stays; no Gemini string is left
+  unused; backup goldens untouched.
+- K-40: `T414DrinksTodayTest › F26_U1 … his cups` waited on DataStore, then asserted the UI one frame early under a
+  full run's load — it now waits for „מוסתרת“ itself. Green alone; the full gate run confirms.
+- NC-6 (a): CLAUDE.md (project line, 2026-11-07 clarification line, "Owner context" → "Working with the owner": Hebrew,
+  multiple-choice questions, data safety, concise Claude messages — no personal details), `docs/product-brief.md`
+  (generic "who it is for", no name or personal history), `.claude/skills/kalil-release` wording. The removed text is
+  kept verbatim in a private scratchpad note (not committed) with the 1.8.0 owner SKILL.md; git history stays.
+  `grep -rni "tomer\|OnePlus\|Claude Max" CLAUDE.md docs/product-brief.md .claude/skills skills` → only repo URLs.
+
+### QA F53–F57 and the lint pass (before the gate)
+- F55 E1 was a real gap: a schedule change on the due day after the dose was taken moved today to the new plan. Red:
+  `T586ScheduleTimelineTest › F55_E1 … today stays under the old plan, the new from tomorrow` and
+  `T586ScheduleChangeRepoTest › F55_E1 … that dose counts under the old plan`. Fix: `ScheduleTimeline.append(keepToday)`
+  — the repository passes true when today's scheduled dose already has a row. Green, with `:core` med and `app.kalil.med`.
+- Catalog: `specs/010-launch-readiness/qa-flows.md` › "Case catalog" (F53–F57, seven shapes), added to `FLOWS` in
+  `qa_coverage.py`; existing 010 tests renamed to carry their ids; [D] steps in `ops/manual-tests.md` › QA pass 1.8.1.
+  `qa_coverage.py --check` → 748/748.
+- ktlint/detekt after the 010 code (no behaviour change): long names/lines wrapped; `NutritionValidator.rangeReason`,
+  `ClaudeMealParser.bareObjects` one jump, `SetupViewModel.floorChanged/fieldChanged/lowGoalConfirmed/finishErrors`,
+  `MedDeviceEffects` (task snooze + notification cancel, the view model back to 9 params),
+  `AlarmCoordinator.recompute(onlyIfNotifyChanged)` replaces `recomputeIfNotifyChanged()`,
+  `SyncService.firstPushRefusal`, `KalilApplication.createChannels`, `MedicationRepository.reactivatedSlots`.
+  Affected suites green: `:core:test` 805/805, app med/sync/onboarding/F01/F06/F56/T58x/T592/T594 213/213.
+- Gate run 1 (step 1) found two: `lintDebug` NewApi — `InputStream.readNBytes` is API 33 (min 29) in T594's
+  `BackupIo.readCapped` → a plain buffered loop with the same cap; and `CopyLintTest › F31_G1 F31_B1` — T591's Hebrew
+  `sync_intro` used „הסנכרון“ (banned jargon) → „ההעתקה הזו לבדה…“; `settings_claude_sync_*_he` re-recorded and read.
+  Both green alone (`CopyLintTest`, `T594InputLimitsTest`, `app.kalil.backup.*`); the gate is re-run from the start.
+- Gate run 2 (step 1): ktlint, detekt, lint (0 errors, 85 warnings, 5 hints), `:core:test`
+  805/805, `:app:testDebugUnitTest` 1734 (1 skipped) with 1 failure: `T404DeleteAnyWayTest › F23_U1 F24_U1 … the swipe
+  hint shows once…` — it also failed alone, so not only load: the same race as F26_U1 (the setting is written, the UI
+  is asserted one frame before Today recomposes). The test now waits for „Got it“ to leave the UI; green alone twice.
+- Gate end of T595: step 1 as above (ktlint ✓, detekt ✓, lint 0 errors, `:core` 805/805, `:app` 1734/1 skipped after
+  the T404 fix); `-p buildSrc test` 20/20; `:app:verifyRoborazziDebug :app:assembleDebug` ✓ (full app suite again:
+  1734, 0 failed; screenshots match; APK built); `qa_coverage.py --check` 748/748. Report: `ops/qa/report-v1.8.1.md`.
+
+### T596 fresh review (fix round)
+- H1 (docs, A-29 exempt): README badge and Download link and SECURITY.md point to
+  `https://github.com/tomerar/kalil/releases/latest` (no direct APK file name); SECURITY says the official download is
+  the Releases "Latest" APK with its SHA-256 next to it, signed with the release key; the public-key note now covers
+  beta builds before 1.8.1 with the move steps in `ops/install-guide.md`. Check: `grep -n "kalil-beta.apk\|downloads/"
+  README.md SECURITY.md` → none. (ops/local-release.md and the kalil-release skill still describe the old downloads
+  branch; left for the architect's release step.)
+- M1 (workflow, A-29 exempt): `beta-build.yml` publishes no release any more (D-92): the beta APK and `mapping.txt`
+  go to an Actions artifact `kalil-beta-apk` (14 days), as in `dev-build.yml`; `permissions: contents: read`; still
+  `workflow_dispatch` on main only. Check: YAML parses; `grep "gh release" .github/workflows/beta-build.yml` → none.
+- M3 (workflow, A-29 exempt): `release.yml` no longer runs `git tag` + `git push` before publishing; `gh release create
+  "$KALIL_TAG" … --target "$GITHUB_SHA"` creates the tag with the release (no `--verify-tag`), so a failed run leaves
+  no tag and can be rerun. The "tag exists → refuse" check and the apksigner debug-cert refusal still run before the
+  publish step. Check: YAML parses; step order read.
+- M2: `ops/claude-scheduled-task.md` (opened by the app via `REVIEW_GUIDE_URL`) and `ops/claude-review-prompt.md` are
+  generic: "your time zone" with `CRON_TZ=<Your/Zone> 0 7-23 * * *`, `<you>/kalil-data`, "the user" / "my coach";
+  `tomerar/kalil` stays only as the public source repo; the run's time zone is the offset in `state/now.json`
+  `generatedAt`. The removed owner lines were kept verbatim in the session's private note (not committed). Guard
+  (cheap, buildSrc): red on 1.8.0's text (`\bTomer\b`/`Bangkok` match 3 lines of the review prompt), then green:
+  `ClaudeReviewDocsTest › T596 M2 the Claude review docs carry no owner name, time zone or data repo`;
+  `-p buildSrc test` green (`ClaudeInstructionsTest` unchanged). Left: `ops/kalil-data-README.md` still names
+  `tomerar/kalil-data` (the app does not link it).
+- L1: Red: `T593PrivateStorageTest › T596 L1 the newer-data copy leaves a WAL database in WAL mode` — header bytes
+  18/19 went from [2, 2] to [1, 1] (the OPEN_READWRITE open without the WAL flag switched the newer app's database to
+  a rollback journal). Fix: `DatabaseVersionGuard.exportCopy` opens for the checkpoint only when a non-empty `-wal`
+  exists, with `OPEN_READWRITE | ENABLE_WRITE_AHEAD_LOGGING | NO_LOCALIZED_COLLATORS` (no journal switch, no
+  `android_metadata` write); `NewerDataScreen` runs it on `Dispatchers.IO` from `rememberCoroutineScope` (button
+  disabled while it runs), the share sheet opens on main. Green: `T593PrivateStorageTest` 5/5,
+  `DatabaseVersionGuardTest` 4/4, `:app:ktlintCheck`.
+- L2: Red: `T596PinBeforeSyncTest` did not compile on the 1.8.1 code (the pin and `syncScheduler.start` ran in
+  parallel, with no single place that orders them). Fix: `KalilApplication` runs one IO coroutine,
+  `startSyncAfterPhotoPin(pin, startSync)` — `pinPhotoDefault` first (a failure is caught), then
+  `syncScheduler.start`. Green: `T596PinBeforeSyncTest › T596 L2 the sync scheduler starts only after the photo default
+  is pinned` and `› a failed pin still starts the sync scheduler`; `app.kalil.sync.*` 33/33; `:app:ktlintCheck`.
+- L4 (copy): Hebrew `sync_error_public` mixed `›` and `‹`; the Hebrew paths use `‹` (7 strings), so the Hebrew part
+  keeps `בהגדרות ‹ Claude` and the English GitHub path becomes words, `(בתיקייה: Settings, ואז Change visibility)` —
+  no separator inside the LTR run. `setup_low_goal_body` drops "BMI": "It is below the healthy weight range for your
+  height…" / „זה מתחת לטווח המשקל התקין לגובה שלך…“. No golden shows either string (the setup screenshot has no
+  dialog; the Claude-sync screenshot shows the "offline" error), so nothing to re-record. Green: `CopyLintTest`,
+  `StringParityTest`, `NoGeminiCopyTest`, `T589GoalWarningTest`, `SyncServiceTest` 35/35. Seen, not changed: two other
+  Hebrew strings use `›` (`med_restore_hidden`, the walking item of the what's-new list).
+- L3 (I/O dispatcher): kept — not in this fix round per the architect (no change).
+- L5 (a single second warning): kept — intended per A-7.
+
+### T596 Release 1.8.1 — gate, PR, merge (2026-12-04)
+- Fresh review after the build (H1, M1–M3, L1–L4) fixed; L3/L5 kept (above). EGM drift report
+  `docs/reviews/2026-12-04_010_DRIFT_REPORT.md` (D10-01…D10-14) fixed or logged (`ops/questions.md` [T596 drift]).
+  Ponytail plugin not installed in this environment — not run; the review and drift passes covered simplification notes.
+- Gate fixes: `T404DeleteAnyWayTest` import order; `F02_R3` full-suite-only failure → root cause in the app:
+  `RestoreService.restoredEvents` (one-slot buffer) dropped the signal when another collector was slow → DROP_OLDEST
+  + `RestoredEventsTest` (red without, green with); `T460SnapAppTest` R3-04 steps frames instead of auto-advancing past
+  the 3 s focus wait.
+- Full gate twice with `--rerun-tasks`, no failure: ktlint, detekt, lint 0 errors, `:core` 805/805, `:app` 1738
+  (1 skipped, 0 failed), buildSrc green, Roborazzi verify green, assembleDebug, QA coverage 748/748.
+- Old GitHub releases: owner chose to keep them (2026-12-04). 1.8.1 becomes Latest when the owner runs Actions › release.
+- Owner next: run `ops/create-signing-key.sh` (a NEW key, even if secrets exist — D10-02), then Actions › release ›
+  Run workflow; verify cert ≠ debug, Latest, SHA-256, in-app update link.

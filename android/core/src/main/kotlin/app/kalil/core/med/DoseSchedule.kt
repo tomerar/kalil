@@ -56,17 +56,22 @@ sealed interface DoseState {
 
 /**
  * T560 (FR-RX12, RX14, RX15, RX18; A-2, A-10): due times and the card state, DST-safe. A due's wall time is its due
- * date at [MedPlan.timeMin] — or the next calendar morning when the time is before the day start (like
- * `LogicalDay.restamp`); a time in a spring-forward gap moves forward by the gap, an overlap takes the earlier offset,
- * so every due date has exactly one instant.
+ * date at [MedPlan.timeMin]. Daily: a time before the day start is the next calendar morning (like
+ * `LogicalDay.restamp`; 1.8.0's instants and ids). 010 T584 (FR-L40, NC-4 (a)): weekly is the calendar day he chose —
+ * Thursday 01:30 rings on Thursday 01:30 (the night between Wednesday and Thursday), never Friday. A time in a
+ * spring-forward gap moves forward by the gap, an overlap takes the earlier offset, so every due date has exactly one
+ * instant.
  */
 object DoseSchedule {
     const val UNMARKED_AFTER_MIN = 4 * 60
     const val FOLLOW_UP_AFTER_MIN = 2 * 60
+
+    /** 010 FR-L40: the card (and its „נלקח“) never answers a due more than this far ahead. */
+    const val ANSWER_AHEAD_MIN = 12 * 60
     private const val MINUTE_MILLIS = 60_000L
     private const val MINUTES_PER_HOUR = 60
     private const val LOOK_BACK_DAYS = 8L
-    private const val LOOK_AHEAD_DAYS = 9L
+    private const val LOOK_AHEAD_DAYS = 10L // a night due's logical day is the day before (FR-L40)
 
     /** Is [date] a due date of [plan] (schedule, weekday, start and end)? */
     fun isDueDate(plan: MedPlan, date: LocalDate): Boolean {
@@ -84,7 +89,18 @@ object DoseSchedule {
     fun dueOn(plan: MedPlan, date: LocalDate, zone: ZoneId, dayStartHour: Int): DueDose? {
         if (!isDueDate(plan, date)) return null
         val minute = plan.timeMin ?: return null
-        return DueDose(plan.id, date, atClock(date, minute, zone, dayStartHour))
+        val at = if (plan.schedule == MedSchedule.WEEKLY) {
+            calendarAt(date, minute, zone) // FR-L40: the weekday he chose, even before the day start
+        } else {
+            atClock(date, minute, zone, dayStartHour)
+        }
+        return DueDose(plan.id, date, at)
+    }
+
+    /** [minute] on the calendar [date] (DST: a gap moves forward, an overlap takes the earlier offset). */
+    private fun calendarAt(date: LocalDate, minute: Int, zone: ZoneId): Long {
+        val time = LocalTime.of(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR)
+        return ZonedDateTime.ofLocal(date.atTime(time), zone, null).toInstant().toEpochMilli()
     }
 
     /** The instant of [minute] on the logical day [date]: before the day start it is the next calendar morning. */
@@ -124,7 +140,9 @@ object DoseSchedule {
     /**
      * The card state at [now]. [marks] = the medication's live dose rows; a row answers the due date its id names
      * (A-2). A due inside an [off] range is never asked about (A-10, FR-RX05), nor one before the latest answered due
-     * date (an answered dose under an earlier schedule closes the question).
+     * date (an answered dose under an earlier schedule closes the question). 010 FR-L40: today's due is the one whose
+     * instant is in today's logical day, and it is asked about only from [ANSWER_AHEAD_MIN] before it — until then
+     * the nearest past due is (a morning „נלקח“ never answers tonight's dose).
      */
     fun state(
         plan: MedPlan,
@@ -138,9 +156,11 @@ object DoseSchedule {
         val answers = marks.filter { it.medicationId == plan.id }
             .mapNotNull { m -> DoseIds.dueDate(m.id, plan.id)?.let { it to m.status } }
             .toMap()
-        val todayDue = dueOn(plan, LogicalDay.of(now, zone, dayStartHour), zone, dayStartHour)
+        val (dayFrom, dayTo) = LogicalDay.bounds(LogicalDay.of(now, zone, dayStartHour), zone, dayStartHour)
+        val todayDue = dues(plan, dayFrom, dayTo, zone, dayStartHour).firstOrNull()
         val current = todayDue?.takeIf {
-            answers.containsKey(it.date) || now < it.at + UNMARKED_AFTER_MIN * MINUTE_MILLIS
+            answers.containsKey(it.date) ||
+                (now < it.at + UNMARKED_AFTER_MIN * MINUTE_MILLIS && it.at - now <= ANSWER_AHEAD_MIN * MINUTE_MILLIS)
         }
         return when {
             current == null -> previousState(plan, answers, now, zone, dayStartHour, off)
@@ -171,9 +191,13 @@ object DoseSchedule {
         }
     }
 
-    /** FR-RX18: weekly → the next due; daily → the end of the due's logical day. */
-    fun unmarkedUntil(plan: MedPlan, due: DueDose, zone: ZoneId, dayStartHour: Int): Long = when (plan.schedule) {
-        MedSchedule.DAILY -> LogicalDay.bounds(due.date, zone, dayStartHour).second
-        else -> next(plan, due.at, zone, dayStartHour)?.at ?: LogicalDay.bounds(due.date, zone, dayStartHour).second
+    /**
+     * FR-RX18 + 010 FR-L40: until the next due is asked about ([ANSWER_AHEAD_MIN] before it), never before the end of
+     * the due's logical day — a 02:00 dose is still answerable in the morning; a weekly one until the next is near.
+     */
+    fun unmarkedUntil(plan: MedPlan, due: DueDose, zone: ZoneId, dayStartHour: Int): Long {
+        val dayEnd = LogicalDay.bounds(LogicalDay.of(due.at, zone, dayStartHour), zone, dayStartHour).second
+        val asked = next(plan, due.at, zone, dayStartHour)?.at?.minus(ANSWER_AHEAD_MIN * MINUTE_MILLIS) ?: dayEnd
+        return maxOf(dayEnd, asked)
     }
 }

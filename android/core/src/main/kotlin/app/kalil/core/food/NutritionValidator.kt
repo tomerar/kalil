@@ -22,6 +22,9 @@ enum class DropReason {
     NEGATIVE_VALUE,
     INVALID_CONFIDENCE,
     BLANK_NAME,
+
+    /** 010 FR-L53: protein, carbs or fat above [NutritionValidator.MAX_MACRO_G] in one item. */
+    MACRO_OUT_OF_RANGE,
 }
 
 data class ValidatedItem(val item: NutritionItem, val flags: Set<ItemFlag>)
@@ -43,6 +46,7 @@ sealed interface ValidationResult {
 object NutritionValidator {
     const val MAX_KCAL_PER_ITEM = 2500.0
     const val MAX_GRAMS_PER_ITEM = 2000.0
+    const val MAX_MACRO_G = 1000.0
     const val MACRO_TOLERANCE = 0.25
     const val LOW_CONFIDENCE_BELOW = 0.5
     private const val KCAL_PER_G_PROTEIN = 4.0
@@ -68,8 +72,14 @@ object NutritionValidator {
         i.name.isBlank() -> DropReason.BLANK_NAME
         listOfNotNull(i.kcal, i.proteinG, i.carbsG, i.fatG, i.grams, i.confidence).any { !it.isFinite() } ->
             DropReason.NOT_A_NUMBER
+        else -> rangeReason(i)
+    }
+
+    /** The finite-number checks, in the contract's order (split out of [dropReason] for readability). */
+    private fun rangeReason(i: NutritionItem): DropReason? = when {
         i.proteinG < 0 || i.carbsG < 0 || i.fatG < 0 -> DropReason.NEGATIVE_VALUE
         i.kcal < 0 || i.kcal > MAX_KCAL_PER_ITEM -> DropReason.KCAL_OUT_OF_RANGE
+        maxOf(i.proteinG, i.carbsG, i.fatG) > MAX_MACRO_G -> DropReason.MACRO_OUT_OF_RANGE
         i.grams != null && (i.grams < 0 || i.grams > MAX_GRAMS_PER_ITEM) -> DropReason.GRAMS_OUT_OF_RANGE
         i.confidence != null && i.confidence !in 0.0..1.0 -> DropReason.INVALID_CONFIDENCE
         else -> null

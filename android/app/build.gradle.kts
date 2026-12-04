@@ -24,11 +24,12 @@ val vMinor = versionProps.getProperty("MINOR").toInt()
 val vPatch = versionProps.getProperty("PATCH").toInt()
 val baseVersion = "$vMajor.$vMinor.$vPatch"
 val baseCode = vMajor * 10000 + vMinor * 100 + vPatch
-// KALIL_CHANNEL: "release" (tag build), "dev" (main pre-release), unset = local.
+// KALIL_CHANNEL: "release" (release.yml, the public app.kalil, D-92), "beta" (beta-build.yml, an internal
+// app.kalil.beta artifact), "dev" (dev-build.yml: a debug APK artifact, app.kalil.dev), unset = local.
 val channel = providers.environmentVariable("KALIL_CHANNEL").orNull
 val runNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull() ?: 0
-// Set by dev-build.yml when tag v<version.properties> already exists: dev builds then count as
-// the NEXT patch so they always install over the tagged release (review finding, P0-02).
+// If set when tag v<version.properties> already exists, dev builds count as the NEXT patch so they install over the
+// tagged release (review finding, P0-02). No workflow sets it since D-92 (dev-build runs assembleDebug only).
 val versionAlreadyReleased = providers.environmentVariable("KALIL_VERSION_RELEASED").orNull == "true"
 val devBaseCode = if (versionAlreadyReleased) baseCode + 1 else baseCode
 val devBaseVersion = if (versionAlreadyReleased) "$vMajor.$vMinor.${vPatch + 1}" else baseVersion
@@ -116,7 +117,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Phones are ARM (OnePlus 10T = arm64); x86 libs only serve emulators (debug keeps them).
+            // Phones are ARM (the reference device = arm64); x86 libs only serve emulators (debug keeps them).
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             // Beta (D-44): app.kalil.beta, always the fixed alpha key — adding release secrets later
             // must never change the beta's signature (that would force an uninstall).

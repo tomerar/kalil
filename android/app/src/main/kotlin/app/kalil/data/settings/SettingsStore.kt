@@ -120,8 +120,8 @@ data class AppSettings(
     val lastBackupError: String? = null,
     /** Claude sync (US8): "owner/repo" of the private data repo, null = off. Token is in SecretStore. */
     val dataRepo: String? = null,
-    /** Send compressed meal photos with each day (FR-080, default on). */
-    val sharePhotosWithClaude: Boolean = true,
+    /** Send compressed meal photos with each day (FR-080). 010 A-16: off unless he chose it (or synced in 1.8.0). */
+    val sharePhotosWithClaude: Boolean = false,
     /** When the last push landed (shown in Settings; the push cursor itself is device-local, G4). */
     val lastPushAt: Long? = null,
     val lastPullAt: Long? = null,
@@ -174,7 +174,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
             }.toMap(),
             lastBackupError = p[LAST_BACKUP_ERROR],
             dataRepo = p[DATA_REPO],
-            sharePhotosWithClaude = p[SHARE_PHOTOS] ?: true,
+            sharePhotosWithClaude = p[SHARE_PHOTOS] ?: false,
             lastPushAt = p[LAST_PUSH],
             lastPullAt = p[LAST_PULL],
             lastClaudeRunAt = p[LAST_CLAUDE_RUN],
@@ -336,6 +336,16 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
     }
 
     suspend fun setSharePhotos(on: Boolean) = dataStore.edit { it[SHARE_PHOTOS] = on }
+
+    /**
+     * 010 T591 (FR-L50, A-16): once per install. 1.8.0 read an absent key as "on"; an install that already syncs keeps
+     * that (pinned on), every other one reads the new default "off". His own choice (a stored key) is never touched.
+     */
+    suspend fun pinPhotoDefault(local: app.kalil.data.local.DeviceLocalStore) {
+        if (local.photoDefaultPinned()) return
+        dataStore.edit { if (it[SHARE_PHOTOS] == null && it[DATA_REPO] != null) it[SHARE_PHOTOS] = true }
+        local.markPhotoDefaultPinned()
+    }
 
     suspend fun recordPush(at: Long) = dataStore.edit {
         it[LAST_PUSH] = at

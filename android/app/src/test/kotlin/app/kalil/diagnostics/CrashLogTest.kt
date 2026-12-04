@@ -27,7 +27,7 @@ class CrashLogTest {
     }
 
     @Test
-    fun `pending report is copied to the backup folder logs and then removed`() {
+    fun `pending report is copied to the backup folder logs and then kept privately (010 A-24)`() {
         CrashLog.pendingDir(context).resolve("kalil-crash-1.txt").writeText("boom")
         val root = tmp.newFolder("backup")
 
@@ -35,13 +35,14 @@ class CrashLogTest {
 
         assertThat(exported).isEqualTo(1)
         assertThat(root.resolve("logs/kalil-crash-1.txt").readText()).isEqualTo("boom")
-        assertThat(CrashLog.pendingDir(context).listFiles().orEmpty()).isEmpty()
+        assertThat(CrashLog.pendingDir(context).listFiles().orEmpty().filter { it.isFile }).isEmpty()
+        assertThat(CrashLog.latest(context)!!.readText()).isEqualTo("boom")
     }
 
     @Test
     fun `SM-D-18 a report cut off while writing is never shared as a complete one`() {
         val dir = CrashLog.pendingDir(context)
-        dir.listFiles().orEmpty().forEach { it.delete() }
+        dir.listFiles().orEmpty().forEach { it.deleteRecursively() }
         dir.resolve("kalil-crash-2.txt.tmp").writeText("half a rep") // the process died mid-write
         CrashLog.save(dir, "kalil-crash-3.txt", "whole report")
         assertThat(dir.list()!!.toList()).containsExactly("kalil-crash-2.txt.tmp", "kalil-crash-3.txt")
@@ -52,7 +53,7 @@ class CrashLogTest {
 
     @Test
     fun `nothing pending is a no-op`() {
-        CrashLog.pendingDir(context).listFiles().orEmpty().forEach { it.delete() }
+        CrashLog.pendingDir(context).listFiles().orEmpty().forEach { it.deleteRecursively() }
         assertThat(CrashLog.exportPending(context, null)).isEqualTo(0)
     }
 }

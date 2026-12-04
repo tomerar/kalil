@@ -5,7 +5,7 @@
 #
 # What it does:
 #   1. Creates ~/kalil-signing/kalil-release.jks (RSA 4096, valid 30 years) + passwords.txt
-#   2. Uploads 4 GitHub Actions secrets used by dev-build.yml / release.yml
+#   2. Uploads 4 GitHub Actions secrets used by release.yml (the public app app.kalil, D-92)
 #   3. Reminds you to back up ~/kalil-signing/ to your password manager.
 # Losing this key = future updates can't install over the app (uninstall = data loss).
 set -euo pipefail
@@ -24,7 +24,7 @@ else
   keytool -genkeypair -v -keystore "$JKS" -storetype PKCS12 -alias "$ALIAS" \
     -keyalg RSA -keysize 4096 -validity 10950 \
     -storepass "$STORE_PW" -keypass "$KEY_PW" \
-    -dname "CN=Kalil, O=Personal, C=TH"
+    -dname "CN=Kalil"   # neutral: the subject is permanent and public in every APK (A-3)
   printf 'KALIL_KEY_ALIAS=%s\nKALIL_KEYSTORE_PASSWORD=%s\nKALIL_KEY_PASSWORD=%s\n' "$ALIAS" "$STORE_PW" "$KEY_PW" > "$DIR/passwords.txt"
   chmod 600 "$JKS" "$DIR/passwords.txt"
 fi
@@ -39,4 +39,4 @@ printf '%s' "$KALIL_KEY_PASSWORD" | gh secret set KALIL_KEY_PASSWORD --repo "$RE
 echo
 echo "✅ Secrets set on $REPO."
 echo "‼️  NOW back up $DIR (kalil-release.jks + passwords.txt) to your password manager."
-echo "    Then re-run the 'dev-build' workflow (Actions → dev-build → Run workflow)."
+echo "    Then, when the release is merged to main: Actions → release → Run workflow (branch main)."

@@ -36,6 +36,12 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var claudeMeals: app.kalil.claude.ClaudeMealInbox
 
+    /** T583 (A-6): reminders re-arm when notifications become allowed again (no system broadcast for a grant). */
+    @Inject lateinit var alarms: app.kalil.notify.AlarmCoordinator
+
+    /** Set in onCreate: a newer Kalil's data is on the phone — nothing touches the database. */
+    private var newerData = false
+
     /** G18: Today's chosen day resets after a long time in the background, whatever screen was open. */
     @Inject lateinit var selectedDay: app.kalil.ui.today.SelectedDay
 
@@ -76,7 +82,10 @@ class MainActivity : AppCompatActivity() {
                 val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
                 val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
                 settingsSection.value = (settingsSection.value.first + 1) to section
-                if (intent.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false)) {
+                // 010 FR-L52 (A-21): the summary flag only from Kalil's own reminder; opening the section stays open.
+                if (intent.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false) &&
+                    app.kalil.diagnostics.InternalIntents.trusted(this, intent)
+                ) {
                     app.kalil.ui.med.MedSummaryRequest.pending.value = true
                 }
             }
@@ -93,9 +102,11 @@ class MainActivity : AppCompatActivity() {
                 closeDay.value = (closeDay.value.first + 1) to day
             }
             app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED -> {
-                intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)?.let { id ->
-                    lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
-                }
+                // 010 FR-L52 (A-21): "opened" is a write — only from Kalil's own notification.
+                intent.getStringExtra(app.kalil.notify.ClaudeNotifier.EXTRA_MESSAGE_ID)
+                    ?.takeIf { app.kalil.diagnostics.InternalIntents.trusted(this, intent) }?.let { id ->
+                        lifecycleScope.launch { claudeActions.opened(id) } // tapping the notification = acted (FR-086)
+                    }
                 openFeed.intValue += 1
             }
         }
@@ -122,6 +133,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) {
+            newerData = true
             setContent { KalilTheme { app.kalil.ui.NewerDataScreen() } }
             return
         }
@@ -182,6 +194,18 @@ class MainActivity : AppCompatActivity() {
         selectedDay.onAppStart()
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // T583 (A-6): back in the foreground, from the permission dialog or from system settings — if what can be
+        // shown changed (notifications or a channel turned on/off), one recompute re-arms or drops the reminders.
+        if (!newerData) {
+            lifecycleScope.launch {
+                runCatching { alarms.recompute(onlyIfNotifyChanged = true) }
+                    .onFailure { app.kalil.util.KLog.w("KalilAlarms", "resume recompute failed", it) }
+            }
+        }
     }
 
     /** Where the app opens: [onboarding] null = Today. */

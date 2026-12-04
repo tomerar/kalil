@@ -39,7 +39,11 @@ class F02RestoreRearmTest : FlowTest() {
     @get:Rule val tmp = TemporaryFolder()
     private val oldPhone = TestDb(Instant.parse("2026-11-06T06:00:00Z"))
 
-    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @Before fun main() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        // 010 T583 (FR-L30): reminders are armed only while they can be shown — the restored phone allows them.
+        org.robolectric.Shadows.shadowOf(ctx).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     @After fun close() {
         Dispatchers.resetMain()
@@ -57,11 +61,16 @@ class F02RestoreRearmTest : FlowTest() {
         val folder = tmp.newFolder()
         val backup = BackupService(ctx, t.db, t.clock, t.dayClock, s, testLocal()) { FileBackupFolder(folder) }
         val restore = RestoreService(t.db, backup, s, { FileBackupFolder(folder) }, t.clock)
-        val restored = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
+        // Unconfined: the event resumes on Room's thread, not on the test scheduler (full-suite flake, 1.8.1 gate).
+        val restored = backgroundScope.async(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
             RestoreService.restoredEvents.first()
         }
         restore.restore(restore.parseFile(json), RestoreMode.REPLACE)
-        kotlinx.coroutines.withTimeout(5_000) { restored.await() } // KalilApplication re-arms every alarm on this
+        // KalilApplication re-arms every alarm on this. Real time (010): the restore's event comes from Room's threads,
+        // and a virtual 5 s ran out at once when the full suite kept them busy (load-flaky).
+        kotlinx.coroutines.withContext(Dispatchers.Default) {
+            kotlinx.coroutines.withTimeout(10_000) { restored.await() }
+        }
         assertThat(HabitsRepository(t.db, t.dayClock).plan().mode).isEqualTo(FastingMode.INTERMITTENT)
 
         // Onboarding › Reminders step after a restore (RestoreRoute.onDone → OnboardingRemindersRoute).

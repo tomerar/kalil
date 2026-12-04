@@ -3,9 +3,10 @@ name: ci
 
 # Push only (D-45): a PR shows the checks of its head commit's push run, so a separate
 # pull_request run would double the private-repo Actions minutes (2,000/month on GitHub Free).
+# Manual only (owner, 2026-12-04: save Actions minutes): the full gate runs locally before every merge
+# (kalil-checkpoint); run this by hand from Actions › ci › Run workflow when a cloud check is wanted.
 on:
-  push:
-    branches-ignore: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

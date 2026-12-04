@@ -18,6 +18,7 @@ import app.kalil.data.TestDb
 import app.kalil.data.entity.ClaudeMessageEntity
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.settings.SettingsStore
+import app.kalil.diagnostics.InternalIntents
 import app.kalil.food.LibraryRepository
 import app.kalil.sync.OutboxImporter
 import app.kalil.sync.OutboxImporterTest
@@ -121,6 +122,15 @@ class ClaudeNotifierTest {
         assertThat(row.notifiedAt).isEqualTo(t.clock.millis())
         n.deliver()
         assertThat(shadowOf(nm).allNotifications).hasSize(1)
+    }
+
+    @Test
+    fun `010 FR-L52 the notification's tap carries the install token, so its opened write is trusted`() = runTest {
+        val n = notifier()
+        store("nudge.json", deliverIn = -minute)
+        n.deliver()
+        val tap = shadowOf(shadowOf(nm).allNotifications.single().contentIntent).savedIntent
+        assertThat(InternalIntents.trusted(app, tap)).isTrue()
     }
 
     @Test

@@ -1,9 +1,18 @@
-# Release on tag v* (T009). Tags are created ONLY by the owner after testing.
+# Public release of Kalil (app id app.kalil) — D-92, 010 T580 (A-1, A-2).
+# Started ONLY by the owner: Actions › release › Run workflow (on main). The workflow reads
+# android/version.properties, refuses if tag v<version> already exists, then tests,
+# builds, signs with the owner's private key (4 Actions secrets, created by ops/create-signing-key.sh), refuses
+# the public debug key, smoke-tests and publishes the release as Latest with a fixed-name kalil.apk + SHA-256;
+# `gh release create --target` creates the tag only then (a failed run leaves no tag behind).
+# The builder never creates tags and never sees the key.
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -11,12 +20,16 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    # Only main may publish the public app.
+    if: github.ref == 'refs/heads/main'
     defaults:
       run:
         working-directory: android
     env:
       KALIL_CHANNEL: release
+      # The committed alpha/beta debug key (D-43, public). A public APK signed with it is refused (SC-L1).
+      DEBUG_CERT_SHA256: 3f247ba32b60192f7a4483d46b4be2e2adae3a612fa2ab6011303eb013d11684
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,7 +39,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
-      - name: Verify tag matches version.properties, is on main, and secrets exist
+      - name: Read the version, refuse an existing tag, check the secrets
         env:
           KALIL_KEYSTORE_B64: ${{ secrets.KALIL_KEYSTORE_B64 }}
           KALIL_KEYSTORE_PASSWORD: ${{ secrets.KALIL_KEYSTORE_PASSWORD }}
@@ -35,15 +48,18 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(grep -E '^(MAJOR|MINOR|PATCH)=' version.properties | cut -d= -f2 | paste -sd.)
-          if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match version.properties (v${VERSION})"; exit 1
+          TAG="v${VERSION}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null; then
+            echo "::error::Tag ${TAG} already exists — bump android/version.properties first."; exit 1
           fi
           if [ -z "$KALIL_KEYSTORE_B64" ] || [ -z "$KALIL_KEYSTORE_PASSWORD" ] || [ -z "$KALIL_KEY_ALIAS" ] || [ -z "$KALIL_KEY_PASSWORD" ]; then
-            echo "::error::Release signing secrets missing — refusing to publish a differently signed release."; exit 1
+            echo "::error::Release signing secrets missing — run ops/create-signing-key.sh (owner) first."; exit 1
           fi
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::Tagged commit is not on main."; exit 1
+          if ! grep -q "^## \[${VERSION}\]" ../CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [${VERSION}]' section for the release notes."; exit 1
           fi
+          echo "KALIL_VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "KALIL_TAG=${TAG}" >> "$GITHUB_ENV"
       - name: Pre-fetch Robolectric jar (retries on Maven Central 429)
         run: |
           for i in 1 2 3 4; do ./gradlew --console=plain :app:syncRobolectricJars && break; sleep $((i * 20)); done
@@ -58,17 +74,32 @@ jobs:
         run: |
           ./gradlew --stop # a fresh daemon for R8 (the test run filled the old one)
           ./gradlew --console=plain -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseParallelGC" :app:assembleRelease
+      - name: Refuse the public debug key (apksigner)
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          CERTS=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk)
+          echo "$CERTS" | grep -E 'certificate (DN|SHA-256 digest)'
+          if echo "$CERTS" | tr -d ':' | tr 'A-F' 'a-f' | grep -q "$DEBUG_CERT_SHA256"; then
+            echo "::error::The APK is signed with the public debug key — refusing to publish."; exit 1
+          fi
+          echo "$CERTS" | grep -q 'certificate SHA-256 digest' || { echo "::error::apksigner printed no certificate"; exit 1; }
       - name: Release smoke test (size, serializers, components)
         run: python3 scripts/release_smoke.py
-      - name: Publish GitHub Release
+      - name: Create the tag and publish the release (Latest)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          NAME="kalil-${GITHUB_REF_NAME}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$NAME"
-          cp app/build/outputs/mapping/release/mapping.txt "kalil-${GITHUB_REF_NAME}-mapping.txt" # decodes crash traces
-          # Notes from commits since the previous v* tag (dev-* pre-release tags are ignored).
-          PREV=$(git tag -l 'v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -1 || true)
-          gh release create "$GITHUB_REF_NAME" "$NAME" "kalil-${GITHUB_REF_NAME}-mapping.txt" --title "Kalil ${GITHUB_REF_NAME}" \
-            --generate-notes ${PREV:+--notes-start-tag "$PREV"} --verify-tag
+          V="$KALIL_VERSION"
+          cp app/build/outputs/apk/release/app-release.apk kalil.apk # fixed name: releases/latest/download/kalil.apk
+          cp kalil.apk "kalil-${V}.apk"
+          sha256sum "kalil-${V}.apk" > "kalil-${V}.apk.sha256"
+          sha256sum kalil.apk > kalil.apk.sha256
+          cp app/build/outputs/mapping/release/mapping.txt "kalil-${V}-mapping.txt" # decodes crash traces
+          # Notes = the CHANGELOG section of this version (user words), plus the SHA-256.
+          awk -v v="$V" 'index($0, "## [" v "]") == 1 {on=1; next} on && /^## \[/ {exit} on {print}' ../CHANGELOG.md > notes.md
+          printf '\n**SHA-256** (`kalil.apk`): `%s`\n' "$(cut -d' ' -f1 kalil.apk.sha256)" >> notes.md
+          # gh creates the tag on GITHUB_SHA together with the release, so a failed run leaves no tag and can be rerun.
+          gh release create "$KALIL_TAG" kalil.apk kalil.apk.sha256 "kalil-${V}.apk" "kalil-${V}.apk.sha256" \
+            "kalil-${V}-mapping.txt" --title "Kalil ${V}" --notes-file notes.md --latest --target "$GITHUB_SHA"

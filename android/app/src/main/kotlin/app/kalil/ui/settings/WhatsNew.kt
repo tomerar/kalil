@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -128,10 +129,33 @@ fun AboutSection() {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.whats_new_open))
         }
+        CrashReportShare()
         DataCredits() // 006 T509 (FR-B11, A-22): the bank's sources
         DiagnosticsSection() // 005 T473 (A-1): the Snap loop, on this phone only
     }
     if (open) WhatsNewDialog(onDismiss = { open = false }, moduleOn = moduleOn == true)
+}
+
+/**
+ * 010 T593 (FR-L51, A-24): the latest crash report, kept privately, leaves only through the share sheet he opens.
+ * Shown only while a report exists.
+ */
+@Composable
+private fun CrashReportShare() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val latest = androidx.compose.runtime.remember { app.kalil.diagnostics.CrashLog.latest(context) } ?: return
+    Text(stringResource(R.string.about_share_crash_hint), style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(
+        onClick = {
+            runCatching {
+                context.startActivity(
+                    app.kalil.diagnostics.CrashLog.shareIntent(context, latest)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        },
+        modifier = Modifier.heightIn(min = 48.dp).testTag("about_share_crash"),
+    ) { Text(stringResource(R.string.about_share_crash)) }
 }
 
 /** 006 T509 (FR-B11, D-66): the food bank's sources, credited as their licences ask. */

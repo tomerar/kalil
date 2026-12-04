@@ -5,11 +5,13 @@ import app.kalil.core.med.DoseChange
 import app.kalil.core.med.DoseChanges
 import app.kalil.core.med.DoseIds
 import app.kalil.core.med.DoseStatus
+import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.MedTaskKind
 import app.kalil.core.med.OffRange
+import app.kalil.core.med.ScheduleTimeline
 import app.kalil.core.med.Severity
 import app.kalil.core.med.SitesOff
 import app.kalil.core.med.Symptom
@@ -283,14 +285,26 @@ class MedicationRepository
                 notifSlot = (0 until MAX_ACTIVE).first { s -> active.none { it.notifSlot == s } },
                 sortOrder = (all.maxOfOrNull { it.sortOrder } ?: -1) + 1,
             )
-            val row = applyDraft(
-                base,
-                draft,
-                old?.let {
-                    doseTimeline(it, draft, today)
-                } ?: firstTimeline(draft, today),
+            val texts = old?.let { doseTimeline(it, draft, today) } ?: firstTimeline(draft, today)
+            val draftRow = applyDraft(base, draft, texts, emptyList())
+            // 010 FR-L44 (A-12): a changed weekday, time or schedule is a schedule row (the old plan kept for the past)
+            val schedules = old?.let {
+                ScheduleTimeline.append(
+                    DoseChanges.decodeSchedules(it.doseChangesJson),
+                    it.plan(),
+                    draftRow.plan(),
+                    LocalDate.parse(today),
+                    // QA F55 E1: today's due already answered → it stays under the old plan.
+                    keepToday = db.medDoseDao().live().any { d ->
+                        d.id ==
+                            DoseIds.scheduled(it.id, LocalDate.parse(today))
+                    },
+                )
+            }.orEmpty()
+            val row = draftRow.copy(
+                doseChangesJson = DoseChanges.encode(texts, schedules),
+                updatedAt = stamps.stamp(base.updatedAt),
             )
-                .copy(updatedAt = stamps.stamp(base.updatedAt))
             db.medicationDao().upsert(row)
             refreshNames()
             MedSave.Saved(row.id, MedUndo.Rows(medications = mapOf(row.id to old)))
@@ -308,14 +322,19 @@ class MedicationRepository
             return list.filterNot { it.fromDay == day } + DoseChange(day, text)
         }
 
-        private fun applyDraft(base: MedicationEntity, draft: MedDraft, changes: List<DoseChange>) = base.copy(
+        private fun applyDraft(
+            base: MedicationEntity,
+            draft: MedDraft,
+            changes: List<DoseChange>,
+            schedules: List<app.kalil.core.med.ScheduleChange>,
+        ) = base.copy(
             name = draft.name.trim().take(NAME_MAX),
             form = draft.form,
             schedule = draft.schedule,
             weekday = draft.weekday.takeIf { draft.schedule == MedSchedule.WEEKLY },
             timeMin = draft.timeMin.takeIf { draft.schedule != MedSchedule.NONE },
             doseText = draft.doseText.trim().take(DOSE_MAX),
-            doseChangesJson = DoseChanges.encode(changes),
+            doseChangesJson = DoseChanges.encode(changes, schedules),
             instructions = draft.instructions?.trim()?.take(INSTRUCTIONS_MAX)?.takeIf { it.isNotEmpty() },
             leafletUrl = draft.leafletUrl?.trim()?.takeIf { it.isNotEmpty() },
             startDay = draft.startDay ?: base.startDay,
@@ -366,6 +385,38 @@ class MedicationRepository
             )
             db.medDoseDao().upsert(row)
             DoseWrite.Written(id, MedUndo.Rows(doses = mapOf(id to old)))
+        }
+
+        /**
+         * 010 T585 (FR-L42, A-11): "yes, I took it" for a due asked about when the medication was added (or from
+         * „רשום מנה שלקחתי“). A due before the start day moves the start day (and the first dose-text entry) back to
+         * it in the same transaction, so the answer counts as that due, never as an extra; one Undo restores both.
+         */
+        suspend fun answerFirst(medicationId: String, due: DueDose, takenAt: Long): DoseWrite = db.withTransaction {
+            db.medDoseDao().get(due.id)?.takeIf { it.deletedAt == null }?.let {
+                return@withTransaction DoseWrite.AlreadyMarked(it)
+            }
+            val med = db.medicationDao().get(medicationId)?.takeIf { it.deletedAt == null }
+            val oldStart = med?.startDay?.let(LocalDate::parse)
+            if (med != null && oldStart != null && due.date.isBefore(oldStart)) {
+                val changes = DoseChanges.decode(med.doseChangesJson)
+                    .map { if (it.fromDay == oldStart) it.copy(fromDay = due.date) else it }
+                db.medicationDao().upsert(
+                    med.copy(
+                        startDay = due.date.toString(),
+                        doseChangesJson = DoseChanges.withTexts(med.doseChangesJson, changes),
+                        updatedAt = stamps.stamp(med.updatedAt),
+                    ),
+                )
+            }
+            val moved = med?.takeIf { oldStart != null && due.date.isBefore(oldStart) }
+            val taken = takenAt.coerceAtMost(clock.nowMillis())
+            when (val w = answer(medicationId, due.date, due.at, DoseStatus.TAKEN, taken)) {
+                is DoseWrite.Written -> moved?.let {
+                    w.copy(undo = (w.undo as MedUndo.Rows).copy(medications = mapOf(medicationId to it)))
+                } ?: w
+                is DoseWrite.AlreadyMarked -> w
+            }
         }
 
         /** „רשום מנה נוספת“ (FR-RX13): an unscheduled log; [id] makes a retried tap idempotent. */
@@ -500,6 +551,8 @@ class MedicationRepository
          */
         suspend fun setDone(id: String, done: Boolean, next: MedTaskEntity? = null): MedUndo = db.withTransaction {
             val old = db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+            // 010 FR-L45: already in the asked state (a second „בוצע“ from the notification) → nothing, no 2nd repeat.
+            if ((old.doneAt != null) == done) return@withTransaction MedUndo.Rows()
             val at = stamps.stamp(old.updatedAt)
             db.medTaskDao().upsert(old.copy(doneAt = if (done) clock.nowMillis() else null, updatedAt = at))
             val created = next?.takeIf { done }?.copy(createdAt = clock.nowMillis(), updatedAt = at)
@@ -553,9 +606,38 @@ class MedicationRepository
 
         // ---- undo ----------------------------------------------------------------------------------------------
 
-        /** P9: puts every row back as it was (a row that didn't exist becomes a tombstone). Idempotent. */
-        suspend fun undo(token: MedUndo) = db.withTransaction {
-            val rows = token as MedUndo.Rows
+        /**
+         * 010 A-20: the rows an undo puts back, with a reactivated medication's notification slot re-checked — a live
+         * one holding it → the lowest free slot; 5 already active → left out (it stays ended).
+         */
+        private suspend fun reactivatedSlots(
+            medications: Map<String, MedicationEntity?>,
+        ): Map<String, MedicationEntity?> = medications.mapNotNull { (id, before) ->
+            val reactivated = before != null &&
+                before.deletedAt == null &&
+                before.endedDay == null &&
+                db.medicationDao().get(id)?.endedDay != null
+            if (!reactivated) return@mapNotNull id to before
+            val others = db.medicationDao().live().filter { it.endedDay == null && it.id != id }
+            when {
+                others.size >= MAX_ACTIVE -> null
+                others.any { it.notifSlot == before!!.notifSlot } -> id to before!!.copy(
+                    notifSlot = (0 until MAX_ACTIVE).first { s -> others.none { it.notifSlot == s } },
+                )
+                else -> id to before
+            }
+        }.toMap()
+
+        /**
+         * P9: puts every row back as it was (a row that didn't exist becomes a tombstone). Idempotent. 010 A-20: a
+         * medication that comes back active re-checks its notification slot — a live one holding it → the lowest free
+         * slot; 5 already active → it stays ended. Returns false when a medication stayed ended (the screen says so).
+         */
+        suspend fun undo(token: MedUndo): Boolean = db.withTransaction {
+            val given = token as MedUndo.Rows
+            val meds = reactivatedSlots(given.medications)
+            val keptEnded = meds.size < given.medications.size
+            val rows = given.copy(medications = meds)
             if (rows.settingsTouched) {
                 val dao = db.medSettingsDao()
                 putBack(mapOf(MedSettingsEntity.ID to rows.settings), { dao.all().firstOrNull() }, { dao.upsert(it) }) {
@@ -587,6 +669,7 @@ class MedicationRepository
                 }, { dao.upsert(it) }) { r, at, del -> r.copy(updatedAt = at, deletedAt = del) }
             }
             refreshNames()
+            !keptEnded
         }
 
         /** Each row back as it was ([before] null → the current row becomes a tombstone), stamped after both. */

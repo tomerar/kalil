@@ -7,8 +7,17 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** A medication as the summary needs it: its plan (schedule), words and dose text timeline (FR-RX11). */
-data class SummaryMedInput(val plan: MedPlan, val name: String, val form: MedForm, val timeline: List<DoseChange>)
+/**
+ * A medication as the summary needs it: its plan (schedule), words, dose text timeline (FR-RX11) and (010 FR-L44)
+ * its schedule changes — each past day counts by the plan in force then.
+ */
+data class SummaryMedInput(
+    val plan: MedPlan,
+    val name: String,
+    val form: MedForm,
+    val timeline: List<DoseChange>,
+    val schedules: List<ScheduleChange> = emptyList(),
+)
 
 /** A live dose row (FR-RX13): [logicalDay] the due date for a scheduled answer, the log day for an extra. */
 data class SummaryDoseInput(
@@ -194,7 +203,8 @@ object VisitSummary {
         val meds = input.medications.map { med ->
             val rows = input.doses.filter { it.medicationId == med.plan.id }
             val byId = rows.associateBy { it.id }
-            val dues = DoseSchedule.dues(med.plan, start, end, input.zone, input.dayStartHour).filter { d ->
+            val all = ScheduleTimeline.dues(med.plan, med.schedules, start, end, input.zone, input.dayStartHour)
+            val dues = all.filter { d ->
                 input.offRanges.none { it.contains(d.at) } && (d.id in byId || d.at + OPEN_MILLIS <= input.now)
             }
             var taken = 0

@@ -249,9 +249,9 @@ class F47MedicationScreenTest {
         open()
         waitTag("med_screen")
         compose.onNodeWithTag("med_add").assertDoesNotExist()
-        compose.onNodeWithText("Up to 5 medications. Mark one as ended to add another.").performScrollTo()
-        compose.onNodeWithContentDescription("Mark Example 1 as ended").performScrollTo().performClick()
-        waitText("Marked as ended — history kept")
+        compose.onNodeWithText("Up to 5 medications. Use “End treatment” on one to add another.").performScrollTo()
+        compose.onNodeWithContentDescription("End treatment with Example 1").performScrollTo().performClick()
+        waitText("Treatment ended — history kept")
         runBlocking {
             assertThat(repo.medications().count { it.endedDay == null }).isEqualTo(4)
             assertThat(repo.medications()).hasSize(5) // kept, not deleted
@@ -304,7 +304,7 @@ class F47MedicationFormTest {
             }
         }
         compose.onNodeWithContentDescription("Edit Example injection").assertExists()
-        compose.onNodeWithContentDescription("Mark Sample tablet as ended").assertExists()
+        compose.onNodeWithContentDescription("End treatment with Sample tablet").assertExists()
         compose.onNodeWithText("Questions about the medication — ask your doctor or pharmacist").assertExists()
         compose.onNodeWithText("Old sample", substring = true).assertExists()
         compose.onNodeWithText("· ended 20.10.2026", substring = true).assertExists()

@@ -60,7 +60,8 @@ object MedCard {
                 is DoseState.Unmarked -> MedCardLine.Unmarked(plan.id, s.dose, s.until)
                 is DoseState.Answered -> {
                     val answeredOn = marks.firstOrNull { it.id == s.dose.id }?.answeredOn
-                    if (s.dose.date == today || answeredOn == today) {
+                    // FR-L40: the due's own logical day (a Thursday 01:30 dose belongs to Wednesday night).
+                    if (LogicalDay.of(s.dose.at, zone, dayStartHour) == today || answeredOn == today) {
                         MedCardLine.Answered(plan.id, s.dose, s.status, nextOpen(plan, marks, now, zone, dayStartHour))
                     } else {
                         null
@@ -96,10 +97,11 @@ object MedCard {
     fun takenChoices(due: DueDose, timeMin: Int, now: Long, zone: ZoneId, dayStartHour: Int): List<TakenChoice> {
         val today = LogicalDay.of(now, zone, dayStartHour)
         val days = listOf(TakenChoice.Kind.YESTERDAY to today.minusDays(1), TakenChoice.Kind.TODAY to today)
+        // FR-L40: a day whose clock time is the due itself (a night dose) is not offered twice.
         return listOf(TakenChoice(TakenChoice.Kind.DUE, minOf(due.at, now))) +
-            days.filter { (_, d) -> d != due.date }.map { (kind, d) ->
-                TakenChoice(kind, minOf(DoseSchedule.atClock(d, timeMin, zone, dayStartHour), now))
-            }
+            days.map { (kind, d) -> kind to DoseSchedule.atClock(d, timeMin, zone, dayStartHour) }
+                .filter { (_, at) -> at != due.at }
+                .map { (kind, at) -> TakenChoice(kind, minOf(at, now)) }
     }
 
     /** „שעה אחרת“: that clock time on today's logical day, or the day before when it is still ahead. */

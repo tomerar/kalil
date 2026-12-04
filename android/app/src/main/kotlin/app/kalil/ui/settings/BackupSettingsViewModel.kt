@@ -303,7 +303,8 @@ class BackupSettingsViewModel
         fun pickedImport(source: Uri) = launchBusy {
             try {
                 val text = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(source)?.use { String(it.readBytes(), Charsets.UTF_8) }
+                    context.contentResolver.openInputStream(source)
+                        ?.use { String(app.kalil.backup.BackupIo.readCapped(it), Charsets.UTF_8) } // FR-L53
                         ?: throw IOException("cannot open file")
                 }
                 offer(restore.parseFile(text), folder = null)

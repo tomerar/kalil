@@ -250,7 +250,7 @@ class ClaudeNotifier
         }
 
         private fun openIntent(messageId: String?): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java)
+            val intent = app.kalil.diagnostics.InternalIntents.stamp(context, Intent(context, MainActivity::class.java))
                 .setAction(ACTION_OPEN_FEED)
                 .putExtra(EXTRA_MESSAGE_ID, messageId)
                 .addFlags(

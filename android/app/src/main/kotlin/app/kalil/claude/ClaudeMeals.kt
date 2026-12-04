@@ -64,8 +64,8 @@ val LocalOpenClaude = androidx.compose.runtime.staticCompositionLocalOf<(Context
 object ClaudeApp {
     const val PACKAGE = "com.anthropic.claude"
 
-    /** Re-audit C-05: where a newer Kalil is (the beta release). */
-    const val UPDATE_URL = "https://github.com/tomerar/kalil/releases/latest"
+    /** Re-audit C-05: where a newer Kalil is — T581: the one shared constant. */
+    const val UPDATE_URL = app.kalil.ui.handoff.SystemIntents.UPDATE_URL
 
     fun installed(context: Context): Boolean = context.packageManager.getLaunchIntentForPackage(PACKAGE) != null
 

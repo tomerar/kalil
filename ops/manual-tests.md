@@ -180,7 +180,7 @@ Install the newest `dev-*` APK over v0.2.0.
 Prerequisite: `ops/kalil-data-README.md` steps 1–3 (repo + token) and
 `ops/claude-scheduled-task.md` (scheduled task). Install the newest `dev-*` APK over v0.1.0.
 1. Open Kalil → allow notifications when asked (asked once).
-2. Settings › Claude sync: repo `tomerar/kalil-data`, paste the token → **Save** → within a
+2. Settings › Claude sync: repo `you/kalil-data`, paste the token → **Save** → within a
    minute "Last upload" shows a time. On GitHub: `profile.json`, `state/now.json`,
    `days/2026/…`, `snapshot/latest.json`, and your meal photos under `photos/`.
 3. Wrong token test: paste `abc` → Save → a red "GitHub didn't accept the token" line. Paste the
@@ -634,3 +634,34 @@ Everything else of 009 is automated (`ops/qa/coverage.md`, `ops/qa/report-v1.8.0
 - **F48 U2 [D]** — the architect: read the care card („מתי לפנות לעזרה“, he + en, `med_help_*` strings) next to the
   leaflet sections it cites (US prescribing information §5 and §17, the EU package leaflet). [every line is there,
   nothing more; no diagnosis and no advice about the dose]
+
+## QA pass 1.8.1 (F53–F57)
+Everything else of 010 is automated (`ops/qa/coverage.md`, `ops/qa/report-v1.8.1.md`). Use invented medication names
+and the text „כפי שנרשם“ for the dose. Expected result in brackets.
+- **F53 I1 [D]** — Add a daily medication due at 09:00 after 09:00; when „כבר לקחת…?“ shows, swipe Kalil away from
+  Recents and reopen. [the medication is saved, no dose row was written; the history is empty and „רשום מנה שלקחתי“
+  offers the same question]
+- **F53 U1 [D]** — Hand the phone to someone who has never used Kalil: "add a weekly medication you took this
+  morning and log it". [done without help in under 2 minutes; they never type an amount]
+- **F54 I1 [D]** — A weekly dose for today at 01:30; at 01:00 restart the phone and leave it. [the reminder rings at
+  ≈ 01:30, the card asks about today's dose]
+- **F54 U1 [D]** — A stranger sets a dose at 01:30, then reads the card in English and in Hebrew. [both say the dose
+  is on the chosen day at night (A-22 wording), nobody expects it the next day]
+- **F55 R1 [D]** — Change a weekly medication from Monday to Thursday, then tap „בטל“ in the snackbar. [the weekday,
+  the dose text and the history are exactly as before the change]
+- **F55 U1 [D]** — After a weekday change, open the visit summary in English and in Hebrew (text and PDF). [the
+  counts before the change are under the old day, after it under the new; nothing reads as missed]
+- **F56 E3 [D]** — Android 12–12L (API 31–32) only: Settings › Apps › Kalil › Alarms & reminders off. [reminders still arrive,
+  maybe a few minutes late; no burst of notifications]
+- **F56 I1 [D]** — Notifications denied, phone idle overnight (Doze). [in the morning Settings › Battery shows no
+  unusual wake-ups for Kalil; no notification burst when it is opened]
+- **F56 U1 [D]** — A stranger on a fresh install denies notifications twice. [Today and Settings › תזכורות say
+  reminders are off and the button opens the system page; they can turn them on without help]
+- **F57 M1 [D]** — Fresh install, Hebrew, female profile, run setup. [the wording fits the profile, „…“ quotes, RTL, numbers
+  and units read left-to-right inside the sentence]
+- **F57 E1 [D]** — Setup on a 360 dp wide screen with font size at 200 %. [every button can be reached by scrolling,
+  no text is cut, targets ≥ 48 dp]
+- **F57 I1 [D]** — Rotate the phone on the profile step after typing height and weight. [the values stay; the step
+  stays]
+- **F57 U1 [D]** — The whole first run as written: fresh install, English, no Claude, no GitHub. [setup → Today
+  usable; no owner text anywhere; the update link opens the public Latest release]

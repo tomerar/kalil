@@ -121,18 +121,9 @@ class SyncService
             if (state == SyncState.NotConfigured || state == SyncState.TokenMissing) return notReady(state)
             val repo = settings.current().dataRepo ?: return SyncOutcome.NotConfigured
             val client = client() ?: return notReady(SyncState.TokenMissing)
+            privacyRefusal(client)?.let { return it } // 010 FR-L12: never push to a public repo
             // SM-D-05: the Restore/Replace choice comes from adoption alone; a pull can't hide it.
-            if (state == SyncState.NeedsChoice) {
-                when (val r = client.list(SNAPSHOT_DIR)) {
-                    GitHubResult.NotFound -> adoption.adopt(repo) // nothing there yet: this phone starts it
-                    is GitHubResult.Ok -> {
-                        // GitHub already holds data this install never restored: never overwrite it silently.
-                        settings.recordSyncError(ERROR_REMOTE_EXISTS)
-                        return SyncOutcome.NeedsChoice
-                    }
-                    else -> return fail(r)
-                }
-            }
+            if (state == SyncState.NeedsChoice) firstPushRefusal(client, repo)?.let { return it }
             val now = clock.stamp()
             // G7 (SM-D-09): cursor + export read together, one read transaction, under DataMutex; the upload
             // runs after it is released.
@@ -165,6 +156,21 @@ class SyncService
             settings.recordPush(now.epochMillis)
             return SyncOutcome.Done
         }
+
+        /** SM-D-05: an empty repo is adopted by this phone; one that already holds data asks Restore/Replace. */
+        private suspend fun firstPushRefusal(client: GitHubClient, repo: String): SyncOutcome? =
+            when (val r = client.list(SNAPSHOT_DIR)) {
+                GitHubResult.NotFound -> {
+                    adoption.adopt(repo) // nothing there yet: this phone starts it
+                    null
+                }
+                is GitHubResult.Ok -> {
+                    // GitHub already holds data this install never restored: never overwrite it silently.
+                    settings.recordSyncError(ERROR_REMOTE_EXISTS)
+                    SyncOutcome.NeedsChoice
+                }
+                else -> fail(r)
+            }
 
         /** A weekly summary is written once; after that Claude may edit it — never overwritten (review M1). */
         private suspend fun withoutClaudeEdits(client: GitHubClient, files: List<RepoFile>): List<RepoFile> =
@@ -217,7 +223,10 @@ class SyncService
                 val runAt = client.optional(LAST_RUN)?.let { runTime(String(it.bytes)) }
                 client.optional(COACH_NOTES)?.let { saveCoachNotes(it, now) }
                 // SM-D-16: a phone that hasn't adopted the repo reads only; it never deletes or imports.
-                for (step in pullSteps.filter { state.canWrite || !it.writes }) {
+                val steps = pullSteps.filter { state.canWrite || !it.writes }
+                // 010 FR-L12: a step that writes (the outbox clean-up commit) needs a private repo too.
+                if (steps.any { it.writes }) privacyRefusal(client)?.let { return it }
+                for (step in steps) {
                     val r = step.run(client)
                     if (r !is GitHubResult.Ok) return fail(r)
                 }
@@ -257,6 +266,17 @@ class SyncService
             db.coachNoteDao().upsert(note)
         }
 
+        /** 010 FR-L12 (A-18): null = private, go on; else the outcome (a public repo is refused in plain words). */
+        private suspend fun privacyRefusal(client: GitHubClient): SyncOutcome? = when (val r = client.isPrivate()) {
+            is GitHubResult.Ok -> if (r.value) {
+                null
+            } else {
+                settings.recordSyncError(ERROR_REPO_PUBLIC)
+                SyncOutcome.Unauthorized
+            }
+            else -> fail(r)
+        }
+
         private suspend fun fail(r: GitHubResult<*>): SyncOutcome = when (r) {
             GitHubResult.Unauthorized -> {
                 settings.recordSyncError(ERROR_UNAUTHORIZED)
@@ -282,6 +302,9 @@ class SyncService
             const val ERROR_OFFLINE = "offline"
             const val ERROR_REPO_NOT_FOUND = "repo_not_found"
             const val ERROR_REMOTE_EXISTS = "remote_exists"
+
+            /** 010 FR-L12: the data repo is public — nothing is sent until it is private (or another is chosen). */
+            const val ERROR_REPO_PUBLIC = "repo_public"
 
             /** SM-D-06: a repo is set but its key is missing or can't be decrypted (e.g. after a reinstall). */
             const val ERROR_TOKEN_MISSING = "token_missing"

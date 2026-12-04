@@ -273,7 +273,10 @@ class ClaudeMealViewModel
 
         private suspend fun load(text: String) {
             val pending = food.pendingByRef()
-            val all = ClaudeMealParser.parseAll(text) { it in pending }
+            val all = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                // 010 A-27
+                ClaudeMealParser.parseAll(text) { it in pending }
+            }
             if (all.photos.isNotEmpty()) {
                 steps =
                     all.photos.map { it to pending[it.ref] } +
@@ -704,7 +707,7 @@ class ClaudeMealViewModel
             const val TOTAL = "claude_round_total"
             const val OFFER = "claude_complete_pending"
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-            const val MAX_SAVED_CHARS = 100_000
+            const val MAX_SAVED_CHARS = ClaudeMealParser.MAX_TEXT_CHARS
             const val MINUTES = 60
             val LINK = Regex("https?://\\S+")
         }

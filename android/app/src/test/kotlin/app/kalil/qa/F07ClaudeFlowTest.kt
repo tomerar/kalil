@@ -166,6 +166,7 @@ class F07ClaudeFlowTest : FlowTest() {
         val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 1, 2, 3, 0xFF.toByte(), 0xD9.toByte())
         PhotoStore(ctx, t.dayClock).file("photos/2026/11/e1.jpg").apply { parentFile!!.mkdirs() }.writeBytes(jpeg)
         val s = sync()
+        s.settings.setSharePhotos(true) // 010 A-16: photo sharing is his choice (off by default)
 
         assertThat(s.service.push()).isEqualTo(SyncOutcome.Done)
 

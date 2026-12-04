@@ -76,6 +76,9 @@ object AdaptiveTdee {
     const val MAX_WEEKLY_CHANGE = 150
     const val REGAIN_KG = 1.5
     const val REGAIN_DAYS = 7
+
+    /** 010 FR-L22: the trend change is measured over at least a week of real weigh-ins. */
+    const val MIN_SPAN_DAYS = 7
     private const val COMPLETE_FRACTION = 0.6
     private const val MIN_MEALS = 2
     private const val KEEP = 0.7
@@ -93,9 +96,11 @@ object AdaptiveTdee {
             i.previousTargetKcal + MAX_WEEKLY_CHANGE,
         )
         val safe = maxOf(clamped, wanted.takeIf { clamped < it } ?: clamped)
-        val target = maxOf(safe, i.calorieFloorKcal)
+        // 010 D-91: one rule — floored, never above the estimate (maintenance).
+        val rule = SafeTarget.of(safe, i.calorieFloorKcal, estimate.takeIf { i.mode == Mode.LOSS })
+        val target = rule.targetKcal
         val reason = when {
-            target != safe -> TargetReason.FLOOR
+            target != safe || rule.atMaintenance -> TargetReason.FLOOR
             safe != clamped -> TargetReason.PACE
             abs(wanted - i.previousTargetKcal) > MAX_WEEKLY_CHANGE -> TargetReason.CLAMPED
             else -> TargetReason.UPDATED
@@ -135,11 +140,16 @@ object AdaptiveTdee {
             return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history, weighIns)
         }
 
-        val span = ChronoUnit.DAYS.between(inWindow.first().day, inWindow.last().day).toInt()
-        val trendChange = inWindow.last().trendKg - inWindow.first().trendKg
+        // 010 FR-L22 (A-9): the two points are real weigh-ins (not filled in, not outliers) at least 7 days apart.
+        val real = inWindow.filter { !it.interpolated && !it.outlier }
+        val span = if (real.size < 2) 0 else ChronoUnit.DAYS.between(real.first().day, real.last().day).toInt()
+        if (span < MIN_SPAN_DAYS) {
+            return AdaptiveResult.NotEnoughData(recentComplete, MIN_COMPLETE_RECENT, history, weighIns)
+        }
+        val trendChange = real.last().trendKg - real.first().trendKg
         val observed = complete.map { it.kcal }.average() - trendChange * TargetCalculator.KCAL_PER_KG / span
         val estimate = (KEEP * i.previousEstimateKcal + NEW * observed).roundToInt()
-        val trendNow = inWindow.last().trendKg
+        val trendNow = real.last().trendKg
         val (target, reason) = safeTarget(i, estimate, trendNow)
         return AdaptiveResult.Updated(
             observedKcal = observed.roundToInt(),

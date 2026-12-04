@@ -74,8 +74,10 @@ class MedScreenActions(
     val onAdd: () -> Unit = {},
     val onEdit: (String) -> Unit = {},
     val onEnd: (String) -> Unit = {},
-    /** ⋮ › „רשום מנה נוספת“ (FR-RX13): the medication and the site (injections). */
-    val onExtra: (String, InjectionSite?) -> Unit = { _, _ -> },
+    /** ⋮ › „רשום מנה נוספת“ (FR-RX13): the medication, the site (injections), the clock minute (null = now, FR-L43). */
+    val onExtra: (String, InjectionSite?, Int?) -> Unit = { _, _, _ -> },
+    /** 010 FR-L42: „רשום מנה שלקחתי“ while the history is empty — asks about the medication's latest due. */
+    val onLogTaken: (String) -> Unit = {},
     /** FR-RX30: a side-effect chip and its severity (2 taps). */
     val onSymptom: (app.kalil.core.med.Symptom, app.kalil.core.med.Severity, String?) -> Unit = { _, _, _ -> },
     /** FR-RX33: „מתי לפנות לעזרה“. */
@@ -84,6 +86,8 @@ class MedScreenActions(
     val onSummary: () -> Unit = {},
     /** FR-RX13 (D9-07): a dose's taken-at time (null = unchanged) and note, from the history's edit sheet. */
     val onEditDose: (String, Long?, String?) -> Unit = { _, _, _ -> },
+    /** 010 FR-L32: the medication reminders can't show — opens the channel's (or Kalil's) notification settings. */
+    val onFixReminders: () -> Unit = {},
 )
 
 /**
@@ -97,8 +101,11 @@ fun MedicationScreen(
     actions: MedScreenActions,
     zone: ZoneId = ZoneId.systemDefault(),
     tasks: MedTaskActions = MedTaskActions(),
+    /** 010 FR-L32: a medication has a reminder time but its notifications are off (channel or app). */
+    remindersOff: Boolean = false,
 ) {
     Column(Modifier.testTag("med_screen"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (remindersOff) RemindersOffCard(actions.onFixReminders)
         MedSectionTitle(stringResource(R.string.med_list_title))
         if (state.active.isEmpty()) Text(stringResource(R.string.med_empty), Modifier.padding(horizontal = 16.dp))
         state.active.forEach { MedicationRow(it, actions, suggestSite(it, state.doses)?.site) }
@@ -128,7 +135,7 @@ fun MedicationScreen(
         )
         MedSectionTitle(stringResource(R.string.med_tasks_title))
         MedTasksSection(state.tasks, state.today, tasks, Modifier.padding(horizontal = 16.dp))
-        DoseHistory(state, zone, actions.onEditDose)
+        DoseHistory(state, zone, actions.onEditDose, actions.onLogTaken)
         LastSites(state)
         if (ModuleGate.visible(ModuleEntry.WALKING_IN_MODULE, state.on)) {
             MedSectionTitle(stringResource(R.string.med_walk_title))
@@ -152,13 +159,35 @@ fun MedicationScreen(
     }
 }
 
+/** 010 FR-L32 (K-27): plain words and one fix — the reminders are off in Android, not in Kalil. */
+@Composable
+private fun RemindersOffCard(onFix: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = CardShape,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("med_reminders_off"),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.med_reminders_off),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Button(
+                onClick = onFix,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("med_reminders_fix"),
+            ) { Text(stringResource(R.string.med_reminders_fix)) }
+        }
+    }
+}
+
 @Composable
 private fun MedicationRow(m: MedicationEntity, actions: MedScreenActions, suggested: InjectionSite?) {
     var extra by rememberSaveable(m.id) { mutableStateOf(false) }
     if (extra) {
-        ExtraDoseDialog(m, suggested, onLog = { site ->
+        ExtraDoseDialog(m, suggested, onLog = { site, minute ->
             extra = false
-            actions.onExtra(m.id, site)
+            actions.onExtra(m.id, site, minute)
         }, onDismiss = { extra = false })
     }
     Surface(
@@ -218,15 +247,26 @@ private fun RowMenu(m: MedicationEntity, onExtra: () -> Unit) {
     }
 }
 
-/** „רשום מנה נוספת“: the line „רק אם הרופא הורה כך“, the site for an injection (the suggestion first), now. */
+/**
+ * „רשום מנה נוספת“: the line „רק אם הרופא הורה כך“, the site for an injection (the suggestion first), and the time
+ * (010 FR-L43: „עכשיו“ by default, or a clock time — today, or yesterday when it is still ahead).
+ */
 @Composable
 private fun ExtraDoseDialog(
     m: MedicationEntity,
     suggested: InjectionSite?,
-    onLog: (InjectionSite?) -> Unit,
+    onLog: (InjectionSite?, Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var site by rememberSaveable(m.id) { mutableStateOf(suggested?.name) }
+    var minute by rememberSaveable(m.id) { mutableStateOf<Int?>(null) }
+    var picking by rememberSaveable(m.id) { mutableStateOf(false) }
+    if (picking) {
+        app.kalil.ui.settings.TimeDialog(minute ?: m.timeMin ?: 0, onDismiss = { picking = false }) {
+            picking = false
+            minute = it
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.med_extra)) },
@@ -234,6 +274,15 @@ private fun ExtraDoseDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(isolate(m.name), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.med_extra_line), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(
+                    onClick = { picking = true },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("med_extra_time"),
+                ) {
+                    Text(
+                        minute?.let { stringResource(R.string.med_dose_edit_time, ltr(hhmm(it))) }
+                            ?: stringResource(R.string.med_extra_now),
+                    )
+                }
                 if (m.form == MedForm.INJECTION) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         InjectionSite.entries.filter { it in m.enabledSites() }.forEach { s ->
@@ -251,7 +300,7 @@ private fun ExtraDoseDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onLog(InjectionSite.entries.firstOrNull { it.name == site }) },
+                onClick = { onLog(InjectionSite.entries.firstOrNull { it.name == site }, minute) },
                 modifier = Modifier.testTag("med_extra_save"),
             ) { Text(stringResource(R.string.med_extra_save)) }
         },
@@ -292,11 +341,32 @@ private fun scheduleLine(m: MedicationEntity): String {
  * edit sheet (FR-RX13, D9-07): the time he took it — that day or the day before, never later than now — and a note.
  */
 @Composable
-private fun DoseHistory(state: MedPlaceState, zone: ZoneId, onEdit: (String, Long?, String?) -> Unit) {
+private fun DoseHistory(
+    state: MedPlaceState,
+    zone: ZoneId,
+    onEdit: (String, Long?, String?) -> Unit,
+    onLogTaken: (String) -> Unit,
+) {
     MedSectionTitle(stringResource(R.string.med_history_title))
     val names = state.medications.associate { it.id to it.name }
     val recent = state.doses.take(HISTORY)
-    if (recent.isEmpty()) return Hint(R.string.med_history_none, Modifier.padding(horizontal = 16.dp))
+    if (recent.isEmpty()) {
+        Hint(R.string.med_history_none, Modifier.padding(horizontal = 16.dp))
+        // 010 FR-L42: „רשום מנה שלקחתי“ — answers the scheduled dose (one button per scheduled medication).
+        state.active.filter { it.schedule != MedSchedule.NONE }.forEach { m ->
+            val cd = stringResource(R.string.med_log_taken_cd, m.name)
+            OutlinedButton(
+                onClick = { onLogTaken(m.id) },
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = cd }
+                    .testTag("med_log_taken_${m.id}"),
+            ) { Text(stringResource(R.string.med_log_taken)) }
+        }
+        return
+    }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val editLabel = stringResource(R.string.med_dose_edit_action)
     recent.forEach { d ->
@@ -450,3 +520,53 @@ private fun minuteOf(at: Long, zone: ZoneId) =
 private const val MINUTES_PER_HOUR = 60
 private const val HISTORY = 12
 private const val LAST_SITES = 8
+
+/**
+ * 010 T585 (FR-L42, K-9): „כבר לקחת את המנה של <יום>?“ — yes, at the due time / yes, at another time (a clock time
+ * between 12 h before the due and now) / not yet. About *when* only — Kalil never asks or says how much (D-80).
+ */
+@Composable
+fun FirstDoseDialog(
+    ask: FirstDoseAsk,
+    zone: ZoneId,
+    today: LocalDate,
+    onYes: (Int?) -> Unit,
+    onNotYet: () -> Unit,
+) {
+    var picking by rememberSaveable(ask.due.id) { mutableStateOf(false) }
+    val due = Instant.ofEpochMilli(ask.due.at).atZone(zone)
+    val time = ltr(hhmm(due.hour * MINUTES_PER_HOUR + due.minute))
+    val day = if (due.toLocalDate() == today) {
+        stringResource(R.string.med_first_today)
+    } else {
+        due.dayOfWeek.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
+    }
+    AlertDialog(
+        onDismissRequest = onNotYet,
+        modifier = Modifier.testTag("med_first"),
+        title = { Text(stringResource(R.string.med_first_title, day)) },
+        text = { Text(isolate(ask.name), style = MaterialTheme.typography.titleSmall) },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(
+                    onClick = { onYes(null) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("med_first_yes"),
+                ) { Text(stringResource(R.string.med_first_yes_at, time)) }
+                TextButton(
+                    onClick = { picking = true },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("med_first_other"),
+                ) { Text(stringResource(R.string.med_first_other)) }
+                TextButton(
+                    onClick = onNotYet,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("med_first_not_yet"),
+                ) { Text(stringResource(R.string.med_first_not_yet)) }
+            }
+        },
+    )
+    if (picking) {
+        app.kalil.ui.settings.TimeDialog(due.hour * MINUTES_PER_HOUR + due.minute, onDismiss = { picking = false }) {
+            picking = false
+            onYes(it)
+        }
+    }
+}

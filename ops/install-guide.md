@@ -1,19 +1,36 @@
 # Installing and using Kalil (owner guide)
 
-## Two apps
-| | **Kalil beta** — daily use | **Kalil alpha** — try new builds |
+## The apps
+| | **Kalil** — the public app (from 1.8.1) | **Kalil beta** — the owner's old install |
 |---|---|---|
-| App id | `app.kalil.beta` | `app.kalil.dev` |
-| When a new one appears | each new version (v0.10, v1.0, …) | every merge to main |
-| Where | GitHub › tomerar/kalil › **Releases › Latest** (`beta-…`) | Releases › `alpha-…` (pre-release) |
-| Speed / size | optimized (R8) | debug, bigger and slower |
+| App id | `app.kalil` | `app.kalil.beta` |
+| Signed with | a private release key (GitHub Actions secrets only, D-92) | the public test key in this repo (D-43) |
+| Where | GitHub › tomerar/kalil › **Releases › Latest** (`kalil.apk` + its SHA-256) | not published any more |
 
-Both are signed with one fixed key (D-43), so **every update installs over the previous one and
-keeps all data. Never uninstall first.**
+Each app installs over its own previous version and keeps all data. **Never uninstall first.** The beta and the
+public app are two different apps (different keys), so one can't install over the other: move the data once with a
+backup (below). The alpha (`app.kalil.dev`) builds are no longer published.
+
+## Moving from beta to Kalil (once)
+The beta is signed with a key anyone can read in this repository, so it can't be the public app. Move once, while
+both apps are installed — never uninstall the beta first.
+1. **In Kalil beta:** Settings › Backup › **Back up now**. Note the backup folder (for example `Documents/Kalil`).
+2. **Install Kalil** (`app.kalil`) from Releases › Latest (`kalil.apk`) — next to the beta. Check the SHA-256 shown on
+   the release page if you like.
+3. **In Kalil:** at the start choose "Restore from backup folder" (or later Settings › Backup) → choose
+   **the same folder**. The beta's file (`kalil-app.kalil.beta-latest.json`) is listed → Restore.
+4. **Things that don't move with a backup — set them again in Kalil:**
+   - permissions: notifications, alarms & reminders (exact alarms), and **Battery › Don't optimize**;
+   - GitHub sync: paste the token again (Settings › Claude connection) — tokens are never in a backup — and turn photo sharing
+     back on if you used it (it starts off in a new install);
+   - Health Connect: grant steps/weight access again;
+   - home-screen widgets: remove the beta's widgets and add Kalil's;
+   - the medication reminder channel and any custom notification sounds.
+5. Check Today, Progress and the backup card in Kalil. Then uninstall the beta.
 
 ## First install (once, ~10 min)
-1. On the phone, open github.com/tomerar/kalil/releases/latest in the browser (signed in to
-   GitHub — the repo is private) → tap the `.apk` → allow "install unknown apps" for the browser.
+1. On the phone, open github.com/tomerar/kalil/releases/latest in the browser → tap `kalil.apk` → allow
+   "install unknown apps" for the browser.
 2. Onboarding: profile, goals, day setup.
 3. Permissions — say yes to: notifications, alarms & reminders (exact alarms), camera.
    **Battery: choose "Don't optimize"** (OnePlus kills reminders otherwise — the onboarding
@@ -30,20 +47,20 @@ Open Releases › Latest → download → install over. Done.
 
 **Never install an older Kalil over a newer one** (for example a 1.3 APK over 1.4). Newer versions change the
 data format, and an older app can't read it. From 1.4 on, an older app that finds newer data does not crash: it
-shows "this data needs a newer Kalil" with an **Export** button — export, then install the newest version again
+shows "this data needs a newer Kalil" with a **Share a copy of the data** button — share a copy, then install the newest version again
 (G6).
 
-## Move data between beta and alpha (or to a new phone)
+## Move data to a new phone
 In the source app: Settings › Backup › Back up now. In the target app: Settings › Backup →
 choose **the same folder** → Restore → pick the newest file. The app keeps a safety copy
 before restoring.
 
 ## If Kalil crashes
-Open Kalil again once. A report appears in `Download/Kalil/kalil-crash-<time>.txt` (Files app)
-and in `logs/` inside your backup folder. Attach that file in the chat with the architect.
-Beta builds are minified; the release's `*-mapping.txt` decodes the report.
+Open Kalil again once. Kalil keeps the report inside the app: Settings › About › **Share crash report** sends it
+where you choose (for example the chat with the architect). A copy also appears in `logs/` inside your backup folder
+(`kalil-crash-<time>.txt`). Release builds are minified: the `kalil-<version>-mapping.txt` asset on the `v<version>`
+release decodes the report (for an internal beta build, the mapping is in its `kalil-beta-apk` Actions artifact).
 
 ## Later (optional)
 - Claude companion (hourly review): needs the private `kalil-data` repo + a fine-grained token
   + the scheduled task — set up together with the architect.
-- A "real" release key (`app.kalil`) only matters for the Play Store; not needed now.

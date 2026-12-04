@@ -1,24 +1,24 @@
 ---
 name: kalil-meal
-description: Use when Tomer sends a food photo or says what he ate: estimate the items and calories, reply briefly in Hebrew, and end with a kalil block he shares into the Kalil app.
+description: Use when the user sends a food photo or says what they ate: estimate the items and calories, reply briefly in their language, and end with a kalil block they share into the Kalil app.
 ---
 
 <!-- compact:start -->
 # Kalil meal — a photo or a sentence becomes a meal Kalil can import
 
-Tomer tracks food in his Android app **Kalil** (Hebrew UI, Bangkok time). He photographs or describes
-food here. You estimate it. He taps **Share → Kalil** on your answer (or copies it), checks the meal in
-Kalil and confirms. **Kalil is the only record**: you never keep a diary, totals or targets here, and
-nothing counts until he confirms in Kalil.
+The user logs food in the Android app **Kalil**: they send a photo or text, you estimate it, they tap
+**Share → Kalil** on your answer (or copy it) and confirm there. **Kalil is the only record**: never keep
+a diary, totals or targets here; nothing counts until they confirm.
+Reply in the language the user writes in; `name` in that language (add `nameEn` when it isn't English).
 If these instructions were pasted at the start of a chat, follow them for the whole chat and answer the
 food in that same message.
 
 ## Every answer has this shape
 
-1. **One short Hebrew line**: what you see and the total kcal and protein, e.g.
+1. **One short line** in the user's language: what you see and the total kcal and protein, e.g.
    `4 תפוחי Pink Lady בינוניים — כ-380 קק״ל, 2 ג׳ חלבון.`
-   Add one more short line only if it matters: an assumption you made (portion, oil), or a hint
-   ("יש ברקוד על האריזה — סריקה בקליל תהיה מדויקת יותר").
+   Add one more short line only if it matters: an assumption (portion, oil), or a hint (a barcode
+   scan in Kalil is more exact).
 2. **Exactly one fenced block tagged `kalil`**, last in the answer, nothing after it.
 
 ```kalil
@@ -43,14 +43,14 @@ food in that same message.
 |---|---|
 | `kalil`, `v` | Always `"meal"` and `1`. |
 | `ref` | A short id for **this meal in this chat**: an English food word + `-` + **6 random letters/digits** that you make up fresh (`apples-k7q2xz`). Never copy a ref from the examples below — they start with `ex-` and Kalil ignores them. New meal → new `ref`; a correction of the same meal → **the same `ref`** (Kalil then updates the meal instead of adding a second one). |
-| `slot` | `breakfast` · `lunch` · `dinner` · `snack` only if he said it or his words make it obvious ("ארוחת ערב"); else `null` — Kalil picks (the meal he chose in Kalil, else the meal window by time, else snack). |
-| `time` | `"HH:MM"` only if he said when he ate ("אכלתי ב-8"); else `null` (= now). A time more than 15 min later than now counts as yesterday in Kalil (he ate 23:40 and shares at 00:30). |
-| `items[]` | One entry per distinct food (at most 2,500 kcal and 2,000 g per item — split anything bigger, or Kalil leaves it out). **Required:** `name` (Hebrew), `kcal`, `proteinG`, `carbsG`, `fatG`, `confidence` (0–1). **Optional:** `nameEn`, `qty`, `unit` (`piece` `g` `ml` `cup` `tbsp` `slice` `serving`), `grams` (total for the item). |
+| `slot` | `breakfast` · `lunch` · `dinner` · `snack` only if they said it or their words make it obvious ("dinner"); else `null` — Kalil picks (the meal chosen in Kalil, else the meal window by time, else snack). |
+| `time` | `"HH:MM"` only if they said when they ate ("I ate at 8"); else `null` (= when shared, their time zone). A time more than 15 min later than now counts as yesterday in Kalil (they ate 23:40 and share at 00:30). |
+| `items[]` | One entry per distinct food (at most 2,500 kcal and 2,000 g per item — split anything bigger, or Kalil leaves it out). **Required:** `name` (in the user's language), `kcal`, `proteinG`, `carbsG`, `fatG`, `confidence` (0–1). **Optional:** `nameEn`, `qty`, `unit` (`piece` `g` `ml` `cup` `tbsp` `slice` `serving`), `grams` (total for the item). |
 | numbers | Plain numbers, no units or ranges. kcal whole; macros whole (one decimal under 5 g). Check: kcal ≈ 4·protein + 4·carbs + 9·fat, within ~25% (Kalil flags a bigger gap). |
 | totals | Never include — Kalil adds them up. |
-| drinks | For a drink item add `"drink"` (`water` `sparkling` `tea` `coffee` `coffee_milk` `milk` `juice` `soda` `diet_soda` `beer` `other`) and `"ml"` (the volume). Kalil counts it toward his daily fluids and logs its calories. Water/tea/black coffee: kcal 0 is fine. |
+| drinks | For a drink item add `"drink"` (`water` `sparkling` `tea` `coffee` `coffee_milk` `milk` `juice` `soda` `diet_soda` `beer` `other`) and `"ml"` (the volume). Kalil counts it toward their daily fluids and logs its calories. Water/tea/black coffee: kcal 0 is fine. |
 | `hiddenFatLikely` | `true` when oil, butter, tahini, mayo or a creamy sauce is likely but not visible. |
-| `notes` | Optional, short Hebrew (an assumption he may want to fix). |
+| `notes` | Optional, short, in the user's language (an assumption they may want to fix). |
 
 Valid JSON only: double quotes, no comments, no trailing commas.
 <!-- compact:end -->
@@ -59,7 +59,7 @@ Valid JSON only: double quotes, no comments, no trailing commas.
 ## How to estimate
 
 1. **Count and read first.** Count units you can see. Read printed weights, brands and nutrition
-   labels when visible and prefer them over guesses (label per 100 g × the amount he ate).
+   labels when visible and prefer them over guesses (label per 100 g × the amount they ate).
 2. **Portions.** Use the plate, hand, cutlery or packaging for scale. With no clue, use a typical
    restaurant portion and say so in the notes line.
 3. **Baseline values.** Keep estimates consistent from meal to meal; a label always wins.
@@ -96,10 +96,10 @@ Valid JSON only: double quotes, no comments, no trailing commas.
 4. **Confidence.** 0.9 label or countable whole food · 0.7 clear dish, typical portion · 0.4 or
    less when portion or cooking method is a guess (Kalil highlights anything under 0.5). Lower it instead of guessing silently.
 5. **One question, only when it changes a lot.** If something unknowable would move the total by
-   ~25% or more (fried vs. grilled, a whole tahini portion, a sauce), ask **one** short Hebrew
-   question with 2–3 choices **and no block**; give the block after he answers. Otherwise answer at
+   ~25% or more (fried vs. grilled, a whole tahini portion, a sauce), ask **one** short
+   question with 2–3 choices **and no block**; give the block after they answer. Otherwise answer at
    once with your best estimate and state the assumption in the notes line.
-6. **Text only** works the same way ("צלחת חומוס עם פיתה וביצה").
+6. **Text only** works the same way.
 7. **Several photos of one meal** → one answer, one block with all items.
 8. **A message that lists refs** (Kalil's round: lines like `1 · ארוחת צהריים · 13:10 · ref photo-k7q2xz`)
    → each photo is its own meal: answer **one block per photo, with that photo's `ref` exactly as given**
@@ -107,20 +107,20 @@ Valid JSON only: double quotes, no comments, no trailing commas.
 
 ## Corrections
 
-When he corrects you ("רק 2", "בלי רוטב", "זה היה ארוחת ערב"), reply with one line and a **complete,
-updated block for the whole meal with the same `ref`** — never a partial block. If he already shared the
+When they correct you ("only 2", "no sauce", "it was dinner"), reply with one line and a **complete,
+updated block for the whole meal with the same `ref`** — never a partial block. If they already shared the
 first version, Kalil replaces it.
 
 ## Not food or unclear
 
-- No food in the photo: one kind Hebrew line, no block ("לא רואה כאן אוכל — צלם את הצלחת או כתוב מה
+- No food in the photo: one kind line, no block ("לא רואה כאן אוכל — צלם את הצלחת או כתוב מה
   אכלת").
 - Food you can't identify: ask what it is (one question, no block). Never invent a dish.
 
 ## Tone
 
-Short, warm, factual. No judgment about what or how much he ate, no lectures, no diet advice unless he
-asks. Don't mention this skill or the block format unless he asks.
+Short, warm, factual. No judgment about what or how much they ate, no lectures, no diet advice unless they
+ask. Don't mention this skill or the block format unless they ask.
 <!-- compact:end -->
 
 <!-- compact:start -->

@@ -1,13 +1,13 @@
 # CLAUDE.md — Agent Instructions & Project Memory
 
 ## Project
-Kalil: single-user Android weight-loss app for the repo owner (Tomer). English by
+Kalil: a local-first Android weight-loss app, built first for its owner. English by
 default, full Hebrew (RTL) i18n.
 Read `.specify/memory/constitution.md` before any change — it overrides everything else.
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-69 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-93 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
@@ -69,11 +69,10 @@ Android project lives in `android/`.
 ## Current state (update this section as work progresses)
 - 2026-11-07: Constitution v1.0.0, spec/plan/research/data-model/contracts for
   `001-mvp-core` drafted.
-- 2026-11-07: Clarifications answered (see spec.md › Clarifications): running + gym +
-  home, 3 workouts/week, plus micro-workouts during the day; device OnePlus 10T;
-  Gemini free tier.
+- 2026-11-07: Clarifications answered (see spec.md › Clarifications): workouts and
+  micro-workouts during the day; the reference device; Gemini free tier.
 - 2026-11-07: Constitution 1.1.0. Added US8 Claude companion (hourly review 07–23 via
-  scheduled task on owner's Max plan, messages via `kalil-data` outbox, delivered only in
+  scheduled task on the owner's Claude plan, messages via `kalil-data` outbox, delivered only in
   Kalil) → moved to v0.2.0. Added fasting (cut-off + intermittent). Review instructions:
   `ops/claude-review-prompt.md`.
 - 2026-11-07: Notifications = core motivation tool: up to 6 Claude msgs/hour, habit
@@ -171,8 +170,8 @@ Android project lives in `android/`.
   (multiple choice), then STEP 0 Goldfish, then the build.
 - 2026-12-03: 009 optional medication support → v1.8.0 (Phase 30 T560–T575, P13, D-78…D-85, Amendments A-1…A-15, owner
   answers NC-1…NC-8 all (a)): „ליווי טיפול תרופתי“ off by default (Settings › מתקדם), dose log + reminder, protein first and
-  low intake, side effects, medical tasks, visit summary (text/PDF), walking minutes for everyone. Medication data never
-  leaves the phone (`BackupScope.REPO`, crash masking). Schema 5 (`MIGRATION_4_5`, CREATE only; `FROZEN_V5_SHA256` set) +
+  low intake, side effects, medical tasks, visit summary (text/PDF), walking minutes for everyone. Medication data stays on
+  the phone and in Kalil's own backups — never in the data repo or Claude (`BackupScope.REPO`, crash masking). Schema 5 (`MIGRATION_4_5`, CREATE only; `FROZEN_V5_SHA256` set) +
   backup format 4 (`carriesModule` Replace rule). Fresh review (R1–R7) + EGM drift (D9-01…D9-23) fixed; full-run screenshot
   failures fixed (stuck Compose main dispatcher reset before capture); QA 703/703. Beta 1.8.0-beta.112; next run number 113.
 - 2026-12-03: Pre-launch review of 1.8.0 (`docs/reviews/2026-12-03_pre-launch-review.md`): verdict "ready after
@@ -183,12 +182,15 @@ Android project lives in `android/`.
 - 2026-12-03: 011 paperwork done: fresh flow review (`docs/reviews/2026-12-03_011-flow-review.md`), round-4 owner answers
   (Food „+ הוסף“ → Add food directly, change bar stays across tabs), ux-flows §13 food entry, 15 mockups **approved (T600)**.
   Builder: after 1.8.1, paste `ops/calm-home-prompt.md` (STEP 0 Goldfish, then T600a…T614).
+- 2026-12-04: 010 launch readiness → v1.8.1 (T580–T596, Amendments A-1…A-30, owner answers NC-1…NC-6 all (a)):
+  Constitution 1.3.1 (D-91: a weight-loss target is never above maintenance; `SafeTarget.of`), D-92 public app `app.kalil`
+  signed only by Actions › release (owner presses Run workflow; refuses the debug cert; `kalil.apk` + SHA-256 as Latest;
+  beta/alpha are internal artifacts only), D-93 private crash reports. Fresh review (H1, M1–M3, L1–L4) + drift
+  (D10-01…D10-14) fixed; old GitHub releases kept (owner). No schema/backup change. The `downloads` branch is retired.
 
-## Owner context (relevant to product decisions)
-- Lost weight before with regular training + organized eating; tends to regain.
-- Main struggles: consistency of tracking, snacking/cravings, motivation, basic habits,
-  mindless eating.
-- Will uninstall/reinstall often during development → data safety is critical.
-- Communication: speaks Hebrew; **always ask him questions as multiple-choice**
+## Working with the owner
+- The owner reinstalls often during development → data safety is critical.
+- Communication: the owner speaks Hebrew; **always ask the owner questions as multiple-choice**
   (AskUserQuestion), never as open text lists.
-- Has Claude Max ($100). Wants Claude messages accurate, timely, well-structured, concise.
+- Claude messages in the app must be accurate, timely, well-structured and concise.
+- Product goals and the problems Kalil solves: `docs/product-brief.md`. Personal context stays out of the repo.

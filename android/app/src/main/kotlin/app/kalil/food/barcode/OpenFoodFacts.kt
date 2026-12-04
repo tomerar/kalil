@@ -53,8 +53,8 @@ class OpenFoodFacts(private val http: OkHttpClient, private val baseUrl: String 
         const val BASE_URL = "https://world.openfoodfacts.org"
         private const val FIELDS = "product_name,product_name_he,product_name_en,serving_size,nutriments"
 
-        /** Generic client name — no personal data (OFF asks apps to identify themselves). */
-        private const val USER_AGENT = "Kalil/0.1 (Android; personal food diary)"
+        /** Generic client name with the real version — no personal data (OFF asks apps to identify themselves). */
+        internal val USER_AGENT = "Kalil/${app.kalil.BuildConfig.VERSION_NAME} (Android)"
         private const val HTTP_NOT_FOUND = 404
         private val json = Json { ignoreUnknownKeys = true }
         private val SERVING = Regex("""(\d+(?:[.,]\d+)?)\s*g""", RegexOption.IGNORE_CASE)

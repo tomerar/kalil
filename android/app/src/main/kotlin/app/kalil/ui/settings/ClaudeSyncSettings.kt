@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -197,13 +198,19 @@ fun ClaudeSyncContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val intents = app.kalil.ui.handoff.SystemIntents
+        TextButton( // 010 FR-L11: the hourly review is advanced and owner-run — the guide, never a requirement
+            onClick = { intents.launch(context, intents.reviewGuide()) },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("sync_review_guide"),
+        ) { Text(stringResource(R.string.sync_review_guide)) }
         // Re-audit R-04: the same 3 steps as the photo key — open GitHub (pre-filled), paste, automatic check.
         if (!state.tokenSet) ClaudeKeySteps(onPaste = { pasted -> token = pasted })
         OutlinedTextField(
             value = repo,
             onValueChange = { repo = it.trim() },
             label = { Text(stringResource(R.string.sync_repo_label)) },
-            placeholder = { Text(ltr("owner/kalil-data")) },
+            placeholder = { Text(ltr("your-name/kalil-data")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -327,7 +334,7 @@ private fun SyncTime(label: Int, at: Long?) {
 private fun ClaudeSyncPreview() = KalilTheme {
     ClaudeSyncContent(
         ClaudeSyncUiState(
-            repo = "tomerar/kalil-data",
+            repo = "you/kalil-data",
             tokenSet = true,
             lastPush = 1_762_495_200_000,
             lastPull = 1_762_495_200_000,
