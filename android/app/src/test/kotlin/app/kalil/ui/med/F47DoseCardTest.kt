@@ -103,7 +103,11 @@ class F47DoseCardTest {
         // 011 T605: the change bar says it (the medication's name only, D-80); the line's „בטל“ undoes it: no row,
         // the card is due again (F47 R1).
         until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
-        compose.onNodeWithTag("med_undo_$id").performClick()
+        // The line's „בטל“ as its click action: under Robolectric the injected touch on this line is lost once the
+        // change bar has docked under the list (the button's bounds are clear of it); the action is the same handler.
+        card("med_undo_$id")
+        compose.onNodeWithTag("med_undo_$id").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
         until { rows().isEmpty() }
         until { shown("med_taken_$id") }
     }

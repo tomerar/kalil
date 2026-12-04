@@ -40,6 +40,7 @@ sealed interface BarAction {
 }
 
 /** FR-H42, H43, A-3, A-12, ux §6.3 and §13.7: which group the bar shows, the sheet's rows and its count. */
+@Suppress("TooManyFunctions") // one home for the journal's group rules: bar, sheet and verbs read the same logic
 object ChangeGroups {
     /**
      * One meta per group, newest first. Groups with the same `at` keep the given order (the journal lists the last
@@ -122,7 +123,7 @@ object ChangeGroups {
         .map { (day, gs) -> day to count(gs) }
         .sortedByDescending { it.first }
 
-    /** FR-H43, ux §7 and §13.7: the sheet's rows for [day] — filters, P13 gate, and each row's verb or its undo time. */
+    /** FR-H43, ux §7 and §13.7: the sheet's rows for [day] — filters, P13 gate, each row's verb or its undo time. */
     fun sheet(
         groups: List<GroupMeta>,
         day: String,
