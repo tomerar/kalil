@@ -2,8 +2,6 @@ package app.kalil.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,12 +32,10 @@ import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.add.ManualEntryRoute
 import app.kalil.ui.add.ReviewProposalRoute
 import app.kalil.ui.claude.ClaudeFeedRoute
-import app.kalil.ui.diary.DiaryRoute
 import app.kalil.ui.navigation.AddFoodDest
 import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeMealDest
 import app.kalil.ui.navigation.ClaudeRoute
-import app.kalil.ui.navigation.DiaryRoute
 import app.kalil.ui.navigation.ManualEntryDest
 import app.kalil.ui.navigation.MyFoodEditDest
 import app.kalil.ui.navigation.MyFoodsDest
@@ -104,7 +102,7 @@ fun KalilApp(
     }
     androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {
         if (openFeedRequest > 0 && !inOnboarding) {
-            navController.navigate(ClaudeRoute) { launchSingleTop = true }
+            navController.openClaude() // 011 T612 (ux §10): More › Claude
         }
     }
     androidx.compose.runtime.LaunchedEffect(snapNowRequest, closeDayRequest.first, inOnboarding) {
@@ -125,6 +123,7 @@ fun KalilApp(
     }
     val claudeFood: app.kalil.ui.claudemeal.ClaudeFoodViewModel = hiltViewModel()
     val claudeVisible by claudeFood.claudeConnected.collectAsStateWithLifecycle()
+    val moreVm: app.kalil.ui.more.MoreViewModel = hiltViewModel()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
@@ -393,15 +392,14 @@ fun KalilApp(
                     )
                 }
                 if (showBottomBar) {
-                    NavigationBar {
-                        // 003 FR-E10: the Claude tab appears once Claude is connected (hidden until set up).
-                        // T416 (L9): the Diary tab is back as History's day list — at most 4 tabs with Claude.
-                        val tabs = TopLevelDestination.entries.filter {
-                            it != TopLevelDestination.CLAUDE || claudeVisible
-                        }
-                        tabs.forEach { top ->
+                    // 011 T612 (FR-H10): Today · Food · Progress · More; Claude's unread mark sits on More.
+                    val moreUi by moreVm.ui.collectAsStateWithLifecycle()
+                    androidx.compose.material3.ShortNavigationBar {
+                        TopLevelDestination.entries.forEach { top ->
                             val selected = destination?.hasRoute(top.route::class) == true
-                            NavigationBarItem(
+                            val badge = top == TopLevelDestination.MORE && claudeVisible && moreUi.claudeUnread
+                            val unreadCd = stringResource(app.kalil.R.string.nav_more_unread_cd)
+                            androidx.compose.material3.ShortNavigationBarItem(
                                 selected = selected,
                                 onClick = {
                                     navController.navigate(top.route) {
@@ -413,7 +411,11 @@ fun KalilApp(
                                     }
                                 },
                                 icon = {
-                                    Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null)
+                                    androidx.compose.material3.BadgedBox(
+                                        badge = { if (badge) androidx.compose.material3.Badge() },
+                                    ) {
+                                        Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null)
+                                    }
                                 },
                                 label = {
                                     Text(
@@ -421,6 +423,11 @@ fun KalilApp(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                },
+                                modifier = if (badge) {
+                                    Modifier.semantics { contentDescription = unreadCd }
+                                } else {
+                                    Modifier
                                 },
                             )
                         }
@@ -506,14 +513,9 @@ fun KalilApp(
                                             navController.capture(method, slot, openClaude, pasteFromClaude, day)
                                         },
                                         // DR-28: the Claude note / NUDGE → the Claude feed (a top-level tab).
+                                        // 011 T612: Claude is no longer a tab — it opens over Today, Back returns.
                                         onOpenClaude = {
-                                            navController.navigate(ClaudeRoute) {
-                                                popUpTo(navController.graph.findStartDestination().id) {
-                                                    saveState = true
-                                                }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
+                                            navController.navigate(ClaudeRoute) { launchSingleTop = true }
                                         },
                                         onOpenReview = { id -> navController.navigate(ReviewDest(id)) },
                                         // 011 T611 (ux §2.2): the area cards open their areas.
@@ -681,14 +683,10 @@ fun KalilApp(
                             onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
                         )
                     }
-                    composable<DiaryRoute> {
-                        // T416: a tapped day opens on Today (SelectedDay), as the Today tab.
-                        DiaryRoute(onOpenDay = {
-                            navController.navigate(TodayRoute) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                    composable<app.kalil.ui.navigation.MoreRoute> {
+                        // 011 T612 (ux §8): each row opens its place; areas return here with Back.
+                        app.kalil.ui.more.MoreRoute(claudeVisible = claudeVisible, onOpen = { item ->
+                            navController.openMoreItem(item) { openChanges(null, null) }
                         })
                     }
                     composable<ProgressRoute> {
@@ -823,6 +821,34 @@ fun KalilApp(
 /** A new answer always gets a fresh review: one already open is replaced (the newest block wins, T351). */
 private fun NavHostController.openClaudeMeal() = navigate(ClaudeMealDest) {
     popUpTo<ClaudeMealDest> { inclusive = true }
+}
+
+/** 011 T612 (ux §10): OPEN_FEED → the More tab, then Claude on top of it (Back returns to More). */
+private fun NavHostController.openClaude() {
+    navigate(app.kalil.ui.navigation.MoreRoute) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    navigate(ClaudeRoute) { launchSingleTop = true }
+}
+
+/** 011 T612 (ux §8): a More row opens its place on top of More. */
+private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, openChanges: () -> Unit) {
+    val section = app.kalil.ui.navigation.SettingsSection.MY_DAY.name // „צום“: fasting is under „היום שלי“
+    when (item) {
+        app.kalil.ui.more.MoreItem.CLAUDE -> navigate(ClaudeRoute) { launchSingleTop = true }
+        app.kalil.ui.more.MoreItem.WATER -> navigate(app.kalil.ui.navigation.WaterDest)
+        app.kalil.ui.more.MoreItem.WEIGHT -> navigate(app.kalil.ui.navigation.WeightDest)
+        app.kalil.ui.more.MoreItem.MOVEMENT -> navigate(app.kalil.ui.navigation.MovementDest)
+        app.kalil.ui.more.MoreItem.MED -> navigate(app.kalil.ui.navigation.MedDest)
+        app.kalil.ui.more.MoreItem.FASTING -> navigate(SettingsRoute(section))
+        app.kalil.ui.more.MoreItem.CHANGES -> openChanges()
+        app.kalil.ui.more.MoreItem.DELETED -> navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+        app.kalil.ui.more.MoreItem.MY_FOODS -> navigate(MyFoodsDest())
+        app.kalil.ui.more.MoreItem.SETTINGS -> navigate(SettingsRoute())
+        app.kalil.ui.more.MoreItem.ABOUT -> Unit // shown in place by MoreRoute
+    }
 }
 
 /** The Food tab (011 T608), as a tab switch keeps each tab's stack. */

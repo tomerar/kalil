@@ -2593,3 +2593,30 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   cancellation; while the screen is alive the error is thrown as before.
 - Green: core `AreaSummariesTest` 3/3; `T611HomeTest` 10/10; full `:app:verifyRoborazziDebug` 1833 tests, 0 failures
   (1 skipped, as before); 62 home/area goldens re-recorded + 4 new `today_status_line`; ktlint, detekt green.
+
+### T612 Navigation: Today · Food · Progress · More (2026-12-04)
+- Test-first: `T612MoreTest` (5: ux §8 order with and without Claude / the module, every row one 48 dp tap, the
+  unread mark spoken „Claude, הודעה חדשה“, Hebrew RTL at 200 %, the view model follows Claude's messages and the
+  module switch) and `T612NavigationTest` (5: the bar is Today · Food · Progress · More with no Claude or Diary tab;
+  an area opened from More returns to More and one opened from Today returns to Today; Back on a tab root → Today,
+  Back on Today leaves; Settings from More and back; OPEN_FEED → More › Claude) — red on the missing `MoreRoute`,
+  `MoreScreen`, `moreItems`.
+- `TopLevelDestination` = TODAY, FOOD, PROGRESS, MORE on a `ShortNavigationBar`; Claude's unread mark (DR-28's rule,
+  `TodayRules.latestUnread`) is a badge on More (spoken „עוד, הודעה חדשה מ-Claude“) and on the Claude row.
+  `ui/more/MoreScreen.kt` (`MoreScreen`, `MoreRoute`, `MoreViewModel`): Claude (once set up, 003 FR-E10), Water,
+  Weight, Movement, Medication (P13: only while on), „צום“ (Settings › היום שלי, where fasting lives), „שינויים“,
+  „נמחקו לאחרונה“, האוכל שלי, Settings, About (Settings › About's content in place). Today's Claude note opens Claude
+  over Today; OPEN_FEED opens More, then Claude (ux §10). The Diary route is gone (D-87).
+- ux §10 rows needing no change were checked: meal reminder (snap), in-notification writes, weigh-in reply, share,
+  OPEN_PROGRESS, close-day, the launcher shortcut, and the widgets (Today, snap, the weight dialog on Today) keep their
+  targets; Review „הזן ידנית“ / Claude „פתח“ → Food + editor came with T611. No new state-changing links.
+- No custom `BackHandler` at a tab root; the manifest keeps `enableOnBackInvokedCallback="true"`. In the tests a
+  system Back sent while a screen's enter transition still runs is not taken by the NavHost (it fell through to the
+  activity); the tests let the transition end first. Device check at the beta: Back right after opening a tab or an
+  area.
+- Deviations: the 1.8 Diary day list stays in code but is not reachable (question in `ops/questions.md`, (a) planned
+  for 1.9.1); the More row says „האוכל שלי“ like its screen (question, (a) kept).
+- Green: `T612MoreTest` 5/5, `T612NavigationTest` 5/5; new `more` / `more_plain` screenshots (16). Full run: 1845
+  tests; the one failure per run was a different cross-test leak each time (F37 closed database, F39 `Dispatchers.Main`
+  reset) — both pass alone; tracked for the final gate. T610's SC-H4 test now taps the home card once home has its day
+  (a tap during the first layout was lost). ktlint, detekt green.

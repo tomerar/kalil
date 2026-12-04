@@ -1511,3 +1511,19 @@ the banner is the first thing under the header, inline (never in the status shee
 (b) Move it back under the cards, as ux §2.1 drew it.
 (c) Top of home, and also a row in the status sheet.
 — status: open (builder continues with (a) as the safer default)
+
+## 2026-12-04 — T612: the 1.8 Diary day list (builder, safer option chosen)
+The Diary tab is gone (D-87); Food's 📅 opens the month calendar. The 1.8 Diary also had a **day list** (each day with
+its kcal vs that day's target and a complete mark) that the calendar sheet does not show. Safer option taken: the
+list's code and tests stay (no function deleted), but nothing opens it in 1.9.0. Owner, how should it go?
+(a) Add the day list under the calendar in Food's „ימים קודמים“ sheet (1.9.1).
+(b) Drop it — the calendar's marks are enough.
+(c) Open it from More as „ימים קודמים“.
+— status: open (builder continues with (a) as the planned default; nothing removed now)
+
+## 2026-12-04 — T612: More › „המזונות שלי“ vs the screen „האוכל שלי“ (builder, safer option chosen)
+copy.md names the More row „המזונות שלי“ (My foods), but the screen it opens (and every other place) says
+„האוכל שלי“. Safer option taken: the row uses the screen's own name, so the row and the screen it opens match.
+(a) Keep „האוכל שלי“ everywhere (current build).
+(b) Rename everything to „המזונות שלי“.
+— status: open (builder continues with (a))

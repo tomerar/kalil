@@ -2134,4 +2134,16 @@
     <string name="next_none_plain">You\'re on track.</string>
     <string name="area_weight_last">Not weighed in today · trend %1$s</string>
     <string name="area_movement_none">No walking logged this week</string>
+    <!-- 011 T612 (copy.md › Navigation, More) -->
+    <string name="nav_more">More</string>
+    <string name="nav_more_unread_cd">More, a new message from Claude</string>
+    <string name="more_title">More</string>
+    <string name="more_claude">Claude</string>
+    <string name="more_claude_unread_cd">Claude, new message</string>
+    <string name="more_recent_changes">Changes</string>
+    <string name="more_fasting">Fasting</string>
+    <string name="more_recently_deleted">Recently deleted</string>
+    <string name="more_my_foods">My foods</string>
+    <string name="more_settings">Settings</string>
+    <string name="more_about">About</string>
 </resources>

@@ -332,7 +332,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **E1** [A] Copy to today at a time later than now → time = now; copy across a DST gap → valid instant (B18). — CopyPlanTest.F24_E1; F23F24DataTest.F24_E1; LogicalDayTest.F24_E1
 - ✅ **I1** [A] Process death in selection mode → back on Today with no selection and nothing half-moved. — F24MoveCopyFlowTest.F24_I1
 - ✅ **R1** [A] Undo of a batch move/copy restores every entry (copies are deleted, moves go back). — FoodEditMoveCopyTest.F24_G2; FoodEditMoveCopyTest.F24_R1; T405SelectionModeTest.F24_G1; T405SelectionModeTest.F24_R1; T406MoveCopyTargetsTest.F24_G3
-- ✅ **U1** [A] First-time, Hebrew: long-press hint once; Back exits selection; FAB hidden while selecting; quick calories in the add sheet logs kcal without a food. — F24MoveCopyFlowTest.F24_U1; ShellScreenshotTest.F24_U1; T404DeleteAnyWayTest.F23_U1; T405SelectionModeTest.F24_U1; T406MoveCopyTargetsTest.F24_U1; T407RelogTest.F24_U1; manual script
+- ✅ **U1** [A] First-time, Hebrew: long-press hint once; Back exits selection; FAB hidden while selecting; quick calories in the add sheet logs kcal without a food. — F24MoveCopyFlowTest.F24_U1; ShellScreenshotTest.F24_U1; T405SelectionModeTest.F24_U1; T406MoveCopyTargetsTest.F24_U1; T407RelogTest.F24_U1; manual script
 
 ### F25 My foods & recipes (004 US-L5, US-L6 · FR-L08, G23)
 - ✅ **G1** [A] Create a food from a label (per 100 g, 3 macros, one portion) → ≤ 8 fields + Save → appears under "שלי" (Mine) and logs by grams. — F25MyFoodsQaTest.F25_G1; MyFoodsFlowTest.F25_G1

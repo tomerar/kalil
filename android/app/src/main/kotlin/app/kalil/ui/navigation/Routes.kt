@@ -4,11 +4,11 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.kalil.R
@@ -16,8 +16,6 @@ import kotlinx.serialization.Serializable
 
 /** Type-safe routes (Navigation Compose). Information architecture: ux-flows §1. */
 @Serializable data object TodayRoute
-
-@Serializable data object DiaryRoute
 
 /** 011 T608 (FR-H20): the Food area — the day's full food diary (the day Today shows). */
 @Serializable data object FoodRoute
@@ -34,7 +32,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ProgressRoute
 
+/** 011 T612 (FR-H10): Claude is no longer a tab — it opens from More, the add sheet and the Food FAB long-press. */
 @Serializable data object ClaudeRoute
+
+/** 011 T612 (ux §8): the More list (Claude, the areas, fasting, changes, My foods, Settings, About). */
+@Serializable data object MoreRoute
 
 /** Settings, opened at [section] (003 FR-E06: every "fix it" lands on the exact place). */
 @Serializable data class SettingsRoute(val section: String? = null)
@@ -149,5 +151,7 @@ enum class TopLevelDestination(
         Icons.AutoMirrored.Rounded.ShowChart,
         Icons.AutoMirrored.Outlined.ShowChart,
     ),
-    CLAUDE(ClaudeRoute, R.string.nav_claude, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+
+    // 011 T612 (D-87): More replaces the Claude tab; Claude's unread mark shows on More.
+    MORE(MoreRoute, R.string.nav_more, Icons.Rounded.Menu, Icons.Outlined.Menu),
 }

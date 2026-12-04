@@ -76,8 +76,14 @@ class T610WaterAreaTest {
 
     /** Home's Water card (one tap) — the way to the area (ux §2.2). */
     private fun openArea() {
+        until { !rig.vm.state.value.loading } // home is laid out with its day: the card stays where it is tapped
+        compose.waitForIdle()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Water, ", substring = true))
         compose.onNode(hasContentDescription("Water, ", substring = true) and hasClickAction()).tap()
+        // Tap a cup once the day and his cups are in (the card is final).
+        val cup = hasContentDescription("Log Coffee", substring = true)
+        until { place == Place.WATER && compose.onAllNodes(cup).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
     }
 
     private fun measure(place: Place, block: () -> Unit): Int {

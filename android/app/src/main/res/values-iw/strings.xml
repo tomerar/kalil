@@ -2180,4 +2180,16 @@
     <string name="next_none_plain">אתה בכיוון.</string>
     <string name="area_weight_last">עוד לא נשקלת היום · מגמה %1$s</string>
     <string name="area_movement_none">עוד לא נרשמה הליכה השבוע</string>
+    <!-- 011 T612 (copy.md › Navigation, More) -->
+    <string name="nav_more">עוד</string>
+    <string name="nav_more_unread_cd">עוד, הודעה חדשה מ-Claude</string>
+    <string name="more_title">עוד</string>
+    <string name="more_claude">Claude</string>
+    <string name="more_claude_unread_cd">Claude, הודעה חדשה</string>
+    <string name="more_recent_changes">שינויים</string>
+    <string name="more_fasting">צום</string>
+    <string name="more_recently_deleted">נמחקו לאחרונה</string>
+    <string name="more_my_foods">האוכל שלי</string>
+    <string name="more_settings">הגדרות</string>
+    <string name="more_about">אודות</string>
 </resources>

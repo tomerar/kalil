@@ -181,7 +181,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: the first viewport at 360 dp shows the hero, next step and at least 3 cards; cold start ≤ 1.8 (SC-H5,
     measured with the existing benchmark module or `adb shell am start -W` ×10 median, logged); screenshots.
 
-- [ ] **T612 Navigation: Today · Food · Progress · More** (FR-H10…H12; ux-flows §1, §8, §10; G-10)
+- [x] **T612 Navigation: Today · Food · Progress · More** (FR-H10…H12; ux-flows §1, §8, §10; G-10)
   - Files: `ui/navigation/Routes.kt` (`TopLevelDestination` = TODAY, FOOD, PROGRESS, MORE; new routes), `ui/KalilApp.kt`
     (bar, FAB on FOOD only (FR-H05), the Claude badge on More), new `ui/more/MoreScreen.kt`, the notification and
     deep-link mapping (meal reminder → Food › meal; weigh-in → Weight; old `TodayRoute` edit requests →
