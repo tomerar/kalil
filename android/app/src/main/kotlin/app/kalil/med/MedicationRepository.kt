@@ -179,7 +179,13 @@ class MedicationRepository
     ) {
         /** 011 A-10: a notification's Undo of [rowIds] in [table]; returns the ids left for the old inverse. */
         suspend fun revertWrites(table: String, rowIds: List<String>): List<String> =
-            changes.revertWrites(table, rowIds) { refreshNames() }
+            changes.revertWrites(table, rowIds)
+
+        init {
+            // 011 review R2: a medication revert from any surface refreshes the crash mask (R7).
+            val step: suspend () -> Unit = { refreshNames() }
+            changes.onRevert(NAMES_HOOK) { area -> step.takeIf { area == Area.MED } }
+        }
 
         /** D-80: the only medication text a change summary may hold. */
         private suspend fun medNames(medicationId: String?): List<String> =
@@ -767,6 +773,7 @@ class MedicationRepository
         }
 
         companion object {
+            private const val NAMES_HOOK = "medNames"
             const val MAX_ACTIVE = 5
             const val NAME_MAX = 60
             const val DOSE_MAX = 40

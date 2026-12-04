@@ -312,6 +312,18 @@ class FoodRepository
         /** 008 FR-E08, A-4: an entry in a skipped slot (or on a FASTED day) clears it in the same transaction. */
         private val days = DayStatusWrites(db.dayStatusDao(), clock, writeClock)
 
+        init {
+            // 011 review R2 (A-2, D-54): every revert — the bar, the sheet, the tray, a notification — recomputes the
+            // fast from the food in its own transaction, like the forward write.
+            changes.onRevert(FAST_HOOK) { area ->
+                if (area == app.kalil.core.journal.Area.MED) return@onRevert null
+                val threshold = fastBreak.kcal()
+                val legacyBefore = fastBreak.legacyBefore()
+                val step: suspend () -> Unit = { fast.run(threshold, legacyBefore = legacyBefore) }
+                step
+            }
+        }
+
         /**
          * T406/T418/T505: yesterday's counted [slot] meal not yet copied today — the one rule behind Today's chip, the
          * reminder's "כמו אתמול" and Add food's repeat row ([app.kalil.notify.yesterdayMealIds]).
@@ -1104,11 +1116,8 @@ class FoodRepository
         }
 
         /** 011 A-10: a notification's Undo of [rowIds] in [table]; returns the ids left for the old inverse. */
-        suspend fun revertWrites(table: String, rowIds: List<String>): List<String> {
-            val threshold = fastBreak.kcal()
-            val legacyBefore = fastBreak.legacyBefore()
-            return changes.revertWrites(table, rowIds) { fast.run(threshold, legacyBefore = legacyBefore) }
-        }
+        suspend fun revertWrites(table: String, rowIds: List<String>): List<String> =
+            changes.revertWrites(table, rowIds)
 
         /**
          * G20 Undo = the inverse, in one transaction, every row stamped by the WriteClock (never the old updatedAt):
@@ -1404,17 +1413,14 @@ class FoodRepository
 
         /**
          * 011 T603 (FR-H41): reverses a change group — Undo on the bar, the sheet's „בטל“, a redo (a revert of a
-         * revert) — and recomputes the fast from the food in the same transaction (D-54).
+         * revert) — and recomputes the fast from the food in the same transaction (D-54, the hook above).
          */
-        suspend fun revertGroup(groupId: String): app.kalil.data.journal.RevertResult {
-            val threshold = fastBreak.kcal()
-            val legacyBefore = fastBreak.legacyBefore()
-            return changes.revert(groupId) { fast.run(threshold, legacyBefore = legacyBefore) }
-        }
+        suspend fun revertGroup(groupId: String): app.kalil.data.journal.RevertResult = changes.revert(groupId)
 
         companion object {
             /** G9: the same Claude block within this window is a duplicate. */
             const val DUPLICATE_WINDOW = 24L * 60 * 60_000
+            private const val FAST_HOOK = "fast"
             private const val BACKFILL_HOUR = 12
             private const val MINUTES_PER_HOUR = 60
             private const val SECONDS_PER_MINUTE = 60

@@ -109,12 +109,29 @@ class ChangeWriter
             }
         }
 
+        /**
+         * What a revert recomputes in its own transaction, whichever surface asked for it (011 review R2; A-2: the
+         * fast from the food, D-54; the medication crash mask, R7). Prepared before the transaction (B5: a setting is
+         * read outside it); the returned step runs after the revert's writes, or null = nothing for [Area].
+         */
+        fun interface RevertHook {
+            suspend fun prepare(area: Area): (suspend () -> Unit)?
+        }
+
+        private val revertHooks = java.util.concurrent.ConcurrentHashMap<String, RevertHook>()
+
+        /** Registers [hook] under [key] (a repository built again replaces its own; never two of one kind). */
+        fun onRevert(key: String, hook: RevertHook) {
+            revertHooks[key] = hook
+        }
+
         /** Reverses [groupId] (an undo, or a redo when it is itself a revert). */
-        suspend fun revert(groupId: String, afterRevert: suspend () -> Unit = {}): RevertResult {
+        suspend fun revert(groupId: String): RevertResult {
             val rows = db.changeJournalDao().group(groupId)
             // Only bookkeeping or derived rows (a recomputed fast, a stamp): nothing the user would call a change.
             if (rows.none { it.role != app.kalil.core.journal.Role.TOUCH }) return RevertResult.Missing
             val original = ChangeSummary.decode(rows.first().summaryJson)
+            val recompute = revertHooks.values.mapNotNull { it.prepare(rows.first().area) }
             var outcome: RevertResult = RevertResult.Missing
             change(ChangeHint(summary = SummaryOf.revertOf(original), revertsGroupId = groupId)) {
                 val group = rows.map { it.toRowChange() }
@@ -132,7 +149,7 @@ class ChangeWriter
                         plan.writes.forEach {
                             apply(it, current[RowKey(it.table, it.rowId)], stamp, byKey[RowKey(it.table, it.rowId)])
                         }
-                        afterRevert()
+                        recompute.forEach { it() }
                         RevertResult.Reverted(currentGroupId()!!)
                     }
                 }
@@ -145,14 +162,10 @@ class ChangeWriter
          * group). Returns the ids it could not revert (no group: written before 1.9; or changed since), for the
          * caller's old inverse.
          */
-        suspend fun revertWrites(
-            table: String,
-            rowIds: List<String>,
-            afterRevert: suspend () -> Unit = {},
-        ): List<String> {
+        suspend fun revertWrites(table: String, rowIds: List<String>): List<String> {
             val byGroup = rowIds.groupBy { db.changeJournalDao().latestGroupOf(table, it) }
             return byGroup.flatMap { (group, ids) ->
-                if (group != null && revert(group, afterRevert) is RevertResult.Reverted) emptyList() else ids
+                if (group != null && revert(group) is RevertResult.Reverted) emptyList() else ids
             }
         }
 

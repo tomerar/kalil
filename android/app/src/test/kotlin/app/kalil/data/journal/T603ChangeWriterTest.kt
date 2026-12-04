@@ -170,6 +170,42 @@ class T603ChangeWriterTest {
     }
 
     @Test
+    fun `R2 Undo and redo from the bar recompute the fast in the same transaction (D-54, A-2)`() = runTest {
+        t.db.fastingConfigDao().upsert(
+            app.kalil.data.entity.FastingConfigEntity(
+                createdAt = 0,
+                updatedAt = 0,
+                mode = app.kalil.core.model.FastingMode.INTERMITTENT,
+                windowStartMin = 8 * 60,
+                windowEndMin = 20 * 60,
+            ),
+        )
+        t.advance(9 * 3_600_000L) // 22:00, inside tonight's fast
+        val undo = logRice()
+        assertThat(t.db.fastLogDao().all().single().status).isEqualTo(app.kalil.core.model.FastStatus.BROKEN_EARLY)
+        t.advance(60_000)
+        val journal = ChangeJournalRepository(t.db, changes)
+        val undone = journal.revert(undo.groupId!!) as RevertResult.Reverted
+        assertThat(t.db.fastLogDao().all().single().status).isEqualTo(app.kalil.core.model.FastStatus.ACTIVE)
+        t.advance(60_000)
+        assertThat(journal.revert(undone.groupId)).isInstanceOf(RevertResult.Reverted::class.java) // the redo
+        assertThat(t.db.fastLogDao().all().single().status).isEqualTo(app.kalil.core.model.FastStatus.BROKEN_EARLY)
+    }
+
+    @Test
+    fun `R2 a medication Undo from the bar refreshes the crash mask (R7)`() = runTest {
+        app.kalil.med.MedNames.resetForTest()
+        val med = app.kalil.med.MedicationRepository(t.db, t.dayClock, stamps, changes)
+        val task = med.newTask(app.kalil.core.med.MedTaskKind.OTHER).copy(title = "Quandatix clinic")
+        med.saveTask(task)
+        assertThat(app.kalil.med.MedNames.current).contains("Quandatix clinic")
+        val group = groups().keys.single()
+        assertThat(ChangeJournalRepository(t.db, changes).revert(group)).isInstanceOf(RevertResult.Reverted::class.java)
+        assertThat(app.kalil.med.MedNames.current).doesNotContain("Quandatix clinic")
+        app.kalil.med.MedNames.resetForTest()
+    }
+
+    @Test
     fun `A-4 every user write path writes inside a change - no stray write reaches a journaled table`() = runTest {
         val probe = StrayProbe(t.db)
         val undo = logRice()
