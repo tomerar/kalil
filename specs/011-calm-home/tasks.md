@@ -95,7 +95,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: all existing tests stay green (the 1.8 snackbar Undo still works, now through `revert`). The
     architecture test is green. Reverting each kind and then redoing restores the exact rows (updatedAt aside).
 
-- [ ] **T604 No destructive gestures** (FR-H50, H51; G-1, G-9; SC-H1)
+- [x] **T604 No destructive gestures** (FR-H50, H51; G-1, G-9; SC-H1)
   - Files: `ui/components/EntryRow.kt` (remove `SwipeToDismissBox` at ~115–127), `ui/today/WaterCard.kt` (~257–263),
     `ui/today/TodayScreen.kt` (`GestureHint` ~971 and the swipe coach marks), strings (copy.md › Removed), a guard
     test `NoSwipeDeleteTest` (source scan: no `SwipeToDismissBox` in `ui/`).

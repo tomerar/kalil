@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -98,15 +94,21 @@ fun WeighInsSheet(onDismiss: () -> Unit, viewModel: WeighInsViewModel = hiltView
         }
         LazyColumn(Modifier.padding(bottom = 24.dp)) {
             items(rows, key = { it.id }) { row ->
-                WeighInRow(row, onEdit = { editing = row }) {
-                    viewModel.delete(row.id)
-                    removed = row.id
-                }
+                WeighInRow(row, onEdit = { editing = row })
             }
         }
     }
     editing?.let { row ->
-        WeightDialog(initial = row.kg, referenceKg = null, onDismiss = { editing = null }) {
+        WeightDialog(
+            initial = row.kg,
+            referenceKg = null,
+            onDismiss = { editing = null },
+            onDelete = {
+                viewModel.delete(row.id)
+                removed = row.id
+                editing = null
+            },
+        ) {
             viewModel.edit(row, it)
             editing = null
         }
@@ -114,7 +116,7 @@ fun WeighInsSheet(onDismiss: () -> Unit, viewModel: WeighInsViewModel = hiltView
 }
 
 @Composable
-private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit) {
     val day = LocalDate.parse(row.logicalDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val editLabel = stringResource(R.string.weigh_in_edit, day)
     Row(
@@ -123,10 +125,11 @@ private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit, onDelete: () 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(day, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.weigh_in_kg, "%.1f".format(row.kg)), style = MaterialTheme.typography.titleMedium)
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.weigh_in_delete, day))
-        }
+        Text(
+            stringResource(R.string.weigh_in_kg, "%.1f".format(row.kg)),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(end = 16.dp),
+        )
     }
 }
 

@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material3.Checkbox
@@ -25,15 +23,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +47,6 @@ import app.kalil.R
 import app.kalil.ui.theme.ChipShape
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.theme.ThumbShape
-import kotlinx.coroutines.launch
 
 /**
  * [REVIEW]: an old proposal waiting for Confirm; [PLANNED]: copied to a later time (G19: counted in its own day, not
@@ -75,10 +68,10 @@ class EntryRowMenu(
 )
 
 /**
- * Logged food entry: photo thumb, name, kcal, macro dots, badge. Delete any way (T404, US-L2): a full swipe toward
- * the start (end → start, so to the right in Hebrew), the ⋮ menu, or a TalkBack action — always soft with an Undo at
- * the call site, never a confirm. Long-press starts selection mode (T405); while [selected] is non-null the row is in
- * selection mode: a tap toggles it, swipe is off and a checkbox replaces the ⋮ (G22).
+ * Logged food entry: photo thumb, name, kcal, macro dots, badge. Delete (T404, US-L2; 011 FR-H50: never by a
+ * gesture): the ⋮ menu or a TalkBack action — always soft with an Undo at the call site, never a confirm. Long-press
+ * starts selection mode (T405); while [selected] is non-null the row is in selection mode: a tap toggles it and a
+ * checkbox replaces the ⋮ (G22).
  */
 @Composable
 fun EntryRow(
@@ -108,34 +101,9 @@ fun EntryRow(
             selected,
         )
     }
-    if (onDelete == null || selected != null) {
-        Box(modifier) { row() }
-        return
-    }
-    val state = rememberSwipeToDismissBoxState()
-    val scope = rememberCoroutineScope()
-    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
-    SwipeToDismissBox(
-        state = state,
-        modifier = modifier,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                haptics.perform(app.kalil.ui.haptics.KalilHaptic.GESTURE_END) // DR-29: swipe end
-                onDelete()
-            }
-            // Snap back so the row is visible again if it stays in the list (e.g. after Undo).
-            scope.launch { state.reset() }
-        },
-        backgroundContent = {
-            Box(
-                Modifier.fillMaxSize().background(
-                    MaterialTheme.colorScheme.surfaceContainerHighest,
-                ).padding(horizontal = 24.dp),
-                contentAlignment = Alignment.CenterEnd,
-            ) { Icon(Icons.Rounded.Delete, contentDescription = null) } // exposed via customActions
-        },
-    ) { row() }
+    // 011 FR-H50 (G-1): no gesture deletes — a scroll that drifts sideways can't lose a meal. Delete is the ⋮ menu,
+    // selection mode, the editor's „מחק“ and the TalkBack action.
+    Box(modifier) { row() }
 }
 
 private class RowData(

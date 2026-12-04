@@ -166,8 +166,6 @@ data class TodayUiState(
     val consistency: app.kalil.day.ConsistencyUi = app.kalil.day.ConsistencyUi(),
     /** DR-28: the latest unread Claude message (the Claude-note spotlight, ux-flows §2.6). */
     val claudeNote: ClaudeNoteUi? = null,
-    /** FR-L11: the one-time row-gesture hint to show (0 swipe, 1 long-press); null = none. */
-    val gestureHint: Int? = null,
     /** 005 T478 (A-6): show the one-time "tap the rings" hint (after the first-Today tour, until seen). */
     val ringsHint: Boolean = false,
 ) {
@@ -441,9 +439,6 @@ class TodayViewModel
             }
         }
 
-        /** FR-L11: the gesture hint was read — the next one (swipe → long-press → none). */
-        fun gestureHintSeen() = viewModelScope.launch { settings.advanceGestureHint() }
-
         /** T478 (A-6): the rings hint was read (a tap on the rings or on the hint). */
         fun ringsHintSeen() = viewModelScope.launch { settings.markRingsHintSeen() }
 
@@ -713,7 +708,6 @@ class TodayViewModel
                 keysPrompt = s.keysPrompt,
                 claudeRepoRestored = s.keysPrompt && s.dataRepo != null,
                 coachMark = s.coachMark,
-                gestureHint = s.gestureHint,
                 ringsHint = !s.ringsHintSeen && s.coachMark == null,
                 fastTimes = if (d.offset == 0) fastTimes(fastLog) else null,
                 fastStreak = FastHistory.streak(app.kalil.habits.HabitsRepository.rows(fastLog)),

@@ -569,8 +569,6 @@
     <string name="progress_micro_days_cd">Quick exercises per day, last %1$s days: %2$s done.</string>
     <string name="snack_workout_logged">Workout logged</string>
     <string name="snack_micro_logged">Micro-workout logged</string>
-    <string name="workout_delete_title">Delete this workout?</string>
-    <string name="cd_delete_workout">Delete %1$s, %2$s</string>
     <string name="exercise_edit">Edit exercise</string>
     <string name="coach_open">Ask Claude</string>
     <string name="channel_weekly">Weekly review</string>
@@ -809,9 +807,6 @@
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_yesterday">Yesterday</string>
     <string name="day_with_date">%1$s · %2$s</string>
-    <string name="hint_swipe">Tip: swipe a meal to the left to delete it, or tap ⋮ for more. You can always undo.</string>
-    <string name="hint_long_press">Tip: press and hold a meal to select a few, then move, copy or delete them together.</string>
-    <string name="hint_got_it">Got it</string>
     <string name="select_exit">Exit selection</string>
     <plurals name="select_count">
         <item quantity="one">%1$d selected</item>
@@ -1461,7 +1456,6 @@
     <string name="weigh_ins_title">Weigh-ins</string>
     <string name="weigh_ins_open">All weigh-ins — fix or remove</string>
     <string name="weigh_in_edit">Fix the weigh-in of %1$s</string>
-    <string name="weigh_in_delete">Remove the weigh-in of %1$s</string>
     <string name="weigh_in_removed">Weigh-in removed</string>
     <string name="weigh_in_kg">%1$s kg</string>
     <string name="progress_tab_weight">Weight</string>
@@ -2021,4 +2015,8 @@
     <string name="sum_week4_later">Not now</string>
     <!-- 009 T574 (F52 M2) -->
     <string name="sum_ended">ended on %1$s</string>
+    <!-- 011 T604 (FR-H50, A-27): a workout opens; its „מחק“ deletes (no one-tap trash). -->
+    <string name="workout_open">Open %1$s, %2$s</string>
+    <string name="workout_open_detail">%1$s · %2$s</string>
+    <string name="workout_close">Close</string>
 </resources>

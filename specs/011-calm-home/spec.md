@@ -339,3 +339,13 @@ Goes into design-system §P with D-86.
   for the day it affects (A-3).
 - **Release (owner 2026-12-04):** no public release now. T614 builds a local beta (`KALIL_CHANNEL=beta`, next run number
   114 per `ops/local-release.md`) sent as a chat file; the D-92 Actions release stays for later (A-11 replaced).
+
+### Round 5 addendum (2026-12-04, owner, binding)
+- **C1 Past-day changes in both lists (refines Q8):** a change to a past day appears in „שינויים“ of **today** (the
+  day it was made, `madeDay`) **and** in that past day's own list (`logicalDay`, and `toDay` for a move/copy). The
+  journal keeps both days (A-3); the sheet's query returns a group when either matches, once (de-duplicated). Applied in
+  T606 (`ChangeGroups.onDay`).
+- **C2 Delete from the editor (refines Q4):** the trash icons in Progress stay removed, but delete stays possible from
+  inside the editor (the item editor, the weigh-in editor, the workout's sheet), with the same „בטל“ through
+  `ChangeWriter`. Applied in T604 (`WeightDialog.onDelete`, the workout sheet's „מחק“; test
+  `T604DeleteFromEditorTest`: the editor's delete writes one journal group and its revert brings the row back).

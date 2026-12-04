@@ -1,6 +1,5 @@
 package app.kalil.ui.today
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,29 +14,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,7 +55,6 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
-import kotlinx.coroutines.launch
 
 /** What the drinks card does (T414a–c): every action logs, edits or removes through [TodayViewModel]. */
 class DrinksActions(
@@ -248,52 +238,34 @@ private fun QuickRow(last: DrinkLogRef?, hasDrinks: Boolean, actions: DrinksActi
     }
 }
 
-/** T414c: one timeline row — tap = edit, full swipe toward the start = delete (Undo), TalkBack actions for both. */
+/** T414c: one timeline row — tap = edit (its sheet deletes), TalkBack actions for both; 011 FR-H50: no swipe. */
 @Composable
 private fun DrinkRow(e: WaterItem, onOpen: () -> Unit, onDelete: () -> Unit) {
     val name = drinkName(e.drink)
     val editCd = stringResource(R.string.drinks_edit_cd, amount(name, e.ml), e.time)
     val deleteLabel = stringResource(R.string.action_delete)
-    val state = rememberSwipeToDismissBoxState()
-    val scope = rememberCoroutineScope()
-    SwipeToDismissBox(
-        state = state,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
-            scope.launch { state.reset() }
-        },
-        backgroundContent = {
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .padding(horizontal = 24.dp),
-                contentAlignment = Alignment.CenterEnd,
-            ) { Icon(Icons.Rounded.Delete, contentDescription = null) }
+    Surface(
+        Modifier.fillMaxWidth().clickable(onClickLabel = editCd, onClick = onOpen).semantics {
+            customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete().let { true } })
         },
     ) {
-        Surface(
-            Modifier.fillMaxWidth().clickable(onClickLabel = editCd, onClick = onOpen).semantics {
-                customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete().let { true } })
-            },
+        Row(
+            Modifier.heightIn(min = 56.dp).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.heightIn(min = 56.dp).padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(ltr(e.time), style = MaterialTheme.typography.bodyLarge)
-                Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.bodyLarge)
-                    if (e.kcal > 0) {
-                        Text(
-                            stringResource(R.string.drinks_kcal, formatNumber(e.kcal)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            Text(ltr(e.time), style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.bodyLarge)
+                if (e.kcal > 0) {
+                    Text(
+                        stringResource(R.string.drinks_kcal, formatNumber(e.kcal)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(mlText(e.ml), style = MaterialTheme.typography.bodyLarge)
             }
+            Text(mlText(e.ml), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

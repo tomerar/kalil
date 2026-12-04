@@ -42,6 +42,10 @@ class F04TodayDaysTest {
         compose.onNodeWithText("Shakshuka + 2 slices bread")
             .performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
         compose.waitForIdle()
+        assertThat(deleted).isNull() // 011 FR-H50: a swipe never deletes
+        compose.onNodeWithContentDescription("More options: Shakshuka + 2 slices bread").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitForIdle()
         assertThat(deleted).isEqualTo("e1")
     }
 

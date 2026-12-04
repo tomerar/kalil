@@ -199,16 +199,17 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414c swipe deletes a drink and its calories in 1 action - Undo brings both back`() {
+    fun `T414c 011 FR-H50 TalkBack Delete removes a drink and its calories - Undo brings both back`() {
         logDrink("coffee_milk", 250, "Coffee with milk")
         compose.setContent { Drinks() }
         openSheet()
-        rig.taps = 0
-        rig.taps++ // the swipe
-        row("Coffee with milk")
-            .performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
+        // The drinks-timeline row (its only custom action is Delete); the swipe is covered by the RTL test below.
+        val rowMatcher = hasText("Coffee with milk") and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
+        until { compose.onAllNodes(rowMatcher).fetchSemanticsNodes().isNotEmpty() }
+        val node = compose.onAllNodes(rowMatcher).fetchSemanticsNodes()
+            .first { n -> n.config[SemanticsActions.CustomActions].map { it.label } == listOf("Delete") }
+        compose.runOnIdle { node.config[SemanticsActions.CustomActions].single { it.label == "Delete" }.action() }
         until { drinks().isEmpty() && kcal() == 0.0 }
-        assertThat(rig.taps).isEqualTo(1)
         until { rig.lastUndo() is UndoEvent.WaterDeleted }
         runBlocking { rig.food.undo(rig.lastUndo()!!) }
         until { drinks().size == 1 && kcal() == 100.0 }
@@ -216,16 +217,15 @@ class T414DrinksTodayTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `F26_U1 T414c FR-L05 RTL Hebrew - the drink swipe toward the start (right) deletes, toward the end does not`() {
+    fun `F26_U1 T414c 011 FR-H50 RTL Hebrew - no drink swipe deletes, either way`() {
         logDrink("tea", 250, "תה")
         compose.setContent { Drinks() }
         openSheet("שתייה")
         val tea = row("תה")
         tea.performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
+        tea.performTouchInput { swipeRight(startX = left + 8f, endX = right - 8f) }
         compose.waitForIdle()
         assertThat(drinks()).hasSize(1)
-        tea.performTouchInput { swipeRight(startX = left + 8f, endX = right - 8f) }
-        until { drinks().isEmpty() }
     }
 
     @Test

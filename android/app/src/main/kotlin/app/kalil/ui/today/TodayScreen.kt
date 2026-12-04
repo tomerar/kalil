@@ -967,9 +967,6 @@ fun TodayScreen(
                         Spotlight(spot, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
                     }
                 }
-                if (showGestureHint(state)) {
-                    item(key = "gesture-hint") { GestureHint(state.gestureHint ?: 0, entryActions.onHintSeen) }
-                }
                 val rows = MealRows(
                     onOpenEntry,
                     onDeleteEntry,
@@ -1584,12 +1581,7 @@ private fun itemsBeforeMeals(
     medCard && state.dayOffset == 0, // 009 T568
     true, // anchors
     plan.spotlight != null,
-    showGestureHint(state),
 ).count { it }
-
-/** FR-L11: the gesture hint shows once the first-Today tips are done and there is a row to try it on. */
-private fun showGestureHint(state: TodayUiState): Boolean =
-    state.gestureHint != null && state.coachMark == null && state.meals.any { it.entries.isNotEmpty() }
 
 @Composable
 private fun RingsLegend(state: TodayUiState, onDismiss: () -> Unit) {

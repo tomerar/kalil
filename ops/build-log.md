@@ -2425,3 +2425,18 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Green: `T603ChangeWriterTest` 10/10, `JournalArchitectureTest` 4/4, `SummaryOfTest` 11/11; `:core:test` 844/844;
   `:app:testDebugUnitTest` 1,759 (1 skipped, 0 failed — incl. FoodUndoTest, ClaudeMealsFirstClassTest T420b,
   T419Round3 CR3-07, F47/F53 med UI); `ktlintCheck detekt` green. 6.json unchanged (no column added).
+
+### T604 No destructive gestures (2026-12-04)
+- SC-H4 pin before anything moved: `T404DeleteAnyWayTest` "the row menu … Delete takes 2 actions with Undo" (1.8 path
+  ⋮ → Delete = 2 taps) stays and is repeated in F60.
+- Red on 1.8: `F60NoSwipeDeleteTest` "F60 a day of 20 meals - diagonal drags, flings and full swipes over every row
+  delete nothing" and "F60 RTL Hebrew at 360 dp and 200 percent - no gesture deletes" FAILED (the scrubbed row was gone:
+  `scrollTo` found no "Food 1" after the swipes).
+- Green: EntryRow and the drink row carry no `SwipeToDismissBox`; the swipe/long-press hints, their DataStore keys and
+  strings are gone. Progress has no trash icon (A-27, round 5 Q4): a weigh-in opens `WeightDialog` with „מחק“
+  (`weight_delete`), a workout opens a detail dialog with „מחק“ (`workout_delete`). Owner clarification 2026-12-04 #2:
+  `T604DeleteFromEditorTest` (weigh-in and workout deleted from the editor → one DELETE group in WEIGHT / MOVEMENT →
+  `revert` restores the row; the sheet's wiring pinned). `NoSwipeDeleteTest` (no swipe box in `ui/`, no one-tap trash
+  outside editors) green. F60 3/3 green; T404, T414, T453, F04, F23, F24 updated (swipes now delete nothing; TalkBack
+  „מחק“ kept). Goldens `progress_workouts_*` re-recorded (trash icon gone). Note: a dialog with a text field under the
+  `w411dp-h891dp-xxhdpi` qualifier never idles in Robolectric, so the editor test runs without it.
