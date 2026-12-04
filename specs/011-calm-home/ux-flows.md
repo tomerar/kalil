@@ -53,7 +53,8 @@ Navigation rules:
 4. **Area cards**, equal weight, fixed order: Food · Water · Weight · Movement · Medication (only when the module is
    on). See §2.2.
 5. **Status line** (only when there is something): „2 דברים לראות ›“ → Status sheet (§2.4).
-6. **Backup-broken banner** inline (data safety, P6), only when broken.
+6. **Backup-broken banner** inline (data safety, P6), only when broken. Built as (drift D11-19): it is the first item
+   on home, above the hero (owner question open in `ops/questions.md`).
 7. **Day footer:** close the day / reopen (D-74, unchanged).
 8. Bottom padding = the bottom stack height + 16 dp, so the change bar never covers the footer. No FAB on home.
 
@@ -111,6 +112,7 @@ about swiping, the per-entry ⋮, selection mode.
 | Gesture | Result |
 |---|---|
 | Tap a row | ItemEditor sheet (007): amount, meal, time, edit, „העתק ליום אחר“, **„מחק“** (text button in error colour, no dialog) |
+| ⋮ on a row (kept, drift D11-20) | „ערוך“, „העבר“, „העתק“, „מחק“ (the 1.8 per-entry menu; `onDelete` is its „מחק“; on a closed day only „פתח מחדש כדי לערוך“ and „העתק להיום“, §14) |
 | Long-press a row | Selection mode (004): a top bar with count, „העבר“, „העתק“, „מחק“ |
 | Tap „+ הוסף ל<meal>“ | The add flow for that meal (§9) |
 | Header swipe or ‹ › | Previous or next day |
@@ -125,8 +127,9 @@ and the change bar shows „נמחק: <name> · <kcal>“ (§6).
 - **Empty day:** each meal section shows „עוד לא נרשם“ + its „+ הוסף“. No illustration wall.
 - **Past day:** the same, fully editable (as Diary editing was in 1.8).
 - **Loading:** skeleton rows for under 300 ms. Room is local, so there's no spinner.
-- **Error:** none expected (local). A write failure shows the change bar in error form: „לא נשמר — נסה שוב“ with
-  „נסה שוב“.
+- **Error:** none expected (local). ~~A write failure shows the change bar in error form: „לא נשמר — נסה שוב“ with
+  „נסה שוב“.~~ Not built (drift D11-11, 2026-12-04): a local Room write that fails is a crash, reported by the 1.0.1
+  crash report, not a state the bar can recover; `change_save_failed` / `change_try_again` dropped from copy.md.
 
 ---
 
@@ -147,14 +150,18 @@ and the change bar shows „נמחק: <name> · <kcal>“ (§6).
 ## 6. The change bar (`ChangeBar`, design-system §P)
 
 ### 6.1 When it shows
-After **any** journaled change by the user or by an outside source while the app is open (notification action,
-Claude import, Health Connect). It sits above the bottom bar on all tabs and area screens, under any open sheet.
+After **any** journaled change made in the app (A-12: a change made in the background — a notification action, a
+widget, a Health Connect sync — goes to „שינויים“ with its source and never replaces the bar). A Claude import is
+made in the app, so it is an in-app change (source APP, drift D11-14). It sits above the bottom bar on all tabs and
+area screens, under any open sheet.
 
 ### 6.2 Content (a docked bar, not a snackbar: design-system §P, design-research C1/C2)
 `[icon] <sentence>` on one or two lines, then the actions row `[בטל] [שינויים (n)]  ✕`.
 - The sentence comes from `summaryJson` + copy.md, e.g. „נמחק: יוגורט 3% · 150 קק״ל · מנשנוש“.
-- An outside source adds a second line: „מהתראה“ / „מ-Claude“ / „מ-Health Connect“.
-- `n` = the number of change groups on the shown logical day.
+- In „שינויים“ an outside source adds a second line: „מהתראה“ / „מהווידג׳ט“ / „מ-Health Connect“. The sources
+  `CLAUDE` and `SHORTCUT` exist in the enum (stored by name) but nothing produces them in 1.9 (D11-14).
+- `n` = the number of change groups made on the shown logical day, not counting REVERT groups — so an undo never
+  raises it (it leaves it unchanged; `ChangeGroups.count`, drift D11-22).
 
 ### 6.3 State machine
 ```text
@@ -177,11 +184,12 @@ any SHOWN* ──process death──▶ restored from the journal (latest undism
 - Opens from: the bar's „שינויים (n)“; 🕒 in Food, Water, Weight, Movement and Medication (pre-filtered to that area);
   More › „שינויים“.
 - Header: „שינויים היום“ + day chips („היום“, „אתמול“, „‹ עוד ימים“ → a 30-day list).
-- Filters: „הכל“ · „רק מחיקות“ (this replaces Recently deleted) · area (when not pre-filtered).
+- Filters: „הכל“ · „רק מחיקות“ (this links to Recently deleted, §8). The area filter is the 🕒 entry point only
+  (pre-filtered from each area); the sheet has no area chips (drift D11-12, 2026-12-04).
 - Rows, newest first: `time · sentence (+ source line) · [בטל]` or, for a reverted group, „בוטל ב-12:42“ in secondary
   text on the original and the effect verb on the revert row (§13.7).
 - „בטל“ on a row = `revert(group)`. On success the row updates in place, and the bar shows the revert. On
-  `Changed` the row shows „השתנה מאז — פתח לעריכה“.
+  `Changed` the row shows „<name> נערך אחרי זה, אז אי אפשר לבטל מכאן“ with „פתח“ (`change_changed_since`, D11-21).
 - Empty: „אין שינויים ביום הזה“.
 - After a restore: one info row at the top, „השחזור החליף את הנתונים — שינויים מלפני כן לא זמינים כאן“.
 - Medication rows show only when the module is on (P13).
@@ -197,7 +205,7 @@ A plain list with icons, in this order:
 7. „שינויים“ (the changes sheet)
 8. „נמחקו לאחרונה“ (the 1.8 Recently deleted screen, kept: deletes made before 1.9 are only there; the sheet's
    „רק מחיקות“ filter links to it)
-9. My foods
+9. My foods (built label: „האוכל שלי“, owner question open — copy.md `more_my_foods`)
 10. Settings
 11. About
 
@@ -241,7 +249,8 @@ item is saved at tap 2; „סיום“ only leaves). A 4-item meal with one amou
 A one-time card at the top of Today (above the hero):
 „מסך „היום“ התחדש“ — „היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל מה
 שתרשום אפשר לבטל 30 יום.“
-Buttons: „הראה לי“ (a 3-step coach mark: Food card → Food tab → a demo change bar) and „הבנתי“. It is shown once
+Buttons: „הראה לי“ (a 3-step coach mark: Food card → Food tab → a demo change bar; built as three tips shown in place
+of the card, naming each place in words — drift D11-19) and „הבנתי“. It is shown once
 (a `DeviceLocalStore` flag) whenever the data is from before 1.9 (an in-place update or a restore, round 5 Q6) and is
 never shown to an empty fresh install (a stranger has nothing to relearn).
 
@@ -312,7 +321,8 @@ journaled as COPY; the bar says „הועתקו 2 פריטים להיום · ל�
 - Row actions name the effect: an added group „הסר“, a deleted group „החזר“, an edit „החזר ל-<old>“, a revert row the
   opposite verb („מחק שוב“, „הוסף שוב“). A reverted original shows „בוטל ב-HH:MM“ and no button.
 - Edits show old and new: „עודכן: לחם מלא · 230 קק״ל (היה 180)“. Restores name the meal: „הוחזר לנשנוש: יוגורט 3%“.
-- The count in „שינויים (n)“ counts groups that are not reverted pairs, so an undo never raises it.
+- The count in „שינויים (n)“ counts the groups that are not REVERT groups, so an undo never raises it (it stays the
+  same; drift D11-22, as built in `ChangeGroups.count`).
 - Names: the 🕒 button is „שינויים“; the 📅 button is „ימים קודמים“. „נמחקו לאחרונה“ in More opens the 1.8 screen (pre-1.9 deletes); the sheet's „רק מחיקות“ filter links to it.
 
 ### 13.8 Focus after delete (TalkBack)
@@ -328,10 +338,13 @@ arrow is announced as disabled.
   day is today). There is no delete, edit or move on its rows until it is reopened (owner 2026-12-04, D11-08).
 - Undo, redo („הוסף שוב“) and a restore from „נמחקו לאחרונה“ ask the same question when the day stays closed at the
   end of the revert; the undo of the close itself never asks (owner 2026-12-04, D11-03).
-- The home Food card's „+ הוסף“, the next-step usual and „משהו אחר“ for a closed today ask first:
-  „היום סגור. לפתוח ולהוסיף?“ → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
+- The home Food card on a closed today shows the pill „היום סגור ✓ · פתח מחדש“ in place of „+ הוסף“ (one tap
+  reopens, journaled, „בטל“ in the bar; `day_locked_pill`, drift D11-15). The next-step usual and „משהו אחר“ ask
+  first: „היום סגור. לפתוח ולהוסיף?“ → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
 - The same question for food from outside: a Claude import (the block stays importable on „ביטול“), „צלם לאחר כך“ and
-  the launcher shortcut (no photo taken on „ביטול“), the widget and notification food actions (the notification opens
-  Kalil with the question; nothing is written in the background), „העתק להיום“ and a move/copy into the closed day.
+  the launcher shortcut (no photo taken on „ביטול“), the widget and notification food actions, „העתק להיום“ and a
+  move/copy into the closed day. A notification or widget action writes nothing in the background; its question
+  shows the next time Kalil opens **while the phone still keeps it in memory**, else he taps the action again
+  (owner (a) 2026-12-04, drift D11-16).
 - Plain water, weight and movement are never locked; a drink with calories locks like food (owner 2026-12-04).
 - Reopen, then add, then close again works as in 008; undoing the close or the reopen goes through the bar.

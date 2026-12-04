@@ -85,8 +85,6 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | change_close | Close message | סגור הודעה |
 | change_changed_since | %1$s was edited after this, so it can’t be undone here | %1$s נערך אחרי זה, אז אי אפשר לבטל מכאן |
 | change_open | Open | פתח |
-| change_save_failed | Not saved — try again | לא נשמר — נסה שוב |
-| change_try_again | Try again | נסה שוב |
 | change_source_notification | From a notification | מהתראה |
 | change_source_claude | From Claude | מ-Claude |
 | change_source_hc | From Health Connect | מ-Health Connect |
@@ -193,3 +191,23 @@ Built (T613): the three tips show in place of the card (no arrows), so coach_2 /
 change_med_task „משימה רפואית עודכנה“, change_med_dose „עודכן: %1$s“ (the medication's name only, D-80); a no-meal
 undo of a delete reads change_restored „הוחזר: …“. A-30: onb_start_fresh „התחל“ (primary), onb_restore_folder „שחזר
 מגיבוי“ (secondary).
+
+## Built as (drift D11-21, 2026-12-04)
+The strings files are the source of truth; this table records where they differ from the rows above.
+| Key above | Built |
+|---|---|
+| `area_quick_cup` | Superseded by round 5 Q2: the Water pill is „+<last drink>“ (TalkBack `drinks_add_again_cd` „Log again: …“). |
+| `food_add_to_meal` | An icon button with `add_to_meal_cd` („Add to <meal>“). |
+| `food_meal_empty` | The 1.8 meal empty line is reused. |
+| `editor_delete`, `a11y_row_actions` | `action_delete` („מחק“) in the editor, the ⋮ and the TalkBack action. |
+| `add_row_plus`, `add_title`, `add_search_hint` | The 007 Add food strings are kept („Log <name>, the usual amount“, the 007 title and hint). |
+| `tray_save_mine` | `quick_save_action`. |
+| `day_locked_reopen` | `close_day_reopen` (same words, noted above). |
+| `copied_today` | Built in drift D11-02 (en + iw plurals). |
+| `entry_group_label`, `editor_whole_entry` | Not added: item rows are deferred (D11-06). |
+| `change_save_failed`, `change_try_again` | Dropped (D11-11): no failure form; a failed local write is a crash report. |
+| `status_line` | No "›" in the string (the row has a chevron icon). |
+| `change_added_many`, `tray_line` (iw, one) | „נוסף 1 פריט …“ / „נוסף 1 פריט“ with the number, not „נוסף פריט אחד“. |
+| `more_my_foods` (iw) | „האוכל שלי“ (the 1.6 screen's title; owner question open). |
+| `quick_saved`, `my_foods_archived_snack`, `my_foods_restored_snack` | Removed in D11-05: those Undos are in the change bar. |
+

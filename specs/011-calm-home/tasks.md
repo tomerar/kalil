@@ -15,7 +15,7 @@ Paths below are under `android/app/src/main/kotlin/app/kalil/` unless they start
    accepted findings go into `## Amendments`, which is binding.
 
 **Rules**
-- **Schema 5 → 6, additive:** CREATE TABLE `change_journal` + 2 indices only. `MIGRATION_5_6` + test, `FROZEN_V6_SHA256`.
+- **Schema 5 → 6, additive:** CREATE TABLE `change_journal` + its indices only (built: 3 indices, A-3 added `(madeDay, at)`; plan › Built as). `MIGRATION_5_6` + test, `FROZEN_V6_SHA256`.
   Schema 5 stays frozen. The backup format is unchanged (stays 4); the journal is device-only (FR-H45). Use the
   `kalil-migration` skill.
 - **Journal first, UI second:** no screen moves until every write goes through `ChangeWriter` (T601–T603) and the
@@ -68,7 +68,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Files: `data/entity/ChangeJournalEntity.kt`, `data/dao/ChangeJournalDao.kt`, `KalilDatabase` (version 6, entity,
     `MIGRATION_5_6`), `android/app/schemas/.../6.json`, the frozen-hash test, `Migration5To6Test`,
     `JournalNotExportedTest`.
-  - Steps: follow `kalil-migration`. The migration is exactly the 3 statements of plan §1. Add the masking of
+  - Steps: follow `kalil-migration`. The migration is exactly the statements of plan §1 (built: 4 — the table and 3 indices, after A-3). Add the masking of
     `change_journal.*Json` to crash reports and DB copies (as 009 does for the medication tables). In
     `RestoreService`, call `clearAll()` inside the restore transaction and set `DeviceLocalStore.journalResetAt`.
   - Accept: a schema-5 fixture DB with data in every table migrates with no data change. `FROZEN_V5_SHA256` is
@@ -142,6 +142,9 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     build Food, re-point each test at Food and check the tap count is ≤ the old + 1 (SC-H4). The day swipe works on
     the header only.
   - Accept: all pinned tests green on Food; F60 also run on Food; screenshots he/en/dark/200 %.
+  - Built as (drift D11-19): there is no `FoodDayViewModel` — Food reads `TodayViewModel` (one selected day, one state);
+    the 1.8 Diary day list (`ui/diary/DiaryScreen.kt`) is unreachable (owner question open: a day list in „ימים
+    קודמים“, 1.9.1). The rows keep their ⋮ (edit, move, copy, delete) beside the tap → editor (D11-20).
   - Deferred (drift D11-06, 2026-12-04): item rows (ux §13.5) — Food rows are entries in 1.9.0; owner question in
     `ops/questions.md` (safer option: 1.9.1 with new screenshots). Built (D11-01): the SC-H4 tests start on home and
     count the Food card tap (`T608FoodAreaTest` F65_G4 …).
@@ -166,6 +169,8 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     groups).
   - Accept: the tap budgets hold (1 from the next-step chip when the meal is the next step, 2 via the Food card „+ הוסף“, ≤ 3 via the Food FAB, ≤ 9 for 4 items, SC-H3); no route pops
     to Today except from an origin of Today.
+  - Built as (drift D11-19): no `AddGraph`/`AddFlowViewModel` — the flow's `{slot, day, origin, addedGroupIds}`
+    live in the Add food entry's `SavedStateHandle` (A-28), and its steps return to it.
   - Deferred to 1.9.1 (drift D11-10, owner question open in `ops/questions.md`): tap-to-edit inside the tray (✕ only),
     the barcode icon inside the search field (the barcode stays a list method), „סרוק עוד“ after a scan
     (`tray_scan_more` not added), and the 2 s highlight of new rows on return to Food.
@@ -186,12 +191,16 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     `EntryRow` and no delete action (semantics tree scan).
   - Accept: the first viewport at 360 dp shows the hero, next step and at least 3 cards; cold start ≤ 1.8 (SC-H5,
     measured with the existing benchmark module or `adb shell am start -W` ×10 median, logged); screenshots.
+  - Built as (drift D11-19, D11-13, D11-04): `TodayUiState` keeps the meal lists (Food reads the same view model; home
+    shows only the summaries); the backup-broken banner is first on home, not 6th (owner question open); one
+    medication `AreaCard` (D11-04). Deferred to 1.9.1 (D11-13): the shared-element card → area transition (FR-H73;
+    the areas use the standard screen transition).
 
 - [x] **T612 Navigation: Today · Food · Progress · More** (FR-H10…H12; ux-flows §1, §8, §10; G-10)
   - Files: `ui/navigation/Routes.kt` (`TopLevelDestination` = TODAY, FOOD, PROGRESS, MORE; new routes), `ui/KalilApp.kt`
     (bar, FAB on FOOD only (FR-H05), the Claude badge on More), new `ui/more/MoreScreen.kt`, the notification and
-    deep-link mapping (meal reminder → Food › meal; weigh-in → Weight; old `TodayRoute` edit requests →
-    `FoodRoute(day)` + editor), widgets and the launcher shortcut.
+    deep-link mapping (~~meal reminder → Food › meal; weigh-in → Weight;~~ ux §10 keeps those targets unchanged —
+    drift D11-22; old `TodayRoute` edit requests → `FoodRoute(day)` + editor), widgets and the launcher shortcut.
   - Steps: a test per row of the ux-flows §10 table (intent → destination). Back behaviour tests (area → origin; tab
     root → Today; Today → exit).
   - Accept: the manifest already has `enableOnBackInvokedCallback="true"`; Navigation 2.10.2 supports predictive
@@ -212,6 +221,8 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Files: `ui/today/WhatMovedCard.kt`, the coach marks (reuse the 1.x coach-mark component), the
     `DeviceLocalStore` flag (set on upgrade only: a fresh install never sees it), all strings of copy.md in
     `values/` and `values-iw/`, `CopyLintTest` (the new bans), the i18n check script.
+  - Built as (drift D11-19): the three coach tips show in place of the card (no arrows), naming the place in words
+    (copy.md › Built (T613)); ux §11's "Food card → Food tab → a demo change bar" walk is not built.
   - Accept: an upgrade test (1.8 DB + store → first launch shows the card once; a second launch doesn't); a
     fresh-install test (never shows); 0 i18n mismatches; no orphan strings.
 

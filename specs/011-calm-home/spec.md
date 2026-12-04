@@ -132,7 +132,8 @@ Goes into design-system §P with D-86.
   snapshot), `after` (JSON snapshot), `revertsId` (nullable), `groupId` (one user action touching several rows =
   one group). The existing `UndoEvent`/`SideEffects` data is the snapshot source; no write path is lost (G-5).
 - **FR-H41** **Reverse = a new change.** Reversing a group writes the `before` state back in one transaction (only if
-  the rows still match `after`; otherwise it shows „השתנה מאז — פתח לעריכה“ and opens the item) and records a REVERT
+  the rows still match `after` in content, A-2; otherwise it shows „<name> נערך אחרי זה, אז אי אפשר לבטל מכאן“ with
+  „פתח“, which opens the item — D11-21) and records a REVERT
   change. Reversing a REVERT is **redo**. Order doesn't matter: any group can be reversed while its rows are
   unchanged since.
 - **FR-H42** **Change bar.** After any change, a slim bar docks above the bottom navigation, in every area and on
@@ -157,9 +158,10 @@ Goes into design-system §P with D-86.
   לא זמינים“ line.
 - **FR-H46** **Process death and restarts.** The bar's last change and the history survive killing the app (they
   are rows, not memory).
-- **FR-H47** Changes coming from outside the UI (notification actions, Claude outbox imports, Health Connect
-  weights) are journaled too, with their source in the sentence („מהתראה“, „מ-Claude“), so "what happened" is always
-  answerable.
+- **FR-H47** Changes coming from outside the UI (notification actions, widgets, Health Connect weights) are journaled
+  too, with their source line in „שינויים“ („מהתראה“, „מהווידג׳ט“, „מ-Health Connect“), so "what happened" is always
+  answerable. Amended (drift D11-14, A-5/A-12): a Claude import is made in the app (source APP; A-5 dropped the outbox
+  importer) and background changes never replace the bar; `CLAUDE`/`SHORTCUT` stay in the enum, unused in 1.9.
 
 ### H6 No destructive gestures
 - **FR-H50** Remove `SwipeToDismissBox` from entry rows and drink rows (G-1), and the one-tap trash icons for
@@ -265,7 +267,7 @@ Goes into design-system §P with D-86.
 | Craving before 14:00 via the "+" sheet | Food → FAB → „בא לי לנשנש“ | 2 → 3 |
 | Break-fast confirm when logging during a fast | Kept for Add food / tray "+" logs, once per flow (A-28) | same |
 | Selection mode: move, copy, delete all, save as My food, select all | Food area, unchanged | 2 → 3 |
-| Per-entry ⋮ and tap → `EditEntrySheet` (`editRequest` from Review › Enter manually) | Food row → ItemEditor; `editRequest` → `FoodRoute(day)` + editor | 1 → 2 |
+| Per-entry ⋮ and tap → `EditEntrySheet` (`editRequest` from Review › Enter manually) | Food row → ItemEditor, and the row's ⋮ (edit, move, copy, delete) is kept (drift D11-20); `editRequest` → `FoodRoute(day)` + editor | 1 → 2 |
 | „אל תציע“ on a usual chip + undo | Food meal chips + Add food „עכשיו בדרך כלל“; undo in the bar | same |
 | Meal-move card „להזיז?“ + undo | Status sheet; undo via the bar (`meal_window` journaled for this answer only, A-24) | same or +1 |
 | Coach marks 0/1/2 + gesture hint | Coach marks re-pointed to the new home (T613); gesture hint deleted | — |
@@ -370,7 +372,8 @@ Goes into design-system §P with D-86.
 ### 2026-12-04 (owner, binding: D-94 follow-ups)
 - A drink with calories (juice, milk, a latte — the water row's linked food entry) **locks like food** on a closed day
   and asks „היום סגור. לפתוח ולהוסיף?“; plain water stays open. This also covers a meal that holds a drink item.
-- A meal action inside a notification on a closed day writes nothing; the ask waits until Kalil opens.
+- A meal action inside a notification on a closed day writes nothing; the ask waits until Kalil opens while the phone
+  still keeps it in memory — else he taps the action again (owner (a) 2026-12-04; drift D11-16).
 
 ### 2026-12-04 (owner, binding: drift rulings D11-03, D11-05, D11-07, D11-08; D-94 follow-ups 2)
 - **D11-03 Undo, redo and restore into a closed day ask.** An undo, a redo („הוסף שוב“) or a restore from „נמחקו

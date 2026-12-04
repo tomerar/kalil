@@ -2659,6 +2659,13 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   failed on the seed; new goldens `food_closed` (8) and `home_closed` (4); ktlint, detekt. Full run before the seed
   fix: 1865 tests, the 5 left are fixed above or the known cross-test leaks (WidgetDataTest, F07_B3) that pass alone.
 
+- T612a follow-ups (recorded in drift D11-24): **8117f88** (owner (b), 2026-12-04, also fresh-review R1) — a drink with
+  calories now locks like food and asks; plain water stays open (`DayLock` no longer exempts a WATER change: any food
+  row locks). The lines above that say "never … a drink (WATER)" and "a drink with calories stays open" describe the
+  first build. **fc8fe56** (owner, drift D11-03) — "Undo of a food log on a since-closed day (a revert) still works" is
+  replaced: a revert that leaves the day closed at its end asks „היום סגור. לפתוח ולהוסיף?“ like any food write (undo,
+  „הוסף שוב“, a „נמחקו לאחרונה“ restore); the undo of the close itself never asks (`D1103RevertLockTest`).
+
 ### T613 "What moved" + copy pass (2026-12-04)
 - Test-first: `T613WhatMovedTest` (5: an in-place update with 1.8 rows shows the card until „הבנתי“, then never; an
   empty fresh install never sees it — its journaled first writes don't count, and 40 days later with the journal
