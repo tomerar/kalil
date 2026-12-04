@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -357,7 +358,9 @@ class AddFoodViewModel
          * twice; 011 T609: a new one after each log, as the flow stays open for the next item.
          */
         private var entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
-        private var saving = false
+        /** The rows whose "+" is saving now; [writes] lets one write run at a time. */
+        private val saving = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val writes = kotlinx.coroutines.sync.Mutex()
 
         /** T407 "+": [foodId] at its usual amount, in one tap (a double tap logs once). */
         fun log(foodId: String) = once(foodId) { library.quickLog(foodId, slot.value, entryId, day) }
@@ -488,24 +491,39 @@ class AddFoodViewModel
             }.toMap()
         }
 
+        /**
+         * One "+" (FR-H31). A double tap of the same row logs once; another row's "+" tapped meanwhile waits its turn
+         * (011 review R15) — each write then has its own id, rotated after the one before it was saved.
+         */
         private fun once(key: String, quickKcal: Double? = null, write: suspend () -> Any?) = viewModelScope.launch {
-            if (saving || _leave.value) return@launch // a double tap logs once
-            saving = true
+            if (key in saving || _leave.value) return@launch // a double tap logs once
+            saving += key
             try {
-                val outcome = withContext(NonCancellable) { write() }
-                (outcome as? LogOutcome)?.let(undo::emit)
-                if (outcome != null) {
-                    step.value = null
-                    stepBank.value = null
-                    stepSource.value = null
-                    flow.added(key, outcome, quickKcal)
-                    // 011 T609: the next item gets its own id; the search clears for it (ux §13.2)
-                    entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
-                    onQuery("")
-                    _logged.update { it + 1 }
-                }
+                writes.withLock { if (!_leave.value) logOnce(key, quickKcal, write) }
             } finally {
-                saving = false
+                saving -= key
+            }
+        }
+
+        private suspend fun logOnce(key: String, quickKcal: Double?, write: suspend () -> Any?) {
+            val outcome = try {
+                withContext(NonCancellable) { write() }
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // 011 review R8 (D-94): „פתח והוסף“ runs this same "+" — the tray, the next id and the search follow.
+                val again: suspend () -> Unit = { writes.withLock { logOnce(key, quickKcal, write) } }
+                food.changes.dayLockAsks.post(app.kalil.data.journal.DayLockAsks.Ask(e.day, again))
+                return
+            }
+            (outcome as? LogOutcome)?.let(undo::emit)
+            if (outcome != null) {
+                step.value = null
+                stepBank.value = null
+                stepSource.value = null
+                flow.added(key, outcome, quickKcal)
+                // 011 T609: the next item gets its own id; the search clears for it (ux §13.2)
+                entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
+                onQuery("")
+                _logged.update { it + 1 }
             }
         }
 

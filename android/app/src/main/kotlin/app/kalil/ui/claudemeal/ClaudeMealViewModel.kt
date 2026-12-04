@@ -597,7 +597,15 @@ class ClaudeMealViewModel
                 ref = m.ref,
                 note = m.notes.ifBlank { null },
             )
-            (food.completePending(request) as? app.kalil.data.repo.ConfirmOutcome.Confirmed)?.let { undo.emit(it.undo) }
+            // 011 review R7 (D-94): a closed day — nothing written, the review stays readable, and „פתח והוסף“ runs
+            // this same completion (then the next photo of the round, or the end).
+            val out = try {
+                food.completePending(request)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                askDay(e) { complete(m, entryId, items) }
+                return
+            }
+            (out as? app.kalil.data.repo.ConfirmOutcome.Confirmed)?.let { undo.emit(it.undo) }
             val round = _state.value.round ?: return finish()
             if (position + 1 >= steps.size) return finish()
             _state.update { it.copy(review = it.review.copy(saving = false)) }
@@ -617,7 +625,13 @@ class ClaudeMealViewModel
                 minuteOfDay = _state.value.eatenAtMinute,
                 note = m.notes.ifBlank { null },
             )
-            when (val out = food.replaceClaude(request)) {
+            val outcome = try {
+                food.replaceClaude(request)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                askDay(e) { replace(m, u, items) } // 011 review R7 (D-94), as [complete]
+                return
+            }
+            when (val out = outcome) {
                 is ReplaceOutcome.Replaced -> {
                     undo.emit(out.undo)
                     finish()
@@ -706,9 +720,14 @@ class ClaudeMealViewModel
                 ),
             )
         } catch (e: app.kalil.data.journal.DayClosedException) {
-            edit { it.copy(saving = false) }
-            food.changes.dayLockAsks.post(app.kalil.data.journal.DayLockAsks.Ask(e.day) { logNew(m, items) })
+            askDay(e) { logNew(m, items) }
             null
+        }
+
+        /** D-94: the review leaves "saving" and the ask, once answered, runs [again] — this screen's own write. */
+        private fun askDay(e: app.kalil.data.journal.DayClosedException, again: suspend () -> Unit) {
+            edit { it.copy(saving = false) }
+            food.changes.dayLockAsks.post(app.kalil.data.journal.DayLockAsks.Ask(e.day, again))
         }
 
         private companion object {

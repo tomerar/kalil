@@ -165,9 +165,34 @@ class BarcodeViewModel
             val v = validated(s) ?: return@launch
             _state.update { it.copy(saving = true) }
             // SM-F-09: Back can't stop it halfway; a retry after a process kill reuses the id (logged once).
-            val logged = withContext(NonCancellable) {
+            val logged = try {
+                write(s, code, v)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // 011 review R7 (D-94): not stuck in "saving"; „פתח והוסף“ runs this log again (the product saved
+                // already is his own row now, so never a second one).
+                _state.update { it.copy(saving = false) }
+                library.dayLockAsks.post(
+                    app.kalil.data.journal.DayLockAsks.Ask(e.day) { logged(write(_state.value, code, v)) },
+                )
+                return@launch
+            } finally {
+                if (!_state.value.done) _state.update { it.copy(saving = false) }
+            }
+            logged(logged)
+        }
+
+        private fun logged(outcome: app.kalil.data.repo.LogOutcome?) {
+            outcome?.let(undo::emit)
+            _state.update { it.copy(done = true, saving = false) }
+        }
+
+        private suspend fun write(s: BarcodeUiState, code: String, v: Pair<LibraryComponent, Double>) =
+            withContext(NonCancellable) {
                 // A-19: his own product logs as that row (its values untouched); a new one is saved first (FR-007).
-                val food = s.libraryId?.let { library.get(it) } ?: library.saveProduct(code, s.name.trim(), v.first)
+                val food = s.libraryId?.let { library.get(it) }
+                    ?: library.saveProduct(code, s.name.trim(), v.first).also { saved ->
+                        _state.update { it.copy(libraryId = saved.id) }
+                    }
                 // T407: the package's serving chip logs as "1 serving · N g" (grams stay the kcal source).
                 val counted = s.servingGrams?.takeIf { it == v.second }
                     ?.let { 1.0 to app.kalil.food.MyFoods.UNIT_SERVING }
@@ -182,9 +207,6 @@ class BarcodeViewModel
                     unarchive = true,
                 )
             }
-            logged?.let(undo::emit)
-            _state.update { it.copy(done = true, saving = false) }
-        }
 
         /** Same sanity bounds as everywhere (NutritionValidator); null = invalid input (review P4 #6). */
         private fun validated(s: BarcodeUiState): Pair<LibraryComponent, Double>? {

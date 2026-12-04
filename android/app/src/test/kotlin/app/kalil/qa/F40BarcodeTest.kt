@@ -128,6 +128,30 @@ class F40BarcodeTest {
     }
 
     @Test
+    fun `R7 a barcode log on a closed day - never stuck saving, Reopen and add logs it once and ends`() {
+        val mine = runBlocking {
+            library.saveProduct("729333", "Yogurt", LibraryComponent("Yogurt", 100.0, 60.0, 5.0, 4.0, 3.0))
+        }
+        val days = app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock, changes = food.changes)
+        runBlocking { days.setState("2026-11-07", app.kalil.core.day.DayStateKind.COMPLETE) }
+        val vm = barcode(offline)
+        vm.codeScanned("729333")
+        assertThat(await { vm.state.first { it.phase == BarcodePhase.FOUND } }.libraryId).isEqualTo(mine.id)
+        vm.log()
+        await { food.changes.dayLockAsks.ask.first { it != null } }
+        await { vm.state.first { !it.saving } }
+        assertThat(runBlocking { t.db.foodItemDao().all() }).isEmpty()
+        runBlocking {
+            val ask = food.changes.dayLockAsks.take()!!
+            days.reopen(ask.day)
+            ask.then()
+        }
+        await { vm.state.first { it.done } }
+        assertThat(runBlocking { t.db.foodItemDao().all() }).hasSize(1)
+        assertThat(runBlocking { t.db.libraryFoodDao().all() }).hasSize(1) // never a second product
+    }
+
+    @Test
     fun `F40_B3 scanning an archived product of his logs it and restores it, one Undo archives it again`() {
         val mine = runBlocking {
             library.saveProduct("729222", "Labane", LibraryComponent("Labane", 100.0, 160.0, 8.0, 4.0, 12.0)).also {

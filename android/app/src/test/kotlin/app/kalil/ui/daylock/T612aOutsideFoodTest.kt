@@ -74,9 +74,9 @@ class T612aOutsideFoodTest {
             "\"items\":[{\"name\":\"ביצה\",\"kcal\":144,\"proteinG\":12," +
             "\"carbsG\":1,\"fatG\":10,\"confidence\":0.9}]}\n```"
 
-    private fun claudeVm() = ClaudeMealViewModel(
+    private fun claudeVm(text: String = eggs) = ClaudeMealViewModel(
         SavedStateHandle(),
-        ClaudeMealInbox().apply { put(eggs) },
+        ClaudeMealInbox().apply { put(text) },
         food,
         SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.newFolder(), "s.preferences_pb") }),
         t.dayClock,
@@ -97,6 +97,30 @@ class T612aOutsideFoodTest {
         compose.eventually { live().size == 1 }
         assertThat(runBlocking { days.get(today) }!!.state).isNull()
     }
+
+    @Test
+    fun `R7 a Claude answer for a waiting photo on a closed day - not stuck saving, Reopen and add completes it`() {
+        val photo = "snap-r7"
+        runBlocking { food.snap(SnapRequest(photo, "photos/r7.jpg", MealSlot.LUNCH)) }
+        val ref = runBlocking { food.roundRefs(listOf("snap-r7")) { "photo-r7abcd" } }.getValue("snap-r7")
+        closeToday()
+        val block = "```kalil\n{\"kalil\":\"meal\",\"v\":1,\"ref\":\"$ref\"," +
+            "\"items\":[{\"name\":\"Rice\",\"grams\":200,\"kcal\":260,\"proteinG\":5,\"carbsG\":56," +
+            "\"fatG\":1,\"confidence\":0.8}]}\n```"
+        val vm = claudeVm(block)
+        compose.setContent { KalilTheme { androidx.compose.foundation.layout.Box {} } }
+        compose.eventually { !vm.state.value.loading }
+        compose.runOnIdle { vm.confirm("Oil") }
+        compose.eventually { asks.ask.value != null }
+        compose.eventually { !vm.state.value.review.saving } // he can read it, cancel, or save it later
+        assertThat(pending(photo)).isTrue()
+        answer()
+        compose.eventually { !pending(photo) }
+        compose.eventually { vm.state.value.review.done }
+    }
+
+    private fun pending(id: String) =
+        runBlocking { t.db.foodEntryDao().get(id) }!!.aiStatus == app.kalil.core.model.AiStatus.PENDING
 
     @Test
     fun `F-D94 a Claude answer - Cancel keeps the review and writes nothing`() {
