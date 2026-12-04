@@ -362,9 +362,7 @@ fun KalilApp(
         if (row.table == app.kalil.core.journal.JournalTables.FOOD_ENTRY) {
             changesOpen = false
             // 011 T608: a meal is edited in the Food area (FR-H22).
-            navController.openFood()
-            runCatching { navController.getBackStackEntry<app.kalil.ui.navigation.FoodRoute>() }.getOrNull()
-                ?.savedStateHandle?.set(EDIT_REQUEST, row.rowId)
+            navController.editInFood(row.rowId)
         }
     }
     // 011 A-29: „בטל: …“ on the rows of the area where the bar's change happened.
@@ -460,9 +458,7 @@ fun KalilApp(
                     popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
                     popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                 ) {
-                    composable<TodayRoute> { todayEntry ->
-                        val editRequest by todayEntry.savedStateHandle.getStateFlow<String?>(EDIT_REQUEST, null)
-                            .collectAsStateWithLifecycle()
+                    composable<TodayRoute> {
                         ProvideNavScope {
                             androidx.compose.foundation.layout.Column {
                                 app.kalil.ui.claudemeal.ClaudeClipboardBanner(onImport = {
@@ -519,11 +515,16 @@ fun KalilApp(
                                                 restoreState = true
                                             }
                                         },
-                                        // A logged meal opens the edit sheet inside Today (T403).
-                                        onOpenEntry = { e -> navController.navigate(ReviewDest(e.id)) },
                                         onOpenReview = { id -> navController.navigate(ReviewDest(id)) },
-                                        editRequest = editRequest,
-                                        onEditRequestHandled = { todayEntry.savedStateHandle[EDIT_REQUEST] = null },
+                                        // 011 T611 (ux §2.2): the area cards open their areas.
+                                        onOpenFood = { navController.openFood() },
+                                        onOpenWaterArea = {
+                                            navController.navigate(app.kalil.ui.navigation.WaterDest)
+                                        },
+                                        onOpenWeight = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
+                                        onOpenMovement = {
+                                            navController.navigate(app.kalil.ui.navigation.MovementDest)
+                                        },
                                     )
                                 }
                             }
@@ -574,12 +575,8 @@ fun KalilApp(
                             ReviewProposalRoute(
                                 onDone = { navController.backToAdd() },
                                 onBack = { navController.backToAdd() },
-                                // T403: "Enter manually" edits this meal in Today's edit sheet.
-                                onManual = {
-                                    navController.getBackStackEntry<TodayRoute>().savedStateHandle[EDIT_REQUEST] =
-                                        entryId
-                                    navController.popBackStack(TodayRoute, inclusive = false)
-                                },
+                                // T403 / 011 FR-H22: "Enter manually" edits this meal in Food's edit sheet.
+                                onManual = { navController.editInFood(entryId) },
                             )
                         }
                     }
@@ -616,24 +613,8 @@ fun KalilApp(
                                         popUpTo<ClaudeMealDest> { inclusive = true }
                                     }
                                 },
-                                // D4-03: "Open it" edits the meal it was already added as, in Today's sheet.
-                                onOpenMeal = { entryId ->
-                                    val today = runCatching {
-                                        navController.getBackStackEntry<TodayRoute>()
-                                    }.getOrNull()
-                                    if (today != null) {
-                                        today.savedStateHandle[EDIT_REQUEST] = entryId
-                                        navController.popBackStack(TodayRoute, inclusive = false)
-                                    } else { // opened from a share: Today isn't under it yet
-                                        navController.navigate(TodayRoute) {
-                                            popUpTo<ClaudeMealDest> { inclusive = true }
-                                        }
-                                        navController.currentBackStackEntry?.savedStateHandle?.set(
-                                            EDIT_REQUEST,
-                                            entryId,
-                                        )
-                                    }
-                                },
+                                // D4-03 / 011 FR-H22: "Open it" edits the meal it was added as, in Food's sheet.
+                                onOpenMeal = { entryId -> navController.editInFood(entryId) },
                             )
                         }
                     }
@@ -687,6 +668,11 @@ fun KalilApp(
                         app.kalil.ui.areas.MovementAreaRoute(
                             onBack = { navController.popBackStack() },
                             onOpenChanges = { openChanges(app.kalil.core.journal.Area.MOVEMENT, null) },
+                            onOpenSteps = {
+                                navController.navigate(
+                                    SettingsRoute(app.kalil.ui.navigation.SettingsSection.STEPS.name),
+                                )
+                            },
                         )
                     }
                     composable<app.kalil.ui.navigation.MedDest> {
@@ -846,6 +832,14 @@ private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.Food
     restoreState = true
 }
 
+/** 011 FR-H22 / T611: a meal is edited in Food's sheet — Review „הזן ידנית“, Claude „פתח“, a „שינויים“ row. */
+private fun NavHostController.editInFood(entryId: String) {
+    // Food under this screen (Review / Claude opened from it): back to it; else the Food tab.
+    if (!popBackStack<app.kalil.ui.navigation.FoodRoute>(inclusive = false)) openFood()
+    runCatching { getBackStackEntry<app.kalil.ui.navigation.FoodRoute>() }.getOrNull()
+        ?.savedStateHandle?.set(EDIT_REQUEST, entryId)
+}
+
 /**
  * 011 T609 (FR-H32): leaves the add flow to where it started — Food when the flow began there, else Today (a share
  * with nothing under it lands on Today).
@@ -886,6 +880,10 @@ private fun NavHostController.capture(
             if (!fromAdd) navigate(AddFoodDest(slot = slot?.name, day = day))
             navigate(BarcodeDest(slot = slot?.name, day = day))
         }
+        // 011 T611: from Food's "+" sheet, water, weight and a workout open their areas (home has no FAB).
+        CaptureMethod.WATER -> navigate(app.kalil.ui.navigation.WaterDest)
+        CaptureMethod.WEIGHT -> navigate(app.kalil.ui.navigation.WeightDest)
+        CaptureMethod.WORKOUT -> navigate(app.kalil.ui.navigation.MovementDest)
         else -> navigate(AddFoodDest(slot = slot?.name, day = day))
     }
 }
@@ -902,7 +900,7 @@ private val ONBOARDING_ROUTES = listOf(
     app.kalil.ui.navigation.OnboardingPhotoRoute::class,
 )
 
-/** T403: Review › "Enter manually" asks Today to open its edit sheet for that meal. */
+/** T403: Review › "Enter manually" asks Food (011 T611; Today in 1.8) to open its edit sheet for that meal. */
 private const val EDIT_REQUEST = "edit_request"
 
 /** T460b: how long the paste hint shows before Claude opens over it. */

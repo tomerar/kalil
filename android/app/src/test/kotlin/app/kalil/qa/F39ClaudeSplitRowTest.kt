@@ -28,7 +28,6 @@ import app.kalil.ui.components.PASTE_READY_TAG
 import app.kalil.ui.components.PasteHintState
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
-import app.kalil.ui.today.TodayScreen
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -95,7 +94,7 @@ class F39ClaudeSplitRowTest {
         var picked: CaptureMethod? = null
         compose.setContent {
             KalilTheme {
-                TodayScreen(TodaySamples.lunchtime, {}, onCapture = { m, _ -> picked = m })
+                app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, onCapture = { m, _ -> picked = m }) // FR-H05
             }
         }
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }

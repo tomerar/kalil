@@ -72,6 +72,7 @@ class LoggingFlowTest {
             library.starredFrom(e, "Shakshuka + bread").id
         }
         start()
+        compose.toFoodTab() // 011 FR-H05: the "+" lives in Food
         // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.onNodeWithText("Add food").performTouchInput { click() }
@@ -99,7 +100,8 @@ class LoggingFlowTest {
     fun `F05_R1 a photo still waiting from 1_2 is confirmed by manual entry`() {
         val id = runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
         start()
-        // The bento Today (002) puts meals below the anchors: scroll to the pending entry first.
+        compose.toFoodTab() // 011 T611: the meals live in Food
+        // Food's list: scroll to the pending entry first.
         compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), timeoutMillis = 10_000)
         compose.waitUntil(10_000) {
             runCatching {

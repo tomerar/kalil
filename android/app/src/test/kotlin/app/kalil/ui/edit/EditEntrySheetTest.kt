@@ -34,7 +34,6 @@ import app.kalil.food.UndoEvents
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
-import app.kalil.ui.today.TodayScreen
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -94,7 +93,7 @@ class EditEntrySheetTest {
         compose.setContent {
             KalilTheme {
                 var open by remember { mutableStateOf<String?>(null) }
-                TodayScreen(TodaySamples.lunchtime, {}, onOpenEntry = { open = it.id })
+                app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, onOpenEntry = { open = it.id })
                 open?.let { id ->
                     val vm = remember(id) {
                         EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, UndoEvents(), t.dayClock)

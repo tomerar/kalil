@@ -44,7 +44,7 @@ class T464TodayFoodPortionTest {
     fun `T464 Today shows the portion name while it is the food's, serving once it was renamed`() {
         val b = runBlocking { rig.library.saveFood(MyFoodDraft(bread))!! }
         runBlocking { rig.library.logMyFood(b.id, FoodAmount.Portion("thin slice", 2.0)) }
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("thin slice", substring = true)
         compose.onNodeWithText("40 g", substring = true).assertExists()
 

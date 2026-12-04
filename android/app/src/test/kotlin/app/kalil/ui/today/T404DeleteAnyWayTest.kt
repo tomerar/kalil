@@ -57,7 +57,7 @@ class T404DeleteAnyWayTest {
     @Test
     fun `011 T604 FR-H50 a full swipe deletes nothing, in either direction, LTR and RTL`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         swipeTowardStart(rtl = false, "Toast")
         swipeTowardStart(rtl = true, "Toast")
         compose.waitForIdle()
@@ -87,7 +87,7 @@ class T404DeleteAnyWayTest {
     fun `F23_U1 T404 P8 the row menu offers Edit, Move, Copy, Duplicate, Delete - Delete takes 2 actions with Undo`() {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         var opened: String? = null
-        compose.setContent { rig.Today(onOpenEntry = { opened = it.id }) }
+        compose.setContent { rig.Food(onOpenEntry = { opened = it.id }) }
         row("Toast")
         compose.onNodeWithContentDescription("More options: Toast").let { with(rig) { it.tap() } }
         listOf("Edit", "Move", "Copy", "Duplicate").forEach { compose.onNodeWithText(it).assertExists() }
@@ -101,7 +101,7 @@ class T404DeleteAnyWayTest {
     @Test
     fun `F24_G1 T404 G19 P10 move an item to another meal - more, Move, Lunch = 3 actions, one Undo puts it back`() {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         row("Toast")
         with(rig) {
             compose.onNodeWithContentDescription("More options: Toast").tap()
@@ -120,7 +120,7 @@ class T404DeleteAnyWayTest {
     @Test
     fun `T404 the row menu Duplicate adds a copy on the same meal, Undo removes it`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         row("Toast")
         compose.onNodeWithContentDescription("More options: Toast").performClick()
         compose.onNodeWithText("Duplicate").performClick()
@@ -134,7 +134,7 @@ class T404DeleteAnyWayTest {
     @Test
     fun `F23_U2 T404 P8 TalkBack - every menu action and Delete are custom actions on the row`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         row("Toast")
         val actions = compose.onNode(hasText("Toast") and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
             .fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
@@ -149,7 +149,7 @@ class T404DeleteAnyWayTest {
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `F23_U1 T404 Hebrew at 200 percent - the menu and the picker read in Hebrew`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         row("Toast")
         compose.onNodeWithContentDescription(
             "עוד אפשרויות: Toast",

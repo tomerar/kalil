@@ -38,20 +38,24 @@ import app.kalil.ui.components.EntryBadge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -146,6 +150,9 @@ data class TodayUiState(
     val weightKg: Double? = null,
     /** T461 (DR-31): the day's last weigh-in for the 7 days ending on the shown day, oldest first; null = none. */
     val weightWeek: List<Double?> = emptyList(),
+    /** 011 T611 (ux §2.2): the weight trend now and its change over 7 days (the Weight card; null = not enough). */
+    val weightTrendKg: Double? = null,
+    val weightTrendWeek: Double? = null,
     val nextAction: NextAction = NextAction.None,
     /** 008 FR-E70: the morning's kind line (today only, until 12:00); in the yesterday card or a one-line card. */
     val lapse: app.kalil.core.day.Lapse? = null,
@@ -323,7 +330,10 @@ class TodayViewModel
 
         fun logWeight(kg: Double) = viewModelScope.launch { runCatching { weights.logToday(kg) } }
 
-        /** (logical day, minute of day), re-evaluated every minute so windows and day roll over. */
+        /**
+         * (logical day, minute of day), re-evaluated every minute so windows and day roll over. 011 T611 (K-22): one
+         * ticker shared by every flow below (it used to be one per collector, each reading the clock on its own).
+         */
         private val now: Flow<Pair<String, Int>> = flow {
             while (true) {
                 val s = clock.stamp()
@@ -331,6 +341,7 @@ class TodayViewModel
                 delay(TICK_MILLIS)
             }
         }.distinctUntilChanged()
+            .shareIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT, replayExpirationMillis = 0), 1)
 
         /** ‹ day › switcher (T318; T416: as far back as History): an absolute date, null = today (SM-F-12, G18). */
         fun previousDay() = viewModelScope.launch {
@@ -692,6 +703,7 @@ class TodayViewModel
             val sources = NextSources(d.waterMl, profile?.waterGoalMl ?: 0, fast, x.note?.first)
             val base = build(d, profile, history, weight?.kg, specs, life.suggest, nudges, sources, x.morning.card)
             val over = app.kalil.core.habits.FloorSafety.eatingTimeOver(plan, d.minute)
+            val trend = trendOf(allWeights)
             base.copy(
                 cups = x.drinks.first,
                 lastDrink = x.drinks.second,
@@ -699,6 +711,8 @@ class TodayViewModel
                 // V1-11: like the steps / workouts / quick-exercise weeks and the latest weigh-in it sits under, the
                 // last 7 days end today — not on the day shown.
                 weightWeek = weightWeek(allWeights, clock.today()),
+                weightTrendKg = trend.lastOrNull()?.trendKg,
+                weightTrendWeek = app.kalil.core.trend.WeightTrend.change(trend, WEEK_DAYS.toInt()),
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
                 consistency = x.consistency,
                 claudeNote = x.note?.second,
@@ -732,7 +746,13 @@ class TodayViewModel
                         over,
                     ),
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
+        }.catch { e ->
+            // A read that fails while the screen is already going away (its scope cancelling) has nobody to show it
+            // to: end as a cancellation. While the screen is alive the error is thrown as before.
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            throw e
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default) // K-22: the day is built off the main thread
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), TodayUiState())
 
         /**
          * T418 (US-L9, G14): "you usually eat lunch at 14:00 — move it?" — one meal at a time, re-checked when the day
@@ -776,6 +796,17 @@ class TodayViewModel
                 .firstOrNull { it.status == app.kalil.core.model.FastStatus.ACTIVE && it.startAt <= now } ?: return null
             return FastTimesUi(running.id, minuteOf(running.startAt), minuteOf(running.plannedEndAt))
         }
+
+        /** The Progress trend (same points, same confirmed outliers), so the card and the chart never disagree. */
+        private fun trendOf(
+            rows: List<app.kalil.data.entity.WeightEntryEntity>,
+        ) = app.kalil.core.trend.WeightTrend.compute(
+            rows.mapNotNull { r ->
+                runCatching { java.time.LocalDate.parse(r.logicalDay) }.getOrNull()
+                    ?.let { app.kalil.core.trend.WeightPoint(it, r.kg) }
+            },
+            app.kalil.domain.ConfirmedWeights.days(rows),
+        )
 
         /** T461: the last weigh-in of each of the 7 days ending on [day] — today (V1-11) — oldest first. */
         private fun weightWeek(rows: List<app.kalil.data.entity.WeightEntryEntity>, day: String) =

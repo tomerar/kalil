@@ -44,7 +44,7 @@ class F38SelectionSaveTest {
         val parts = listOf(LibraryComponent("Toast", 100.0, 160.0, 0.0, 0.0, 0.0))
         val old = runBlocking { rig.library.saveOwner(OwnerSave("Toast + Egg", parts + parts, star = true)) }!!
         compose.setContent {
-            rig.Today()
+            rig.Food()
             // the same two lines TodayRoute wires (the rig renders TodayScreen only)
             val clash = rig.vm.saveClash.collectAsState().value
             clash?.let { app.kalil.ui.library.SaveClashDialog(it.prompt, rig.vm::onSaveClash) }

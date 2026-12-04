@@ -47,7 +47,7 @@ class ChangeBarUiTest {
     @Test
     fun `T605 delete - the bar says what, Undo brings it back, Delete again removes it`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.eventually {
             compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.TestTag, CHANGE_BAR_TAG))
                 .fetchSemanticsNodes().isNotEmpty()

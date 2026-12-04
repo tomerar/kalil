@@ -104,8 +104,12 @@ fun WaterAreaRoute(
     onBack: () -> Unit,
     onOpenChanges: (day: String) -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
+    medVm: app.kalil.ui.med.MedCardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // 009 FR-RX25: the fluids line after vomiting or diarrhea today (module on, today only), as the 1.8 sheet had it.
+    val med by medVm.state.collectAsStateWithLifecycle()
+    val fluids = ModuleGate.visible(ModuleEntry.FLUIDS_LINE, med.on) && med.fluids
     // T414a–c: on an earlier day the cups log onto that day.
     val day = state.day.takeIf { state.dayOffset > 0 }
     val actions = DrinksActions(
@@ -117,7 +121,11 @@ fun WaterAreaRoute(
     )
     AreaScaffold(R.string.area_water, onBack, { onOpenChanges(state.day) }) {
         item { DayHeader(state, { viewModel.previousDay() }, { viewModel.nextDay() }, withKcal = false) }
-        item { DrinksCard(state, actions) }
+        item {
+            androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.today.LocalFluidsLine provides fluids) {
+                DrinksCard(state, actions)
+            }
+        }
     }
 }
 
@@ -184,10 +192,11 @@ fun WeightAreaScreen(
 fun MovementAreaRoute(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
+    onOpenSteps: () -> Unit = {},
     viewModel: MovementViewModel = hiltViewModel(),
 ) {
     val m by viewModel.state.collectAsStateWithLifecycle()
-    MovementAreaScreen(m, onBack, onOpenChanges, viewModel::deleteWorkout) { type, min, distance, note ->
+    MovementAreaScreen(m, onBack, onOpenChanges, viewModel::deleteWorkout, onOpenSteps) { type, min, distance, note ->
         viewModel.logWorkout(type, min, distance, note)
     }
 }
@@ -198,10 +207,28 @@ fun MovementAreaScreen(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
     onDeleteWorkout: (String) -> Unit,
+    onOpenSteps: () -> Unit = {},
     onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
     var logging by rememberSaveable { mutableStateOf(false) }
     AreaScaffold(R.string.area_movement, onBack, onOpenChanges) {
+        // 011 T611 (function table): the 1.8 steps tile and its 7-day sheet live here — and, with steps off, the way
+        // to connect them (U-D-13).
+        item {
+            app.kalil.ui.today.TileSheetContent(
+                app.kalil.ui.today.TileSheet.STEPS,
+                app.kalil.ui.today.TodayUiState(),
+                m,
+            )
+        }
+        if (!m.stepsOn) {
+            item {
+                androidx.compose.material3.TextButton(
+                    onClick = onOpenSteps,
+                    modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.tile_steps_enable)) }
+            }
+        }
         item {
             Button(
                 onClick = { logging = true },

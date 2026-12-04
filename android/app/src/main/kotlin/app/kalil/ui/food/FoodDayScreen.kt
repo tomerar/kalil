@@ -116,6 +116,12 @@ fun FoodDayRoute(
         onOpenChanges = { onOpenChanges(state.day) },
         onOpenCalendar = { calendarSheet = true },
         onCapture = { method, slot ->
+            if (method == CaptureMethod.SNACK) { // the sheet's „בא לי לנשנש“: the craving flow, as on 1.8 Today
+                onCravingOpen()
+                snackSheet = true
+                return@FoodDayScreen
+            }
+            if (method in AREA_CAPTURES) return@FoodDayScreen onCapture(method, slot) // never a break-fast question
             // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
             scope.launch {
                 if (viewModel.shouldConfirmBreakFast()) pendingCapture = method to slot else onCapture(method, slot)
@@ -215,8 +221,10 @@ fun FoodDayScreen(
 ) {
     val past = state.dayOffset > 0
     val ahead = state.dayOffset < 0
-    // Water is not in Food: the drinks live in their own area (T610); a capture never asks for it here.
-    val capture = dayCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday, onOpenWater = {})
+    // Water is not in Food: the sheet's „שתייה“ opens the Water area (T610; the app maps it).
+    val capture = dayCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday) {
+        onCapture(CaptureMethod.WATER, null)
+    }
     val sel = rememberMealSelection(state, selection, entryActions)
     val selecting = selection.isNotEmpty()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -418,3 +426,6 @@ private fun DayTotals(state: TodayUiState) {
 private const val HEADER_ITEMS = 2
 private const val SWIPE_PX = 120f
 const val DAY_HEADER_TAG = "food_day_header"
+
+/** Captures that are not food: they open their area, with no break-fast question. */
+private val AREA_CAPTURES = setOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)

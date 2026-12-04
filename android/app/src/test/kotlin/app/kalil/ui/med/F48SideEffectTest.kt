@@ -75,6 +75,8 @@ class F48SideEffectTest {
     }
 
     private fun logFromToday(symptom: Symptom, severity: Severity) = with(rig) {
+        // 011 T611: the med card sits under the area cards — bring it into view before the tap.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasTestTag("med_feel"))
         compose.onNodeWithTag("med_feel").tap()
         until { shown("se_chip_${symptom.name}") }
         compose.onNodeWithTag("se_chip_${symptom.name}").tap()

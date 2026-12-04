@@ -32,7 +32,6 @@ import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.EntryUi
 import app.kalil.ui.today.MealSectionUi
 import app.kalil.ui.today.TodaySamples
-import app.kalil.ui.today.TodayScreen
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -264,7 +263,7 @@ class F04LoggingFlowTest : FlowTest() {
      * generous JVM bound (Robolectric is several times slower than the phone).
      */
     @Test
-    fun `F04_E2 thirty entries in a day - day query within 300 ms, Today shows all of them`() = runTest {
+    fun `F04_E2 thirty entries in a day - day query within 300 ms, Food shows all of them`() = runTest {
         repeat(30) { logMeal("Meal ${it + 1}", kcal = 100.0) }
         val start = System.nanoTime()
         val day = food.observeDay(t.dayClock.today()).first()
@@ -280,7 +279,7 @@ class F04LoggingFlowTest : FlowTest() {
             meals = listOf(MealSectionUi(MealSlot.LUNCH, 750, 840, SlotState.LOGGED, 3000, entries)),
         )
         var state by mutableStateOf(TodaySamples.emptyDay)
-        compose.setContent { KalilTheme { TodayScreen(state, {}) } }
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(state) } } // 011 T611: rows are in Food
         compose.waitForIdle() // warm-up: first composition loads classes and fonts
         val renderStart = System.nanoTime()
         state = big

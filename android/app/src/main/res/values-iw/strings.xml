@@ -2153,4 +2153,31 @@
     <string name="area_med">התרופה שלי</string>
     <string name="area_quick_weigh">שקילה</string>
     <string name="area_quick_workout">+ אימון</string>
+    <string name="area_food">אוכל</string>
+    <string name="area_food_summary_meal">%1$s %2$s</string>
+    <string name="area_food_empty">עוד לא נרשם</string>
+    <string name="area_water_summary">%1$s מתוך %2$s ל׳</string>
+    <string name="area_weight_trend">מגמה %1$s · %2$s השבוע</string>
+    <string name="area_weight_trend_only">מגמה %1$s</string>
+    <string name="area_weight_none_today">עוד לא נשקלת היום</string>
+    <string name="area_movement_week">%1$d דק׳ הליכה השבוע</string>
+    <string name="area_quick_add">+ הוסף</string>
+    <string name="area_quick_add_cd">הוסף אוכל</string>
+    <string name="a11y_area_card">%1$s, %2$s. פותח את %1$s</string>
+    <string name="status_sheet_title">דברים לראות</string>
+    <plurals name="status_line">
+        <item quantity="one">דבר אחד לראות</item>
+        <item quantity="two">%1$d דברים לראות</item>
+        <item quantity="many">%1$d דברים לראות</item>
+        <item quantity="other">%1$d דברים לראות</item>
+    </plurals>
+    <string name="next_usual">כרגיל: %1$s · %2$s</string>
+    <string name="next_usual_cd">רשום %1$s, %2$s קלוריות</string>
+    <string name="next_other">משהו אחר</string>
+    <string name="next_log_meal">רשום %1$s</string>
+    <string name="next_meal_due">%1$s — רשום כשנוח לך</string>
+    <string name="next_first_meal">רשום את הארוחה הראשונה של היום</string>
+    <string name="next_none_plain">אתה בכיוון.</string>
+    <string name="area_weight_last">עוד לא נשקלת היום · מגמה %1$s</string>
+    <string name="area_movement_none">עוד לא נרשמה הליכה השבוע</string>
 </resources>

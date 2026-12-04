@@ -171,7 +171,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: the drink functions keep their tap counts (pinned tests); each area is a real destination with
     predictive back; with the module off, no medication entry exists anywhere (P13 test).
 
-- [ ] **T611 The new home** (FR-H01…H06; ux-flows §2; G-7)
+- [x] **T611 The new home** (FR-H01…H06; ux-flows §2; G-7)
   - Files: `ui/today/TodayScreen.kt` (no FAB, FR-H05) shrinks to hero + `NextActionHero` + `AreaCard`s + status line + backup banner +
     footer; new `ui/components/AreaCard.kt`; `ui/today/StatusSheet.kt` (the banners at ~837–905 except backup-broken,
     plus meal-move, weekly story and spotlight); `TodayUiState` drops the meal lists and takes the `:core`

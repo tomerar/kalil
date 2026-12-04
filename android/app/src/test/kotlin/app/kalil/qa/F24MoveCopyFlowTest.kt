@@ -51,7 +51,7 @@ class F24MoveCopyFlowTest {
     @Test
     fun `F24_G1 P10 one item to Dinner by selection - hold, Move, Dinner = 3 actions, one Undo puts it back`() {
         val toast = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) {
             row("Toast").hold()
             bar("Move").tap()
@@ -70,7 +70,7 @@ class F24MoveCopyFlowTest {
     fun `F24_I1 process death in selection mode - Today comes back with no selection and nothing moved`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         rig.log("Egg", 80.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) {
             row("Toast").hold()
             row("Egg").tap()
@@ -94,7 +94,7 @@ class F24MoveCopyFlowTest {
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
     fun `F24_U1 Hebrew - the FAB hides while selecting, Back exits selection`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Toast") // 011 T604: the one-time gesture hints are gone
         compose.onNodeWithContentDescription("רשום משהו").assertExists()
         with(rig) { row("Toast").hold() }

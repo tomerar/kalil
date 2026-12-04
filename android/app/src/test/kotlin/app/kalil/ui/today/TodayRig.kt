@@ -258,12 +258,20 @@ class TodayRig(dir: File) {
 
     /** 008 T548: Today with its footer and pending line wired to the close-day sheet, as [TodayRoute] does. */
     @Composable
-    fun TodayWithCloseDay(snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
+    fun TodayWithCloseDay(
+        snackbar: SnackbarHostState = remember { SnackbarHostState() },
+        /** 011 T611: the meals (and their skip / estimate lines) are in Food; the footer is on both. */
+        food: Boolean = false,
+    ) {
         var sheet by androidx.compose.runtime.saveable.rememberSaveable {
             androidx.compose.runtime.mutableStateOf<String?>(null)
         }
         val day by (restarted ?: vm).state.collectAsStateWithLifecycle()
-        Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
+        if (food) {
+            Food(snackbar = snackbar, onCloseDay = { sheet = day.day })
+        } else {
+            Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
+        }
         val header: @Composable (app.kalil.day.CloseDayData) -> Unit = { d -> if (withMed) LowIntakeHeader(d, medVm) }
         sheet?.let { d ->
             KalilTheme {
@@ -301,15 +309,14 @@ class TodayRig(dir: File) {
     fun Today(
         snackbar: SnackbarHostState = remember { SnackbarHostState() },
         onCapture: (app.kalil.ui.add.CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
-        onOpenEntry: (EntryUi) -> Unit = {},
         onOpenCalendar: () -> Unit = {},
         onCloseDay: () -> Unit = {},
         onYesterday: (String) -> Unit = {},
+        onOpenFood: () -> Unit = {},
+        onOpenWater: () -> Unit = {},
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
-        val selection by vm.selection.collectAsStateWithLifecycle()
-        val allSelected by vm.allPicked.collectAsStateWithLifecycle()
         val usualChips by vm.usualChips.collectAsStateWithLifecycle()
         val hero = if (withMed) rememberMedHero(state, medVm) else null
         KalilTheme {
@@ -321,17 +328,14 @@ class TodayRig(dir: File) {
                             {},
                             usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
                             onCapture = onCapture,
-                            onOpenEntry = onOpenEntry,
-                            onDeleteEntry = { vm.deleteEntry(it) },
                             onPreviousDay = { vm.previousDay() },
                             onNextDay = { vm.nextDay() },
                             snackbar = snackbar,
-                            selection = selection,
-                            allSelected = allSelected,
-                            // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
-                            entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
-                                remember(vm, snap) { vm.entryActions(snap::launch) }
-                            },
+                            onOpenFood = onOpenFood,
+                            onOpenWater = onOpenWater,
+                            onAddWater = { vm.addWater(it) },
+                            onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
+                            claudeInstalled = true,
                             onOpenCalendar = onOpenCalendar,
                             onCloseDay = onCloseDay,
                             morning = MorningActions(onYesterday) { vm.hideMorning(it) },

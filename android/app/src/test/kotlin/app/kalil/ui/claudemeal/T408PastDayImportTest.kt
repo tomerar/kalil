@@ -125,20 +125,27 @@ class T408PastDayImportTest {
     fun `T408 L9 on an earlier day Today hands Claude, paste, barcode and the add sheet the day`() {
         val asked = mutableListOf<Triple<CaptureMethod, MealSlot?, String>>()
         var manual: String? = null
+        // 011 T611: the meal's "+" is in Food; the past-day card stays on home.
+        val homeShown = androidx.compose.runtime.mutableStateOf(false)
+        val past = TodaySamples.lunchtime.copy(dayOffset = 2, day = "2026-11-05")
         compose.setContent {
             KalilTheme {
-                TodayScreen(
-                    TodaySamples.lunchtime.copy(dayOffset = 2, day = "2026-11-05"),
-                    {},
-                    onCaptureOnDay = { m, s, d -> asked += Triple(m, s, d) },
-                    onAddToDay = { d, _ -> manual = d },
-                )
+                if (homeShown.value) {
+                    TodayScreen(past, {}, onAddToDay = { d, _ -> manual = d })
+                } else {
+                    app.kalil.ui.food.FoodDayScreen(
+                        past,
+                        onCaptureOnDay = { m, s, d -> asked += Triple(m, s, d) },
+                        onAddToDay = { d, _ -> manual = d },
+                    )
+                }
             }
         }
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
             .performScrollToNode(hasText("Lunch"))
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Add to Lunch")).performClick()
         assertThat(asked.single()).isEqualTo(Triple(CaptureMethod.FAVORITE, MealSlot.LUNCH, "2026-11-05"))
+        compose.runOnIdle { homeShown.value = true }
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
             .performScrollToNode(hasText("Add a meal to this day"))
         compose.onNodeWithText("Add a meal to this day").performClick()

@@ -16,11 +16,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,49 +68,44 @@ class TodayT419FixesTest {
 
     private fun res() = ApplicationProvider.getApplicationContext<android.content.Context>().resources
 
-    /** Today, its "+" menu and the drinks sheet, wired as [TodayRoute] wires them. */
+    /** 011 T611: home whose Water card opens the Water area (the 1.8 tile, "+" › Drinks and its sheet are gone). */
     @Composable
     private fun TodayWithDrinks() {
         val vm = rig.vm
         val state by vm.state.collectAsStateWithLifecycle()
-        var sheet by remember { mutableStateOf(false) }
+        var area by remember { mutableStateOf(false) }
         KalilTheme {
-            Box {
-                TodayScreen(
-                    state,
-                    {},
-                    onAddWater = vm::addWater,
-                    onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
-                    onOpenWater = { sheet = true },
-                    onToday = { vm.toToday() },
-                    onNextDay = { vm.nextDay() },
-                    onPreviousDay = { vm.previousDay() },
-                )
-            }
-            if (sheet) {
-                WaterSheet(
-                    state,
-                    DrinksActions(
-                        onAdd = { d, ml, n -> vm.addDrink(d, ml, n) },
-                        onRemove = vm::removeWater,
-                        onEdit = vm::editDrink,
-                    ),
-                ) { sheet = false }
+            if (area) {
+                app.kalil.ui.areas.WaterAreaRoute(onBack = { area = false }, onOpenChanges = {}, vm, rig.medVm)
+            } else {
+                Box {
+                    TodayScreen(
+                        state,
+                        {},
+                        onAddWater = vm::addWater,
+                        onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
+                        onOpenWater = { area = true },
+                    )
+                }
             }
         }
+    }
+
+    private fun openWaterArea() = with(rig) {
+        val water = res().getString(R.string.area_water) + ", "
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+            .performScrollToNode(hasContentDescription(water, substring = true))
+        compose.onNode(hasContentDescription(water, substring = true) and hasClickAction()).tap()
     }
 
     // ---- FT-01 (S2): a visible way to log a coffee with milk ----------------------------------------------------
 
     @Test
-    fun `FT-01 plus then Drinks opens the drinks sheet - a coffee with milk in 3 taps, no water logged by surprise`() {
+    fun `FT-01 the Water card opens the drinks - a coffee with milk in 3 taps, no water logged by surprise`() {
         compose.setContent { TodayWithDrinks() }
-        with(rig) {
-            compose.onNodeWithContentDescription("Log something").tap()
-            compose.onAllNodes(hasText("Drinks") and hasClickAction()).onLast().tap() // the menu's item
-        }
-        until { runCatching { compose.onNodeWithText("Edit cups").assertExists() }.isSuccess } // the sheet is open
-        assertThat(drinks()).isEmpty() // "+" › Drinks no longer logs 250 ml of water at once
+        openWaterArea() // 011 T611: home's card → the Water area (1.8: "+" › Drinks → the sheet)
+        until { runCatching { compose.onNodeWithText("Edit cups").assertExists() }.isSuccess } // the area is open
+        assertThat(drinks()).isEmpty() // opening never logs water by surprise
         with(rig) {
             compose.onNode(hasText("Other…") and hasClickAction()).performScrollTo().tap()
             compose.onNode(hasText("Coffee with milk") and hasClickAction()).performScrollTo().tap()
@@ -118,14 +113,13 @@ class TodayT419FixesTest {
         // The amount starts at the drink's usual cup; Save (its keypad ✓) logs it.
         compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
         until { drinks().map { it.drink } == listOf("coffee_milk") }
-        assertThat(rig.taps).isAtMost(4) // P10: +, Drinks, Other…, the drink (+ Save)
+        assertThat(rig.taps).isAtMost(3) // P10: the card, Other…, the drink (+ Save) — one fewer than 1.8
     }
 
     @Test
-    fun `FT-01 the Drinks tile has a visible More drinks button that opens the sheet`() {
+    fun `FT-01 the Water card is the visible way to every drink - one tap opens them`() {
         compose.setContent { TodayWithDrinks() }
-        compose.scrollTo("More drinks")
-        with(rig) { compose.onNode(hasText("More drinks") and hasClickAction()).tap() }
+        openWaterArea()
         until { runCatching { compose.onNodeWithText("Edit cups").assertExists() }.isSuccess }
         assertThat(drinks()).isEmpty()
         assertThat(rig.taps).isEqualTo(1)
@@ -133,10 +127,10 @@ class TodayT419FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `FT-01 FT-14 Hebrew at 200 percent - the menu says שתייה and the tile says עוד משקאות`() {
+    fun `FT-01 FT-14 Hebrew at 200 percent - the menu and the card say שתייה`() {
         compose.setContent { TodayWithDrinks() }
-        compose.scrollTo("עוד משקאות")
-        compose.onNode(hasText("עוד משקאות") and hasClickAction()).assertExists()
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+            .performScrollToNode(hasContentDescription("שתייה, ", substring = true))
         assertThat(res().getString(R.string.capture_water)).isEqualTo("שתייה")
         assertThat(res().getString(R.string.reminder_type_water)).isEqualTo("שתייה")
     }
@@ -187,8 +181,7 @@ class TodayT419FixesTest {
     fun `FT-07 Hebrew - 750 מ״ל reads number then unit - the LTR isolate holds the number only`() {
         runBlocking { rig.food.logDrink(DrinkRequest("water", 750, "מים")) }
         compose.setContent { TodayWithDrinks() }
-        compose.scrollTo("עוד משקאות")
-        compose.onNode(hasText("עוד משקאות") and hasClickAction()).performClick()
+        openWaterArea()
         val amount = "${ltrRun("750")} מ״ל"
         until { compose.onAllNodes(hasText(amount)).fetchSemanticsNodes().isNotEmpty() } // the timeline row
         compose.onAllNodes(hasText(ltrRun("750 מ״ל"), substring = true)).fetchSemanticsNodes().let {
@@ -206,7 +199,7 @@ class TodayT419FixesTest {
     @Test
     fun `CR-02 a double tap on Same as yesterday gives one copy - after Undo it copies again`() {
         rig.log("Oats", 300.0, MealSlot.BREAKFAST, day = "2026-11-06")
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Same as yesterday")
         val chip = compose.onNode(hasText("Same as yesterday") and hasClickAction())
         compose.runOnIdle {
@@ -248,16 +241,15 @@ class TodayT419FixesTest {
     // ---- CR-07: planned meals (up to +7) can be seen, edited and deleted ------------------------------------------
 
     @Test
-    fun `CR-07 Today next day reaches a planned meal tomorrow - it shows, opens and deletes, and stops at +7`() {
+    fun `CR-07 Food next day reaches a planned meal tomorrow - it shows, opens and deletes, and stops at +7`() {
         val planned = rig.log("Planned soup", 200.0, MealSlot.LUNCH, day = "2026-11-08")
         var opened: String? = null
-        compose.setContent { rig.Today(onOpenEntry = { opened = it.id }) }
+        compose.setContent { rig.Food(onOpenEntry = { opened = it.id }) }
         with(rig) { compose.onNodeWithContentDescription("Next day").tap() }
         until { rig.vm.state.value.day == "2026-11-08" && rig.vm.state.value.dayOffset == -1 }
         compose.scrollTo("Planned soup")
         compose.onNode(hasText("Planned soup", substring = true) and hasClickAction()).performClick()
         until { opened == planned } // the edit sheet opens on it
-        compose.scrollTo("Back to today") // a day ahead says so, one tap home
         rig.vm.deleteEntry(planned)
         until { rig.live("2026-11-08").isEmpty() }
         repeat(10) { rig.vm.nextDay() }
@@ -285,7 +277,7 @@ class TodayT419FixesTest {
     @Test
     fun `CR-12 a meal logged today moves to yesterday from the dialog in 3 taps`() {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Toast")
         with(rig) {
             compose.onNodeWithContentDescription("More options: Toast").tap()
@@ -368,7 +360,7 @@ class TodayT419FixesTest {
             )
         }
         rig.log("Apple", 80.0, MealSlot.SNACK)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Apple")
         compose.runOnIdle { rig.vm.selectAll() }
         until { rig.vm.selection.value.size == 2 }

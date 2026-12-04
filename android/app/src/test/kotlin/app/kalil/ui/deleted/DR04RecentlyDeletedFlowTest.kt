@@ -17,6 +17,7 @@ import app.kalil.data.repo.NewItem
 import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -72,8 +73,13 @@ class DR04RecentlyDeletedFlowTest {
         compose.onNodeWithText("Nothing here").assertExists()
 
         compose.onNodeWithContentDescription("Back").performClick()
+        compose.toFoodTab() // 011 T611: the day's meals live in Food
         compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), timeoutMillis = 10_000)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lentil soup"))
+        compose.waitUntil(10_000) {
+            runCatching {
+                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lentil soup"))
+            }.isSuccess
+        }
         compose.onNodeWithText("Lentil soup").assertExists()
         assertThat(runBlocking { food.observeDay(dayClock.today()).first().map { it.entry.id } }).containsExactly(id)
     }

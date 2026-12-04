@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.claude.AcceptResult
@@ -98,6 +99,14 @@ class SettingsAndTodayRegressionTest {
             settings.recordSyncError(SyncService.ERROR_UNAUTHORIZED) // …and GitHub rejected the token
         }
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
+        // 011 T611 (ux §2.4): home's status line counts it; its sheet holds the 1.8 banner, same words.
+        val line = androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG)
+        compose.waitUntil(10_000) {
+            runCatching {
+                compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(line)
+            }.isSuccess
+        }
+        compose.onNode(line).performClick()
         compose.waitUntilAtLeastOneExists(hasText("isn't getting new data", substring = true), timeoutMillis = 10_000)
     }
 }

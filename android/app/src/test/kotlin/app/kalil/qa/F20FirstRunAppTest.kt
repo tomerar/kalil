@@ -23,6 +23,7 @@ import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.eventually
 import app.kalil.ui.navigation.SettingsSection
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -97,7 +98,7 @@ class F20FirstRunAppTest {
                 },
             ) { KalilTheme { KalilApp(startInOnboarding = false) } }
         }
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
         compose.onNodeWithText("Claude").assertDoesNotExist() // FR-E10: the Claude tab stays hidden until set up
         compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
         waitFor("Log food with Claude")
@@ -122,7 +123,7 @@ class F20FirstRunAppTest {
     @Test
     fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI`() {
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Paste from Claude"), 10_000)
         // 007 T526: one split row — Snap at start, Paste at its end (same row)

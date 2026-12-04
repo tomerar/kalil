@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
-import app.kalil.ui.today.TodayScreen
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Rule
 import org.junit.Test
@@ -18,7 +17,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * T210 (FR-D13): no text is hidden under a floating element (the capture FAB) on Today at rest —
+ * T210 (FR-D13): no text is hidden under a floating element (the capture FAB) on Food at rest (011 T611) —
  * en/he × 100/200 % font, on the owner's screen size.
  */
 @RunWith(AndroidJUnit4::class)
@@ -31,7 +30,8 @@ class OcclusionTest {
     private fun check(hebrew: Boolean, scale: Float) {
         RuntimeEnvironment.setQualifiers("+" + if (hebrew) "iw" else "en")
         RuntimeEnvironment.setFontScale(scale)
-        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week) } }
+        // 011 T611 (FR-H05): the FAB lives in Food only (home has none).
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
         compose.waitForIdle()
         val nodes = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().all()
         val root = nodes.first().boundsInRoot

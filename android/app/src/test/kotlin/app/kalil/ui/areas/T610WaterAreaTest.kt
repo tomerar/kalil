@@ -2,25 +2,22 @@ package app.kalil.ui.areas
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
-import app.kalil.ui.today.DrinksActions
 import app.kalil.ui.today.TodayRig
 import app.kalil.ui.today.TodayScreen
-import app.kalil.ui.today.WaterSheet
-import app.kalil.ui.today.scrollTo
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -65,33 +62,22 @@ class T610WaterAreaTest {
         val vm = rig.vm
         KalilTheme {
             when (place) {
+                // 011 T611: home's Water card opens the area (the 1.8 tile + sheet are gone).
                 Place.TODAY -> {
                     val state by vm.state.collectAsStateWithLifecycle()
-                    var sheet by remember { mutableStateOf(false) }
-                    TodayScreen(state, {}, onOpenWater = { sheet = true }, onAddWater = vm::addWater)
-                    if (sheet) {
-                        WaterSheet(
-                            state,
-                            DrinksActions(
-                                onAdd = { d, ml, n -> vm.addDrink(d, ml, n) },
-                                onRemoveLast = vm::removeLastDrink,
-                                onRemove = vm::removeWater,
-                                onEdit = vm::editDrink,
-                                onSaveCups = vm::saveCups,
-                            ),
-                        ) { sheet = false }
-                    }
+                    TodayScreen(state, {}, onOpenWater = { place = Place.WATER }, onAddWater = vm::addWater)
                 }
-                Place.WATER -> WaterAreaRoute(onBack = {}, onOpenChanges = onChanges, viewModel = vm)
+                Place.WATER -> WaterAreaRoute(onBack = {}, onOpenChanges = onChanges, viewModel = vm, medVm = rig.medVm)
             }
         }
     }
 
     private fun cd(text: String) = compose.onNode(hasContentDescription(text, substring = true) and hasClickAction())
 
-    private fun openSheet() {
-        compose.scrollTo("Drinks")
-        compose.onNode(hasText("Drinks") and hasClickAction()).tap()
+    /** Home's Water card (one tap) — the way to the area (ux §2.2). */
+    private fun openArea() {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Water, ", substring = true))
+        compose.onNode(hasContentDescription("Water, ", substring = true) and hasClickAction()).tap()
     }
 
     private fun measure(place: Place, block: () -> Unit): Int {
@@ -102,30 +88,24 @@ class T610WaterAreaTest {
         return taps
     }
 
+    /** The taps each job took on 1.8 Today (tile → sheet → cup; tile → sheet → minus), measured in T610. */
+    private val pinned18 = 2
+
     @Test
-    fun `SC-H4 a coffee cup and the minus - the Water area never takes more taps than Today`() {
+    fun `SC-H4 a coffee cup and the minus - home card plus the area never take more taps than 1_8 Today`() {
         show()
-        val today = measure(Place.TODAY) {
-            openSheet()
+        val cup = measure(Place.TODAY) {
+            openArea()
             cd("Log Coffee · 200 ml").performScrollTo().tap()
             until { drinks().size == 1 }
         }
-        val area = measure(Place.WATER) {
-            cd("Log Coffee · 200 ml").performScrollTo().tap()
-            until { drinks().size == 2 }
-        }
-        assertThat(today).isEqualTo(2)
-        assertThat(area).isAtMost(today - 1) // + the home card's tap later = Today's count
-        val todayMinus = measure(Place.TODAY) {
-            openSheet()
-            cd("Remove the last drink").performScrollTo().tap()
-            until { drinks().size == 1 }
-        }
-        val areaMinus = measure(Place.WATER) {
+        assertThat(cup).isAtMost(pinned18)
+        val minus = measure(Place.TODAY) {
+            openArea()
             cd("Remove the last drink").performScrollTo().tap()
             until { drinks().isEmpty() }
         }
-        assertThat(areaMinus).isAtMost(todayMinus - 1)
+        assertThat(minus).isAtMost(pinned18)
     }
 
     @Test

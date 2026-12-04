@@ -1,15 +1,13 @@
 package app.kalil.ui.today
 
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -40,9 +38,9 @@ class T461DetailSheetsTest {
 
     @get:Rule val tmp = TemporaryFolder()
 
-    private var progress = 0
+    private var weight = 0
+    private var movementOpened = 0
     private var captured: CaptureMethod? = null
-    private var micro = 0
 
     private fun show(movement: app.kalil.ui.movement.MovementUi = MovementSamples.week) = compose.setContent {
         KalilTheme {
@@ -50,88 +48,67 @@ class T461DetailSheetsTest {
                 TodaySamples.lunchtime,
                 {},
                 movement = movement,
-                onMicroDone = { micro++ },
                 onCapture = { m, _ -> captured = m },
-                onOpenProgress = { progress++ },
+                onOpenWeight = { weight++ },
+                onOpenMovement = { movementOpened++ },
             )
         }
     }
 
-    /** Taps a tile's body (its spoken label + value, not its button). */
-    private fun tapTile(label: String) {
+    /** Taps an area card's body (its spoken title + summary, not its pill). */
+    private fun tapCard(label: String) {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(label, substring = true))
-        compose.onNodeWithContentDescription(label, substring = true).performClick()
+        compose.onNode(hasContentDescription(label, substring = true) and hasClickAction()).performClick()
     }
 
-    private fun sheetShown() = compose.onNode(isDialog()).assertExists()
+    // 011 T611 (FR-H01, ux §2.2): the 1.8 tiles and their 7-day sheets left home. A card opens its area — the week is
+    // there (the Weight area's chart, the Movement area's workouts and steps); the sheets below stay as components.
 
     @Test
-    fun `T461 weight tile body opens its 7-day sheet, its action still opens Progress`() {
+    fun `T461 T611 the Weight card opens the Weight area in 1 tap, no sheet`() {
         show()
-        tapTile("Weight, ")
-        assertThat(progress).isEqualTo(0)
-        sheetShown()
-        compose.onNodeWithText("Last 7 days").assertIsDisplayed()
-        compose.onNodeWithText("Open weight chart").performScrollTo().performClick()
-        assertThat(progress).isEqualTo(1) // tile → sheet → chart: 2 taps
+        tapCard("Weight, ")
+        assertThat(weight).isEqualTo(1)
+        compose.onNode(isDialog()).assertDoesNotExist()
     }
 
     @Test
-    fun `T461 workouts tile body opens its 7-day sheet, its action still logs a workout`() {
+    fun `T461 T611 the Movement card opens its area, its pill still logs a workout`() {
         show()
-        tapTile("Workouts this week, ")
-        assertThat(captured).isNull()
-        sheetShown()
-        compose.onNodeWithText("Log workout").performScrollTo().performClick()
+        tapCard("Movement, ")
+        assertThat(movementOpened).isEqualTo(1)
+        compose.onNode(hasText("+ Workout") and hasClickAction()).performScrollTo().performClick()
         assertThat(captured).isEqualTo(CaptureMethod.WORKOUT)
     }
 
     @Test
-    fun `T461 micro tile body opens its 7-day sheet, its action still adds one`() {
+    fun `T461 T611 TalkBack - a card says what it is, its summary and that it opens the area`() {
         show()
-        tapTile("Quick exercises, ")
-        sheetShown()
-        val plusOnes = compose.onAllNodesWithText("+1", substring = true).fetchSemanticsNodes().size
-        assertThat(plusOnes).isAtLeast(2) // the tile's and the sheet's
-        compose.onAllNodesWithText("+1", substring = true)[plusOnes - 1].performClick()
-        assertThat(micro).isEqualTo(1)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Weight, ", substring = true))
+        compose.onNode(hasContentDescription("Opens Weight", substring = true) and hasClickAction()).assertExists()
     }
 
     @Test
-    fun `T461 steps tile body opens its 7-day sheet when steps are on`() {
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `T461 T611 Hebrew RTL - the Weight card speaks Hebrew and opens the area`() {
         show()
-        tapTile("Steps, ")
-        sheetShown()
-        compose.onNodeWithText("Last 7 days").assertIsDisplayed()
+        tapCard("משקל, ")
+        compose.onNode(hasContentDescription("פותח את משקל", substring = true)).assertExists()
+        assertThat(weight).isEqualTo(1)
     }
 
     @Test
-    fun `T461 steps off - the steps tile opens no sheet`() {
-        show(MovementSamples.week.copy(stepsOn = false))
-        tapTile("Steps, ")
-        compose.onNode(isDialog()).assertDoesNotExist()
-    }
-
-    @Test
-    fun `T461 micro target 0 - no quick-exercise tile and no sheet`() {
-        show(MovementSamples.week.copy(microTarget = 0))
-        compose.onNodeWithContentDescription("Quick exercises, ", substring = true).assertDoesNotExist()
-        compose.onNode(isDialog()).assertDoesNotExist()
-    }
-
-    @Test
-    fun `T461 TalkBack hears what a tile tap does and reads the 7 values, a missing day is none`() {
-        show(TileSheetSamples.movement)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Steps, ", substring = true))
-        val tile = compose.onNode(
-            hasClickAction() and hasAnyDescendant(hasContentDescription("Steps, ", substring = true)),
-        )
-        assertThat(tile.fetchSemanticsNode().config[SemanticsActions.OnClick].label).isEqualTo("Show the last 7 days")
-        tapTile("Steps, ")
-        compose.onNodeWithContentDescription(
-            "Steps in the last 7 days, oldest first: 7,400, 9,100, none, 8,300, 6,600, 10,200, 6,240",
-            substring = true,
-        ).assertExists()
+    fun `T461 T611 at 200 percent text the workout pill is reachable`() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        try {
+            show(TileSheetSamples.movement)
+            compose.onNode(
+                hasText("+ Workout") and hasClickAction(),
+            ).performScrollTo().assertIsDisplayed().performClick()
+            assertThat(captured).isEqualTo(CaptureMethod.WORKOUT)
+        } finally {
+            org.robolectric.RuntimeEnvironment.setFontScale(1f)
+        }
     }
 
     @Test
@@ -146,38 +123,6 @@ class T461DetailSheetsTest {
         ).assertExists()
         compose.onNodeWithText("Open weight chart").assertIsDisplayed()
         compose.onNodeWithText("Log weight").assertIsDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `T461 Hebrew RTL - the weight sheet opens and speaks Hebrew, its action opens Progress`() {
-        compose.setContent {
-            KalilTheme {
-                TodayScreen(
-                    TodaySamples.lunchtime.copy(weightWeek = TileSheetSamples.today.weightWeek),
-                    {},
-                    movement = TileSheetSamples.movement,
-                    onOpenProgress = { progress++ },
-                )
-            }
-        }
-        tapTile("משקל, ")
-        compose.onNodeWithContentDescription("משקל ב-7 הימים האחרונים, מהישן לחדש:", substring = true).assertExists()
-        compose.onNodeWithText("פתח את גרף המשקל").performScrollTo().performClick()
-        assertThat(progress).isEqualTo(1)
-    }
-
-    @Test
-    fun `T461 at 200 percent text the workouts sheet action is reachable`() {
-        org.robolectric.RuntimeEnvironment.setFontScale(2f)
-        try {
-            show(TileSheetSamples.movement)
-            tapTile("Workouts this week, ")
-            compose.onNodeWithText("Log workout").performScrollTo().assertIsDisplayed().performClick()
-            assertThat(captured).isEqualTo(CaptureMethod.WORKOUT)
-        } finally {
-            org.robolectric.RuntimeEnvironment.setFontScale(1f)
-        }
     }
 
     @Test

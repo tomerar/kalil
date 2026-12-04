@@ -2558,3 +2558,38 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   dialog tests never went idle under Robolectric with the 411dp xxhdpi qualifier (the same dialogs pass without it,
   and in the app tests) — run at the default size; to check on the device. New `area_water` (8) and `area_movement`
   (4) screenshots. Full `:app:verifyRoborazziDebug`: 1826 tests, 0 failures; ktlint, detekt green.
+
+### T611 The new home (2026-12-04)
+- Test-first: `:core` `AreaSummaries` (food per slot — logged kcal, missed „—“, now/upcoming skipped; litres; week
+  change) red → green 3/3. `T611HomeTest` (10) red on the missing `AreaCard` / `StatusSheet` / `MealDueCard`: FR-H04
+  semantics scan (home has no entry row and no delete action), A-14 (usual → „כרגיל: <name> · <kcal>“ + „משהו אחר“;
+  no usual → „רשום <ארוחה>“; „צלם ב-Claude“ only when Claude is installed), „בא לי לנשנש“ from 14:00, the four
+  cards, an earlier day, the status sheet rows (each banner's sentence and action pinned), the 360 dp first viewport
+  (hero, next step, ≥ 3 cards), backup-broken inline.
+- Home (`TodayScreen`): header, hero + protein, the next step (`MealDueCard`, tag `next_step`), the area cards
+  (`ui/components/AreaCard.kt`: Food „+ הוסף“ → Add food for the current meal (P11 owner rule), Water „+<last drink>“
+  (round 5 Q2), Weight „שקילה“, Movement „+ אימון“; pills on today only; a planned day is read-only, A-15), the med
+  card (P13, module on only), the status line → `StatusSheet` (restore held, reminders, sync key, Claude keys,
+  meal-move, weekly story, the Claude-note spotlight), the footer. No FAB, no meals, no selection, no swipe on home.
+  A card's body opens its area (A-13); `KalilApp` wires Food / Water / Weight / Movement; Review „הזן ידנית“ and the
+  Claude meal „פתח“ now open the entry in Food (`editInFood`).
+- State: `TodayUiState` takes the weight trend (`WeightTrend` + `ConfirmedWeights`, same as Progress, A-25 — the hero
+  keeps `CurrentTarget`); the day is built with `flowOn(Dispatchers.Default)` and one shared minute ticker
+  (`shareIn`, K-22).
+- Deviations: the backup-broken banner sits at the top of home, not 6th (data safety; question in `ops/questions.md`,
+  (a) kept); `TodayUiState` keeps the meal lists (Food reuses `TodayViewModel`; no second model); the steps tile moved
+  to the Movement area („חבר צעדים“ there); the Food sheet's water / weight / workout now open their areas; the
+  workout and meal spotlights sit under the next step, the Claude note in the sheet; F15_G2 checks the hero only (the
+  next step is content-sized). A-30 (welcome buttons) is done in T613. Cold start (SC-H5) is an owner-phone item at
+  the beta (A-17).
+- SC-H4: the 1.8 Today paths are recorded constants (`T608FoodAreaTest.Pin18`: delete 2, edit 1, move 4, copy 5,
+  select-delete 2, same-as-yesterday 1, skipped-undo 1, past day 1, waiting photo 1); each new path is ≤ pin + 1.
+- Tests moved with the design (not weakened): the meal, selection, move/copy, usual-chip and drinks tests run on
+  Food or the Water area (`rig.Food()`, `WaterAreaRoute`); the 1.8 tile-sheet tests (T461) now pin the cards (body →
+  area in 1 tap, „+ אימון“, TalkBack „פותח את …“, Hebrew, 200 %); app tests reach Food with `toFoodTab()`. Flake
+  fixes: DR04 / LoggingFlow wait for Food's list; F23_U1 waits for the loaded entry; T414b taps once the day is in;
+  F48 scrolls to the med card (now under the cards). The day built on `Default` leaked a closed-database read into
+  the next test (`WidgetDataTest`): a read that fails while the screen's scope is cancelling now ends as a
+  cancellation; while the screen is alive the error is thrown as before.
+- Green: core `AreaSummariesTest` 3/3; `T611HomeTest` 10/10; full `:app:verifyRoborazziDebug` 1833 tests, 0 failures
+  (1 skipped, as before); 62 home/area goldens re-recorded + 4 new `today_status_line`; ktlint, detekt green.

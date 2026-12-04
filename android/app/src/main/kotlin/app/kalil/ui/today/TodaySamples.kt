@@ -19,6 +19,8 @@ object TodaySamples {
         waterMl = 1250,
         waterGoalMl = 2500,
         weightKg = 92.4,
+        weightTrendKg = 92.6,
+        weightTrendWeek = -0.4,
         nextAction = NextAction.SnapMeal(MealSlot.LUNCH),
         greeting = app.kalil.core.today.DayPart.AFTERNOON,
         consistency = app.kalil.day.ConsistencyUi(

@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.longClick
@@ -31,6 +30,7 @@ import app.kalil.ui.claudemeal.HandoffPhotoSource
 import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -152,7 +152,7 @@ class T472SnapHandoffAppTest {
                 }
             }
         }
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
     }
 
     private fun snap() {

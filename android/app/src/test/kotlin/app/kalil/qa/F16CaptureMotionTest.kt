@@ -48,7 +48,8 @@ class F16CaptureMotionTest {
 
     @Test
     fun `F16_G1 one tap on the main button lists every way to log, labelled (003 FR-E09)`() {
-        compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week) } }
+        // FR-H05: the main button lives in Food only.
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         listOf(
             "Snap in Claude",
@@ -97,7 +98,7 @@ class F16CaptureMotionTest {
     }
 
     @Test
-    fun `F16_M1 after logging dinner Today scrolls to it`() {
+    fun `F16_M1 after logging dinner Food scrolls to it`() {
         val dinner = TodaySamples.lunchtime.meals.last()
         val entry = app.kalil.ui.today.EntryUi(
             "d1",
@@ -115,7 +116,7 @@ class F16CaptureMotionTest {
                     dinner.copy(state = app.kalil.core.today.SlotState.LOGGED, entries = listOf(entry)),
         )
         compose.setContent {
-            KalilTheme { TodayScreen(state, {}, movement = MovementSamples.week, focusEntryId = "d1") }
+            KalilTheme { app.kalil.ui.food.FoodDayScreen(state, focusEntryId = "d1") }
         }
         compose.waitForIdle()
         compose.onNodeWithText("Lentil soup", substring = true).assertIsDisplayed()

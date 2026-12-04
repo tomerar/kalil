@@ -2109,4 +2109,29 @@
     <string name="area_med">My medication</string>
     <string name="area_quick_weigh">Weigh in</string>
     <string name="area_quick_workout">+ Workout</string>
+    <string name="area_food">Food</string>
+    <string name="area_food_summary_meal">%1$s %2$s</string>
+    <string name="area_food_empty">Nothing logged yet</string>
+    <string name="area_water_summary">%1$s of %2$s L</string>
+    <string name="area_weight_trend">Trend %1$s · %2$s this week</string>
+    <string name="area_weight_trend_only">Trend %1$s</string>
+    <string name="area_weight_none_today">Not weighed in today</string>
+    <string name="area_movement_week">%1$d min walking this week</string>
+    <string name="area_quick_add">+ Add</string>
+    <string name="area_quick_add_cd">Add food</string>
+    <string name="a11y_area_card">%1$s, %2$s. Opens %1$s</string>
+    <string name="status_sheet_title">Things to look at</string>
+    <plurals name="status_line">
+        <item quantity="one">1 thing to look at</item>
+        <item quantity="other">%1$d things to look at</item>
+    </plurals>
+    <string name="next_usual">Usual: %1$s · %2$s</string>
+    <string name="next_usual_cd">Log %1$s, %2$s calories</string>
+    <string name="next_other">Something else</string>
+    <string name="next_log_meal">Log %1$s</string>
+    <string name="next_meal_due">%1$s — log it when you\'re ready</string>
+    <string name="next_first_meal">Log your first meal of the day</string>
+    <string name="next_none_plain">You\'re on track.</string>
+    <string name="area_weight_last">Not weighed in today · trend %1$s</string>
+    <string name="area_movement_none">No walking logged this week</string>
 </resources>

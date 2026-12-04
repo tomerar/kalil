@@ -1502,3 +1502,12 @@ and the 2 s highlight of the new rows when „סיום“ returns to Food. Owner
 (b) Build them now, before T611 (delays the new home).
 (c) Drop them — the tray as built is enough.
 — status: open (builder continues with (a) as the safer default)
+
+## 2026-12-04 — T611: where the backup-broken banner sits on home (builder, safer option chosen)
+ux §2.1 lists the backup banner 6th on home (after the cards). In the app-level tests at phone size it landed below
+the first screen, so a broken backup could go unseen — data safety (Constitution I) comes first. Safer option taken:
+the banner is the first thing under the header, inline (never in the status sheet). Owner, which do you want?
+(a) Keep it at the top of home while backups are broken (current build).
+(b) Move it back under the cards, as ux §2.1 drew it.
+(c) Top of home, and also a row in the status sheet.
+— status: open (builder continues with (a) as the safer default)

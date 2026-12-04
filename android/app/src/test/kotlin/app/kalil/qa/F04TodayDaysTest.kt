@@ -32,10 +32,10 @@ class F04TodayDaysTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun `F04_G4 swiping a meal row on Today deletes it (Undo comes from the snackbar)`() {
+    fun `F04_G4 swiping a meal row in Food never deletes it, its menu does (Undo comes from the snackbar)`() {
         var deleted: String? = null
         compose.setContent {
-            KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, onDeleteEntry = { deleted = it }) }
+            KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, onDeleteEntry = { deleted = it }) }
         }
         // Lazy list: bring the row into composition first (the header got a greeting row, DR-32).
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Shakshuka + 2 slices bread"))

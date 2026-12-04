@@ -79,7 +79,7 @@ class F60NoSwipeDeleteTest {
     @Test
     fun `F60 a day of 20 meals - diagonal drags, flings and full swipes over every row delete nothing`() {
         logTwenty()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         names.forEach { scrub(it) }
         settle()
         assertThat(rig.live()).hasSize(20)
@@ -90,7 +90,7 @@ class F60NoSwipeDeleteTest {
     @Config(qualifiers = "iw-w360dp-h800dp-xxhdpi", fontScale = 2f)
     fun `F60 RTL Hebrew at 360 dp and 200 percent - no gesture deletes`() {
         logTwenty()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         names.take(6).forEach { scrub(it) }
         settle()
         assertThat(rig.live()).hasSize(20)
@@ -100,7 +100,7 @@ class F60NoSwipeDeleteTest {
     fun `F60 FR-H50 delete keeps its visible way (more, Delete = 2 taps) and its TalkBack action`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         rig.log("Tea", 2.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Toast")
         with(rig) {
             compose.onNodeWithContentDescription("More options: Toast").tap()

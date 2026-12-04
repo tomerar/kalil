@@ -1,11 +1,10 @@
 package app.kalil.qa
 
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -55,15 +54,13 @@ class ReauditFixesTest {
                 )
             }
         }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("+250", substring = true))
-        compose.onNodeWithText("+250", substring = true).performClick()
-        // FT3-03 (supersedes the old "returns to today"): the day he is looking at, with Undo, as "More drinks" does.
+        // 011 T611 (ux §2.3): an earlier day's home is read-only — no water pill (the Water area logs onto that day,
+        // T610); the Food card's „+ הוסף“ adds to the day on screen, never to today.
+        compose.onAllNodesWithText("+250", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("Add food").performClick()
         assertThat(toToday).isEqualTo(0)
-        assertThat(water).isEqualTo("water 250 2026-11-06")
-        // Re-audit E-10: on an earlier day the meal button says what it does.
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Add to this day"))
-        compose.onAllNodesWithText("Add to this day").onFirst().performClick()
-        assertThat(addedTo.single()).startsWith("2026-11-06/") // the tapped meal travels along (E-06)
+        assertThat(water).isEmpty()
+        assertThat(addedTo.single()).startsWith("2026-11-06/")
     }
 
     @Test
@@ -152,6 +149,10 @@ class ReauditFixesTest {
         compose.setContent {
             KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(keysPrompt = true, claudeRepoRestored = true), {}) }
         }
+        // 011 T611 (ux §2.4): the banner waits in the status sheet, behind the status line.
+        compose.onNode(androidx.compose.ui.test.hasScrollAction())
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG))
+        compose.onNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG)).performClick()
         compose.onNodeWithText("paste your GitHub key for Claude again", substring = true).assertExists()
         compose.onNodeWithContentDescription("Previous day").assertExists()
     }
@@ -205,12 +206,14 @@ class ReauditFixesTest {
         var opened: app.kalil.ui.navigation.SettingsSection? = null
         compose.setContent {
             KalilTheme {
-                TodayScreen(
-                    TodaySamples.lunchtime,
-                    {},
-                    movement = app.kalil.screenshot.MovementSamples.week.copy(stepsOn = false),
-                    onOpenSection = { opened = it },
-                )
+                // 011 T611: the steps part moved from home's tile to the Movement area.
+                app.kalil.ui.areas.MovementAreaScreen(
+                    app.kalil.screenshot.MovementSamples.week.copy(stepsOn = false),
+                    onBack = {},
+                    onOpenChanges = {},
+                    onDeleteWorkout = {},
+                    onOpenSteps = { opened = app.kalil.ui.navigation.SettingsSection.STEPS },
+                ) { _, _, _, _ -> }
             }
         }
         compose.onNodeWithText("Connect steps from your phone").performScrollTo().performClick()
