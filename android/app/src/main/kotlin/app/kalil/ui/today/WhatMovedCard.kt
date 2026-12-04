@@ -33,10 +33,12 @@ import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
 import app.kalil.ui.components.formatNumber
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -64,11 +66,12 @@ class WhatMovedSource(
 
     suspend fun done() = local.markWhatMovedDone()
 
-    private fun olderData(before: Long): Boolean {
+    // 011 review R5: Room refuses a query on the main thread (the view model starts this from Main).
+    private suspend fun olderData(before: Long): Boolean = withContext(Dispatchers.IO) {
         val rows = USER_TABLES.joinToString(" UNION ALL ") { "SELECT id, createdAt, '$it' AS t FROM `$it`" }
         val sql = "SELECT 1 FROM ($rows) r WHERE r.createdAt < ? AND NOT EXISTS " +
             "(SELECT 1 FROM change_journal j WHERE j.tableName = r.t AND j.rowId = r.id) LIMIT 1"
-        return db.query(SimpleSQLiteQuery(sql, arrayOf(before))).use { it.moveToFirst() }
+        db.query(SimpleSQLiteQuery(sql, arrayOf(before))).use { it.moveToFirst() }
     }
 
     private companion object {
@@ -85,7 +88,11 @@ class WhatMovedViewModel
         val show: StateFlow<Boolean> = shown.asStateFlow()
 
         init {
-            viewModelScope.launch { shown.value = runCatching { source.shouldShow() }.getOrDefault(false) }
+            viewModelScope.launch {
+                shown.value = runCatching { source.shouldShow() }
+                    .onFailure { app.kalil.util.KLog.w("WhatMoved", "what-moved check failed", it) }
+                    .getOrDefault(false)
+            }
         }
 
         fun done() {

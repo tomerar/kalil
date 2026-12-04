@@ -1116,8 +1116,8 @@ class FoodRepository
         }
 
         /** 011 A-10: a notification's Undo of [rowIds] in [table]; returns the ids left for the old inverse. */
-        suspend fun revertWrites(table: String, rowIds: List<String>): List<String> =
-            changes.revertWrites(table, rowIds)
+        suspend fun revertWrites(table: String, rowIds: List<String>, soleRow: Boolean = false): List<String> =
+            changes.revertWrites(table, rowIds, soleRow)
 
         /**
          * G20 Undo = the inverse, in one transaction, every row stamped by the WriteClock (never the old updatedAt):

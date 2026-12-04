@@ -69,6 +69,18 @@ class T613WhatMovedTest {
     }
 
     @Test
+    fun `R5 the check runs off the main thread - a database that forbids main-thread queries still shows it`() {
+        val strict = androidx.room.Room.inMemoryDatabaseBuilder(ctx, app.kalil.data.KalilDatabase::class.java).build()
+        try {
+            val at = t.clock.millis() - 30 * day
+            runBlocking { strict.weightEntryDao().upsert(WeightEntryEntity("w-old", at, at, null, "2026-10-08", 92.0)) }
+            assertThat(runBlocking { WhatMovedSource(strict, local, t.dayClock).shouldShow() }).isTrue()
+        } finally {
+            strict.close()
+        }
+    }
+
+    @Test
     fun `A-16 an empty fresh install never sees it - its own journaled writes and later days never count`() {
         logNow() // onboarding / first day: journaled
         assertThat(shows()).isFalse()

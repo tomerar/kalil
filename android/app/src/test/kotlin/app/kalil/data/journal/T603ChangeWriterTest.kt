@@ -206,6 +206,26 @@ class T603ChangeWriterTest {
     }
 
     @Test
+    fun `R4 Undo of a weigh-in's delete on a day weighed again refuses - one live weigh-in per day`() = runTest {
+        val old = weight.logToday(82.0)
+        weight.deleteWeight(old.id)
+        val delete = groups().values.single { g -> g.first().kind == Kind.DELETE }.first().groupId
+        val fresh = weight.logToday(81.5)
+        assertThat(fresh.id).isNotEqualTo(old.id)
+        val before = groups().size
+        val r = ChangeJournalRepository(t.db, changes).revert(delete)
+        val clash = app.kalil.core.journal.RowKey(JournalTables.WEIGHT_ENTRY, fresh.id)
+        assertThat(r).isEqualTo(RevertResult.Changed(listOf(clash))) // „נערך אחרי זה“ opens today's weigh-in
+        assertThat(groups()).hasSize(before) // nothing written
+        val live = t.db.weightEntryDao().all().filter { it.deletedAt == null }
+        assertThat(live.map { it.id }).containsExactly(fresh.id)
+        // Once the newer one is gone, the Undo works again.
+        weight.deleteWeight(fresh.id)
+        assertThat(changes.revert(delete)).isInstanceOf(RevertResult.Reverted::class.java)
+        assertThat(t.db.weightEntryDao().all().filter { it.deletedAt == null }.map { it.id }).containsExactly(old.id)
+    }
+
+    @Test
     fun `A-4 every user write path writes inside a change - no stray write reaches a journaled table`() = runTest {
         val probe = StrayProbe(t.db)
         val undo = logRice()

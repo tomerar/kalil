@@ -150,7 +150,9 @@ class ChangeWriter
                 }.toMap()
                 outcome = when (val plan = Revert.plan(group, current)) {
                     is RevertPlan.Changed -> RevertResult.Changed(plan.rows)
-                    is RevertPlan.Ready -> {
+                    is RevertPlan.Ready -> liveClash(sql, plan, current)?.let {
+                        RevertResult.Changed(listOf(it))
+                    } ?: run {
                         // One stamp for the whole revert, newer than every row it writes (B1; CR3-07).
                         val stamp = stamps.stampAll(current.values.mapNotNull { it?.long(JournalTables.UPDATED_AT) })
                         val byKey = group.associateBy { it.key }
@@ -166,14 +168,47 @@ class ChangeWriter
         }
 
         /**
-         * 011 A-10: a notification's Undo — reverts the newest group that touched each of [rowIds] (one revert per
-         * group). Returns the ids it could not revert (no group: written before 1.9; or changed since), for the
-         * caller's old inverse.
+         * 011 review R4: a revert that would bring a row back to life where its table allows one live row per key (a
+         * weigh-in per day) while another live row holds that key — the newer one, outside this group — is refused
+         * like a change made since: its first clashing row, which the UI opens („נערך אחרי זה“). Nothing is written.
          */
-        suspend fun revertWrites(table: String, rowIds: List<String>): List<String> {
-            val byGroup = rowIds.groupBy { db.changeJournalDao().latestGroupOf(table, it) }
+        private fun liveClash(
+            sql: androidx.sqlite.db.SupportSQLiteDatabase,
+            plan: RevertPlan.Ready,
+            current: Map<RowKey, JsonObject?>,
+        ): RowKey? {
+            val tombstoned = plan.writes.filter { it.tombstone }.map { RowKey(it.table, it.rowId) }.toSet()
+            for (write in plan.writes) {
+                val keyColumn = JournalTables.ONE_LIVE_PER[write.table] ?: continue
+                val now = current[RowKey(write.table, write.rowId)]
+                val after = write.applyTo(now, 0L)
+                val liveAfter = !write.tombstone && (after[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
+                val liveNow = now != null && (now[JournalTables.DELETED_AT] ?: JsonNull) == JsonNull
+                if (!liveAfter || liveNow) continue
+                val key = (after[keyColumn] as? JsonPrimitive)?.content ?: continue
+                val others = sql.query(
+                    "SELECT id FROM `${write.table}` WHERE `$keyColumn` = ? AND deletedAt IS NULL AND id != ?",
+                    arrayOf<Any?>(key, write.rowId),
+                ).use { c -> buildList { while (c.moveToNext()) add(RowKey(write.table, c.getString(0))) } }
+                others.firstOrNull { it !in tombstoned }?.let { return it }
+            }
+            return null
+        }
+
+        /**
+         * 011 A-10: reverts the newest group that touched each of [rowIds] (one revert per group). Returns the ids it
+         * could not revert (no group: written before 1.9; or changed since), for the caller's old path. [soleRow]
+         * (Recently deleted, review R12): only a group whose one row in [table] is that row — restoring one meal of a
+         * bulk delete brings back that meal, never the whole group (the caller's per-row restore does, journaled).
+         */
+        suspend fun revertWrites(table: String, rowIds: List<String>, soleRow: Boolean = false): List<String> {
+            val dao = db.changeJournalDao()
+            val byGroup = rowIds.groupBy { dao.latestGroupOf(table, it) }
             return byGroup.flatMap { (group, ids) ->
-                if (group != null && revert(group) is RevertResult.Reverted) emptyList() else ids
+                val sole = !soleRow ||
+                    group != null && dao.group(group).filter { it.tableName == table }.map { it.rowId }.toSet() ==
+                    ids.toSet()
+                if (group != null && sole && revert(group) is RevertResult.Reverted) emptyList() else ids
             }
         }
 

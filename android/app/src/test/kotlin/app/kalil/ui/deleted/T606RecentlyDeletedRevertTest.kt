@@ -44,10 +44,13 @@ class T606RecentlyDeletedRevertTest {
     private fun <T> real(block: suspend () -> T): T =
         runBlocking { withContext(Dispatchers.Default) { withTimeout(10_000) { block() } } }
 
+    /** As the app wires it: one writer for every repository. */
+    private val weights = WeightRepository(t.db.weightEntryDao(), t.dayClock, food.writeClock, food.changes)
+
     private fun vm() = RecentlyDeletedViewModel(
         food,
         WaterRepository(t.db.waterEntryDao(), t.dayClock),
-        WeightRepository(t.db.weightEntryDao(), t.dayClock),
+        weights,
         MovementRepository(t.db, t.dayClock),
         t.dayClock,
     )
@@ -83,5 +86,35 @@ class T606RecentlyDeletedRevertTest {
         val row = real { vm.state.first { !it.loading } }.rows.single()
         real { vm.restore(row).join() }
         assertThat(real { food.get(id) }!!.entry.deletedAt).isNull()
+    }
+
+    @Test
+    fun `R12 restoring one meal of a bulk delete brings back that meal only`() {
+        val ids = (1..3).map { soup() }
+        real { food.softDeleteMany(ids) }
+        val vm = vm()
+        val rows = real { vm.state.first { !it.loading } }.rows
+        assertThat(rows).hasSize(3)
+        real { vm.restore(rows.single { it.id == ids[1] }).join() }
+        assertThat(ids.map { real { food.get(it) }!!.entry.deletedAt == null }).containsExactly(false, true, false)
+            .inOrder()
+        // …and the restore is itself a change („שינויים“ lists it; it can be undone).
+        val restore = real { t.db.changeJournalDao().all() }.filter { it.rowId == ids[1] && it.kind != Kind.DELETE }
+        assertThat(restore.map { it.kind }).doesNotContain(Kind.REVERT) // never a partial revert of the group
+        assertThat(restore.filter { it.kind == Kind.ADD || it.kind == Kind.EDIT }).isNotEmpty()
+    }
+
+    @Test
+    fun `R4 restoring a deleted weigh-in on a day weighed again keeps one live weigh-in`() {
+        val today = real { t.dayClock.today() }
+        val old = real { weights.logToday(82.0) }
+        real { weights.deleteWeight(old.id) }
+        val fresh = real { weights.logToday(81.5) }
+        assertThat(fresh.id).isNotEqualTo(old.id)
+        val vm = vm()
+        val row = real { vm.state.first { !it.loading } }.rows.single { it.id == old.id }
+        real { vm.restore(row).join() }
+        val live = real { t.db.weightEntryDao().all() }.filter { it.deletedAt == null && it.logicalDay == today }
+        assertThat(live.map { it.id }).containsExactly(old.id) // the restored one; the newer one is set aside (DR-04)
     }
 }

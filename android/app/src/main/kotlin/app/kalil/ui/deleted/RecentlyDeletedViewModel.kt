@@ -71,9 +71,12 @@ class RecentlyDeletedViewModel
 
         fun restore(row: DeletedRow) = viewModelScope.launch {
             val ok = runCatching {
-                // 011 T606: a delete made in 1.9 is undone as its journal group (the whole delete, one revert);
-                // deletes from before 1.9 have none and use the old path.
-                if (food.revertWrites(tableOf(row.kind), listOf(row.id)).isEmpty()) return@runCatching true
+                // 011 T606: a delete made in 1.9 of this row alone is undone as its journal group; a row of a bulk
+                // delete (review R12), a weigh-in whose day was weighed again (R4) and a delete from before 1.9 use
+                // the per-row restore, itself journaled.
+                if (food.revertWrites(tableOf(row.kind), listOf(row.id), soleRow = true).isEmpty()) {
+                    return@runCatching true
+                }
                 when (row.kind) {
                     DeletedKind.FOOD -> food.restore(row.id)
                     // FT-02 (G13): the drink and its linked calories come back together.
