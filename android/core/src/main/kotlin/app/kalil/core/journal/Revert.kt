@@ -1,0 +1,150 @@
+package app.kalil.core.journal
+
+import app.kalil.core.day.SkippedSlots
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
+
+/**
+ * One journal row of a group: a data row as it was before the group ([before], null = it didn't exist) and after it.
+ * Snapshots are column → value maps of the Room row (the backup DTO's fields).
+ */
+data class RowChange(
+    val table: String,
+    val rowId: String,
+    val role: Role,
+    val before: JsonObject?,
+    val after: JsonObject?,
+) {
+    val key: RowKey get() = RowKey(table, rowId)
+}
+
+/**
+ * One write of a revert plan. [values] = the columns to set (never `updatedAt`: the app stamps it, B1). [tombstone] =
+ * set `deletedAt` to the stamp (a row the group added; never a hard delete, Constitution I).
+ */
+data class RowWrite(
+    val table: String,
+    val rowId: String,
+    val values: JsonObject,
+    val tombstone: Boolean = false,
+) {
+    /** The row after this write, stamped [stamp] (used by the property test and the in-memory model). */
+    fun applyTo(current: JsonObject?, stamp: Long): JsonObject {
+        val out = (current ?: JsonObject(emptyMap())).toMutableMap()
+        out.putAll(values)
+        if (tombstone) out[JournalTables.DELETED_AT] = JsonPrimitive(stamp)
+        out[JournalTables.UPDATED_AT] = JsonPrimitive(stamp)
+        return JsonObject(out)
+    }
+}
+
+sealed interface RevertPlan {
+    data class Ready(val writes: List<RowWrite>) : RevertPlan
+
+    /** Rows edited after the group: nothing is written (all or nothing, FR-H41); the UI opens the first one. */
+    data class Changed(val rows: List<RowKey>) : RevertPlan
+}
+
+/** FR-H41, A-2, data-model §5: whether a group can be reversed, and the writes that reverse it. */
+object Revert {
+    /** [current] = each touched row as it is now (absent key or null = no such row). */
+    fun plan(group: List<RowChange>, current: Map<RowKey, JsonObject?>): RevertPlan {
+        val changed = mutableListOf<RowKey>()
+        val writes = mutableListOf<RowWrite>()
+        group.filter { it.role != Role.TOUCH }.forEach { c ->
+            val now = current[c.key]
+            when {
+                c.role == Role.DELTA -> delta(c, now)?.let { writes += it }
+                else -> (if (c.table in JournalTables.FIELD_WISE) fieldWise(c, now) else row(c, now))
+                    ?.let { writes += it } ?: changed.add(c.key)
+            }
+        }
+        return if (changed.isEmpty()) RevertPlan.Ready(writes) else RevertPlan.Changed(changed)
+    }
+
+    /** ROW: the current content must equal [RowChange.after] (updatedAt aside); null = changed since. */
+    private fun row(c: RowChange, now: JsonObject?): RowWrite? {
+        val after = c.after ?: return if (now == null) RowWrite(c.table, c.rowId, c.before.orEmpty()) else null
+        if (now == null || now.withoutStamp() != after.withoutStamp()) return null
+        return if (c.before == null) {
+            RowWrite(c.table, c.rowId, JsonObject(emptyMap()), tombstone = true)
+        } else {
+            RowWrite(c.table, c.rowId, c.before.withoutStamp())
+        }
+    }
+
+    /** day_status: only the fields the group changed are compared and put back; skipped slots as a set (A-2). */
+    private fun fieldWise(c: RowChange, now: JsonObject?): RowWrite? {
+        val after = c.after ?: return null
+        val before = c.before ?: JournalTables.fieldWiseDefaults(c.table)
+        if (now == null) return null
+        val out = mutableMapOf<String, JsonElement>()
+        // A row the group created: only the state fields go back to "no state" (never its id or day).
+        val fields = changedFields(before, after).filter { c.before != null || it in before.keys }
+        for (field in fields) {
+            if (field == JournalTables.SKIPPED_SLOTS) {
+                val was = SkippedSlots.decode(before.text(field))
+                val became = SkippedSlots.decode(after.text(field))
+                val cur = SkippedSlots.decode(now.text(field))
+                out[field] = JsonPrimitive(SkippedSlots.encode(cur - (became - was) + (was - became)))
+            } else {
+                if (now[field] ?: JsonNull != after[field] ?: JsonNull) return null
+                out[field] = before[field] ?: JsonNull
+            }
+        }
+        return RowWrite(c.table, c.rowId, JsonObject(out))
+    }
+
+    /** DELTA: counters get the inverse (clamped ≥ 0); other fields go back only while unchanged since. */
+    private fun delta(c: RowChange, now: JsonObject?): RowWrite? {
+        val after = c.after ?: return null
+        now ?: return null
+        if (c.before == null && now.withoutStamp() == after.withoutStamp()) {
+            return RowWrite(c.table, c.rowId, JsonObject(emptyMap()), tombstone = true)
+        }
+        val before = c.before ?: JsonObject(emptyMap())
+        val out = changedFields(before, after).mapNotNull { field ->
+            when {
+                field in JournalTables.COUNTERS -> field to inverse(field, before, after, now)
+                c.before != null && (now[field] ?: JsonNull) == (after[field] ?: JsonNull) ->
+                    field to (before[field] ?: JsonNull)
+                else -> null
+            }
+        }.toMap()
+        return RowWrite(c.table, c.rowId, JsonObject(out))
+    }
+
+    /** A counter less what the group added (clamped at 0): later uses are kept. */
+    private fun inverse(field: String, before: JsonObject, after: JsonObject, now: JsonObject): JsonPrimitive {
+        val diff = (after.long(field) ?: 0L) - (before.long(field) ?: 0L)
+        return JsonPrimitive(((now.long(field) ?: 0L) - diff).coerceAtLeast(0L).toInt())
+    }
+
+    private fun changedFields(before: JsonObject, after: JsonObject): List<String> =
+        (before.keys + after.keys).filter {
+            it != JournalTables.UPDATED_AT &&
+                (before[it] ?: JsonNull) != (after[it] ?: JsonNull)
+        }
+            .distinct()
+
+    private fun JsonObject.text(field: String): String =
+        (this[field] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+            ?: ""
+
+    private fun JsonObject.long(field: String): Long? = (this[field] as? JsonPrimitive)?.let {
+        it.longOrNull ?: it.content.toDoubleOrNull()?.toLong()
+    }
+
+    private fun JsonObject?.orEmpty() = (this ?: JsonObject(emptyMap())).withoutStamp()
+}
+
+/** The row without `updatedAt` (content comparison, A-2). */
+fun JsonObject.withoutStamp(): JsonObject = JsonObject(filterKeys { it != JournalTables.UPDATED_AT })
+
+/** The row stamped [stamp]. */
+fun JsonObject.withStamp(
+    stamp: Long,
+): JsonObject = JsonObject(this + (JournalTables.UPDATED_AT to JsonPrimitive(stamp)))

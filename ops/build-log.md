@@ -2347,3 +2347,23 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `LocalClipboardManager`); left as they are (no behaviour change, not this task).
 - Green: `:core:test` 805/805; `verifyRoborazziDebug` (all `:app` unit tests in verify mode) 1738, 1 skipped, 0 failed —
   the 578 screenshot goldens are unchanged (no diff to review).
+
+### T601 `:core` journal model and revert rules (2026-12-04)
+- Red: `:core:compileTestKotlin` failed with the tests alone — "Unresolved reference 'AreaSummaries'" (and
+  `ChangeSummary`, `Revert`, `ChangeGroups`, `SummaryOf`).
+- `core/journal/`: `Journal.kt` (Area, Kind, Source, Role (A-2), DayAction, RowKey), `ChangeSummary` (locale-free,
+  `v` = 1, unknown `v`/enum/JSON → null = the generic sentence; names capped at 2 × 120), `JournalTables` (the 14
+  recorded tables, roles: `fast_log` TOUCH (derived, D-54), `library_food` DELTA, bookkeeping-only changes
+  (`updatedAt`, `importedAt`, `claudeRef`) TOUCH, `day_status` field-wise), `Revert.plan` (ROW = content precondition
+  without `updatedAt`, all or nothing; an added row → tombstone, never a hard delete; DELTA = counter inverse clamped
+  ≥ 0, other fields only while unchanged; day_status per changed field, skipped slots as set add/remove, a created
+  row → the no-state defaults), `SummaryOf` (the group summary derived from its rows: area, kind incl. MOVE/COPY,
+  names, count, kcal and kcal before, slot/toSlot, ml, kg, minutes, day action; MED rows carry no text, D-80),
+  `ChangeGroups` (newest first, the bar's group per A-3/A-12, `madeOn` per Q8, the reverted state along an
+  undo/redo chain, the count without reverts, bar action Undo/Redo(effect)), `AreaSummaries` (Food line, liters,
+  weekly weight change).
+- One test fix while going green: two RevertTest assertions read fields the group never changed from the write
+  (they are kept by not being written) — now read from `applyTo(now)`. Detekt: `food()`/`delta()`/`plan()` split.
+- Green: `app.kalil.core.journal.*` 37 tests (`ChangeSummaryTest` 4, `RevertTest` 12, `ChangeGroupsTest` 9,
+  `SummaryOfTest` 9 … incl. `RevertPropertyTest › T601 random apply and revert sequences keep the invariants`,
+  1,000 runs, seed 20261204); `:core:test` 842/842; `:core:ktlintCheck :core:detekt` green.

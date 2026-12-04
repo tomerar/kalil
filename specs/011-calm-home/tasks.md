@@ -55,7 +55,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: full gate green; screenshot diffs reviewed and logged; no visual change to 1.8 screens beyond the theme
     swap.
 
-- [ ] **T601 `:core` journal model and revert rules** (FR-H40, H41; data-model §2, §4, §5)
+- [x] **T601 `:core` journal model and revert rules** (FR-H40, H41; data-model §2, §4, §5)
   - Files: `core/src/main/kotlin/app/kalil/core/journal/` → `ChangeSummary.kt`, `Area.kt`/`Kind.kt`/`Source.kt`,
     `Revert.kt` (`canRevert`, `planRevert`), `ChangeGroup.kt` (grouping of rows into groups, newest first),
     `AreaSummaries.kt` (the one-line card summaries for home, from plain inputs). Tests under `core/src/test/...`.
