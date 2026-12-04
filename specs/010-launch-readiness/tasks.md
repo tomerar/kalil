@@ -64,7 +64,7 @@ T580 → T581 → T582 → T583 → T584 → T585 → T586 → T587 → T588 →
   formatVersion guard, backup work off the main thread.
 - [x] **T595 (FR-L03, FR-L55, FR-L56, K-17, K-38, K-39, K-40, K-42, NC-6)** Docs and repo hygiene; the Gemini leftovers;
   the flaky test; the security reporting channel (owner action); the personal-docs decision applied.
-- [ ] **T596** Checkpoint + release 1.8.1: full gate twice (SC-L6), QA F53–F57, a fresh-context review after the last
+- [x] **T596** *(2026-12-04: gate, reviews, merge (PR #30) and beta 1.8.1-beta.113 done; the public `app.kalil` release is deferred by the owner — run Actions › release when wanted)* Checkpoint + release 1.8.1: full gate twice (SC-L6), QA F53–F57, a fresh-context review after the last
   fix round, the EGM drift report, CHANGELOG (user words only), README, the public APK + SHA, Latest marked.
 
 ## Amendments

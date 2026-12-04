@@ -2322,3 +2322,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Old GitHub releases: owner chose to keep them (2026-12-04). 1.8.1 becomes Latest when the owner runs Actions › release.
 - Owner next: run `ops/create-signing-key.sh` (a NEW key, even if secrets exist — D10-02), then Actions › release ›
   Run workflow; verify cert ≠ debug, Latest, SHA-256, in-app update link.
+- 2026-12-04: PR #30 merged (6deaa8f). Owner: no public release now — beta 1.8.1-beta.113 (`app.kalil.beta`, fixed key,
+  installs over 1.8.0, sha256 75a4df43…891512fe) sent as a chat file. `ci` and `dev-build` are manual-only (save
+  Actions minutes). The private release key is not created in the repo or secrets yet; the public release waits.
