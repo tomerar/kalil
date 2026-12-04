@@ -1554,7 +1554,7 @@ derived from the food, and journaling hand actions needs a per-change role, new 
 taken: unchanged in 1.9.0 — End fast is corrected by the fast's own time edit (DR-33), Start fast by End fast.
 (a) Keep it so; record in the spec that the fast's controls are its own Undo (current build).
 (b) Journal them in 1.9.1 (new copy to approve; „נערך אחרי זה“ when the plan has moved the fast since).
-— status: open
+— status: answered 2026-12-04 by the owner: **(a)** keep as built (the fast's own controls are its Undo; not journaled in 1.9).
 
 ## 2026-12-04 — 011 review R18: „אל תציע“ Undo (fixer, safer option chosen)
 Hiding a suggestion („אל תציע“) is a device-only setting, not a table, so it is not in the journal and keeps its 1.6
@@ -1562,7 +1562,7 @@ timed snackbar Undo (A-10 maps it to the change bar). Safer option taken: unchan
 (a) Keep the snackbar; record in the spec that settings stay outside the bar (current build).
 (b) Journal it as a FOOD/EDIT change in the bar (a new non-table journal kind, 1.9.1).
 (c) No Undo; the hidden suggestion comes back from My foods.
-— status: open
+— status: answered 2026-12-04 by the owner: **(a)** keep the snackbar with „בטל“.
 
 ## 2026-12-04 — 011 review R4/R13: weigh-in Undo on a re-weighed day; asks after rotation (fixer, safer options chosen)
 R4: Undo of a weigh-in's delete on a day that has a newer weigh-in refuses („נערך אחרי זה“ opens the newer one);
@@ -1571,4 +1571,4 @@ an in-app ask leaves with the screen on rotation — he taps the "+" again; a no
 (a) Keep both (current build).
 (b) R4: the Undo replaces the newer weigh-in (it goes to Recently deleted) like the restore does.
 (c) R13: keep the in-app ask across rotation (needs a saved intent per screen).
-— status: open
+— status: answered 2026-12-04 by the owner: **(a)** R4 keep as built (the Undo is refused, „נערך אחרי זה“ + „פתח“; one weigh-in per day). R13 kept as built (architect: an in-app ask is dropped on rotation, he taps again).
