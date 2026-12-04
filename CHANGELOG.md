@@ -3,8 +3,27 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
-## [Unreleased]
+## [1.8.1] — 2026-12-03 — ready to share
 ### Changed
+- **The public app:** Kalil now comes from GitHub Releases ("Latest"), signed with a private key, with its SHA-256
+  next to the APK. It installs as a new app next to the old beta: back up in the beta, restore in the new app. The
+  in-app "Update" link opens the latest release.
+- **Calorie target:** a weight-loss target never goes below your daily floor and never above what your body burns. When
+  the two meet, Kalil keeps you at maintenance and says so kindly. New profiles get a floor of 1,200 or your resting
+  burn, whichever is higher; your saved floor stays as it is. You can change it in Settings, with a warning.
+- A goal weight below the healthy range for your height asks once more before it is saved.
+- Photo sharing with the sync is off for new installs. The sync refuses to send data to a public repository.
+- Bundled Claude instructions are general, with nothing personal in them.
+### Fixed
+- **Medication support:** a dose time after midnight lands on the right day; you can log a dose you already took; a
+  schedule change shows in the dose history and the visit summary follows the plan that was in force; changing the
+  schedule on a day you already took the dose keeps that day on the old plan.
+- Reminders that can't show are not set; at least a minute between alerts; after a clock or time zone change the
+  reminders are set again.
+- Very long shared text and very large backup files are refused kindly instead of slowing the app.
+- Saving a copy of data from a newer Kalil no longer changes that file and no longer freezes the screen.
+- קליל הציבורית מ-GitHub Releases עם מפתח פרטי; יעד ירידה לא מעל מה שהגוף שורף; תיקוני מועדי תרופה ותזכורות.
+### Privacy
 - Crash reports are no longer saved to `Download/Kalil`: they stay inside Kalil, and Settings › About › "Share crash
   report" sends the latest one where you choose. Older reports already in `Download/Kalil` are left there — you can
   delete them. The copy in your backup folder's `logs/` stays.
