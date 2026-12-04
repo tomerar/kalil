@@ -20,7 +20,7 @@ Claude's hourly review writes messages back. It is never the code repo.
 
 ## 3. Connect the app
 Kalil → Settings → **Claude sync**:
-- Data repo: `tomerar/kalil-data`
+- Data repo: `<you>/kalil-data`
 - GitHub token: paste it → **Save**. The token is stored encrypted on the phone and is never
   in any backup. You'll re-enter it after a reinstall.
 - "Share meal photos with Claude" (on by default) lets Claude check portions and hidden oil.
@@ -40,7 +40,7 @@ Follow `ops/claude-scheduled-task.md`.
 ```markdown
 # kalil-data
 
-Private data of the Kalil weight-loss app (owner: Tomer) and the memory/mailbox of his
+Private data of the Kalil weight-loss app and the memory/mailbox of its owner's
 Claude coach. Layout and rules: `specs/001-mvp-core/contracts/data-repo-layout.md` in
 `tomerar/kalil`. Review instructions: `ops/claude-review-prompt.md` there.
 
@@ -59,5 +59,5 @@ Claude coach. Layout and rules: `specs/001-mvp-core/contracts/data-repo-layout.m
 | `memory/insights.md`, `food-knowledge.md`, `decisions.md` | Claude | Long-term memory |
 
 Rules: each side writes only its own paths. Times are ISO-8601 with offset
-(Asia/Bangkok, +07:00). Nothing Claude proposes changes data until the owner taps Accept.
+(your time zone, e.g. +02:00). Nothing Claude proposes changes data until the owner taps Accept.
 ```

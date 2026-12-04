@@ -334,7 +334,7 @@ private fun SyncTime(label: Int, at: Long?) {
 private fun ClaudeSyncPreview() = KalilTheme {
     ClaudeSyncContent(
         ClaudeSyncUiState(
-            repo = "tomerar/kalil-data",
+            repo = "you/kalil-data",
             tokenSet = true,
             lastPush = 1_762_495_200_000,
             lastPull = 1_762_495_200_000,

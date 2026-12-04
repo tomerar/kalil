@@ -180,7 +180,7 @@ Install the newest `dev-*` APK over v0.2.0.
 Prerequisite: `ops/kalil-data-README.md` steps 1–3 (repo + token) and
 `ops/claude-scheduled-task.md` (scheduled task). Install the newest `dev-*` APK over v0.1.0.
 1. Open Kalil → allow notifications when asked (asked once).
-2. Settings › Claude sync: repo `tomerar/kalil-data`, paste the token → **Save** → within a
+2. Settings › Claude sync: repo `you/kalil-data`, paste the token → **Save** → within a
    minute "Last upload" shows a time. On GitHub: `profile.json`, `state/now.json`,
    `days/2026/…`, `snapshot/latest.json`, and your meal photos under `photos/`.
 3. Wrong token test: paste `abc` → Save → a red "GitHub didn't accept the token" line. Paste the

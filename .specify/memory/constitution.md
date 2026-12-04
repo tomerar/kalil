@@ -43,7 +43,7 @@ Numbers that drive decisions are computed by plain, unit-tested code — never b
 
 ### IV. Health Safety and Kindness
 
-The owner has a history of weight regain. The app supports sustainable change, not
+People who lose weight often regain it. The app supports sustainable change, not
 crash dieting.
 
 - A daily calorie floor exists that neither the algorithm nor AI can go below in a
@@ -116,11 +116,12 @@ Check that passes before implementation starts.
 - UI follows `docs/design-system.md` and `ux-flows.md`; stack and conventions follow
   `docs/stack.md`.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-03
+**Version**: 1.3.1 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-04
 
 *1.2.0 — English default + Hebrew i18n (replaces Hebrew-only); added Principle VII.*
 *1.3.0 — IV: the calorie floor bounds weight-loss targets but a target never exceeds maintenance; per-body default
 floor, settable with a warning (D-91, owner-requested research ruling, 010).*
+*1.3.1 — PATCH wording: IV opens with a general sentence instead of a personal one (public repo, 010 drift fix).*
 
 *1.1.0 — Photos may be synced to the private data repo (opt-in) for Claude review;
 external AI reviewers limited to messages/proposals.*

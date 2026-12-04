@@ -116,7 +116,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Phones are ARM (OnePlus 10T = arm64); x86 libs only serve emulators (debug keeps them).
+            // Phones are ARM (the reference device = arm64); x86 libs only serve emulators (debug keeps them).
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             // Beta (D-44): app.kalil.beta, always the fixed alpha key — adding release secrets later
             // must never change the beta's signature (that would force an uninstall).
