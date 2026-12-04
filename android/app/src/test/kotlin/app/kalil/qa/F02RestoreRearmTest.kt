@@ -61,7 +61,8 @@ class F02RestoreRearmTest : FlowTest() {
         val folder = tmp.newFolder()
         val backup = BackupService(ctx, t.db, t.clock, t.dayClock, s, testLocal()) { FileBackupFolder(folder) }
         val restore = RestoreService(t.db, backup, s, { FileBackupFolder(folder) }, t.clock)
-        val restored = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
+        // Unconfined: the event resumes on Room's thread, not on the test scheduler (full-suite flake, 1.8.1 gate).
+        val restored = backgroundScope.async(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
             RestoreService.restoredEvents.first()
         }
         restore.restore(restore.parseFile(json), RestoreMode.REPLACE)
