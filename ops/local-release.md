@@ -50,7 +50,10 @@ fixed key 3F:24:7B…, smoke OK (18.7 MB), holds `assets/food-bank.json` (82 KB)
 backup format 3; published via the `downloads` branch.
 **v1.8.0 (2026-12-03):** optional medication support (009 Phase 30), beta 1.8.0 run **112**, `app.kalil.beta` 1.8.0-beta.112
 (code 10800112), fixed key 3F:24:7B…, smoke OK (19.6 MB), holds `assets/food-bank.json`; sha256 41f7f370…ae4b16d; schema 5 /
-backup format 4; published via the `downloads` branch. **Next run number: 113.**
+backup format 4; published via the `downloads` branch. 
+**v1.8.1 (2026-12-04):** launch readiness (010), beta 1.8.1 run **113**, `app.kalil.beta` 1.8.1-beta.113 (code 10801113), fixed
+key 3F:24:7B…, smoke OK (19.6 MB); sha256 75a4df43…891512fe; schema 5 / backup format 4; sent to the owner as a chat file
+(owner 2026-12-04: no public release yet). **Next run number: 114.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).
