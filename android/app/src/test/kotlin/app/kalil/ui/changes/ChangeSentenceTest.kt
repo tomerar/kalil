@@ -138,4 +138,65 @@ class ChangeSentenceTest {
         val part = app.kalil.core.journal.MedPart.SIDE_EFFECT
         assertThat(plain(ChangeSummary(area = Area.MED, kind = c, medPart = part))).isEqualTo("תופעת לוואי נרשמה")
     }
+
+    // 011 drift D11-02 (round 5 Q8, A-3, C1): a change made today to another day says which day.
+    private val today = "2026-12-04"
+
+    private fun on(s: ChangeSummary, made: String = today) = ChangeSentence.of(res, s, made).filterNot { it in "⁦⁧⁨⁩" }
+
+    @Test
+    fun `D11-02 English - another day is named, today's own change is not`() {
+        val del = yogurt.copy(kind = Kind.DELETE, day = "2026-12-03")
+        assertThat(on(del)).isEqualTo("Deleted: Yogurt 3% · 150 kcal · from yesterday")
+        assertThat(on(del.copy(day = "2026-11-28"))).isEqualTo("Deleted: Yogurt 3% · 150 kcal · from 28.11")
+        assertThat(on(del.copy(day = today))).isEqualTo("Deleted: Yogurt 3% · 150 kcal")
+        assertThat(on(del.copy(day = null))).isEqualTo("Deleted: Yogurt 3% · 150 kcal")
+        // Closing yesterday never reads as today.
+        val close = ChangeSummary(area = Area.DAY, kind = Kind.DAY, dayAction = DayAction.CLOSE, day = "2026-12-03")
+        assertThat(on(close)).isEqualTo("Closed: yesterday")
+        assertThat(on(close.copy(dayAction = DayAction.REOPEN))).isEqualTo("Reopened: yesterday")
+        assertThat(on(close.copy(day = today))).isEqualTo("Day closed")
+        val undoClose = close.copy(kind = Kind.REVERT, revertsKind = Kind.DAY, day = "2026-11-28")
+        assertThat(on(undoClose)).isEqualTo("Reopened: 28.11")
+        // A copy into today: „to today“ and the meal.
+        val copy = ChangeSummary(
+            area = Area.FOOD,
+            kind = Kind.COPY,
+            count = 2,
+            day = "2026-12-03",
+            toDay = today,
+            toSlot = MealSlot.LUNCH,
+        )
+        assertThat(on(copy)).isEqualTo("Copied 2 items to today · Lunch")
+        assertThat(on(copy.copy(toSlot = null))).isEqualTo("Copied 2 items to today")
+        // A move from yesterday into today's dinner.
+        val move = yogurt.copy(
+            kind = Kind.MOVE,
+            names = listOf("Rice"),
+            day = "2026-12-03",
+            toDay = today,
+            toSlot = MealSlot.DINNER,
+        )
+        assertThat(on(move)).isEqualTo("Moved Rice to Dinner · from yesterday")
+    }
+
+    @Test
+    @Config(qualifiers = "iw")
+    fun `D11-02 Hebrew - מאתמול, a short date, and closing yesterday is not היום נסגר`() {
+        val del = yogurt.copy(kind = Kind.DELETE, names = listOf("יוגורט"), day = "2026-12-03")
+        assertThat(on(del)).isEqualTo("נמחק: יוגורט · 150 קק״ל · מאתמול")
+        assertThat(on(del.copy(day = "2026-11-28"))).isEqualTo("נמחק: יוגורט · 150 קק״ל · מ-28.11")
+        val close = ChangeSummary(area = Area.DAY, kind = Kind.DAY, dayAction = DayAction.CLOSE, day = "2026-12-03")
+        assertThat(on(close)).isEqualTo("נסגר: אתמול")
+        assertThat(on(close)).doesNotContain("היום")
+        val copy = ChangeSummary(
+            area = Area.FOOD,
+            kind = Kind.COPY,
+            count = 2,
+            day = "2026-12-03",
+            toDay = today,
+            toSlot = MealSlot.LUNCH,
+        )
+        assertThat(on(copy)).isEqualTo("הועתקו 2 פריטים להיום · לארוחת צהריים")
+    }
 }

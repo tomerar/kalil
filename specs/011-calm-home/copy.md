@@ -59,6 +59,12 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | change_moved_many | (plural) Moved %1$d items to %2$s | (plural) „%1$d פריטים הועברו ל%2$s“ |
 | change_copied | (plural) Copied %1$d items to %2$s | (plural) „הועתקו %1$d פריטים ל%2$s“ |
 | change_day_closed | Day closed | היום נסגר |
+| change_day_closed_on | Closed: %1$s (another day: "yesterday" / d.M) | נסגר: %1$s („אתמול“ / d.M) |
+| change_day_reopened_on | Reopened: %1$s | נפתח מחדש: %1$s |
+| change_from_yesterday | from yesterday (appended „ · “ to a sentence about yesterday, made today) | מאתמול |
+| change_from_day | from %1$s (d.M) | מ-%1$s |
+| change_day_yesterday | yesterday | אתמול |
+| change_today | today (a copy into today without a meal) | היום |
 | change_day_reopened | Day reopened | היום נפתח מחדש |
 | change_meal_skipped | %1$s marked as not eaten | %1$s סומן „לא אכלתי“ |
 | change_med_taken | Logged: %1$s | נרשם: %1$s |

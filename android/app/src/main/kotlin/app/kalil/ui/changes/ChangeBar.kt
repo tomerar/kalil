@@ -90,7 +90,7 @@ fun ChangeBar(
     val sentence = if (blocked != null) {
         res.getString(R.string.change_changed_since, ChangeSentence.subjectOf(res, ui.summary))
     } else {
-        ChangeSentence.of(res, ui.summary)
+        ChangeSentence.of(res, ui.summary, ui.group.madeDay)
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,

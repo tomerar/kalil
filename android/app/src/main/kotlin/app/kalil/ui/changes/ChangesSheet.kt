@@ -138,7 +138,7 @@ private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Uni
             val sentence = if (ui.changedSince != null) {
                 res.getString(R.string.change_changed_since, ChangeSentence.subjectOf(res, ui.summary))
             } else {
-                ChangeSentence.of(res, ui.summary)
+                ChangeSentence.of(res, ui.summary, row.group.madeDay)
             }
             Text(sentence, style = MaterialTheme.typography.bodyMedium)
             sourceLine(row.group.source)?.let {

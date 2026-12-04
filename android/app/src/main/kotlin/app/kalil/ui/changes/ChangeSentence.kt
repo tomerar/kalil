@@ -21,8 +21,59 @@ import java.util.Locale
  * „בוצע שינוי“. D-80: a medication sentence holds only the medication's name.
  */
 object ChangeSentence {
-    fun of(res: Resources, summary: ChangeSummary?): String {
+    /**
+     * [madeDay] (the group's, A-3): a change made that day to another day names the day it affects — „מאתמול“ or
+     * „מ-<d.M>“; closing or reopening another day says which („נסגר: אתמול“), and a copy into that day says
+     * „להיום“ (011 drift D11-02, round 5 Q8, C1). Null = no day words (a sentence about the same day).
+     */
+    fun of(res: Resources, summary: ChangeSummary?, madeDay: String? = null): String {
         val s = summary ?: return res.getString(R.string.change_generic)
+        val made = madeDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (made != null) onOtherDay(res, s, made)?.let { return it }
+        val sentence = sentence(res, s)
+        val affected = s.day?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        return if (made == null || affected == null || affected == made || sentence == generic(res)) {
+            sentence
+        } else {
+            val from = if (affected == made.minusDays(1)) {
+                res.getString(R.string.change_from_yesterday)
+            } else {
+                res.getString(R.string.change_from_day, shortDate(affected))
+            }
+            sentence + SEPARATOR + from
+        }
+    }
+
+    /** The sentences that are about a day itself: a close/reopen of another day, a copy into [made]. */
+    private fun onOtherDay(res: Resources, s: ChangeSummary, made: LocalDate): String? {
+        val day = s.day?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val action = when {
+            s.kind == Kind.DAY -> s.dayAction
+            s.kind == Kind.REVERT && s.revertsKind == Kind.DAY -> when (s.dayAction) {
+                DayAction.CLOSE -> DayAction.REOPEN
+                DayAction.REOPEN -> DayAction.CLOSE
+                else -> null
+            }
+            else -> null
+        }
+        if (day != null && day != made && (action == DayAction.CLOSE || action == DayAction.REOPEN)) {
+            val label = if (day == made.minusDays(1)) res.getString(R.string.change_day_yesterday) else shortDate(day)
+            val id = if (action == DayAction.CLOSE) R.string.change_day_closed_on else R.string.change_day_reopened_on
+            return res.getString(id, label)
+        }
+        if (s.kind == Kind.COPY && s.toDay == made.toString()) {
+            return s.toSlot?.let {
+                res.getQuantityString(R.plurals.copied_today, s.count, s.count, res.getString(slotName(it)))
+            } ?: res.getQuantityString(R.plurals.change_copied, s.count, s.count, res.getString(R.string.change_today))
+        }
+        return null
+    }
+
+    private fun generic(res: Resources) = res.getString(R.string.change_generic)
+
+    private fun shortDate(day: LocalDate) = isolate(day.format(DateTimeFormatter.ofPattern("d.M")))
+
+    private fun sentence(res: Resources, s: ChangeSummary): String {
         val amount = amount(res, s)
         val subject = names(res, s) ?: amount
         part(res, s, subject, amount)?.let { return it }

@@ -2083,6 +2083,18 @@
     </plurals>
     <string name="change_day_closed">היום נסגר</string>
     <string name="change_day_reopened">היום נפתח מחדש</string>
+    <!-- 011 drift D11-02: a change made today to another day names that day -->
+    <string name="change_from_yesterday">מאתמול</string>
+    <string name="change_from_day">מ-%1$s</string>
+    <string name="change_day_yesterday">אתמול</string>
+    <string name="change_today">היום</string>
+    <string name="change_day_closed_on">נסגר: %1$s</string>
+    <string name="change_day_reopened_on">נפתח מחדש: %1$s</string>
+    <plurals name="copied_today">
+        <item quantity="one">הועתק %1$d פריט להיום · ל%2$s</item>
+        <item quantity="two">הועתקו %1$d פריטים להיום · ל%2$s</item>
+        <item quantity="other">הועתקו %1$d פריטים להיום · ל%2$s</item>
+    </plurals>
     <string name="change_meal_skipped">%1$s סומן „לא אכלתי“</string>
     <string name="change_med_taken">נרשם: %1$s</string>
     <string name="change_reverted">הוחזר ל%2$s: %1$s</string>

@@ -32,7 +32,7 @@ fun rememberUndoAction(bar: ChangeBarViewModel): UndoAction? {
     return ui?.takeIf { it.action == app.kalil.core.journal.BarAction.Undo && it.changedSince == null }?.let {
         UndoAction(
             it.group.area,
-            res.getString(app.kalil.R.string.a11y_undo_action, ChangeSentence.of(res, it.summary)),
+            res.getString(app.kalil.R.string.a11y_undo_action, ChangeSentence.of(res, it.summary, it.group.madeDay)),
             bar::act,
         )
     }

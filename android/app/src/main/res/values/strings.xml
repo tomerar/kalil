@@ -2041,6 +2041,17 @@
     </plurals>
     <string name="change_day_closed">Day closed</string>
     <string name="change_day_reopened">Day reopened</string>
+    <!-- 011 drift D11-02: a change made today to another day names that day -->
+    <string name="change_from_yesterday">from yesterday</string>
+    <string name="change_from_day">from %1$s</string>
+    <string name="change_day_yesterday">yesterday</string>
+    <string name="change_today">today</string>
+    <string name="change_day_closed_on">Closed: %1$s</string>
+    <string name="change_day_reopened_on">Reopened: %1$s</string>
+    <plurals name="copied_today">
+        <item quantity="one">Copied %1$d item to today · %2$s</item>
+        <item quantity="other">Copied %1$d items to today · %2$s</item>
+    </plurals>
     <string name="change_meal_skipped">%1$s marked as not eaten</string>
     <string name="change_med_taken">Logged: %1$s</string>
     <string name="change_reverted">Back in %2$s: %1$s</string>
