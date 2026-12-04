@@ -4,9 +4,8 @@
 # (release.yml, the owner's private key). The debug APK is kept as a short-lived Actions artifact for testing.
 name: dev-build
 
+# Manual only (owner, 2026-12-04: save Actions minutes).
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

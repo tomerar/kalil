@@ -12,9 +12,10 @@ Precondition: `kalil-checkpoint` passed for the phase.
 2. Append to `CHANGELOG.md` (Keep a Changelog format; English + one Hebrew summary line):
    Added / Changed / Fixed, referencing task IDs and user stories.
 3. Update README "Status" and the Releases table (mark the version "in testing").
-4. Push; ensure CI green; mark the PR ready; merge with a **merge commit**
-   (`gh pr merge --merge`), not squash. `dev-build` only checks main and keeps a debug APK as a short-lived
-   Actions artifact; it publishes no release (D-92).
+4. Push; the local gate (twice, `--rerun-tasks`) is the merge check — `ci` and `dev-build` run only by hand
+   (owner, 2026-12-04: save Actions minutes; every commit subject, the merge title included, ends `[skip ci]`).
+   Merge with a **merge commit**, not squash. `dev-build` keeps a debug APK as a short-lived Actions artifact;
+   it publishes no release (D-92).
 4b. Write the QA report `ops/qa/report-vX.Y.Z.md` (skill `kalil-qa`); the release gate
    in `docs/qa-strategy.md` §6 must be met (0 open S1/S2).
 5. Write a short **owner test script** for this release in `ops/manual-tests.md`
