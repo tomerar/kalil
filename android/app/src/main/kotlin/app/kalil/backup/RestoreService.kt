@@ -658,8 +658,15 @@ class RestoreService
         }
 
         companion object {
-            /** Fired after every restore; KalilApplication re-arms reminders, fasting, movement and Claude alarms. */
-            val restoredEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+            /**
+             * Fired after every restore; KalilApplication re-arms reminders, fasting, movement and Claude alarms.
+             * DROP_OLDEST: "restored" is a signal; a slow collector must never make tryEmit fail for the others
+             * (a full buffer dropped the event — a full-suite-only test failure in the 1.8.1 gate).
+             */
+            val restoredEvents = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(
+                extraBufferCapacity = 1,
+                onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+            )
 
             private val mutableHeld = MutableStateFlow(false)
 
