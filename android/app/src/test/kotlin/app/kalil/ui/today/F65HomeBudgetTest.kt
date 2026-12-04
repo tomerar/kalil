@@ -6,10 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -61,7 +61,9 @@ class F65HomeBudgetTest {
 
     private var at by mutableStateOf(At.HOME)
     private var addSlot: MealSlot? = null
-    private val changes by lazy { ChangesViewModel(ChangeJournalRepository(rig.t.db, rig.food.changes), rig.t.dayClock) }
+    private val changes by lazy {
+        ChangesViewModel(ChangeJournalRepository(rig.t.db, rig.food.changes), rig.t.dayClock)
+    }
 
     private fun until(check: () -> Boolean) = compose.eventually { runCatching(check).getOrDefault(false) }
 
@@ -74,55 +76,55 @@ class F65HomeBudgetTest {
     @Composable
     private fun Place() {
         when (at) {
-        At.HOME -> {
-            rig.Today(
-                onCapture = { method, slot ->
-                    if (method == CaptureMethod.WEIGHT) {
-                        at = At.WEIGH
-                    } else if (method == CaptureMethod.WORKOUT) {
-                        at = At.WORKOUT // `TodayRoute` opens the workout dialog
-                    } else {
-                        addSlot = slot
-                        at = At.ADD
-                    }
-                },
-                onOpenFood = { at = At.FOOD },
-                onOpenChanges = { at = At.CHANGES },
-            )
-        }
-        At.FOOD -> rig.Food()
-        // As `TodayRoute` answers CaptureMethod.WEIGHT: the weight dialog over home.
-        At.WEIGH -> {
-            rig.Today()
-            KalilTheme {
-                WeightDialog(initial = null, referenceKg = null, onDismiss = { at = At.HOME }) {
-                    rig.vm.logWeight(it)
-                    at = At.HOME
-                }
-            }
-        }
-        At.ADD -> {
-            val vm = remember {
-                app.kalil.data.testAddFood(
-                    SavedStateHandle(mapOf("slot" to (addSlot ?: MealSlot.LUNCH).name)),
-                    rig.library,
-                    rig.undo,
-                    rig.food,
-                    rig.t,
-                    bank = emptyList(),
+            At.HOME -> {
+                rig.Today(
+                    onCapture = { method, slot ->
+                        if (method == CaptureMethod.WEIGHT) {
+                            at = At.WEIGH
+                        } else if (method == CaptureMethod.WORKOUT) {
+                            at = At.WORKOUT // `TodayRoute` opens the workout dialog
+                        } else {
+                            addSlot = slot
+                            at = At.ADD
+                        }
+                    },
+                    onOpenFood = { at = At.FOOD },
+                    onOpenChanges = { at = At.CHANGES },
                 )
             }
-            KalilTheme {
-                AddFoodRoute(onBack = { at = At.HOME }, onLogged = {}, onMethod = { _, _ -> }, viewModel = vm) {
-                    at = At.HOME
+            At.FOOD -> rig.Food()
+            // As `TodayRoute` answers CaptureMethod.WEIGHT: the weight dialog over home.
+            At.WEIGH -> {
+                rig.Today()
+                KalilTheme {
+                    WeightDialog(initial = null, referenceKg = null, onDismiss = { at = At.HOME }) {
+                        rig.vm.logWeight(it)
+                        at = At.HOME
+                    }
                 }
             }
-        }
-        At.CHANGES -> KalilTheme {
-            val ui by changes.state.collectAsState()
-            ui?.let { ChangesContent(it, changes, onOpenRecentlyDeleted = { at = At.DELETED }) }
-        }
-        At.WORKOUT, At.DELETED -> {}
+            At.ADD -> {
+                val vm = remember {
+                    app.kalil.data.testAddFood(
+                        SavedStateHandle(mapOf("slot" to (addSlot ?: MealSlot.LUNCH).name)),
+                        rig.library,
+                        rig.undo,
+                        rig.food,
+                        rig.t,
+                        bank = emptyList(),
+                    )
+                }
+                KalilTheme {
+                    AddFoodRoute(onBack = { at = At.HOME }, onLogged = {}, onMethod = { _, _ -> }, viewModel = vm) {
+                        at = At.HOME
+                    }
+                }
+            }
+            At.CHANGES -> KalilTheme {
+                val ui by changes.state.collectAsState()
+                ui?.let { ChangesContent(it, changes, onOpenRecentlyDeleted = { at = At.DELETED }) }
+            }
+            At.WORKOUT, At.DELETED -> {}
         }
     }
 

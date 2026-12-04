@@ -56,7 +56,9 @@ class A17RevertPropertyRoomTest {
                     val cols = (0 until c.columnCount).filter { c.getColumnName(it) != JournalTables.UPDATED_AT }
                     put(
                         c.getString(0),
-                        cols.joinToString("|") { "${c.getColumnName(it)}=${if (c.isNull(it)) "∅" else c.getString(it)}" },
+                        cols.joinToString("|") {
+                            "${c.getColumnName(it)}=${if (c.isNull(it)) "∅" else c.getString(it)}"
+                        },
                     )
                 }
             }
@@ -67,7 +69,11 @@ class A17RevertPropertyRoomTest {
      * After an undo: every row that existed before is back exactly; a row the change created stays only as a tombstone
      * (nothing is hard-deleted, so "as before" for a new row is "deleted").
      */
-    private fun assertAsBefore(n: Int, before: Map<String, Map<String, String>>, now: Map<String, Map<String, String>>) =
+    private fun assertAsBefore(
+        n: Int,
+        before: Map<String, Map<String, String>>,
+        now: Map<String, Map<String, String>>,
+    ) =
         tables.forEach { table ->
             val was = before.getValue(table)
             val rows = now.getValue(table)
@@ -75,9 +81,13 @@ class A17RevertPropertyRoomTest {
             rows.filterKeys { it !in was }.forEach { (key, row) ->
                 // A-2: day_status reverts field-wise — a day row the change created stays with its fields cleared.
                 val empty = table == JournalTables.DAY_STATUS &&
-                    row.contains("markedComplete=false") && row.contains("state=∅") && row.endsWith("skippedSlots=")
+                    row.contains("markedComplete=false") &&
+                    row.contains("state=∅") &&
+                    row.endsWith("skippedSlots=")
                 if (!empty) {
-                    assertWithMessage("step $n: $table new row $key is a tombstone").that(row).doesNotContain("deletedAt=∅")
+                    assertWithMessage(
+                        "step $n: $table new row $key is a tombstone",
+                    ).that(row).doesNotContain("deletedAt=∅")
                 }
             }
         }
@@ -93,35 +103,41 @@ class A17RevertPropertyRoomTest {
     /** One random user write through the app's repositories; false when it had nothing to act on. */
     private suspend fun step(r: Random): Boolean {
         val slots = MealSlot.entries
-        when (r.nextInt(8)) {
-            0, 1 -> food.log(
-                LogRequest(
-                    FoodSource.MANUAL,
-                    List(1 + r.nextInt(3)) { i ->
-                        NewItem("Food ${r.nextInt(100)}-$i", 50.0 + r.nextInt(200), 100.0 + r.nextInt(400), 5.0, 20.0, 3.0, ItemOrigin.MANUAL)
-                    },
-                    slots[r.nextInt(slots.size)],
-                ),
-            )
-            2 -> liveFood().takeIf { it.isNotEmpty() }?.let { ids -> food.softDeleteMany(listOf(ids[r.nextInt(ids.size)])) }
-                ?: return false
-            3 -> liveFood().takeIf { it.isNotEmpty() }?.let { ids ->
-                food.move(listOf(ids[r.nextInt(ids.size)]), CopyPlan.Target(today, slots[r.nextInt(slots.size)]))
-            } ?: return false
-            4 -> liveFood().takeIf { it.isNotEmpty() }?.let { ids ->
-                food.copy(listOf(ids[r.nextInt(ids.size)]), CopyPlan.Target(today.plusDays(1), slots[r.nextInt(slots.size)]))
-            } ?: return false
+        val op = r.nextInt(8)
+        val food = liveFood()
+        val drinks = liveWater()
+        val needs = when (op) {
+            in 2..4 -> food
+            6 -> drinks
+            else -> listOf("")
+        }
+        if (needs.isEmpty()) return false
+        val slot = slots[r.nextInt(slots.size)]
+        when (op) {
+            0, 1 -> this.food.log(LogRequest(FoodSource.MANUAL, List(1 + r.nextInt(3)) { item(r, it) }, slot))
+            2 -> this.food.softDeleteMany(listOf(food[r.nextInt(food.size)]))
+            3 -> this.food.move(listOf(food[r.nextInt(food.size)]), CopyPlan.Target(today, slot))
+            4 -> this.food.copy(listOf(food[r.nextInt(food.size)]), CopyPlan.Target(today.plusDays(1), slot))
             5 -> water.add(100 + 50 * r.nextInt(6))
-            6 -> liveWater().takeIf { it.isNotEmpty() }?.let { ids -> water.softDelete(ids[r.nextInt(ids.size)]) }
-                ?: return false
+            6 -> water.softDelete(drinks[r.nextInt(drinks.size)])
             else -> if (r.nextBoolean()) {
                 weight.logToday(70.0 + r.nextInt(300) / 10.0)
             } else {
-                days.skip(today.toString(), setOf(slots[r.nextInt(slots.size)]))
+                days.skip(today.toString(), setOf(slot))
             }
         }
         return true
     }
+
+    private fun item(r: Random, i: Int) = NewItem(
+        "Food ${r.nextInt(100)}-$i",
+        50.0 + r.nextInt(200),
+        100.0 + r.nextInt(400),
+        5.0,
+        20.0,
+        3.0,
+        ItemOrigin.MANUAL,
+    )
 
     @Test
     fun `A-17 SC-H2 seeded random writes - undo restores the before, redo the after, every column but updatedAt`() =
@@ -145,7 +161,9 @@ class A17RevertPropertyRoomTest {
             }
             assertWithMessage("groups checked").that(checked).isAtLeast(STEPS / 2)
             val kinds = t.db.changeJournalDao().all().map { it.kind }.toSet()
-            assertWithMessage("kinds covered").that(kinds).containsAtLeast(Kind.ADD, Kind.DELETE, Kind.MOVE, Kind.REVERT)
+            assertWithMessage(
+                "kinds covered",
+            ).that(kinds).containsAtLeast(Kind.ADD, Kind.DELETE, Kind.MOVE, Kind.REVERT)
         }
 }
 

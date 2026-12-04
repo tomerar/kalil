@@ -3,12 +3,11 @@ package app.kalil.ui.today
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -21,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
@@ -29,7 +27,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
@@ -45,6 +42,8 @@ import app.kalil.core.med.TakenChoice
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.med.enabledSites
 import app.kalil.notify.MedAlarmPlanner
+import app.kalil.ui.components.AreaCard
+import app.kalil.ui.components.AreaPill
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.med.MedCardUi
@@ -52,8 +51,6 @@ import app.kalil.ui.med.uiDirection
 import app.kalil.ui.med.withScheme
 import app.kalil.ui.settings.TimeDialog
 import app.kalil.ui.settings.hhmm
-import app.kalil.ui.components.AreaCard
-import app.kalil.ui.components.AreaPill
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -103,7 +100,9 @@ fun MedicationCard(
             }, tag = "med_taken_${med.id}")
         }
         first is MedCardLine.Unmarked ->
-            AreaPill(stringResource(R.string.med_card_took), { sheet = first.dose.id }, tag = "med_took_${first.medicationId}")
+            AreaPill(stringResource(R.string.med_card_took), {
+                sheet = first.dose.id
+            }, tag = "med_took_${first.medicationId}")
         else -> null
     }
     Column(modifier.fillMaxWidth().testTag("med_card"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -142,7 +141,11 @@ private fun summaryOf(ui: MedCardUi, line: MedCardLine?): String {
     return when (line) {
         is MedCardLine.Due -> dueText(ui, med!!, line.dose)
         is MedCardLine.Answered -> answeredText(ui, line)
-        is MedCardLine.Unmarked -> stringResource(R.string.med_card_unmarked, isolate(med!!.name), dayWord(line.dose.date, ui.today))
+        is MedCardLine.Unmarked -> stringResource(
+            R.string.med_card_unmarked,
+            isolate(med!!.name),
+            dayWord(line.dose.date, ui.today),
+        )
         null -> model.next?.let { stringResource(R.string.med_card_next, nextWord(it, ui)) }
             ?: stringResource(R.string.med_card_open)
     }
@@ -199,7 +202,13 @@ private fun answeredText(ui: MedCardUi, line: MedCardLine.Answered): String {
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun DoseSheet(ui: MedCardUi, med: MedicationEntity, line: MedCardLine, actions: MedCardActions, onClose: () -> Unit) {
+private fun DoseSheet(
+    ui: MedCardUi,
+    med: MedicationEntity,
+    line: MedCardLine,
+    actions: MedCardActions,
+    onClose: () -> Unit,
+) {
     val dose = when (line) {
         is MedCardLine.Due -> line.dose
         is MedCardLine.Unmarked -> line.dose

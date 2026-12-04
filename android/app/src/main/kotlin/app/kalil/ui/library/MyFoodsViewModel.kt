@@ -126,7 +126,6 @@ class MyFoodsViewModel
         private val step = MutableStateFlow<AmountStep?>(null)
         private val logged = MutableStateFlow(false)
 
-
         /** A-6 (T511): the index is built once per library change, off the main thread; a query runs there too. */
         @OptIn(ExperimentalCoroutinesApi::class)
         private val found = library.observeMyFoods()

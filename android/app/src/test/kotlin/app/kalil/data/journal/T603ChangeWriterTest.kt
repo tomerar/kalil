@@ -108,7 +108,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `F64_G3 A-10 a notification Undo reverts the change that wrote the row - a pre-1_9 row is left to the old path`() =
+    fun `F64_G3 A-10 a notification Undo reverts the change that wrote the row - a 1_8 row keeps the old path`() =
         runTest {
             val cup = app.kalil.data.repo.DrinkRequest(app.kalil.core.food.DrinkCatalog.WATER, 250, "Water")
             food.logDrink(cup)
@@ -239,7 +239,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `F64_I1 A-4 every user write path writes inside a change - no stray write reaches a journaled table`() = runTest {
+    fun `F64_I1 A-4 every user write path writes inside a change - no stray journaled write`() = runTest {
         val probe = StrayProbe(t.db)
         val undo = logRice()
         val entry = food.get(undo.entryId)!!

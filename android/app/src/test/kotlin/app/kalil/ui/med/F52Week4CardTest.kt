@@ -100,4 +100,3 @@ class F52Week4CardTest {
         assertThat(shown("med_week4")).isFalse()
     }
 }
-

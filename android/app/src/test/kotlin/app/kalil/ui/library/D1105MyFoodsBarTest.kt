@@ -6,9 +6,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.kalil.R
 import app.kalil.core.food.FoodBasis
 import app.kalil.core.food.FoodDefinition
 import app.kalil.core.food.Nutrients
@@ -37,7 +35,6 @@ class D1105MyFoodsBarTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val rig by lazy { TodayRig(tmp.newFolder()) }
-    private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     @After fun close() = rig.close()
 

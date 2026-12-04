@@ -145,7 +145,7 @@ private fun RowBody(
     val actions = (
         (if (locked) lockedActions(menu!!) else rowActions(onClick, onDelete, menu)) +
             listOfNotNull(undo?.accessibilityAction())
-        ).takeIf { !selecting }.orEmpty()
+    ).takeIf { !selecting }.orEmpty()
     val clickLabel = stringResource(if (selected == true) R.string.select_unselect else R.string.select_select)
     val longLabel = stringResource(R.string.select_select)
     val stateText = stringResource(if (selected == true) R.string.select_selected else R.string.select_not_selected)

@@ -118,6 +118,7 @@ class F60NoSwipeDeleteTest {
         assertThat(actions).contains("Delete")
         assertThat(compose.onAllNodesWithText("Tea").fetchSemanticsNodes()).isNotEmpty()
     }
+
     private fun journalRows() = runBlocking { rig.t.db.changeJournalDao().count() }
 
     /** The thumb flicks the whole list: fast swipes from the bottom up, then back down. */
