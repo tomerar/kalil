@@ -195,4 +195,24 @@ class SummaryOfTest {
         assertThat(s.area).isEqualTo(Area.WATER)
         assertThat(s.ml).isEqualTo(330)
     }
+
+    @Test
+    fun `T603 a My foods edit alone is a FOOD edit named after the food`() {
+        val before = row("id" to "f1", "updatedAt" to 1L, "deletedAt" to null, "name" to "Toast", "useCount" to 2)
+        val after = row("id" to "f1", "updatedAt" to 2L, "deletedAt" to null, "name" to "Rye toast", "useCount" to 2)
+        val s = SummaryOf.rows(listOf(c(JournalTables.LIBRARY_FOOD, before, after)))
+        assertThat(s.area).isEqualTo(Area.FOOD)
+        assertThat(s.kind).isEqualTo(Kind.EDIT)
+        assertThat(s.names).containsExactly("Rye toast")
+    }
+
+    @Test
+    fun `T603 A-24 the meal-move answer is a DAY edit of that meal`() {
+        val before = row("id" to "w1", "updatedAt" to 1L, "deletedAt" to null, "mealSlot" to "LUNCH", "startMin" to 720)
+        val after = row("id" to "w1", "updatedAt" to 2L, "deletedAt" to null, "mealSlot" to "LUNCH", "startMin" to 780)
+        val s = SummaryOf.rows(listOf(c(JournalTables.MEAL_WINDOW, before, after)))
+        assertThat(s.area).isEqualTo(Area.DAY)
+        assertThat(s.kind).isEqualTo(Kind.EDIT)
+        assertThat(s.slot).isEqualTo(MealSlot.LUNCH)
+    }
 }

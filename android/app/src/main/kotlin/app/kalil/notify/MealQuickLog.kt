@@ -80,6 +80,8 @@ class MealQuickLog
 
         /** B7: the Undo of exactly those rows — idempotent (a second tap changes nothing). */
         suspend fun undo(ids: List<String>) {
-            food.undo(UndoEvent.Copied(ids))
+            // 011 A-10: revert the change that logged them; meals logged before 1.9 take the old inverse.
+            val left = food.revertWrites(app.kalil.core.journal.JournalTables.FOOD_ENTRY, ids)
+            if (left.isNotEmpty()) food.undo(UndoEvent.Copied(left))
         }
     }

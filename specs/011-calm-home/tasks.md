@@ -75,7 +75,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     unchanged and `FROZEN_V6_SHA256` is set. The backup golden files are byte-identical. The repo export has no
     journal.
 
-- [ ] **T603 One writer: `ChangeWriter`** (FR-H40, H47; plan §2; G-3, G-5, G-12)
+- [x] **T603 One writer: `ChangeWriter`** (FR-H40, H47; plan §2; G-3, G-5, G-12)
   - Files: `data/journal/ChangeWriter.kt` (+ `ChangeTx`, `JournaledTable` adapters for the 13 tables in data-model
     §3), `data/journal/ChangeJournalRepository.kt` (groups for a day, latest undismissed, revert(groupId)),
     `food/UndoEvents.kt` (events now carry `groupId`), and every writer in the inventory: `FoodRepository`,

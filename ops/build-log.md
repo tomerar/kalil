@@ -2392,3 +2392,36 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `BackupScope`, schemaVersion 5, restore REPLACE/MERGE empties, module-only keeps food groups, deleteAll leaves no
   medication text); `app.kalil.data.*`, `backup.*`, `work.*`, `med.*`, `ui.settings.*`, `T594InputLimitsTest` green;
   `:app:ktlintCheck :app:detekt` green.
+
+### T603 One writer: `ChangeWriter` (2026-12-04)
+- Red: `T603ChangeWriterTest` written with the writer; proved red by mutation — `WaterRepository.add` without its
+  change → "A-4 every user write path writes inside a change - no stray write reaches a journaled table" FAILED
+  (`strays = [INSERT water_entry]`) and "A-5 the source comes from the entry point's context" FAILED. `SummaryOfTest`
+  "T603 a My foods edit alone is a FOOD edit…" and "T603 A-24 the meal-move answer is a DAY edit…" FAILED before the
+  `SummaryOf` fix (library-only groups read as DAY/FAST).
+- `ChangeWriter.change {}` (A-1: NonCancellable + one Room transaction, WriteClock stamps, no `DataMutex`; nested
+  changes join the outer group). Rows are recorded structurally by `JournalRecorder`: TEMP triggers on the 14
+  journaled tables, active only while a change records (`cj_on`), keep each row's pre-image at its first touch (also
+  before an INSERT, so an upsert/REPLACE keeps what it replaced) — a write path inside a change can't be missed (R61).
+  A group of only TOUCH rows, or rows that end as they began, is not journaled. `revert(groupId)` = Revert.plan →
+  one stamp for the whole revert (CR3-07) → generic UPDATE/INSERT, a REVERT group (`revertsGroupId`); redo = revert of
+  the revert; "changed since" writes nothing. A meal put back "unedited since import" keeps importedAt = updatedAt.
+- Wired: `FoodRepository.write {}` and `transaction {}` (Library, Claude accept), Water/Weight/DayStatus repositories
+  (injected writer), `MovementRepository` logs/deletes/restores, `HabitsRepository.checkIn` + `moveWindow` (A-24
+  meal-move answer; other window edits stay settings), `MedicationRepository` dose/extra/edit/symptom/task/done/undo
+  with D-80 names read inside the transaction (`namesOf`; `deleteAll` stays unjournaled, A-6). Health Connect: one
+  group per sync run (`WeightRepository.logDays`, A-20). `ChangeSource` (A-5) on the notification receivers' scopes,
+  the widget cup, the tile and the HC import. `UndoEvent.groupId` (set inside the change; `Logged.with()` keeps it);
+  `FoodRepository.undo` reverts the group first, the old inverse stays as fallback until T605 removes the snackbar.
+- A-10 (notification Undo → revert): water cup, meal quick log, close-day meals, med dose and task Undo revert the
+  newest group that touched the row (`revertWrites`); rows from before 1.9 take the old inverse.
+- A-4: `JournalArchitectureTest` (source scan of journaled DAO writers; journal never read by coach/data
+  repo/widgets/diagnostics; receivers set their source) + the runtime probe `StrayProbe` (TEMP triggers that catch a
+  journaled-table write made outside any change) in `T603ChangeWriterTest`.
+- Fixes on the way: the med UI tests (F47/F53) hung because the D-80 name lookup suspended on Main before the write
+  (Robolectric's waitUntil never resumed it) → names are read inside the transaction. Not yet journaled (deferred,
+  with reason): fast start/end/edit (A-2's DAY fast groups need a fast-field revert through `FoodFastStep`; T605
+  maps their Undo) and the launcher shortcut source (it opens the app; its writes are APP).
+- Green: `T603ChangeWriterTest` 10/10, `JournalArchitectureTest` 4/4, `SummaryOfTest` 11/11; `:core:test` 844/844;
+  `:app:testDebugUnitTest` 1,759 (1 skipped, 0 failed — incl. FoodUndoTest, ClaudeMealsFirstClassTest T420b,
+  T419Round3 CR3-07, F47/F53 med UI); `ktlintCheck detekt` green. 6.json unchanged (no column added).

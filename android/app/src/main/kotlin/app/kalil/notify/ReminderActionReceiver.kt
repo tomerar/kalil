@@ -18,7 +18,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+/** 011 A-5: every write from a notification button is journaled with its source (FR-H47). */
+private val scope = CoroutineScope(
+    SupervisorJob() + Dispatchers.Default +
+        app.kalil.data.journal.ChangeSource(app.kalil.core.journal.Source.NOTIFICATION),
+)
 
 private fun BroadcastReceiver.async(block: suspend () -> Unit) {
     val pending = goAsync()

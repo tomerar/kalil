@@ -72,7 +72,10 @@ class QuickDrink
 
         /** B7: the Undo of exactly that drink and its linked food — idempotent (a second tap changes nothing). */
         suspend fun undo(id: String) {
-            food.deleteDrink(id)
+            // 011 A-10: the change that logged it is reverted; a drink from before 1.9 takes the old inverse.
+            if (food.revertWrites(app.kalil.core.journal.JournalTables.WATER_ENTRY, listOf(id)).isNotEmpty()) {
+                food.deleteDrink(id)
+            }
         }
 
         companion object {

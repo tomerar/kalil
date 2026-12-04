@@ -66,6 +66,17 @@ interface ChangeJournalDao {
     )
     suspend fun deleteMedGroups()
 
+    /** A-10: the newest group (not a revert) that touched a row — what a notification's Undo reverts. */
+    @Query(
+        "SELECT groupId FROM change_journal WHERE tableName = :table AND rowId = :rowId AND kind != 'REVERT' " +
+            "ORDER BY at DESC, rowid DESC LIMIT 1",
+    )
+    suspend fun latestGroupOf(table: String, rowId: String): String?
+
     @Query("SELECT COUNT(*) FROM change_journal")
     suspend fun count(): Int
+
+    /** Every row, oldest first (tests; the sheet reads [groups]). */
+    @Query("SELECT * FROM change_journal ORDER BY at, rowid")
+    suspend fun all(): List<ChangeJournalEntity>
 }

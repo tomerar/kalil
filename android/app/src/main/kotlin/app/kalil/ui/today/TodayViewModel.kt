@@ -489,7 +489,7 @@ class TodayViewModel
                     return@launch
                 }
                 val out = food.snap(app.kalil.data.repo.SnapRequest(shot.entryId, path, shot.slot))
-                if (out is app.kalil.data.repo.LogOutcome.Logged) undoEvents.emit(out.undo.copy(snapSlot = shot.slot))
+                if (out is app.kalil.data.repo.LogOutcome.Logged) undoEvents.emit(out.undo.with(snapSlot = shot.slot))
             }
         }
 

@@ -31,7 +31,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
-private val medScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+/** 011 A-5: every write from a notification button is journaled with its source (FR-H47). */
+private val medScope = CoroutineScope(
+    SupervisorJob() + Dispatchers.Default +
+        app.kalil.data.journal.ChangeSource(app.kalil.core.journal.Source.NOTIFICATION),
+)
 
 /**
  * 009 T563 (FR-RX13…RX15, RX61…RX63): the module notification buttons — „נלקח“ (the dose row with the suggested site,
@@ -175,7 +179,10 @@ class MedActions(
     }
 
     private suspend fun undoDose(id: String, slot: Int) {
-        repo.undo(MedUndo.Rows(doses = mapOf(id to null)))
+        // 011 A-10: revert the change that wrote it; a dose from before 1.9 takes the old inverse.
+        if (repo.revertWrites(app.kalil.core.journal.JournalTables.MED_DOSE, listOf(id)).isNotEmpty()) {
+            repo.undo(MedUndo.Rows(doses = mapOf(id to null)))
+        }
         nm.cancel(MedAlarmPlanner.answerId(slot))
         coordinator.recompute()
     }
@@ -189,8 +196,11 @@ class MedActions(
     }
 
     private suspend fun undoTask(id: String, next: String?) {
-        repo.setDone(id, false)
-        next?.let { repo.undo(MedUndo.Rows(tasks = mapOf(it to null))) }
+        // 011 A-10: one revert takes back the done and the next repeat it created; before 1.9, the old inverse.
+        if (repo.revertWrites(app.kalil.core.journal.JournalTables.MED_TASK, listOf(id)).isNotEmpty()) {
+            repo.setDone(id, false)
+            next?.let { repo.undo(MedUndo.Rows(tasks = mapOf(it to null))) }
+        }
         nm.cancel(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
     }
 

@@ -234,7 +234,9 @@ class CloseDayPlanner
         /** B7: the inverse of what an answer wrote — idempotent. */
         suspend fun undo(intent: Intent) {
             val ids = intent.getStringExtra(EXTRA_IDS)?.split(SEPARATOR)?.filter { it.isNotBlank() }.orEmpty()
-            if (ids.isNotEmpty()) food.undo(app.kalil.food.UndoEvent.Copied(ids))
+            // 011 A-10: revert the change that logged them; meals logged before 1.9 take the old inverse.
+            val left = food.revertWrites(app.kalil.core.journal.JournalTables.FOOD_ENTRY, ids)
+            if (left.isNotEmpty()) food.undo(app.kalil.food.UndoEvent.Copied(left))
             val day = intent.getStringExtra(EXTRA_DAY)
             val slots = intent.getStringExtra(EXTRA_SLOTS)?.split(SEPARATOR)
                 ?.mapNotNull { n -> MealSlot.entries.firstOrNull { it.name == n } }?.toSet().orEmpty()

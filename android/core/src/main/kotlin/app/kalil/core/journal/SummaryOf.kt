@@ -14,14 +14,15 @@ import kotlin.math.roundToInt
  */
 object SummaryOf {
     fun rows(rows: List<RowChange>, hint: Area? = null, names: List<String> = emptyList()): ChangeSummary {
-        val primary = rows.filter { it.role == Role.ROW }
+        // A group of only library rows (My foods) is named after them (T603).
+        val primary = rows.filter { it.role == Role.ROW }.ifEmpty { rows.filter { it.role == Role.DELTA } }
         val area = hint ?: areaOf(primary)
         val base = when (area) {
             Area.FOOD -> food(primary)
             Area.WATER -> water(primary)
             Area.WEIGHT -> weight(primary)
             Area.MOVEMENT -> movement(primary)
-            Area.DAY -> day(primary)
+            Area.DAY -> mealMove(primary) ?: day(primary)
             Area.MED -> ChangeSummary(area = Area.MED, kind = kindOf(primary), day = primary.dayOf())
         }
         return if (names.isEmpty()) base else base.copy(names = ChangeSummary.of(area, base.kind, names).names)
@@ -46,6 +47,7 @@ object SummaryOf {
             JournalTables.WEIGHT_ENTRY in tables -> Area.WEIGHT
             JournalTables.WORKOUT_LOG in tables || JournalTables.MICRO_WORKOUT_LOG in tables -> Area.MOVEMENT
             tables.any { it in JournalTables.MED } -> Area.MED
+            JournalTables.LIBRARY_FOOD in tables -> Area.FOOD
             else -> Area.DAY
         }
     }
@@ -65,7 +67,9 @@ object SummaryOf {
         val kind = foodKind(rows, entries, items)
         val deleted = kind == Kind.DELETE
         val shown = items.filter { (if (deleted) it.before else it.after) != null }
-        val names = shown.mapNotNull { (if (deleted) it.before else it.after)?.str("name") }
+        // A My foods change alone (no meal): the food's own name.
+        val named = shown.ifEmpty { rows.filter { it.table == JournalTables.LIBRARY_FOOD } }
+        val names = named.mapNotNull { (if (deleted) it.before else it.after)?.str("name") }
         val entryBefore = entries.firstOrNull()?.before
         val entryAfter = entries.firstOrNull()?.after
         val created = kind == Kind.ADD || kind == Kind.COPY
@@ -140,6 +144,13 @@ object SummaryOf {
             minutes = minutes.takeIf { it > 0 },
             day = m.dayOf(),
         )
+    }
+
+    /** A-24: the meal-move answer — the meal's time changed (an edit of that meal, not a day state). */
+    private fun mealMove(rows: List<RowChange>): ChangeSummary? = rows.firstOrNull {
+        it.table == JournalTables.MEAL_WINDOW
+    }?.let { w ->
+        ChangeSummary(area = Area.DAY, kind = Kind.EDIT, slot = slotOf(w.after ?: w.before), day = rows.dayOf())
     }
 
     private fun day(rows: List<RowChange>): ChangeSummary {

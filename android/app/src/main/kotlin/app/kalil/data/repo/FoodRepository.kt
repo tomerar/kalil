@@ -296,6 +296,9 @@ class FoodRepository
         private val clock: DayClock,
         internal val writeClock: WriteClock = WriteClock(clock, WriteClock.databaseHighWater(db)),
         private val fastBreak: FastBreakThreshold = FastBreakThreshold(),
+        /** 011 T603: every food write is one journaled change (FR-H40). */
+        internal val changes: app.kalil.data.journal.ChangeWriter =
+            app.kalil.data.journal.ChangeWriter(db, clock, writeClock),
     ) {
         private val entries = db.foodEntryDao()
         private val items = db.foodItemDao()
@@ -820,8 +823,8 @@ class FoodRepository
         /** B14: deleted items are hidden (the relation loads every item of the entry). */
         private fun EntryWithItemsRow.live() = EntryWithItems(entry, items.filter { it.deletedAt == null })
 
-        /** Runs [block] in one database transaction (read-check-write without races). */
-        suspend fun <R> transaction(block: suspend () -> R): R = db.withTransaction { block() }
+        /** Runs [block] in one database transaction (read-check-write without races), as one journaled change (011). */
+        suspend fun <R> transaction(block: suspend () -> R): R = changes.change { db.withTransaction { block() } }
 
         /** Entries saved by Kalil ≤ 1.2 still marked PENDING (D-52 sweep). */
         suspend fun pending(): List<EntryWithItems> = entries.pending().mapNotNull { get(it.id) }
@@ -1091,13 +1094,28 @@ class FoodRepository
             return UndoEvent.Logged(before.id, fx)
         }
 
+        /** 011 A-10: a notification's Undo of [rowIds] in [table]; returns the ids left for the old inverse. */
+        suspend fun revertWrites(table: String, rowIds: List<String>): List<String> {
+            val threshold = fastBreak.kcal()
+            val legacyBefore = fastBreak.legacyBefore()
+            return changes.revertWrites(table, rowIds) { fast.run(threshold, legacyBefore = legacyBefore) }
+        }
+
         /**
          * G20 Undo = the inverse, in one transaction, every row stamped by the WriteClock (never the old updatedAt):
          * a new log is deleted (its fingerprint stops counting, so a re-import is new), a Review Confirm goes back to
          * the proposal, library deltas are reverted, and the fast is recomputed (a fast that meal broke reopens,
          * SM-T-02). Idempotent: a second Undo of the same event changes nothing. False = not a food event / gone.
          */
-        suspend fun undo(event: UndoEvent): Boolean = when (event) {
+        suspend fun undo(event: UndoEvent): Boolean {
+            // 011 T603: an event that knows its change group reverts exactly that group; the per-event inverse below
+            // stays for an event built outside a change, or a group pruned/changed since (removed at T605).
+            val group = event.groupId
+            if (group != null && revertGroup(group) is app.kalil.data.journal.RevertResult.Reverted) return true
+            return legacyUndo(event)
+        }
+
+        private suspend fun legacyUndo(event: UndoEvent): Boolean = when (event) {
             is UndoEvent.Logged -> write { undoLogged(event) }
             is UndoEvent.Deleted -> restore(event.entryId)
             is UndoEvent.Edited -> write { putBack(event.before) }
@@ -1368,9 +1386,21 @@ class FoodRepository
         private suspend fun <R> write(block: suspend () -> R): R {
             val threshold = fastBreak.kcal()
             val legacyBefore = fastBreak.legacyBefore()
-            return withContext(NonCancellable) {
-                db.withTransaction { block().also { fast.run(threshold, legacyBefore = legacyBefore) } }
+            return changes.change {
+                withContext(NonCancellable) {
+                    db.withTransaction { block().also { fast.run(threshold, legacyBefore = legacyBefore) } }
+                }
             }
+        }
+
+        /**
+         * 011 T603 (FR-H41): reverses a change group — Undo on the bar, the sheet's „בטל“, a redo (a revert of a
+         * revert) — and recomputes the fast from the food in the same transaction (D-54).
+         */
+        suspend fun revertGroup(groupId: String): app.kalil.data.journal.RevertResult {
+            val threshold = fastBreak.kcal()
+            val legacyBefore = fastBreak.legacyBefore()
+            return changes.revert(groupId) { fast.run(threshold, legacyBefore = legacyBefore) }
         }
 
         companion object {

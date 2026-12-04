@@ -446,7 +446,7 @@ class AddFoodViewModel
                     LogRequest(FoodSource.MANUAL, listOf(item), slot.value, day = day, entryId = entryId),
                 )
                 // A-16: marked as quick, so its Undo snackbar can offer „שמור לאוכל שלי“ (T525)
-                (outcome as? LogOutcome.Logged)?.let { LogOutcome.Logged(it.undo.copy(quickKcal = kcal)) } ?: outcome
+                (outcome as? LogOutcome.Logged)?.let { LogOutcome.Logged(it.undo.with(quickKcal = kcal)) } ?: outcome
             }
         }
 

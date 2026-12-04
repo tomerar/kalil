@@ -16,6 +16,8 @@ import app.kalil.data.entity.CheckInEntity
 import app.kalil.data.entity.FastLogEntity
 import app.kalil.data.entity.FastingConfigEntity
 import app.kalil.data.entity.MealWindowEntity
+import app.kalil.data.journal.ChangeWriter
+import app.kalil.data.journal.record
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FastAction
 import app.kalil.data.repo.FastBreakThreshold
@@ -46,6 +48,8 @@ class HabitsRepository
         private val clock: DayClock,
         private val writeClock: WriteClock = WriteClock(clock, WriteClock.databaseHighWater(db)),
         private val fastBreak: FastBreakThreshold = FastBreakThreshold(),
+        /** 011 T603: a check-in (and the meal-move answer, A-24) is one journaled change. */
+        private val changes: ChangeWriter = ChangeWriter(db, clock, writeClock),
     ) {
         private val fastStep = FoodFastStep(db, clock, writeClock)
 
@@ -53,6 +57,9 @@ class HabitsRepository
         val database: KalilDatabase get() = db
 
         fun observeWindows(): Flow<List<MealWindowEntity>> = db.mealWindowDao().observeAll()
+
+        /** 011 A-24: the meal-move answer is a journaled change (DAY, an edit); other window edits are settings. */
+        suspend fun moveWindow(window: MealWindowEntity) = changes.change { saveWindow(window) }
 
         suspend fun saveWindow(window: MealWindowEntity) = db.mealWindowDao().upsert(
             window.copy(updatedAt = writeClock.stamp(window.updatedAt)),
@@ -64,7 +71,10 @@ class HabitsRepository
             return entry.deletedAt == null && entry.offSchedule && db.checkInDao().all().none { it.entryId == entryId }
         }
 
-        suspend fun checkIn(entryId: String, reason: CheckInReason) {
+        suspend fun checkIn(entryId: String, reason: CheckInReason) =
+            changes.record { checkInNow(entryId, reason) }
+
+        private suspend fun checkInNow(entryId: String, reason: CheckInReason) {
             val s = clock.stamp()
             val at = writeClock.stamp()
             db.checkInDao().upsert(
