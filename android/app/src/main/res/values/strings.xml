@@ -741,8 +741,6 @@
     <string name="my_foods_duplicate">Duplicate &amp; edit</string>
     <string name="my_foods_archive">Archive</string>
     <string name="my_foods_restore">Restore</string>
-    <string name="my_foods_archived_snack">%1$s moved to the archive</string>
-    <string name="my_foods_restored_snack">%1$s is back in My foods</string>
     <string name="my_foods_log_kcal">Log · %1$s kcal</string>
     <string name="my_foods_how_much">How much?</string>
     <string name="my_foods_unit_share">Part of the recipe</string>
@@ -1536,7 +1534,6 @@
     <string name="add_food_not_found_manual">Not found? Manual entry</string>
     <string name="quick_save_action">Save to My foods</string>
     <string name="quick_save_title">Save to My foods as</string>
-    <string name="quick_saved">Saved to My foods</string>
     <string name="barcode_source_mine">Source: barcode</string>
     <string name="barcode_source_off">Source: Open Food Facts</string>
     <string name="barcode_snap_label">Snap the label in Claude</string>

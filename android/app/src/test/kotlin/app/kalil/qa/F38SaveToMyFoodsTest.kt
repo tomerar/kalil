@@ -251,14 +251,15 @@ class F38SaveToMyFoodsTest {
             vm.setArchived(dao.get(old.id)!!, false)
             real { vm.restoreClash.first { it != null } }
             vm.onRestoreClash(ClashAnswer.NEW) // „שחזר בכל זאת“
-            val back = real { vm.undoOffer.first { it != null } }
+            real { while (dao.get(old.id)!!.archivedAt != null) kotlinx.coroutines.delay(10) }
             val restored = dao.get(old.id)!!
             assertThat(restored.archivedAt).isNull()
             assertThat(restored.name).isEqualTo("Toast (2)") // never two live rows with one name
             assertThat(dao.get(live.id)!!.name).isEqualTo("Toast")
-            assertThat(back).isInstanceOf(app.kalil.ui.library.MyFoodsUndo.Restored::class.java)
-            vm.undoLast()
-            real { vm.undoOffer.first { it == null } }
+            // 011 A-10 / D11-05: the restore is one journaled change; the change bar's Undo is its revert.
+            val group = t.db.changeJournalDao().all().last().groupId
+            assertThat(real { food.changes.revert(group) })
+                .isInstanceOf(app.kalil.data.journal.RevertResult.Reverted::class.java)
             val undone = dao.get(old.id)!!
             assertThat(undone.archivedAt).isNotNull()
             assertThat(undone.name).isEqualTo("Toast")
@@ -270,7 +271,7 @@ class F38SaveToMyFoodsTest {
         library.setArchived(old.id, true)
         val vm = app.kalil.ui.library.MyFoodsViewModel(SavedStateHandle(), library, UndoEvents())
         vm.setArchived(dao.get(old.id)!!, false)
-        real { vm.undoOffer.first { it != null } }
+        real { while (dao.get(old.id)!!.archivedAt != null) kotlinx.coroutines.delay(10) }
         assertThat(vm.restoreClash.value).isNull()
         assertThat(dao.get(old.id)!!.archivedAt).isNull()
         assertThat(dao.get(old.id)!!.name).isEqualTo("Toast")

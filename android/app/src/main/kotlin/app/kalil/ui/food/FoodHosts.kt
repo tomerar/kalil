@@ -243,22 +243,14 @@ fun EntryEvents(viewModel: TodayViewModel, snackbar: SnackbarHostState): EntryFo
             }
         }
     }
-    // 007 T525: the name dialog of a quick entry saved from its snackbar, then „נשמר לאוכל שלי · בטל“.
+    // 007 T525: the name dialog of a quick entry saved from its snackbar; the save's Undo is in the change bar.
     quickSave?.let { kcal ->
         QuickSaveDialog(onSave = { name ->
             quickSave = null
             viewModel.saveQuick(name, kcal)
         }, onDismiss = { quickSave = null })
     }
-    val savedText = stringResource(R.string.quick_saved)
-    // R12: the offer is state — a rotation while it shows starts this again with the same offer
-    val savedOffer by viewModel.savedToMyFoods.collectAsStateWithLifecycle()
-    LaunchedEffect(savedOffer) {
-        val delta = savedOffer ?: return@LaunchedEffect
-        val undo = snackbar.showUndo(savedText, undoLabel, talkBackOn(context))
-        viewModel.savedShown()
-        if (undo) viewModel.undoSave(delta)
-    }
+    // 011 A-10 / D11-05: the quick save to My foods is journaled; its one Undo is the change bar's (no snackbar).
     // 007 A-9: the selection's save asks before it updates or numbers a taken name.
     val saveClash by viewModel.saveClash.collectAsStateWithLifecycle()
     saveClash?.let { app.kalil.ui.library.SaveClashDialog(it.prompt, viewModel::onSaveClash) }

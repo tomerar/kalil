@@ -38,10 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -120,21 +118,9 @@ fun MyFoodsRoute(
     viewModel: MyFoodsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val offer by viewModel.undoOffer.collectAsStateWithLifecycle()
     LaunchedEffect(state.logged) { if (state.logged) onLogged() }
+    // 011 A-10 / D11-05 (owner 2026-12-04): archive and restore are journaled; their one Undo is the change bar's.
     val snackbar = remember { SnackbarHostState() }
-    // R6: a food's name (a restored " (n)" too) is one bidi-isolated run in the sentence
-    val archivedName = app.kalil.ui.components.isolate((offer as? MyFoodsUndo.Archived)?.name.orEmpty())
-    val restoredName = app.kalil.ui.components.isolate((offer as? MyFoodsUndo.Restored)?.name.orEmpty())
-    val archived = stringResource(R.string.my_foods_archived_snack, archivedName)
-    val restored = stringResource(R.string.my_foods_restored_snack, restoredName)
-    val undoLabel = stringResource(R.string.action_undo)
-    LaunchedEffect(offer) {
-        val o = offer ?: return@LaunchedEffect
-        val text = if (o is MyFoodsUndo.Archived) archived else restored
-        val r = snackbar.showSnackbar(text, undoLabel, withDismissAction = true, duration = SnackbarDuration.Long)
-        if (r == SnackbarResult.ActionPerformed) viewModel.undoLast() else viewModel.undoShown()
-    }
     // 007 A-33: restoring a food whose name is taken asks first („שחזר בכל זאת“ / „ביטול“).
     val restoreClash by viewModel.restoreClash.collectAsStateWithLifecycle()
     restoreClash?.let { SaveClashDialog(it) { a -> viewModel.onRestoreClash(a) } }

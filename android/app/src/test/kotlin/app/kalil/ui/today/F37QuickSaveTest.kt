@@ -54,15 +54,10 @@ class F37QuickSaveTest {
         // 011 T609: Add food stays open, so its tray offers „שמור לאוכל שלי“ (T609AddFlowTest F63_G3); the event no
         // longer carries the marker, so Today does not offer it a second time. The save writer is the same.
         assertThat(event.quickKcal).isNull()
-        var got: app.kalil.food.LibraryDelta? = null
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            rig.vm.savedToMyFoods.collect { if (it != null) got = it }
-        }
         compose.runOnIdle { rig.vm.saveQuick("עוגה בעבודה", 350.0) }
-        until { got != null }
-        val saved = got!!
-        val row = runBlocking { rig.t.db.libraryFoodDao().get(saved.foodId)!! }
-        assertThat(row.name).isEqualTo("עוגה בעבודה")
+        until { runBlocking { rig.t.db.libraryFoodDao().all() }.any { it.name == "עוגה בעבודה" } }
+        val row = runBlocking { rig.t.db.libraryFoodDao().all() }.single { it.name == "עוגה בעבודה" }
+        val saveGroup = runBlocking { rig.t.db.changeJournalDao().all().last().groupId }
         assertThat(row.origin).isEqualTo(FoodOrigin.OWNER)
         assertThat(row.kcalPerServing).isEqualTo(350.0)
         assertThat(row.favorite).isFalse()
@@ -72,29 +67,25 @@ class F37QuickSaveTest {
         assertThat(item.name).isEqualTo("Quick calories")
         // Undo of the log does not delete the saved food
         runBlocking { rig.food.undo(event) }
-        assertThat(runBlocking { rig.t.db.libraryFoodDao().get(saved.foodId)!! }.deletedAt).isNull()
-        // its own Undo does
-        compose.runOnIdle { rig.vm.undoSave(saved) }
-        until { runBlocking { rig.t.db.libraryFoodDao().get(saved.foodId)!! }.deletedAt != null }
+        assertThat(runBlocking { rig.t.db.libraryFoodDao().get(row.id)!! }.deletedAt).isNull()
+        // its own Undo does: 011 A-10 / D11-05 — the change bar's revert of the save's group
+        runBlocking { rig.food.changes.revert(saveGroup) }
+        until { runBlocking { rig.t.db.libraryFoodDao().get(row.id)!! }.deletedAt != null }
     }
 
     @Test
-    fun `F37_I2 the Saved-to-My-foods Undo offer survives a rotation until the snackbar was shown`() {
-        var round by androidx.compose.runtime.mutableStateOf(0)
-        val seen = mutableListOf<Int>()
-        compose.setContent {
-            // a rotation: the snackbar's effect is torn down and started again
-            androidx.compose.runtime.key(round) {
-                val offer = rig.vm.savedToMyFoods.collectAsState().value
-                androidx.compose.runtime.LaunchedEffect(offer) { if (offer != null) seen += round }
-            }
-        }
-        compose.runOnIdle { rig.vm.saveQuick("Cake", 300.0) }
-        until { seen == listOf(0) }
-        compose.runOnIdle { round = 1 } // rotated before the snackbar finished
-        until { seen == listOf(0, 1) } // the same offer is shown again
-        compose.runOnIdle { rig.vm.savedShown() }
-        until { rig.vm.savedToMyFoods.value == null }
+    fun `F37_I2 the Saved-to-My-foods Undo survives a rotation - the bar reads it from the journal`() {
+        rig.vm.saveQuick("Cake", 300.0)
+        until { runBlocking { rig.t.db.libraryFoodDao().all() }.any { it.name == "Cake" } }
+        // A rotation (or a process death) makes a new bar: it offers the same Undo, read from the journal (D11-05).
+        val again = app.kalil.ui.changes.ChangeBarViewModel(
+            app.kalil.data.journal.ChangeJournalRepository(rig.t.db, rig.food.changes),
+            rig.t.dayClock,
+        )
+        compose.setContent { app.kalil.ui.changes.ChangeBarHost(again) }
+        until { again.state.value?.action == app.kalil.core.journal.BarAction.Undo }
+        again.act()
+        until { runBlocking { rig.t.db.libraryFoodDao().all() }.none { it.name == "Cake" && it.deletedAt == null } }
     }
 
     @Test

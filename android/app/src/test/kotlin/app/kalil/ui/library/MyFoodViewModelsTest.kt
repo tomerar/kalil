@@ -99,11 +99,13 @@ class MyFoodViewModelsTest {
         val vm = list()
         settle({ vm.state.value.foods }) { it.isNotEmpty() }
         vm.setArchived(r, true)
-        assertThat(settle({ vm.undoOffer.value }) { it != null }).isEqualTo(MyFoodsUndo.Archived(r.id, "Rice"))
         assertThat(settle({ vm.state.value.foods }) { it.isEmpty() }).isEmpty()
-        vm.undoLast()
+        // 011 A-10 / D11-05: the archive is one journaled change; its Undo is the change bar's (a revert).
+        val group = runBlocking { t.db.changeJournalDao().all().last().groupId }
+        assertThat(
+            runBlocking { food.changes.revert(group) },
+        ).isInstanceOf(app.kalil.data.journal.RevertResult.Reverted::class.java)
         assertThat(settle({ vm.state.value.foods.map { it.id } }) { it.isNotEmpty() }).containsExactly(r.id)
-        assertThat(vm.undoOffer.value).isNull()
     }
 
     @Test

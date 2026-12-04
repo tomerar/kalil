@@ -709,8 +709,6 @@
     <string name="my_foods_duplicate">שכפל וערוך</string>
     <string name="my_foods_archive">העבר לארכיון</string>
     <string name="my_foods_restore">החזר מהארכיון</string>
-    <string name="my_foods_archived_snack">%1$s הועבר לארכיון</string>
-    <string name="my_foods_restored_snack">%1$s חזר לאוכל שלי</string>
     <string name="my_foods_log_kcal">רשום · %1$s קק״ל</string>
     <string name="my_foods_how_much">כמה?</string>
     <string name="my_foods_unit_share">חלק מהמתכון</string>
@@ -1560,7 +1558,6 @@
     <string name="add_food_not_found_manual">לא מצאת? הזנה ידנית</string>
     <string name="quick_save_action">שמור לאוכל שלי</string>
     <string name="quick_save_title">לשמור לאוכל שלי בשם</string>
-    <string name="quick_saved">נשמר לאוכל שלי</string>
     <string name="barcode_source_mine">מקור: ברקוד</string>
     <string name="barcode_source_off">מקור: Open Food Facts</string>
     <string name="barcode_snap_label">צלם את התווית ב-Claude</string>
