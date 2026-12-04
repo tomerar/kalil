@@ -98,7 +98,7 @@ class T610WaterAreaTest {
     private val pinned18 = 2
 
     @Test
-    fun `SC-H4 a coffee cup and the minus - home card plus the area never take more taps than 1_8 Today`() {
+    fun `F65_G4 SC-H4 a coffee cup and the minus - home card plus the area never take more taps than 1_8 Today`() {
         show()
         val cup = measure(Place.TODAY) {
             openArea()
@@ -115,7 +115,7 @@ class T610WaterAreaTest {
     }
 
     @Test
-    fun `F64_G4 the Water area's Changes is one tap, pre-filtered to its day`() {
+    fun `T610 the Water area's Changes is one tap, pre-filtered to its day`() {
         var day: String? = null
         place = Place.WATER
         show { day = it }

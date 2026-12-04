@@ -44,7 +44,7 @@ class ChangesSheetUiTest {
     @After fun close() = t.close()
 
     @Test
-    fun `T606 a changed-since row offers Open, which opens that row`() {
+    fun `F62_B1 T606 a changed-since row offers Open, which opens that row`() {
         val id = runBlocking {
             food.log(
                 LogRequest(

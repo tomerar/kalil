@@ -91,7 +91,7 @@ class ChangeBarViewModelTest {
     }
 
     @Test
-    fun `T605 the bar shows after each kind in each area`() {
+    fun `F61_I2 T605 the bar shows after each kind in each area`() {
         val vm = vm()
         assertThat(vm.state.value).isNull()
         val id = log()
@@ -130,7 +130,7 @@ class ChangeBarViewModelTest {
     }
 
     @Test
-    fun `R11 a double tap on the bar undoes once - never an undo then a redo, never a false changed-since`() {
+    fun `F61_B2 R11 a double tap on the bar undoes once - never an undo then a redo, never a false changed-since`() {
         val vm = vm(tapWindowMs = 500)
         runBlocking { water.add(250) }
         val add = vm.shown()
@@ -148,7 +148,7 @@ class ChangeBarViewModelTest {
     }
 
     @Test
-    fun `T605 a row edited after the change - the bar says so and writes nothing`() {
+    fun `F61_B1 T605 a row edited after the change - the bar says so and writes nothing`() {
         val vm = vm()
         val w = runBlocking { water.add(250) }
         val add = vm.shown()
@@ -174,7 +174,7 @@ class ChangeBarViewModelTest {
     }
 
     @Test
-    fun `T605 no timeout - a minute later, and after process death, the same bar`() {
+    fun `F61_I1 T605 no timeout - a minute later, and after process death, the same bar`() {
         val vm = vm()
         log()
         val shown = vm.shown()
@@ -195,7 +195,7 @@ class ChangeBarViewModelTest {
     }
 
     @Test
-    fun `T605 D-80 a medication change hides while the module is off`() {
+    fun `F64_E1 T605 D-80 a medication change hides while the module is off`() {
         val vm = vm()
         log()
         vm.shown()

@@ -75,7 +75,7 @@ class ChangesViewModelTest {
     private fun ChangesUi.names() = rows.map { it.summary?.names?.firstOrNull() }
 
     @Test
-    fun `T606 C1 a change to a past day lists today and on that day`() {
+    fun `F62_E1 T606 C1 a change to a past day lists today and on that day`() {
         val past = LocalDate.parse(today()).minusDays(3).toString()
         log("Old soup", day = past)
         log("Toast")
@@ -87,7 +87,7 @@ class ChangesViewModelTest {
     }
 
     @Test
-    fun `T606 F62 undo an older change while newer ones exist - the row shows when, a refused one writes nothing`() {
+    fun `F62_M1 T606 undo an older change while newer ones exist - the row shows when, a refused one writes nothing`() {
         val a = log("Apple")
         val b = log("Bread")
         runBlocking { food.softDeleteMany(listOf(a)) }
@@ -110,7 +110,7 @@ class ChangesViewModelTest {
     }
 
     @Test
-    fun `T606 deleted only, the empty day, and the info line after a restore`() {
+    fun `F62_R1 T606 deleted only, the empty day, and the info line after a restore`() {
         val a = log("Apple")
         runBlocking { food.softDeleteMany(listOf(a)) }
         val local = DeviceLocalStore(tmp.newFolder())

@@ -50,7 +50,7 @@ class T610AreasHiltTest {
     private fun until(check: () -> Boolean) = compose.eventually { runCatching(check).getOrDefault(false) }
 
     @Test
-    fun `F64_B1 P13 module off - the medication area shows nothing and leaves at once`() {
+    fun `F65_M1 P13 module off - the medication area shows nothing and leaves at once`() {
         var back = 0
         compose.setContent { KalilTheme { MedAreaRoute(onBack = { back++ }, onOpenChanges = {}) } }
         until { back == 1 }
@@ -59,7 +59,7 @@ class T610AreasHiltTest {
     }
 
     @Test
-    fun `F64_G3 module on - the medication area shows the 009 place with Changes`() {
+    fun `F65_M1 module on - the medication area shows the 009 place with Changes`() {
         runBlocking { module.setEnabled(true) }
         var back = 0
         compose.setContent { KalilTheme { MedAreaRoute(onBack = { back++ }, onOpenChanges = {}) } }

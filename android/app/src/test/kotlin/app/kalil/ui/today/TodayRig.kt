@@ -319,6 +319,7 @@ class TodayRig(dir: File) {
         onYesterday: (String) -> Unit = {},
         onOpenFood: () -> Unit = {},
         onOpenWater: () -> Unit = {},
+        onOpenChanges: (() -> Unit)? = null,
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
@@ -351,7 +352,7 @@ class TodayRig(dir: File) {
                         )
                     }
                 }
-                app.kalil.ui.changes.ChangeBarHost(bar)
+                app.kalil.ui.changes.ChangeBarHost(bar, onOpenChanges = onOpenChanges)
             }
         }
     }

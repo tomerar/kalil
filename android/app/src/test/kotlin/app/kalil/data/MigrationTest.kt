@@ -461,7 +461,7 @@ class MigrationTest {
     }
 
     @Test
-    fun `F62 v5 to v6 - every real-shaped v5 row survives, the change journal is new and empty`() = runTest {
+    fun `F62_R2 v5 to v6 - every real-shaped v5 row survives, the change journal is new and empty`() = runTest {
         helper.createDatabase(dbName, 5).use { db ->
             db.execSQL(
                 "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +

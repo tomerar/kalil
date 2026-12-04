@@ -59,7 +59,7 @@ class T613WhatMovedTest {
     private fun shows() = runBlocking { source.shouldShow() }
 
     @Test
-    fun `A-16 an in-place update with 1_8 data shows it once - Got it ends it for good`() {
+    fun `F65_R1 A-16 an in-place update with 1_8 data shows it once - Got it ends it for good`() {
         oldWeight()
         assertThat(shows()).isTrue()
         assertThat(shows()).isTrue() // until he answers
@@ -101,7 +101,7 @@ class T613WhatMovedTest {
     }
 
     @Test
-    fun `FR-H60 the card - Got it, and Show me walks the three tips in his language`() {
+    fun `F65_U2 FR-H60 the card - Got it, and Show me walks the three tips in his language`() {
         var done = 0
         compose.setContent { KalilTheme { WhatMovedCard(onDone = { done++ }) } }
         compose.onNodeWithText(ctx.getString(R.string.moved_title)).assertExists()

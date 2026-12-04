@@ -145,7 +145,7 @@ class ChangeSentenceTest {
     private fun on(s: ChangeSummary, made: String = today) = ChangeSentence.of(res, s, made).filterNot { it in "⁦⁧⁨⁩" }
 
     @Test
-    fun `D11-02 English - another day is named, today's own change is not`() {
+    fun `F61_E1 D11-02 English - another day is named, today's own change is not`() {
         val del = yogurt.copy(kind = Kind.DELETE, day = "2026-12-03")
         assertThat(on(del)).isEqualTo("Deleted: Yogurt 3% · 150 kcal · from yesterday")
         assertThat(on(del.copy(day = "2026-11-28"))).isEqualTo("Deleted: Yogurt 3% · 150 kcal · from 28.11")

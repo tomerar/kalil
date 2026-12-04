@@ -82,7 +82,7 @@ class T612NavigationTest {
     }
 
     @Test
-    fun `FR-H10 the bar is Today, Food, Progress, More - no Claude or Diary tab`() {
+    fun `F65_G2 FR-H10 the bar is Today, Food, Progress, More - no Claude or Diary tab`() {
         app()
         listOf("Today", "Food", "Progress", "More").forEach {
             compose.waitUntilAtLeastOneExists(hasText(it) and isSelectable(), 10_000)
@@ -92,7 +92,7 @@ class T612NavigationTest {
     }
 
     @Test
-    fun `ux 1 an area opened from More returns to More, one opened from Today returns to Today`() {
+    fun `F65_I1 ux 1 an area opened from More returns to More, one opened from Today returns to Today`() {
         app()
         tab("More")
         on(MoreRoute::class)
@@ -112,7 +112,7 @@ class T612NavigationTest {
     }
 
     @Test
-    fun `ux 1 Back on a tab root goes to Today, Back on Today leaves the app`() {
+    fun `F65_I1 ux 1 Back on a tab root goes to Today, Back on Today leaves the app`() {
         app()
         tab("Progress")
         on(ProgressRoute::class)
@@ -138,7 +138,7 @@ class T612NavigationTest {
     }
 
     @Test
-    fun `ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
+    fun `F65_B1 ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
         app(openFeed = 1)
         on(ClaudeRoute::class)
         assertThat(nav.previousBackStackEntry?.destination?.hasRoute(MoreRoute::class)).isTrue()

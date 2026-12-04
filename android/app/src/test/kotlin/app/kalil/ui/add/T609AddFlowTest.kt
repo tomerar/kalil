@@ -115,7 +115,7 @@ class T609AddFlowTest {
     }
 
     @Test
-    fun `F63_I1 Back halfway - what was added is already saved, nothing is lost`() {
+    fun `F63_I1 F63_B1 Back halfway - what was added is already saved, nothing is lost`() {
         saveFoods("Apple" to 52.0, "Rice" to 130.0)
         show(vm(SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))))
         addBySearch("Apple")
@@ -162,7 +162,7 @@ class T609AddFlowTest {
     }
 
     @Test
-    fun `F63_I2 process death mid-flow - the items are saved and the tray rebuilds from the database`() {
+    fun `F63_I2 F63_R2 process death mid-flow - the items are saved and the tray rebuilds from the database`() {
         saveFoods("Apple" to 52.0, "Rice" to 130.0)
         val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
         val first = vm(handle)

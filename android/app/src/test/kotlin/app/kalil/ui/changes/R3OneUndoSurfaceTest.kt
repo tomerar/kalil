@@ -67,7 +67,7 @@ class R3OneUndoSurfaceTest {
     private fun dayChange() = (rig.undo.flow.replayCache.lastOrNull() as? UndoEvent.DayChanged)?.change
 
     @Test
-    fun `R3 the editor's delete offers its Undo with the change's group - the bar, not a snackbar`() {
+    fun `F61_G2 R3 the editor's delete offers its Undo with the change's group - the bar, not a snackbar`() {
         val id = runBlocking { rig.food.log(FoodSource.MANUAL, listOf(rice), slot = MealSlot.LUNCH) }
         val vm = EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), rig.food, rig.undo, rig.t.dayClock)
         runBlocking { withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.form != null } } } }

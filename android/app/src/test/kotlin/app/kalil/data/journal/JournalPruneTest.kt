@@ -61,7 +61,7 @@ class JournalPruneTest {
     }
 
     @Test
-    fun `T607 31-day-old groups go, 29-day-old ones stay, and a second run changes nothing`() = runBlocking {
+    fun `F62_E2 T607 31-day-old groups go, 29-day-old ones stay, and a second run changes nothing`() = runBlocking {
         val dao = t.db.changeJournalDao()
         dao.insertAll(group("old", daysAgo = 31) + group("young", daysAgo = 29) + group("today", daysAgo = 0))
 
@@ -74,7 +74,7 @@ class JournalPruneTest {
     }
 
     @Test
-    fun `T607 the cut-off follows the clock - a day later the 29-day group is 30 days and a bit, and goes`() =
+    fun `F62_E3 T607 the cut-off follows the clock - a day later the 29-day group is 30 days and a bit, and goes`() =
         runBlocking {
             val dao = t.db.changeJournalDao()
             dao.insertAll(group("young", daysAgo = 29, rows = 1))

@@ -61,7 +61,7 @@ class T606RecentlyDeletedRevertTest {
     }
 
     @Test
-    fun `T606 C-7 a 1_9 delete comes back as the revert of its group`() {
+    fun `F61_R1 T606 C-7 a 1_9 delete comes back as the revert of its group`() {
         val id = soup()
         real { food.softDelete(id) }
         val vm = vm()

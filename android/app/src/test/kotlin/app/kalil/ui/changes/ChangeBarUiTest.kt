@@ -45,7 +45,7 @@ class ChangeBarUiTest {
     @After fun close() = rig.close()
 
     @Test
-    fun `T605 delete - the bar says what, Undo brings it back, Delete again removes it`() {
+    fun `F61_G1 T605 delete - the bar says what, Undo brings it back, Delete again removes it`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         compose.setContent { rig.Food() }
         compose.eventually {

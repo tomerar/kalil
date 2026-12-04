@@ -66,7 +66,7 @@ class T603ChangeWriterTest {
         ).isTrue()
 
     @Test
-    fun `F62 a food log is one FOOD ADD group from the app, and its Undo event knows it`() = runTest {
+    fun `F62_G2 a food log is one FOOD ADD group from the app, and its Undo event knows it`() = runTest {
         val undo = logRice()
         val g = groups()
         assertThat(g).hasSize(1)
@@ -81,7 +81,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `F62 Undo reverts the group, the revert is a REVERT group, and reverting that is the redo`() = runTest {
+    fun `F62_M1 Undo reverts the group, the revert is a REVERT group, and reverting that is the redo`() = runTest {
         val undo = logRice()
         assertThat(food.undo(undo)).isTrue()
         assertThat(food.get(undo.entryId)!!.entry.deletedAt).isNotNull()
@@ -96,7 +96,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `FR-H41 a group whose rows changed since is not reverted - nothing is written`() = runTest {
+    fun `F62_B1 FR-H41 a group whose rows changed since is not reverted - nothing is written`() = runTest {
         val undo = logRice()
         val entry = food.get(undo.entryId)!!
         edit(entry)
@@ -108,7 +108,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `A-10 a notification Undo reverts the change that wrote the row - a pre-1_9 row is left to the old path`() =
+    fun `F64_G3 A-10 a notification Undo reverts the change that wrote the row - a pre-1_9 row is left to the old path`() =
         runTest {
             val cup = app.kalil.data.repo.DrinkRequest(app.kalil.core.food.DrinkCatalog.WATER, 250, "Water")
             food.logDrink(cup)
@@ -121,7 +121,7 @@ class T603ChangeWriterTest {
         }
 
     @Test
-    fun `A-5 the source comes from the entry point's context`() = runTest {
+    fun `F64_G1 A-5 the source comes from the entry point's context`() = runTest {
         withContext(ChangeSource(Source.WIDGET)) { water.add(250) }
         withContext(ChangeSource(Source.NOTIFICATION)) {
             habits.checkIn("e1", app.kalil.core.model.CheckInReason.HUNGRY)
@@ -131,7 +131,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `A-1 nested changes join the outer group - one user action is one group`() = runTest {
+    fun `F62_I1 A-1 nested changes join the outer group - one user action is one group`() = runTest {
         changes.change {
             water.add(250)
             weight.logToday(84.2)
@@ -147,7 +147,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `A-20 a Health Connect sync run is one group with its source`() = runTest {
+    fun `F64_G2 A-20 a Health Connect sync run is one group with its source`() = runTest {
         withContext(ChangeSource(Source.HEALTH_CONNECT)) {
             weight.logDays(
                 mapOf("2026-11-05" to 85.0, "2026-11-06" to 84.6),
@@ -239,7 +239,7 @@ class T603ChangeWriterTest {
     }
 
     @Test
-    fun `A-4 every user write path writes inside a change - no stray write reaches a journaled table`() = runTest {
+    fun `F64_I1 A-4 every user write path writes inside a change - no stray write reaches a journaled table`() = runTest {
         val probe = StrayProbe(t.db)
         val undo = logRice()
         val entry = food.get(undo.entryId)!!

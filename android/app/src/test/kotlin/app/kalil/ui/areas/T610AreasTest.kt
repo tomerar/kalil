@@ -42,7 +42,7 @@ class T610AreasTest {
     @After fun close() = t.close()
 
     @Test
-    fun `F64_G1 Weight area - a weigh-in opens its editor, Delete is journaled, Changes is one tap`() {
+    fun `T610 Weight area - a weigh-in opens its editor, Delete is journaled, Changes is one tap`() {
         val weights = WeightRepository(t.db.weightEntryDao(), t.dayClock, stamps, changes)
         val row = runBlocking { weights.logForDay("2026-11-05", 90.4) }
         val vm = WeighInsViewModel(weights)
@@ -68,7 +68,7 @@ class T610AreasTest {
     }
 
     @Test
-    fun `F64_G2 Movement area - Changes and + Workout`() {
+    fun `T610 Movement area - Changes and + Workout`() {
         var opened = 0
         compose.setContent {
             KalilTheme { MovementAreaScreen(MovementUi(), {}, { opened++ }, {}) { _, _, _, _ -> } }

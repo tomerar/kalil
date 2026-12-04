@@ -28,7 +28,7 @@ class NoSwipeDeleteTest {
     )
 
     @Test
-    fun `FR-H51 no swipe-to-dismiss anywhere in ui`() {
+    fun `F60_E4 FR-H51 no swipe-to-dismiss anywhere in ui`() {
         val found = sources.filterValues { swipe.containsMatchIn(it.readText()) }.keys
         assertWithMessage("delete from the editor or the menu, never by a gesture (FR-H50)").that(found).isEmpty()
     }

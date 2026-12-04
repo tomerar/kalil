@@ -95,7 +95,7 @@ class T611HomeTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring = true))
 
     @Test
-    fun `FR-H04 home has no entry row, no delete and no row menu - a semantics scan`() {
+    fun `F60_U1 F65_E2 FR-H04 home has no entry row, no delete and no row menu - a semantics scan`() {
         rigUsed = true
         rig.log("Shakshuka", 520.0, MealSlot.BREAKFAST)
         rig.log("Soup", 220.0, MealSlot.LUNCH)
@@ -125,7 +125,7 @@ class T611HomeTest {
     }
 
     @Test
-    fun `A-14 a meal is due with his usual - one tap logs it, Something else opens Add food for that meal`() {
+    fun `F65_G4 A-14 a meal is due with his usual - one tap logs it, Something else opens Add food for that meal`() {
         val logged = mutableListOf<UsualChip>()
         home(usual = UsualChipsActions(AddFoodSamples.todayChips(false), { logged += it }))
         compose.onNodeWithContentDescription("Log Cooked white rice, 234 calories").performClick()
@@ -135,7 +135,7 @@ class T611HomeTest {
     }
 
     @Test
-    fun `A-14 no usual - Log Lunch opens Add food, and Snap in Claude only when Claude is installed`() {
+    fun `F65_G4 A-14 no usual - Log Lunch opens Add food, and Snap in Claude only when Claude is installed`() {
         home(claude = false)
         compose.onNodeWithText("Log Lunch").performClick()
         assertThat(captured).containsExactly(CaptureMethod.FAVORITE to MealSlot.LUNCH)
@@ -150,7 +150,7 @@ class T611HomeTest {
     }
 
     @Test
-    fun `FR-H03 from 14_00 with no meal due - I want a snack opens the craving flow`() {
+    fun `F65_G4 FR-H03 from 14_00 with no meal due - I want a snack opens the craving flow`() {
         var craving = 0
         home(TodaySamples.lunchtime.copy(nextAction = NextAction.None, cravingChip = true), onCraving = { craving++ })
         compose.onNodeWithText("I want a snack").performClick()
@@ -158,7 +158,7 @@ class T611HomeTest {
     }
 
     @Test
-    fun `ux 2_2 the cards - Food summary and + Add, water +last drink, card tap opens the area`() {
+    fun `F65_G1 ux 2_2 the cards - Food summary and + Add, water +last drink, card tap opens the area`() {
         var food = 0
         val drank = mutableListOf<Int>()
         home(onOpenFood = { food++ }, onAddWater = { drank += it })
@@ -173,7 +173,7 @@ class T611HomeTest {
     }
 
     @Test
-    fun `ux 2_3 an earlier day - the pills are hidden except Food, which adds to that day`() {
+    fun `F65_E1 ux 2_3 an earlier day - the pills are hidden except Food, which adds to that day`() {
         val added = mutableListOf<Pair<String, MealSlot?>>()
         val past = TodaySamples.lunchtime.copy(
             day = "2026-11-06",
@@ -194,7 +194,7 @@ class T611HomeTest {
         .fetchSemanticsNodes().size
 
     @Test
-    fun `ux 2_4 the status line counts the banners, and each row keeps its 1_8 copy and action`() {
+    fun `F65_G4 ux 2_4 the status line counts the banners, and each row keeps its 1_8 copy and action`() {
         val spy = StatusSpy(blocked = true, restore = true, story = "w1")
         home(status = spy)
 
@@ -230,7 +230,7 @@ class T611HomeTest {
     }
 
     @Test
-    fun `P6 backup-broken stays an inline banner on home, never in the sheet`() {
+    fun `F65_G4 P6 backup-broken stays an inline banner on home, never in the sheet`() {
         home(TodaySamples.lunchtime.copy(backupBroken = true))
         scrollTo("Backup paused")
         compose.onAllNodes(androidx.compose.ui.test.hasTestTag(STATUS_LINE_TAG)).assertCountEquals(0)
