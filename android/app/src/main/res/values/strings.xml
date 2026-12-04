@@ -2088,4 +2088,19 @@
     <string name="day_label_today">Today</string>
     <string name="day_label_yesterday">Yesterday</string>
     <string name="a11y_undo_action">Undo: %1$s</string>
+    <plurals name="tray_line">
+        <item quantity="one">%1$s: %2$d added · %3$s kcal</item>
+        <item quantity="other">%1$s: %2$d added · %3$s kcal</item>
+    </plurals>
+    <string name="tray_meal_total">%1$s now %2$s kcal</string>
+    <string name="tray_times">×%1$d</string>
+    <string name="tray_done">Done</string>
+    <string name="tray_remove">Remove %1$s</string>
+    <string name="tray_added">Added: %1$s</string>
+    <string name="tray_removed">Removed: %1$s</string>
+    <string name="tray_quick">Logged %1$s kcal</string>
+    <string name="tray_expand_cd">Show the items added</string>
+    <string name="tray_collapse_cd">Hide the items added</string>
+    <string name="add_row_added">Added</string>
+    <string name="add_close">Done</string>
 </resources>

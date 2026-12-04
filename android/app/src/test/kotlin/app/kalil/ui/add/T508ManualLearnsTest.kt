@@ -79,7 +79,7 @@ class T508ManualLearnsTest {
         val add = testAddFood(SavedStateHandle(), library, undo, food, t, bank = emptyList())
         add.onQuery("250") // 007 FR-M07: the number query
         add.logQuickKcal("Quick calories")
-        withContext(Dispatchers.Default) { withTimeout(10_000) { add.logged.first { it } } }
+        withContext(Dispatchers.Default) { withTimeout(10_000) { add.logged.first { it > 0 } } }
         assertThat(t.db.foodEntryDao().all()).hasSize(1)
         assertThat(t.db.libraryFoodDao().all()).isEmpty()
     }

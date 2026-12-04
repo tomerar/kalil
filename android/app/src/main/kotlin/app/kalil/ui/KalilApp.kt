@@ -386,7 +386,8 @@ fun KalilApp(
         snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
         bottomBar = {
             androidx.compose.foundation.layout.Column {
-                if (!inOnboarding) {
+                // 011 T609: the add flow has its own tray (line 2 = its last change); the bar waits until it ends.
+                if (!inOnboarding && destination?.hasRoute(AddFoodDest::class) != true) {
                     app.kalil.ui.changes.ChangeBarHost(
                         changeBar,
                         onOpenChanges = { openChanges(null, null) },
@@ -530,11 +531,13 @@ fun KalilApp(
                     }
                     composable<AddFoodDest> { entry ->
                         val day = entry.toRoute<AddFoodDest>().day // T408: the sheet's other ways keep the day
+                        // 011 T609 (FR-H30): a log stays here; „סיום“ / Back leave to where the flow started.
                         AddFoodRoute(
-                            onBack = { navController.popBackStack() },
-                            onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onBack = { navController.backToOrigin() },
+                            onLogged = {},
+                            onDone = { navController.backToOrigin() },
                             onMethod = { method, slot ->
-                                navController.capture(method, slot, openClaude, pasteFromClaude, day)
+                                navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
                             onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
                             // 007 FR-M05 / A-14: „לא מצאת…“ → manual entry with the name (or the kcal) and the meal.
@@ -548,7 +551,7 @@ fun KalilApp(
                     composable<MyFoodsDest> {
                         app.kalil.ui.library.MyFoodsRoute(
                             onBack = { navController.popBackStack() },
-                            onLogged = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onLogged = { navController.backToAdd() },
                             onEdit = { id, kind, copy -> navController.navigate(MyFoodEditDest(id, kind.name, copy)) },
                         )
                     }
@@ -558,7 +561,7 @@ fun KalilApp(
                             // T413: a food from the label is logged too → Today shows its Undo.
                             onSaved = { logged ->
                                 if (logged) {
-                                    navController.popBackStack(TodayRoute, inclusive = false)
+                                    navController.backToAdd()
                                 } else {
                                     navController.popBackStack()
                                 }
@@ -569,8 +572,8 @@ fun KalilApp(
                         val entryId = entry.toRoute<ReviewDest>().entryId
                         ProvideNavScope {
                             ReviewProposalRoute(
-                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
-                                onBack = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                onDone = { navController.backToAdd() },
+                                onBack = { navController.backToAdd() },
                                 // T403: "Enter manually" edits this meal in Today's edit sheet.
                                 onManual = {
                                     navController.getBackStackEntry<TodayRoute>().savedStateHandle[EDIT_REQUEST] =
@@ -584,7 +587,7 @@ fun KalilApp(
                         val slot = entry.toRoute<BarcodeDest>().slot
                         val barcodeDay = entry.toRoute<BarcodeDest>().day
                         BarcodeRoute(
-                            onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                            onDone = { navController.backToAdd() },
                             onBack = { navController.popBackStack() },
                             // T413 (G30): a miss → the My food form with the barcode only; Save logs it.
                             onCreateFromLabel = { code ->
@@ -602,7 +605,8 @@ fun KalilApp(
                     composable<ClaudeMealDest> {
                         ProvideNavScope {
                             app.kalil.ui.claudemeal.ClaudeMealRoute(
-                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                // FR-H33: a Claude meal is one step — back to where the flow started, not always Today
+                                onDone = { navController.backToOrigin() },
                                 onBack = {
                                     if (!navController.popBackStack()) navController.navigate(TodayRoute)
                                 },
@@ -636,7 +640,7 @@ fun KalilApp(
                     composable<ManualEntryDest> {
                         ProvideNavScope {
                             ManualEntryRoute(
-                                onDone = { navController.popBackStack(TodayRoute, inclusive = false) },
+                                onDone = { navController.backToAdd() },
                                 onBack = { navController.popBackStack() },
                             )
                         }
@@ -816,6 +820,21 @@ private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.Food
     restoreState = true
 }
 
+/**
+ * 011 T609 (FR-H32): leaves the add flow to where it started — Food when the flow began there, else Today (a share
+ * with nothing under it lands on Today).
+ */
+internal fun NavHostController.backToOrigin() {
+    if (popBackStack<app.kalil.ui.navigation.FoodRoute>(inclusive = false)) return
+    if (popBackStack<TodayRoute>(inclusive = false)) return
+    navigate(TodayRoute) { popUpTo(graph.id) { inclusive = true } }
+}
+
+/** 011 T609: an item saved on a step of the flow (manual, barcode, My foods, review) returns to Add food's tray. */
+internal fun NavHostController.backToAdd() {
+    if (!popBackStack<AddFoodDest>(inclusive = false)) backToOrigin()
+}
+
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {
     popUpTo(graph.id) { inclusive = true }
@@ -829,12 +848,18 @@ private fun NavHostController.capture(
     pasteFromClaude: (MealSlot?, String?) -> Unit,
     /** T408 (L9): an earlier day from Today's ‹ day › — every way of logging lands on it; null = now. */
     day: String? = null,
+    /** 011 T609: asked from Add food itself (its result returns there). */
+    fromAdd: Boolean = false,
 ) {
     when (method) {
         CaptureMethod.CLAUDE -> openClaude(slot, day)
         CaptureMethod.PASTE -> pasteFromClaude(slot, day)
         CaptureMethod.MANUAL -> navigate(ManualEntryDest(slot = slot?.name, day = day))
-        CaptureMethod.BARCODE -> navigate(BarcodeDest(slot = slot?.name, day = day))
+        CaptureMethod.BARCODE -> {
+            // 011 ux §13.2: a scan from the "+" sheet opens Add food underneath, so it lands in the tray.
+            if (!fromAdd) navigate(AddFoodDest(slot = slot?.name, day = day))
+            navigate(BarcodeDest(slot = slot?.name, day = day))
+        }
         else -> navigate(AddFoodDest(slot = slot?.name, day = day))
     }
 }

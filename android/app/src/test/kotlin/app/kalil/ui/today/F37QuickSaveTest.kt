@@ -51,7 +51,9 @@ class F37QuickSaveTest {
         compose.runOnIdle { add.logQuickKcal("Quick calories") }
         until { rig.lastUndo() is UndoEvent.Logged }
         val event = rig.lastUndo() as UndoEvent.Logged
-        assertThat(event.quickKcal).isEqualTo(350.0) // A-16: the marker
+        // 011 T609: Add food stays open, so its tray offers „שמור לאוכל שלי“ (T609AddFlowTest F63_G3); the event no
+        // longer carries the marker, so Today does not offer it a second time. The save writer is the same.
+        assertThat(event.quickKcal).isNull()
         var got: app.kalil.food.LibraryDelta? = null
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
             rig.vm.savedToMyFoods.collect { if (it != null) got = it }

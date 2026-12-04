@@ -1,0 +1,176 @@
+package app.kalil.ui.add
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kalil.R
+import app.kalil.core.model.MealSlot
+import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.isolate
+import app.kalil.ui.today.slotName
+import kotlin.math.roundToInt
+
+/** The tray's actions: „סיום“, ✕ on an item, line 2's „בטל“ and (after quick calories) „שמור לאוכל שלי“. */
+class TrayActions(
+    val onDone: () -> Unit = {},
+    val onRemove: (String) -> Unit = {},
+    val onUndo: () -> Unit = {},
+    val onSaveQuick: (Double) -> Unit = {},
+)
+
+/**
+ * 011 T609 (FR-H31, ux §13.4): the meal tray above the keyboard — hidden until something was added. Collapsed:
+ * „צהריים: נוספו 2 · 450 קק״ל“ + „סיום“, line 2 = the flow's last change with „בטל“. A tap expands it: the items with ✕
+ * and the meal's whole total. It is not the change bar (the bar is hidden on this screen).
+ */
+@Composable
+fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) {
+    val summary = tray.summary
+    if (summary == null && tray.last == null) return
+    var open by rememberSaveable { mutableStateOf(false) }
+    val meal = tray.slot?.let { stringResource(slotName(it)) }.orEmpty()
+    Surface(
+        tonalElevation = 3.dp,
+        shadowElevation = 3.dp,
+        modifier = modifier.fillMaxWidth().imePadding().testTag(TRAY_TAG),
+    ) {
+        Column(Modifier.navigationBarsPadding().animateContentSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (summary != null) {
+                val line = pluralStringResource(
+                    R.plurals.tray_line,
+                    summary.count,
+                    meal,
+                    summary.count,
+                    formatNumber(summary.kcal),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.weight(1f).heightIn(min = 48.dp).clickable(
+                            onClickLabel = stringResource(
+                                if (open) R.string.tray_collapse_cd else R.string.tray_expand_cd,
+                            ),
+                        ) { open = !open }.semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(if (open) Icons.Rounded.ExpandMore else Icons.Rounded.ExpandLess, null)
+                        Text(
+                            line,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    Button(onClick = actions.onDone, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.tray_done))
+                    }
+                }
+            }
+            tray.last?.let { LastChange(it, actions) }
+            if (open && summary != null) {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                tray.items.forEach { item ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            item.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "${formatNumber(item.kcal.roundToInt())} ${stringResource(R.string.unit_kcal)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        IconButton(onClick = { actions.onRemove(item.entryId) }) {
+                            Icon(Icons.Rounded.Close, stringResource(R.string.tray_remove, item.name))
+                        }
+                    }
+                }
+                tray.mealKcal?.let { kcal ->
+                    if (tray.slot != null && tray.slot != MealSlot.OTHER) {
+                        Text(
+                            stringResource(R.string.tray_meal_total, meal, formatNumber(kcal)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Line 2: „נוסף: <name> · בטל“, „הוסר: <name> · בטל“, or „נרשם 350 קק״ל · בטל · שמור לאוכל שלי“. */
+@Composable
+private fun LastChange(change: TrayChange, actions: TrayActions) {
+    val quick = (change as? TrayChange.Added)?.quickKcal
+    val text = when {
+        quick != null -> stringResource(R.string.tray_quick, formatNumber(quick.roundToInt()))
+        change is TrayChange.Removed -> stringResource(R.string.tray_removed, isolate(change.name))
+        else -> stringResource(R.string.tray_added, isolate((change as TrayChange.Added).name))
+    }
+    Row(
+        Modifier.fillMaxWidth().testTag(TRAY_LAST_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (change.groupId != null) {
+            TextButton(onClick = actions.onUndo, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_undo))
+            }
+        }
+        if (quick != null) {
+            TextButton(onClick = { actions.onSaveQuick(quick) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.quick_save_action))
+            }
+        }
+    }
+}
+
+const val TRAY_TAG = "meal_tray"
+const val TRAY_LAST_TAG = "meal_tray_last"

@@ -2130,4 +2130,21 @@
     <string name="day_label_today">היום</string>
     <string name="day_label_yesterday">אתמול</string>
     <string name="a11y_undo_action">בטל: %1$s</string>
+    <plurals name="tray_line">
+        <item quantity="one">%1$s: נוסף %2$d פריט · %3$s קק״ל</item>
+        <item quantity="two">%1$s: נוספו %2$d · %3$s קק״ל</item>
+        <item quantity="many">%1$s: נוספו %2$d · %3$s קק״ל</item>
+        <item quantity="other">%1$s: נוספו %2$d · %3$s קק״ל</item>
+    </plurals>
+    <string name="tray_meal_total">ב%1$s עכשיו %2$s קק״ל</string>
+    <string name="tray_times">×%1$d</string>
+    <string name="tray_done">סיום</string>
+    <string name="tray_remove">הסר את %1$s</string>
+    <string name="tray_added">נוסף: %1$s</string>
+    <string name="tray_removed">הוסר: %1$s</string>
+    <string name="tray_quick">נרשם %1$s קק״ל</string>
+    <string name="tray_expand_cd">הצג את הפריטים שנוספו</string>
+    <string name="tray_collapse_cd">הסתר את הפריטים שנוספו</string>
+    <string name="add_row_added">נוסף</string>
+    <string name="add_close">סיום</string>
 </resources>

@@ -2514,3 +2514,29 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   delete nothing, copy to today = 1 tap, top-bar callbacks, A-29 action reverts the add); `MainShellTest` updated
   (Today · Food · Progress); new `FoodScreenshotTest` (food_today 8 variants, food_past_day 4). Full
   `:app:testDebugUnitTest`: 1806 tests, the one failure was the shell's tab label (fixed). ktlint, detekt green.
+
+### T609 Add flow without bouncing + meal tray (2026-12-04)
+- Red: `:core` `MealTrayTest` — "Unresolved reference 'MealTray'"; `T609AddFlowTest` / `T609AddFlowNavTest` against the
+  1.8 code — compile errors (no `onDone`, no tray, the view model's one-log `logged` flag).
+- `:core` `MealTray` (line totals, "+" ×N per row, saved-state codec). `ui/add/AddFlow` (A-28: the flow's adds in the
+  `SavedStateHandle`, the tray rebuilt from the database; ✕ = a journaled `softDeleteMany`; line 2's „בטל“ reverts that
+  change's group). `ui/add/MealTray` (above the keyboard: „צהריים: נוספו 2 · 255 קק״ל“ + „סיום“; tap = the items with ✕
+  and „בצהריים עכשיו …“; line 2 „נוסף/הוסר: … · בטל“, after quick calories „נרשם 350 קק״ל · בטל · שמור לאוכל שלי“ with
+  the one save writer and its clash dialog). `AddFoodViewModel`: a log no longer closes the screen — a new entry id
+  per item (SM-F-05 kept per item), the search clears and keeps focus; „כמו אתמול“ keeps its one-step exit (FR-H33).
+  Top bar ✕ „סיום“; system Back = „סיום“. "+" turns ✓ and shows „×2“ for a second portion.
+- Navigation: the ten `popBackStack(TodayRoute)` calls → `backToAdd()` (manual, barcode, My foods, My food edit,
+  review) or `backToOrigin()` (Add food's „סיום“, Claude meal) — Food stays Food; a barcode from the "+" sheet opens
+  Add food underneath. The change bar is hidden on Add food (the tray is its bar). Kept on Today until T611: Review's
+  „הזן ידנית“ and Claude's „פתח“ open the edit sheet on Today.
+- Deviation (ponytail): no nested `AddGraph` / `AddFlowViewModel` — the flow's state lives with the Add food entry
+  (its `SavedStateHandle`), and the steps pop back to it; same behaviour, no graph rewrite. Not built here: tap-to-edit
+  a tray item (the item opens from Food), the barcode icon inside the search field, „סרוק עוד“, and the 2 s highlight
+  of new rows on return (→ T611/T613 polish, noted in questions).
+- Tests changed where 1.9 changes behaviour: `LoggingFlowTest` F04_G1 (the tray counts the item, „סיום“, then the bar),
+  `F37QuickSaveTest` (the quick marker moved to the tray), `FoodWritePathTest`/`T508` (`logged` is a count),
+  `NoSwipeDeleteTest` (the tray's ✕ is the spec'd journaled delete). A tray read is `catch`ed so a closing database in
+  a test teardown never crashes logging.
+- Green: core `MealTrayTest` 4/4; `T609AddFlowTest` 6/6 (F63 4 items ≤ 9 taps, Back halfway keeps all, ×2, ✕ + Undo,
+  process death rebuilds, quick calories line 2); `T609AddFlowNavTest` 3/3; new `add_food_tray` screenshots (8);
+  `add_food*` re-recorded (✕ „סיום“). Full `:app:verifyRoborazziDebug`: 1818 tests, 0 failures; ktlint, detekt green.

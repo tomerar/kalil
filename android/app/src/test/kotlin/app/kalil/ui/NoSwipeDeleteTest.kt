@@ -23,6 +23,8 @@ class NoSwipeDeleteTest {
         "library/MyFoodEditScreen.kt",
         "add/ReviewProposalScreen.kt",
         "settings/MovementSettings.kt",
+        // 011 ux §13.4: the add flow's tray lists only what this flow just added; ✕ is journaled, Undo on line 2
+        "add/MealTray.kt",
     )
 
     @Test

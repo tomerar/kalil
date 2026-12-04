@@ -36,6 +36,7 @@ fun testAddFood(
     TestBank.bank(bank),
     testUsualNow(t, food, bank, local),
     local,
+    app.kalil.data.journal.ChangeJournalRepository(t.db, food.changes),
 )
 
 fun testUsualNow(

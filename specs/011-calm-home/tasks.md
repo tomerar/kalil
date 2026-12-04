@@ -143,7 +143,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     the header only.
   - Accept: all pinned tests green on Food; F60 also run on Food; screenshots he/en/dark/200 %.
 
-- [ ] **T609 Add flow without bouncing + meal tray** (FR-H30…H33; ux-flows §9; G-6)
+- [x] **T609 Add flow without bouncing + meal tray** (FR-H30…H33; ux-flows §9; G-6)
   - Files: `ui/add/AddFlowViewModel.kt` (scoped to a new nested nav graph `AddGraph(slot, day, origin)`),
     `ui/add/MealTray.kt`, row "+" on the usual/recent/My foods lists in `ui/add/AddFoodScreen.kt`. In
     `ui/KalilApp.kt`, the ten `popBackStack(TodayRoute, inclusive = false)` calls:

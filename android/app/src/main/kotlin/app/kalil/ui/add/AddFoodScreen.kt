@@ -12,8 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -38,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,16 +62,32 @@ import kotlin.math.roundToInt
 @Composable
 fun AddFoodRoute(
     onBack: () -> Unit,
+    /** 011 T609: each log (the screen stays open for the next item, FR-H30). */
     onLogged: () -> Unit,
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
     onMyFoods: (MealSlot?) -> Unit = {},
     viewModel: AddFoodViewModel = hiltViewModel(),
     /** 007 FR-M05 / A-14: manual entry with the typed name (or kcal) and the meal. */
     onManual: (MealSlot?, String?, String?) -> Unit = { slot, _, _ -> onMethod(CaptureMethod.MANUAL, slot) },
+    /** 011 T609: „סיום“ / Back — leaves the flow to where it started (every item is already saved). */
+    onDone: () -> Unit = onBack,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logged by viewModel.logged.collectAsStateWithLifecycle()
-    LaunchedEffect(logged) { if (logged) onLogged() }
+    LaunchedEffect(logged) { if (logged > 0) onLogged() }
+    // FR-H33: „כמו אתמול“ keeps its one-step exit.
+    val leave by viewModel.leave.collectAsStateWithLifecycle()
+    LaunchedEffect(leave) { if (leave) onDone() }
+    val tray by viewModel.flow.tray.collectAsStateWithLifecycle()
+    var quickSave by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Double?>(null) }
+    quickSave?.let { kcal ->
+        app.kalil.ui.today.QuickSaveDialog(onSave = { name ->
+            quickSave = null
+            viewModel.saves.quick(name, kcal)
+        }, onDismiss = { quickSave = null })
+    }
+    val clash by viewModel.saves.clash.collectAsStateWithLifecycle()
+    clash?.let { c -> app.kalil.ui.library.SaveClashDialog(c.prompt, viewModel.saves::answer) }
     // 006 A-16: bank names (and the name a promoted food keeps) follow the language on screen.
     val hebrew = app.kalil.i18n.AppLanguage.fromTag(
         androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
@@ -110,6 +128,17 @@ fun AddFoodRoute(
             onMoreBank = viewModel::showAllBank,
             onRepeat = viewModel::repeatYesterday,
         ),
+        tray = tray,
+        trayActions = TrayActions(
+            onDone = onDone,
+            onRemove = viewModel.flow::remove,
+            onUndo = viewModel.flow::undoLast,
+            onSaveQuick = {
+                viewModel.flow.clearLast()
+                quickSave = it
+            },
+        ),
+        clearKey = logged,
     )
 }
 
@@ -146,6 +175,10 @@ fun AddFoodScreen(
     onLog: (String) -> Unit,
     onMyFoods: (MealSlot?) -> Unit = {},
     more: AddFoodMore = AddFoodMore(),
+    tray: TrayUi = TrayUi(),
+    trayActions: TrayActions = TrayActions(onDone = onBack),
+    /** 011 T609: a new value clears the search field (after each log; ux §13.2). */
+    clearKey: Int = 0,
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
 ) {
     state.step?.let { step ->
@@ -159,6 +192,8 @@ fun AddFoodScreen(
             }
         }
     }
+    // 011 T609: Back leaves the flow like „סיום“ (to its origin, never to a step inside it).
+    androidx.activity.compose.BackHandler(onBack = trayActions.onDone)
     val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     state.dismissed?.let { name ->
         val text = stringResource(R.string.add_food_dismissed, name)
@@ -178,12 +213,14 @@ fun AddFoodScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.add_food_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
+                    // 011 ux §13.1: one exit name — ✕ „סיום“ (every item is already saved).
+                    IconButton(onClick = trayActions.onDone) {
+                        Icon(Icons.Rounded.Close, stringResource(R.string.add_close))
                     }
                 },
             )
         },
+        bottomBar = { MealTray(tray, trayActions) },
         snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -192,6 +229,14 @@ fun AddFoodScreen(
             item {
                 // T407 root cause: typed text is shown from local state, not the view model's late copy (caret jump).
                 var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
+                var cleared by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(clearKey) }
+                if (cleared != clearKey) {
+                    cleared = clearKey
+                    query = ""
+                }
+                // 011 ux §13.1: the search is focused from every entry point; it keeps focus after each log.
+                val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+                LaunchedEffect(clearKey) { runCatching { focus.requestFocus() } }
                 OutlinedTextField(
                     value = query,
                     onValueChange = {
@@ -201,14 +246,15 @@ fun AddFoodScreen(
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     placeholder = { Text(stringResource(R.string.add_food_search_kcal)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        .focusRequester(focus),
                 )
             }
             if (state.hint && state.query.isBlank()) item(key = "kcal-hint") { KcalHint() }
             if (state.query.isNotBlank()) {
                 item(key = "filters") { Filters(state.filter, more.onFilter) }
                 state.quick?.let { kcal -> item(key = "quick") { QuickRow(kcal, more.onAddQuickKcal) } }
-                results(state, onLog, more)
+                results(state, onLog, more, tray.times)
                 item(key = "not-found") { NotFoundRow(state.query, state.quick, more.onNotFound) }
             } else {
                 if (state.usual.isNotEmpty() || state.repeat != null) {
@@ -217,14 +263,14 @@ fun AddFoodScreen(
                     items(state.usual, key = { "usual-${it.key}" }) { p ->
                         PickRow(p.entity.name, state.amounts[p.key], p.entity.kcalPerServing, { more.onPickOpen(p) }, {
                             more.onPickLog(p)
-                        }, onDismiss = { more.onDismiss(p) })
+                        }, onDismiss = { more.onDismiss(p) }, times = tray.times[p.key] ?: 0)
                     }
                 }
                 // FR-M20: one list of his foods („שלך“: ★ first, then recents); T477: none yet = one quiet line.
                 if (state.mine.isEmpty()) {
                     item { NoFavoritesLine() }
                 } else {
-                    section(R.string.add_food_yours, state.mine, state.amounts, onLog, more.onOpen)
+                    section(R.string.add_food_yours, state.mine, state.amounts, onLog, more.onOpen, tray.times)
                 }
             }
             item {
@@ -346,6 +392,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(
     state: AddFoodUiState,
     onLog: (String) -> Unit,
     more: AddFoodMore,
+    times: Map<String, Int>,
 ) {
     if (state.results.isEmpty() && state.bank.isEmpty()) {
         heading(R.string.add_food_results)
@@ -358,13 +405,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(
         }
         return
     }
-    section(R.string.add_food_yours, state.results, state.amounts, onLog, more.onOpen)
+    section(R.string.add_food_yours, state.results, state.amounts, onLog, more.onOpen, times)
     if (state.bank.isNotEmpty()) {
         heading(R.string.add_food_basics)
         items(state.bank, key = { "bank-${it.key}" }) { p ->
             PickRow(p.entity.name, state.amounts[p.key], p.entity.kcalPerServing, { more.onPickOpen(p) }, {
                 more.onPickLog(p)
-            })
+            }, times = times[p.key] ?: 0)
         }
         if (state.moreBank > 0) {
             item {
@@ -393,11 +440,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     amounts: Map<String, PickAmount>,
     onLog: (String) -> Unit,
     onOpen: (LibraryFoodEntity) -> Unit,
+    times: Map<String, Int> = emptyMap(),
 ) {
     if (foods.isEmpty()) return
     heading(title)
     items(foods, key = { "$title-${it.id}" }) { food ->
-        PickRow(food.name, amounts[food.id], food.kcalPerServing, { onOpen(food) }, { onLog(food.id) })
+        PickRow(
+            food.name,
+            amounts[food.id],
+            food.kcalPerServing,
+            { onOpen(food) },
+            { onLog(food.id) },
+            times =
+                times[food.id] ?: 0,
+        )
     }
 }
 
@@ -451,6 +507,8 @@ private fun PickRow(
     onOpen: () -> Unit,
     onQuickLog: () -> Unit,
     onDismiss: (() -> Unit)? = null,
+    /** 011 ux §13.2: how many times this flow added the row — "+" shows ✓ (and „×2“); a tap adds another. */
+    times: Int = 0,
 ) {
     val line = pickLine(amount, fallbackKcal)
     // FR-B12: TalkBack reads "1 יחידה בינונית, 76 קלוריות" for the line (never "קק״ל").
@@ -485,8 +543,25 @@ private fun PickRow(
                 modifier = Modifier.semantics { contentDescription = spoken },
             )
         }
+        if (times > 1) {
+            Text(
+                stringResource(R.string.tray_times, times),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         IconButton(onClick = onQuickLog, modifier = Modifier.testTag("pick-add-$name")) {
-            Icon(Icons.Rounded.Add, stringResource(R.string.relog_quick_cd, name))
+            Icon(
+                if (times > 0) Icons.Rounded.Check else Icons.Rounded.Add,
+                stringResource(R.string.relog_quick_cd, name),
+                tint = if (times >
+                    0
+                ) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    androidx.compose.material3.LocalContentColor.current
+                },
+            )
         }
         if (onDismiss != null) {
             var open by androidx.compose.runtime.remember { mutableStateOf(false) }

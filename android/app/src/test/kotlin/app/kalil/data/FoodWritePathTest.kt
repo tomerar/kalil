@@ -88,7 +88,7 @@ class FoodWritePathTest {
         val vm = app.kalil.data.testAddFood(SavedStateHandle(), library, undo, food, t, bank = emptyList())
         vm.log(fav.id)
         vm.log(fav.id)
-        real { vm.logged.first { it } }
+        real { vm.logged.first { it > 0 } }
         real { kotlinx.coroutines.delay(300) }
         assertThat(t.db.foodEntryDao().all().count { it.source == FoodSource.LIBRARY }).isEqualTo(1)
         assertThat(t.db.libraryFoodDao().get(fav.id)!!.useCount).isEqualTo(2) // saved once + logged once

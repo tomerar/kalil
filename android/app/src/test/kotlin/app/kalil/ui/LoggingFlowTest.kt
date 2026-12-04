@@ -80,6 +80,9 @@ class LoggingFlowTest {
         // opens the amount step instead).
         compose.onAllNodes(hasContentDescription("Log Shakshuka + bread, the usual amount"))[0].performClick()
 
+        // 011 T609: Add food stays open — its tray counts the item; „סיום“ leaves (the item was saved at the "+").
+        compose.waitUntilAtLeastOneExists(hasText("1 added · 520 kcal", substring = true), timeoutMillis = 10_000)
+        compose.onNodeWithText("Done").performClick()
         // 011 T605: the change bar says it („נוסף: … · 520 קק״ל“), with its Undo — no snackbar.
         compose.waitUntilAtLeastOneExists(
             hasText("Added:", substring = true) and hasText("520 kcal", substring = true),

@@ -368,6 +368,33 @@ class ShellScreenshotTest {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodSamples.hub(hebrew), {}, {}, {}, {}) { _, _ -> }
     }
 
+    /** 011 T609 (ux §13.4): the meal tray after two items — expanded on tap; line 2 = the last change with Undo. */
+    @Test
+    fun addFoodTray() = captureMatrix("add_food_tray") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        val hub = app.kalil.ui.add.AddFoodSamples.hub(hebrew)
+        val first = hub.usual.first()
+        val items = listOf(
+            app.kalil.core.food.MealTray.Item("e1", first.entity.name, 95.0),
+            app.kalil.core.food.MealTray.Item("e2", if (hebrew) "לחם מלא" else "Whole wheat bread", 160.0),
+        )
+        app.kalil.ui.add.AddFoodScreen(
+            hub.copy(slot = app.kalil.core.model.MealSlot.LUNCH),
+            {},
+            {},
+            {},
+            {},
+            tray = app.kalil.ui.add.TrayUi(
+                items,
+                app.kalil.core.food.MealTray.summary(items),
+                mapOf(first.key to 1),
+                app.kalil.ui.add.TrayChange.Added("g", listOf("e2"), name = items.last().name),
+                app.kalil.core.model.MealSlot.LUNCH,
+                mealKcal = 775,
+            ),
+        ) { _, _ -> }
+    }
+
     /** 006 T504: a search — "שלך" (his promoted apple), then "בסיסי" and "עוד". */
     @Test
     fun addFoodSearch() = captureMatrix("add_food_search") {
