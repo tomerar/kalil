@@ -268,6 +268,16 @@ class T603ChangeWriterTest {
     }
 
     @Test
+    fun `R16 a Claude round between the snap and its Undo doesn't block it - the photo goes`() = runTest {
+        food.snap(app.kalil.data.repo.SnapRequest("p1", "photos/p1.jpg", MealSlot.LUNCH))
+        val snap = t.db.changeJournalDao().all().single().groupId
+        food.roundRefs(listOf("p1")) { "round-1" }
+        assertThat(t.db.foodEntryDao().get("p1")!!.claudeRef).isEqualTo("round-1")
+        assertThat(changes.revert(snap)).isInstanceOf(RevertResult.Reverted::class.java)
+        assertThat(t.db.foodEntryDao().get("p1")!!.deletedAt).isNotNull()
+    }
+
+    @Test
     fun `R14 A-4 the library, medication, micro-workout and meal-move writes are changes too - no stray write`() =
         runTest {
             val probe = StrayProbe(t.db)

@@ -62,7 +62,7 @@ object JournalTables {
     val COUNTERS = setOf("useCount")
 
     /** Bookkeeping columns: a change of only these is a TOUCH (A-2). */
-    private val BOOKKEEPING = setOf(UPDATED_AT, "importedAt", "claudeRef")
+    val BOOKKEEPING = setOf(UPDATED_AT, "importedAt", "claudeRef")
 
     /** fast_log is derived from the food (D-54): recomputed after every revert, never reverted itself. */
     private val DERIVED = setOf(FAST_LOG)

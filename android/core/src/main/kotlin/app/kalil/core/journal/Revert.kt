@@ -65,16 +65,23 @@ object Revert {
         return if (changed.isEmpty()) RevertPlan.Ready(writes) else RevertPlan.Changed(changed)
     }
 
-    /** ROW: the current content must equal [RowChange.after] (updatedAt aside); null = changed since. */
+    /**
+     * ROW: the current content must equal [RowChange.after], bookkeeping aside (011 review R16: a later TOUCH such as a
+     * Claude round's `claudeRef` is no change he made, so it neither blocks the revert nor is undone by it); null =
+     * changed since.
+     */
     private fun row(c: RowChange, now: JsonObject?): RowWrite? {
         val after = c.after ?: return if (now == null) RowWrite(c.table, c.rowId, c.before.orEmpty()) else null
-        if (now == null || now.withoutStamp() != after.withoutStamp()) return null
+        if (now == null || now.content() != after.content()) return null
         return if (c.before == null) {
             RowWrite(c.table, c.rowId, JsonObject(emptyMap()), tombstone = true)
         } else {
-            RowWrite(c.table, c.rowId, c.before.withoutStamp())
+            val touchedSince = JournalTables.BOOKKEEPING.filter { (now[it] ?: JsonNull) != (after[it] ?: JsonNull) }
+            RowWrite(c.table, c.rowId, JsonObject(c.before.withoutStamp().filterKeys { it !in touchedSince }))
         }
     }
+
+    private fun JsonObject.content(): JsonObject = JsonObject(filterKeys { it !in JournalTables.BOOKKEEPING })
 
     /** day_status: only the fields the group changed are compared and put back; skipped slots as a set (A-2). */
     private fun fieldWise(c: RowChange, now: JsonObject?): RowWrite? {

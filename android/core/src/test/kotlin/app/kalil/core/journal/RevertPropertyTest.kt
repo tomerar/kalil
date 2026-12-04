@@ -131,7 +131,16 @@ class RevertPropertyTest {
                 group.filter { it.role == Role.ROW && it.table != "day_status" }.forEach { c ->
                     val now = db.rows.getValue(c.key)
                     if (c.before != null) {
-                        assertThat(now.withoutStamp()).isEqualTo(c.before.withoutStamp())
+                        // 011 review R16: the content goes back; a bookkeeping column touched since (a Claude
+                        // round) keeps its newer value, one untouched since goes back too.
+                        val bookkeeping = JournalTables.BOOKKEEPING - JournalTables.UPDATED_AT
+                        assertThat(now.filterKeys { it !in JournalTables.BOOKKEEPING })
+                            .isEqualTo(c.before.filterKeys { it !in JournalTables.BOOKKEEPING })
+                        bookkeeping.forEach { k ->
+                            val was = snapshot.getValue(c.key)[k] ?: JsonNull
+                            val expected = if (was == (c.after?.get(k) ?: JsonNull)) c.before[k] ?: JsonNull else was
+                            assertThat(now[k] ?: JsonNull).isEqualTo(expected)
+                        }
                     } else {
                         assertThat(now["deletedAt"]).isNotEqualTo(JsonNull)
                     }

@@ -50,6 +50,26 @@ class RevertTest {
     }
 
     @Test
+    fun `R16 a bookkeeping column touched since (a Claude round's ref) doesn't block the revert, and stays`() {
+        val snap = row("id" to "e1", "updatedAt" to 10L, "deletedAt" to null, "claudeRef" to null, "importedAt" to null)
+        val c = change("food_entry", null, snap)
+        val rounded =
+            row("id" to "e1", "updatedAt" to 30L, "deletedAt" to null, "claudeRef" to "r1", "importedAt" to null)
+        val plan = Revert.plan(listOf(c), mapOf(c.key to rounded))
+        assertThat(plan).isInstanceOf(RevertPlan.Ready::class.java)
+        assertThat((plan as RevertPlan.Ready).writes.single().tombstone).isTrue()
+
+        // An edit reverted after a round: the content goes back, the round's ref is kept.
+        val before = row("id" to "e2", "updatedAt" to 10L, "mealSlot" to "SNACK", "claudeRef" to null)
+        val after = row("id" to "e2", "updatedAt" to 20L, "mealSlot" to "LUNCH", "claudeRef" to null)
+        val edit = change("food_entry", before, after)
+        val now = row("id" to "e2", "updatedAt" to 30L, "mealSlot" to "LUNCH", "claudeRef" to "r1")
+        val write = (Revert.plan(listOf(edit), mapOf(edit.key to now)) as RevertPlan.Ready).writes.single()
+        assertThat(write.values["mealSlot"]).isEqualTo(JsonPrimitive("SNACK"))
+        assertThat(write.values.containsKey("claudeRef")).isFalse()
+    }
+
+    @Test
     fun `T601 a row absent now - Changed (deletes are tombstones, a missing row is never guessed)`() {
         val c = change("food_entry", yogurt, yogurtDeleted)
         assertThat(Revert.plan(listOf(c), emptyMap())).isEqualTo(RevertPlan.Changed(listOf(c.key)))
