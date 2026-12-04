@@ -1,6 +1,5 @@
 package app.kalil.core.day
 
-import app.kalil.core.journal.Area
 import app.kalil.core.journal.JournalTables
 import app.kalil.core.journal.RowChange
 import kotlinx.serialization.json.JsonObject
@@ -8,9 +7,10 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * D-94 (owner 2026-12-04, amends 008): a closed day locks food. A day with a state (complete, partial, fasted — or a
- * ≤ 1.6 complete mark) takes no food write: no add, edit, delete, move or copy into or out of it. Drinks, weight and
- * movement stay open, and an undo or redo (a revert) puts back what was there. „פתח מחדש“ is its own change, so food
- * written after it lands on an open day.
+ * ≤ 1.6 complete mark) takes no food write: no add, edit, delete, move or copy into or out of it. A drink with calories
+ * (its linked food entry) locks like food (owner 2026-12-04); plain water, weight and movement stay open, and an undo
+ * or redo (a revert) puts back what was there. „פתח מחדש“ is its own change, so food written after it lands on an
+ * open day.
  */
 object DayLock {
     fun isClosed(state: DayStateKind?, markedComplete: Boolean): Boolean = state != null || markedComplete
@@ -21,12 +21,11 @@ object DayLock {
      */
     fun lockedDay(
         rows: List<RowChange>,
-        area: Area,
         revert: Boolean,
         entryDay: (String) -> String?,
         closedAtStart: (String) -> Boolean,
     ): String? {
-        if (revert || area == Area.WATER) return null
+        if (revert) return null
         return rows.asSequence().flatMap { daysOf(it, entryDay) }.distinct().firstOrNull(closedAtStart)
     }
 

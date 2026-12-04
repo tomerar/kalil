@@ -1,6 +1,5 @@
 package app.kalil.core.day
 
-import app.kalil.core.journal.Area
 import app.kalil.core.journal.JournalTables
 import app.kalil.core.journal.Role
 import app.kalil.core.journal.RowChange
@@ -38,8 +37,8 @@ class DayLockTest {
         JsonObject(mapOf("id" to JsonPrimitive(id), "entryId" to JsonPrimitive(entryId))),
     )
 
-    private fun lockedDay(rows: List<RowChange>, area: Area = Area.FOOD, revert: Boolean = false) =
-        DayLock.lockedDay(rows, area, revert, entryDay = entryDays::get, closedAtStart = { it in closed })
+    private fun lockedDay(rows: List<RowChange>, revert: Boolean = false) =
+        DayLock.lockedDay(rows, revert, entryDay = entryDays::get, closedAtStart = { it in closed })
 
     @Test
     fun `D-94 adding, editing or deleting food on a closed day is refused`() {
@@ -55,12 +54,25 @@ class DayLockTest {
     }
 
     @Test
-    fun `D-94 an open day, drinks, and an undo or redo are never locked`() {
+    fun `D-94 an open day, plain water, and an undo or redo are never locked`() {
         assertThat(lockedDay(listOf(entry("e", null, "2026-11-06"), item("i", "e-open")))).isNull()
-        assertThat(lockedDay(listOf(entry("new", null, "2026-11-07")), area = Area.WATER)).isNull() // a drink
+        val water = RowChange(JournalTables.WATER_ENTRY, "w1", Role.ROW, null, JsonObject(emptyMap()))
+        assertThat(lockedDay(listOf(water))).isNull() // plain water: no food entry
         assertThat(lockedDay(listOf(entry("e", "2026-11-07", "2026-11-07")), revert = true)).isNull()
         val weight = RowChange(JournalTables.WEIGHT_ENTRY, "w", Role.ROW, null, JsonObject(emptyMap()))
-        assertThat(lockedDay(listOf(weight), area = Area.WEIGHT)).isNull()
+        assertThat(lockedDay(listOf(weight))).isNull()
+    }
+
+    @Test
+    fun `D-94 owner 2026-12-04 - a drink with calories locks like food`() {
+        val water = RowChange(
+            JournalTables.WATER_ENTRY,
+            "w1",
+            Role.ROW,
+            null,
+            JsonObject(mapOf("foodEntryId" to JsonPrimitive("new"))),
+        )
+        assertThat(lockedDay(listOf(water, entry("new", null, "2026-11-07")))).isEqualTo("2026-11-07")
     }
 
     @Test

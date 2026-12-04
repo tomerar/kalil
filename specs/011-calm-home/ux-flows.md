@@ -319,5 +319,5 @@ arrow is announced as disabled.
 - The same question for food from outside: a Claude import (the block stays importable on „ביטול“), „צלם לאחר כך“ and
   the launcher shortcut (no photo taken on „ביטול“), the widget and notification food actions (the notification opens
   Kalil with the question; nothing is written in the background), „העתק להיום“ and a move/copy into the closed day.
-- Drinks, weight and movement are never locked.
+- Plain water, weight and movement are never locked; a drink with calories locks like food (owner 2026-12-04).
 - Reopen, then add, then close again works as in 008; undoing the close or the reopen goes through the bar.

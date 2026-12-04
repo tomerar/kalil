@@ -6,7 +6,6 @@ import app.kalil.core.day.DayLock
 import app.kalil.core.day.DayStateKind
 import app.kalil.core.journal.JournalTables
 import app.kalil.core.journal.RowChange
-import app.kalil.core.journal.SummaryOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,14 +21,12 @@ class DayClosedException(val day: String) : CancellationException("day $day is c
 /** D-94's one enforcement point, run by [ChangeWriter.change] before it journals (011 T612a). */
 internal object DayLockGuard {
     fun check(sql: SupportSQLiteDatabase, hint: ChangeHint, rows: List<RowChange>) {
-        val area = hint.summary?.area ?: SummaryOf.rows(rows, hint.area, emptyList()).area
         val touchedEntries = rows.filter { it.table == JournalTables.FOOD_ENTRY }
             .associate { it.rowId to (it.after ?: it.before) }
         val statusBefore = rows.filter { it.table == JournalTables.DAY_STATUS }
             .mapNotNull { r -> (r.after ?: r.before)?.str(LOGICAL_DAY)?.let { it to r.before } }.toMap()
         val day = DayLock.lockedDay(
             rows,
-            area,
             revert = hint.revertsGroupId != null,
             entryDay = { id -> touchedEntries[id]?.str(LOGICAL_DAY) ?: entryDayOf(sql, id) },
             closedAtStart = { d -> closed(if (d in statusBefore) statusBefore[d] else statusOf(sql, d)) },

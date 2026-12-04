@@ -170,10 +170,16 @@ class T612aDayLockTest {
     }
 
     @Test
-    fun `a drink with calories (a water-linked entry) belongs to water and stays open`() = runTest {
+    fun `owner 2026-12-04 - a drink with calories locks like food, asks, and opening adds it once`() = runTest {
         days.setState(today, DayStateKind.COMPLETE)
-        food.logDrink(app.kalil.data.repo.DrinkRequest(drink = "juice", ml = 200, name = "Juice"))
+        runCatching { food.logDrink(app.kalil.data.repo.DrinkRequest(drink = "juice", ml = 200, name = "Juice")) }
+        assertThat(live()).isEmpty()
+        assertThat(t.db.waterEntryDao().liveSince(0)).isEmpty()
+        val ask = asks.take()!!
+        assertThat(ask.day).isEqualTo(today)
+        days.reopen(today)
+        ask.then()
         assertThat(live()).hasSize(1)
-        assertThat(asks.ask.value).isNull()
+        assertThat(t.db.waterEntryDao().liveSince(0)).hasSize(1)
     }
 }

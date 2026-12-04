@@ -1535,7 +1535,8 @@ drinks is refused or lost — and its kcal still count in the closed day's total
 (a) Keep drinks open on a closed day, calories included (current build).
 (b) A drink with calories asks „היום סגור. לפתוח ולהוסיף?“ like food; plain water stays open.
 (c) Log the water only and drop the calories on a closed day.
-— status: open (builder continues with (a))
+— status: answered 2026-12-04 by the owner: **(b)** a drink with calories locks like food and asks; plain water stays
+open. Built in `DayLock` (the area no longer exempts a change; any food row locks) — also closes fresh-review R1.
 
 ## 2026-12-04 — T612a: an in-notification meal action on a closed day (builder, safer option chosen)
 „כמו אתמול“ / a favorite tapped inside a meal notification runs in the background, where no question can be shown.
@@ -1544,4 +1545,4 @@ opens Kalil (while the phone keeps the app in memory) „היום סגור. לפ
 (a) Keep it so (current build).
 (b) Also open Kalil straight away with the question when he taps the action.
 (c) Hide those actions from a closed day's notifications.
-— status: open (builder continues with (a))
+— status: answered 2026-12-04 by the owner: **(a)** keep it so.
