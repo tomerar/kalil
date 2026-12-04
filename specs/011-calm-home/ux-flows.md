@@ -275,6 +275,9 @@ never shown to an empty fresh install (a stranger has nothing to relearn).
 - **Barcode, manual entry, quick calories:** their 007 screens; „רשום“ returns **to Add food** (a scan started from the
   "+" sheet opens Add food underneath first, so it lands in the tray). After a scan the tray line offers „סרוק עוד“.
 
+1.9.1 (owner question open, drift D11-10): the barcode icon inside the search field (1.9.0 keeps „ברקוד“ as a list
+method) and „סרוק עוד“ after a scan are not built yet.
+
 ### 13.3 Amount step (the 1.8 step, kept)
 A sheet over Add food: the food name and source line; a large number field (focused, numeric keypad); unit chips
 „ג׳ · מנות · יחידות“ (only those the food has); quick multipliers „×½ ×1 ×2“; live kcal + protein/carbs/fat;
@@ -290,10 +293,16 @@ A sheet over Add food: the food name and source line; a large number field (focu
   close-the-day sheet when the flow started from its "+". Claude import returns to the screen it started from, with the
   bar there.
 
+1.9.1 (owner question open, drift D11-10): tap-to-edit inside the tray (1.9.0: ✕ only; items edit from Food) and the
+2 s highlight of new rows on return to Food are not built yet.
+
 ### 13.5 Items and entries in Food
 A Food row is an **item**. A multi-item entry (a Claude meal, a „כמו אתמול“ copy) shows its items as rows under one
 light group label („מ-Claude · 13:06“). Tapping an item opens the ItemEditor for that item, with units and ×½ ×1 ×2
 kept and a link „כל הארוחה (3 פריטים)“ for the entry-level edit (time, meal, delete all).
+Deferred (drift D11-06, 2026-12-04): 1.9.0 shows one row per **entry** (a multi-item meal is one row, „· 4 פריטים“;
+its tap opens the whole entry). Item rows wait for the owner's answer in `ops/questions.md` (safer option: 1.9.1,
+with new screenshots); `entry_group_label` and `editor_whole_entry` come with them.
 
 ### 13.6 Past days and copying
 On a past day each meal header in Food shows the text action „העתק להיום“ (one tap; it copies into the same meal today,

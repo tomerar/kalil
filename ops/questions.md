@@ -1572,3 +1572,14 @@ an in-app ask leaves with the screen on rotation — he taps the "+" again; a no
 (b) R4: the Undo replaces the newer weigh-in (it goes to Recently deleted) like the restore does.
 (c) R13: keep the in-app ask across rotation (needs a saved intent per screen).
 — status: answered 2026-12-04 by the owner: **(a)** R4 keep as built (the Undo is refused, „נערך אחרי זה“ + „פתח“; one weigh-in per day). R13 kept as built (architect: an in-app ask is dropped on rotation, he taps again).
+
+## 2026-12-04 — 011 drift D11-06: Food rows per item (ux §13.5) (fixer, safer option chosen)
+ux §13.5 and mockup 4 show a Food row per **item**: a Claude lunch of 4 foods = 4 rows under a light label „מ-Claude ·
+13:06“, a tap opens that item's editor with a link „כל הארוחה (4 פריטים)“. The build shows one row per **meal entry**
+(„Claude lunch · 4 items · 820“), whose tap opens the whole entry. Changing it touches the rows, selection (item or
+entry), delete/move/copy of one item, the bar's sentences, TalkBack order and every Food screenshot — a redesign, not a
+fix. Safer option taken: 1.9.0 keeps entry rows (all its QA, tap counts and screenshots are on them).
+(a) Keep entry rows in 1.9.0; item rows in 1.9.1 as their own task with new screenshots to approve (current build).
+(b) Build item rows before 1.9.0 ships (delays the release; new screenshots to approve first).
+(c) Keep entry rows for good and drop item rows from ux §13.5.
+— status: open (owner).
