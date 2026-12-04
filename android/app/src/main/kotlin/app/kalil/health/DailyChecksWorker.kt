@@ -126,8 +126,11 @@ class DailyChecksWorker
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
         private val checks: SelfChecks,
+        private val retention: app.kalil.data.journal.JournalRetention,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            // 011 T607 (FR-H45): the change journal keeps 30 days; first, so a failing check never skips it.
+            retention.prune()
             checks.run()
             return Result.success()
         }

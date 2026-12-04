@@ -2488,3 +2488,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   same handler through its click action reverts the dose) — the test now invokes the click action; to confirm on a
   device. Second run: 1786 tests, 1 failure `EditEntrySheetTest` T403 L14 — load-only flake (green alone and in the
   first run); `T473LoopStatsAppTest` likewise flaked once, green alone. ktlint and detekt green.
+
+### T607 Retention (2026-12-04)
+- Red: `JournalPruneTest` with the test alone — "Unresolved reference 'JournalRetention'".
+- `data/journal/JournalRetention` (`prune()` = `ChangeJournalDao.prune(now − 30 d)` on `Dispatchers.IO`, injected
+  dispatcher for the test); `DailyChecksWorker.doWork` prunes first, before the self-checks.
+- Green: `JournalPruneTest` 4/4 (31 days goes, 29 stays, a second run removes 0; a day later the 29-day group goes;
+  the prune hops to its dispatcher; the worker calls it); `app.kalil.data.journal.*` 23/23.

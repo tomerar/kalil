@@ -127,7 +127,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: undo an older change while newer ones exist (F62) works; a "changed since" row opens the editor; the
     empty state shows; a 30-day list of 600 groups scrolls at 60 fps (macrobenchmark or a frame-time check).
 
-- [ ] **T607 Retention** (FR-H45; data-model §6)
+- [x] **T607 Retention** (FR-H45; data-model §6)
   - Files: `health/DailyChecksWorker.kt` (call `prune(now − 30 d)`), `JournalPruneTest`.
   - Accept: 31-day-old groups are deleted and 29-day-old ones are kept (fake clock); the prune is idempotent and runs
     off the main thread.
