@@ -2103,4 +2103,10 @@
     <string name="tray_collapse_cd">Hide the items added</string>
     <string name="add_row_added">Added</string>
     <string name="add_close">Done</string>
+    <string name="area_water">Water</string>
+    <string name="area_weight">Weight</string>
+    <string name="area_movement">Movement</string>
+    <string name="area_med">My medication</string>
+    <string name="area_quick_weigh">Weigh in</string>
+    <string name="area_quick_workout">+ Workout</string>
 </resources>

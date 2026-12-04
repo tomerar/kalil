@@ -1,0 +1,270 @@
+package app.kalil.ui.areas
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import app.kalil.R
+import app.kalil.core.med.ModuleEntry
+import app.kalil.core.med.ModuleGate
+import app.kalil.core.model.WorkoutType
+import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.ui.food.DayHeader
+import app.kalil.ui.movement.MovementViewModel
+import app.kalil.ui.movement.WorkoutDialog
+import app.kalil.ui.movement.WorkoutsCard
+import app.kalil.ui.progress.ProgressViewModel
+import app.kalil.ui.progress.WeighInEditor
+import app.kalil.ui.progress.WeighInsViewModel
+import app.kalil.ui.progress.WeightChart
+import app.kalil.ui.progress.weighInRows
+import app.kalil.ui.today.DrinksActions
+import app.kalil.ui.today.DrinksCard
+import app.kalil.ui.today.TodayViewModel
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * 011 T610 (FR-H11, ux §4, §5): an area's screen — its name, Back and 🕒 „שינויים“ pre-filtered to the area. Each
+ * area is a destination of its own (predictive back comes with the navigation).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AreaScaffold(
+    title: Int,
+    onBack: () -> Unit,
+    onOpenChanges: () -> Unit,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    content: LazyListScope.() -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenChanges) {
+                        Icon(Icons.Rounded.History, stringResource(R.string.changes_title))
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).testTag(AREA_LIST_TAG),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
+}
+
+/**
+ * ux §4: the day's drinks (‹ › day switch), the cups (one tap = one drink, journaled), the timeline whose rows open
+ * the drink editor with „מחק“ (no swipe), and „ערוך כוסות“ — the 1.8 drinks card, its functions unchanged.
+ */
+@Composable
+fun WaterAreaRoute(
+    onBack: () -> Unit,
+    onOpenChanges: (day: String) -> Unit,
+    viewModel: TodayViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // T414a–c: on an earlier day the cups log onto that day.
+    val day = state.day.takeIf { state.dayOffset > 0 }
+    val actions = DrinksActions(
+        onAdd = { drink, ml, name -> viewModel.addDrink(drink, ml, name, day) },
+        onRemoveLast = viewModel::removeLastDrink,
+        onRemove = viewModel::removeWater,
+        onEdit = viewModel::editDrink,
+        onSaveCups = viewModel::saveCups,
+    )
+    AreaScaffold(R.string.area_water, onBack, { onOpenChanges(state.day) }) {
+        item { DayHeader(state, { viewModel.previousDay() }, { viewModel.nextDay() }, withKcal = false) }
+        item { DrinksCard(state, actions) }
+    }
+}
+
+/** ux §5, A-26: the trend chart, „שקילה“ and the weigh-ins — a row opens its editor with „מחק“ (journaled). */
+@Composable
+fun WeightAreaRoute(
+    onBack: () -> Unit,
+    onOpenChanges: () -> Unit,
+    progress: ProgressViewModel = hiltViewModel(),
+    weighIns: WeighInsViewModel = hiltViewModel(),
+) {
+    val state by progress.state.collectAsStateWithLifecycle()
+    val rows by weighIns.rows.collectAsStateWithLifecycle()
+    WeightAreaScreen(
+        state,
+        rows,
+        onBack,
+        onOpenChanges,
+        onWeigh = progress::logWeight,
+        onEdit = weighIns::edit,
+        onDelete = weighIns::delete,
+    )
+}
+
+@Composable
+fun WeightAreaScreen(
+    state: app.kalil.ui.progress.ProgressUiState,
+    rows: List<WeightEntryEntity>,
+    onBack: () -> Unit,
+    onOpenChanges: () -> Unit,
+    onWeigh: (Double) -> Unit,
+    onEdit: (WeightEntryEntity, Double) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    var editing by remember { mutableStateOf<WeightEntryEntity?>(null) }
+    var weighing by rememberSaveable { mutableStateOf(false) }
+    AreaScaffold(R.string.area_weight, onBack, onOpenChanges) {
+        if (state.trend.isNotEmpty()) item { WeightChart(state) }
+        item {
+            Button(
+                onClick = { weighing = true },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.area_quick_weigh)) }
+        }
+        weighInRows(rows) { editing = it }
+    }
+    editing?.let { row ->
+        WeighInEditor(row, onSave = { onEdit(row, it) }, onDelete = { onDelete(row.id) }) { editing = null }
+    }
+    if (weighing) {
+        app.kalil.ui.components.WeightDialog(
+            initial = null,
+            referenceKg = state.latestTrendKg,
+            onDismiss = { weighing = false },
+        ) {
+            onWeigh(it)
+            weighing = false
+        }
+    }
+}
+
+/** A-26: the Movement area — the workouts card (walking bar, micro „done“, the workouts with their editor), + אימון. */
+@Composable
+fun MovementAreaRoute(
+    onBack: () -> Unit,
+    onOpenChanges: () -> Unit,
+    viewModel: MovementViewModel = hiltViewModel(),
+) {
+    val m by viewModel.state.collectAsStateWithLifecycle()
+    MovementAreaScreen(m, onBack, onOpenChanges, viewModel::deleteWorkout) { type, min, distance, note ->
+        viewModel.logWorkout(type, min, distance, note)
+    }
+}
+
+@Composable
+fun MovementAreaScreen(
+    m: app.kalil.ui.movement.MovementUi,
+    onBack: () -> Unit,
+    onOpenChanges: () -> Unit,
+    onDeleteWorkout: (String) -> Unit,
+    onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
+) {
+    var logging by rememberSaveable { mutableStateOf(false) }
+    AreaScaffold(R.string.area_movement, onBack, onOpenChanges) {
+        item {
+            Button(
+                onClick = { logging = true },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.area_quick_workout)) }
+        }
+        item { WorkoutsCard(m, onDeleteWorkout) }
+    }
+    if (logging) {
+        val planned = m.summary?.plannedToday
+        WorkoutDialog(
+            initialType = planned?.type ?: WorkoutType.RUN,
+            initialMinutes = planned?.minDurationMin,
+            onDismiss = { logging = false },
+        ) { type, min, distance, note ->
+            onLogWorkout(type, min, distance, note)
+            logging = false
+        }
+    }
+}
+
+/**
+ * P13 / D-80: „התרופה שלי“ — the 009 medication place, only while the module is on. With it off this destination
+ * shows nothing and leaves at once (no entry anywhere: a stale deep link lands back where it came from).
+ */
+@Composable
+fun MedAreaRoute(
+    onBack: () -> Unit,
+    onOpenChanges: () -> Unit,
+    gate: MedGateViewModel = hiltViewModel(),
+) {
+    val module by gate.on.collectAsStateWithLifecycle()
+    val on = module?.let { ModuleGate.visible(ModuleEntry.HUB_PLACE, it) }
+    LaunchedEffect(on) { if (on == false) onBack() }
+    if (on != true) return
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
+        item {
+            app.kalil.ui.med.MedicationPlace(
+                about = false,
+                onAboutDone = {},
+                onSkip = onBack,
+                onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
+            )
+        }
+    }
+}
+
+/** P13: whether the medication module is on (null = not read yet, so nothing flashes or leaves early). */
+@dagger.hilt.android.lifecycle.HiltViewModel
+class MedGateViewModel
+    @javax.inject.Inject
+    constructor(journal: app.kalil.data.journal.ChangeJournalRepository) : androidx.lifecycle.ViewModel() {
+        val on: kotlinx.coroutines.flow.StateFlow<Boolean?> = journal.medOn.stateIn(
+            viewModelScope,
+            kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(STOP_MS),
+            null,
+        )
+
+        private companion object {
+            const val STOP_MS = 5_000L
+        }
+    }
+
+const val AREA_LIST_TAG = "area_list"

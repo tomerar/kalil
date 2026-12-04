@@ -2147,4 +2147,10 @@
     <string name="tray_collapse_cd">הסתר את הפריטים שנוספו</string>
     <string name="add_row_added">נוסף</string>
     <string name="add_close">סיום</string>
+    <string name="area_water">שתייה</string>
+    <string name="area_weight">משקל</string>
+    <string name="area_movement">תנועה</string>
+    <string name="area_med">התרופה שלי</string>
+    <string name="area_quick_weigh">שקילה</string>
+    <string name="area_quick_workout">+ אימון</string>
 </resources>

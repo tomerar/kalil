@@ -2540,3 +2540,21 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Green: core `MealTrayTest` 4/4; `T609AddFlowTest` 6/6 (F63 4 items ≤ 9 taps, Back halfway keeps all, ×2, ✕ + Undo,
   process death rebuilds, quick calories line 2); `T609AddFlowNavTest` 3/3; new `add_food_tray` screenshots (8);
   `add_food*` re-recorded (✕ „סיום“). Full `:app:verifyRoborazziDebug`: 1818 tests, 0 failures; ktlint, detekt green.
+
+### T610 Water and other areas (2026-12-04)
+- SC-H4 pins first (`T610WaterAreaTest`): on Today, a coffee cup = tile → sheet → cup (2) and the minus (2); in the
+  Water area each is 1, so with the home card's tap (T611) it stays at 2. Red: `WaterAreaRoute` / `AreaScaffold`
+  unresolved.
+- `ui/areas/AreaScreens.kt`: `AreaScaffold` (title, Back, 🕒 „שינויים“ pre-filtered to the area), `WaterAreaRoute`
+  (day header without kcal, the 1.8 drinks card: cups, + last, minus, „אחר…“, the timeline editor with „מחק“, „ערוך
+  כוסות“), `WeightAreaRoute/Screen` (A-26: trend chart, „שקילה“, weigh-ins → their editor with a journaled „מחק“),
+  `MovementAreaRoute/Screen` (A-26: „+ אימון“ + the workouts card with walking bar and micro „done“), `MedAreaRoute`
+  (P13: reads the module flag first; off → shows nothing and leaves at once). Routes `WaterDest`, `WeightDest`,
+  `MovementDest`, `MedDest`; Progress › „שקילות“ opens the Weight area (P11). Home cards open them in T611.
+- A-25 needs no code here: these areas show no target (the hero and `AreaSummaries` take it from `CurrentTarget` in
+  T611). A-27 was done in T604.
+- Green: `T610WaterAreaTest` 2/2, `T610AreasTest` 2/2 (weight delete journaled as one WEIGHT/DELETE group, „שקילה“,
+  „+ אימון“, 🕒), `T610AreasHiltTest` 2/2 (P13 off: no medication area; on: the 009 place with 🕒). Note: the two
+  dialog tests never went idle under Robolectric with the 411dp xxhdpi qualifier (the same dialogs pass without it,
+  and in the app tests) — run at the default size; to check on the device. New `area_water` (8) and `area_movement`
+  (4) screenshots. Full `:app:verifyRoborazziDebug`: 1826 tests, 0 failures; ktlint, detekt green.

@@ -1492,3 +1492,13 @@ change after the sheet closes. Owner, which do you want?
 (c) Lift the bar above the sheet while the close-day sheet is open.
 — status: closed (owner 2026-12-04: (a) — the sheet keeps its „בטל“ line; after it closes the bar shows the same change
 once; one journal group, never two Undo surfaces at once. Recorded in 011 spec › Clarifications 2026-12-04.)
+
+## 2026-12-04 — T609: add-flow details not built yet (builder)
+The add flow stays open with its meal tray (FR-H30…H33). Four smaller items of ux §13 were left for later so the
+core flow could ship tested: tap-to-edit an item **inside** the tray (today: ✕ only; the item edits from Food), the
+barcode icon **inside** the search field (the „ברקוד“ button stays under the list), the „סרוק עוד“ line after a scan,
+and the 2 s highlight of the new rows when „סיום“ returns to Food. Owner, how should these go?
+(a) Build them in 1.9.1 (polish, after the home and navigation are in).
+(b) Build them now, before T611 (delays the new home).
+(c) Drop them — the tray as built is enough.
+— status: open (builder continues with (a) as the safer default)

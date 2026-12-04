@@ -670,6 +670,31 @@ fun KalilApp(
                             )
                         }
                     }
+                    // 011 T610: the areas; 🕒 opens „שינויים“ pre-filtered to the area.
+                    composable<app.kalil.ui.navigation.WaterDest> {
+                        app.kalil.ui.areas.WaterAreaRoute(
+                            onBack = { navController.popBackStack() },
+                            onOpenChanges = { day -> openChanges(app.kalil.core.journal.Area.WATER, day) },
+                        )
+                    }
+                    composable<app.kalil.ui.navigation.WeightDest> {
+                        app.kalil.ui.areas.WeightAreaRoute(
+                            onBack = { navController.popBackStack() },
+                            onOpenChanges = { openChanges(app.kalil.core.journal.Area.WEIGHT, null) },
+                        )
+                    }
+                    composable<app.kalil.ui.navigation.MovementDest> {
+                        app.kalil.ui.areas.MovementAreaRoute(
+                            onBack = { navController.popBackStack() },
+                            onOpenChanges = { openChanges(app.kalil.core.journal.Area.MOVEMENT, null) },
+                        )
+                    }
+                    composable<app.kalil.ui.navigation.MedDest> {
+                        app.kalil.ui.areas.MedAreaRoute(
+                            onBack = { navController.popBackStack() },
+                            onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
+                        )
+                    }
                     composable<DiaryRoute> {
                         // T416: a tapped day opens on Today (SelectedDay), as the Today tab.
                         DiaryRoute(onOpenDay = {
@@ -682,9 +707,10 @@ fun KalilApp(
                     }
                     composable<ProgressRoute> {
                         ProvideNavScope {
-                            ProgressRoute(onOpenStory = {
-                                navController.navigate(app.kalil.ui.navigation.StoryDest(it))
-                            })
+                            ProgressRoute(
+                                onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
+                                onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
+                            )
                         }
                     }
                     composable<app.kalil.ui.navigation.StoryDest> { entry ->

@@ -335,7 +335,13 @@ private fun FoodTopBar(onOpenChanges: () -> Unit, onOpenCalendar: () -> Unit) {
  * (FR-H21): rows never react to a sideways gesture (FR-H50). The swipe follows the arrows' direction in RTL too.
  */
 @Composable
-private fun DayHeader(state: TodayUiState, onPreviousDay: () -> Unit, onNextDay: () -> Unit) {
+internal fun DayHeader(
+    state: TodayUiState,
+    onPreviousDay: () -> Unit,
+    onNextDay: () -> Unit,
+    /** Food shows the day's kcal; another area (Water) shows the day only. */
+    withKcal: Boolean = true,
+) {
     val canBack = state.dayOffset < app.kalil.ui.today.TodayViewModel.MAX_DAYS_BACK
     val canForward = state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -364,7 +370,11 @@ private fun DayHeader(state: TodayUiState, onPreviousDay: () -> Unit, onNextDay:
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.day_prev))
         }
         Text(
-            stringResource(R.string.food_day_total, dayLabel(state), formatNumber(state.energy.eatenKcal)),
+            if (withKcal) {
+                stringResource(R.string.food_day_total, dayLabel(state), formatNumber(state.energy.eatenKcal))
+            } else {
+                dayLabel(state)
+            },
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

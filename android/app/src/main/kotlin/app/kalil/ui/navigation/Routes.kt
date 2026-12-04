@@ -22,6 +22,16 @@ import kotlinx.serialization.Serializable
 /** 011 T608 (FR-H20): the Food area — the day's full food diary (the day Today shows). */
 @Serializable data object FoodRoute
 
+/** 011 T610 (FR-H11): the other areas — each its own destination with 🕒 „שינויים“. */
+@Serializable data object WaterDest
+
+@Serializable data object WeightDest
+
+@Serializable data object MovementDest
+
+/** P13: only while the medication module is on (the destination leaves at once when it is off). */
+@Serializable data object MedDest
+
 @Serializable data object ProgressRoute
 
 @Serializable data object ClaudeRoute

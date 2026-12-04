@@ -71,25 +71,42 @@ fun WeighInsSheet(onDismiss: () -> Unit, viewModel: WeighInsViewModel = hiltView
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        LazyColumn(Modifier.padding(bottom = 24.dp)) {
-            items(rows, key = { it.id }) { row ->
-                WeighInRow(row, onEdit = { editing = row })
-            }
-        }
+        LazyColumn(Modifier.padding(bottom = 24.dp)) { weighInRows(rows) { editing = it } }
     }
     editing?.let { row ->
-        WeightDialog(
-            initial = row.kg,
-            referenceKg = null,
-            onDismiss = { editing = null },
-            onDelete = {
-                viewModel.delete(row.id) // 011 T605: Undo in the change bar
-                editing = null
-            },
-        ) {
-            viewModel.edit(row, it)
+        WeighInEditor(row, onSave = { viewModel.edit(row, it) }, onDelete = { viewModel.delete(row.id) }) {
             editing = null
         }
+    }
+}
+
+/** The weigh-ins, newest first: a tap opens the editor (its „מחק“ is journaled, Undo in the bar). */
+internal fun androidx.compose.foundation.lazy.LazyListScope.weighInRows(
+    rows: List<WeightEntryEntity>,
+    onEdit: (WeightEntryEntity) -> Unit,
+) {
+    items(rows, key = { it.id }) { row -> WeighInRow(row, onEdit = { onEdit(row) }) }
+}
+
+/** A weigh-in's editor: the new weight, or „מחק“ (011 T605: Undo in the change bar). */
+@Composable
+internal fun WeighInEditor(
+    row: WeightEntryEntity,
+    onSave: (Double) -> Unit,
+    onDelete: () -> Unit,
+    onDone: () -> Unit,
+) {
+    WeightDialog(
+        initial = row.kg,
+        referenceKg = null,
+        onDismiss = onDone,
+        onDelete = {
+            onDelete()
+            onDone()
+        },
+    ) {
+        onSave(it)
+        onDone()
     }
 }
 

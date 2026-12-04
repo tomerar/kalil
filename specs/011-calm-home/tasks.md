@@ -164,7 +164,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: the tap budgets hold (1 from the next-step chip when the meal is the next step, 2 via the Food card „+ הוסף“, ≤ 3 via the Food FAB, ≤ 9 for 4 items, SC-H3); no route pops
     to Today except from an origin of Today.
 
-- [ ] **T610 Water and other areas** (FR-H11, OQ-2 (a); ux-flows §4, §5)
+- [x] **T610 Water and other areas** (FR-H11, OQ-2 (a); ux-flows §4, §5)
   - Files: `ui/water/WaterScreen.kt` (the 1.8 `WaterCard` rows without swipe, the cups row, the drink editor with
     „מחק“, „ערוך כוסות“); `WeightRoute` from the existing weight content; `MovementRoute` from `ui/movement/`;
     `MedRoute` reuses `ui/med/` behind the P13 gate; each top bar has 🕒.

@@ -70,6 +70,8 @@ import java.time.format.FormatStyle
 @Composable
 fun ProgressRoute(
     onOpenStory: (String) -> Unit = {},
+    /** 011 A-26 (P11): „שקילות“ opens the Weight area; null = the 1.8 sheet (previews, tests). */
+    onOpenWeighIns: (() -> Unit)? = null,
     storyViewModel: app.kalil.ui.story.StoryViewModel = hiltViewModel(),
     viewModel: ProgressViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
@@ -91,7 +93,7 @@ fun ProgressRoute(
         weekly = weekly,
         latestStory = storyViewModel.all.collectAsStateWithLifecycle().value?.firstOrNull()?.row?.id,
         onOpenStory = onOpenStory,
-        onWeighIns = { weighIns = true },
+        onWeighIns = { onOpenWeighIns?.invoke() ?: run { weighIns = true } },
         fastHistory = viewModel.fastHistory.collectAsStateWithLifecycle().value,
         consistency = viewModel.consistency.collectAsStateWithLifecycle().value,
     )
@@ -318,7 +320,7 @@ internal fun ProgressUiState.windowed(range: ChartRange): ProgressUiState {
 }
 
 @Composable
-private fun WeightChart(full: ProgressUiState) {
+internal fun WeightChart(full: ProgressUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { WeightChartContent(full) }
 }
 
