@@ -3221,3 +3221,5 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   bar still read „Added: Biscuit“ 10 s later (`condition still false`): nothing re-read the bar's day with Kalil open.
 - F1-41 green: same test — `ChangeBarViewModel.dayTicks` (a minute, off the main thread) collected by `ChangeBarHost`
   while resumed calls `refreshDay()`. F65HomeBudgetTest + ui.changes.* green.
+- QA-J batch 1 (J2 J3 J11 J16 J19): F65HomeBudgetTest J2/J3/J11/J16/J19 + F06ReminderReceiversTest J16 green; shared
+  `journalGroups()` (QaKit) and TodayRig `Today(onCraving)`; F65HomeBudgetTest + ui.changes.* + F06* green.

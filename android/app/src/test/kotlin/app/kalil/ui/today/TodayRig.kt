@@ -116,8 +116,9 @@ class TodayRig(dir: File) {
             t.dayClock,
             app.kalil.data.repo.ProfileRepository(t.db.profileDao(), t.dayClock),
             food,
-            app.kalil.data.repo.WaterRepository(t.db.waterEntryDao(), t.dayClock),
-            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock),
+            // As Hilt wires them: one stamper, one journal writer (J2: a weigh-in from home takes the change bar).
+            app.kalil.data.repo.WaterRepository(t.db.waterEntryDao(), t.dayClock, food.writeClock, food.changes),
+            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock, food.writeClock, food.changes),
             t.db.mealWindowDao(),
             settings,
             undo,
@@ -338,6 +339,8 @@ class TodayRig(dir: File) {
         onOpenFood: () -> Unit = {},
         onOpenWater: () -> Unit = {},
         onOpenChanges: (() -> Unit)? = null,
+        /** J11: the craving chip („בא לי לנשנש“, from 14:00), as `TodayRoute` opens its sheet. */
+        onCraving: () -> Unit = {},
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
@@ -366,6 +369,7 @@ class TodayRig(dir: File) {
                             onReopenDay = { vm.reopenDay() },
                             onCoachNext = { vm.coachNext() },
                             onRingsHintSeen = { vm.ringsHintSeen() },
+                            onCraving = onCraving,
                             medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
                         )
                     }

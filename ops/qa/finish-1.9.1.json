@@ -3097,15 +3097,15 @@
   "id": "J2",
   "area": "journey",
   "what": "Morning: weigh in from the Weight card; the change bar shows it; undo; redo",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F65HomeBudgetTest „J2 weigh in from the Weight card - bar names it, Undo removes it, Add again brings it back“ (home Weigh in, typed per char, bar „Weight: 81.4 kg“, Undo → Add again, same row; journal ADD WEIGHT APP → REVERT → REVERT of it; 4 taps). TodayRig now journals water/weight as Hilt does."
  },
  {
   "id": "J3",
   "area": "journey",
   "what": "Breakfast from home in 2 taps via „כרגיל“; the bar says what was logged",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F65HomeBudgetTest „J3 breakfast usual from home at 08-30 - one tap, the bar names it, one journaled add“ (08:30, his Oatmeal from 3 past breakfasts; 1 tap; BREAKFAST row; bar „Added: Oatmeal“; one ADD FOOD APP group)."
  },
  {
   "id": "J4",
@@ -3160,8 +3160,8 @@
   "id": "J11",
   "area": "journey",
   "what": "Afternoon: the craving chip from 14:00 opens the existing craving flow",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F65HomeBudgetTest „J11 F65_G4 the craving chip appears at 14-00 on home and opens the craving sheet - nothing written“ (real VM minute tick 13:59→14:00; chip absent then present; tap opens the craving sheet; no entry, no journal group)."
  },
  {
   "id": "J12",
@@ -3195,8 +3195,8 @@
   "id": "J16",
   "area": "journey",
   "what": "Water „+330“ (last amount) from home and from a notification action; both journaled with their source",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F65HomeBudgetTest „J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP“; F06ReminderReceiversTest „J16 F64_G1 the notification +250 is journaled with source NOTIFICATION - its Undo reverts that group“ (real ReminderActionReceiver; ADD WATER NOTIFICATION, Undo = REVERT of it). The notification keeps +250/+500 (001 FR-021); +<last> is home's pill (011 Q2)."
  },
  {
   "id": "J17",
@@ -3216,8 +3216,8 @@
   "id": "J19",
   "area": "journey",
   "what": "Day rollover at 04:00 with the app open: the bar resets, the next step changes, nothing duplicates",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F65HomeBudgetTest „J19 BUG-074 04-00 with home open - the bar leaves, the day and next step move on, nothing written twice“ — found BUG-074 (bar kept yesterday's sentence), fixed F1-41; entries/journal unchanged, Nov 8 empty."
  },
  {
   "id": "J20",

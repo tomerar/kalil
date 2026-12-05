@@ -21,9 +21,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.food.FoodBasis
 import app.kalil.core.food.FoodDefinition
 import app.kalil.core.food.Nutrients
+import app.kalil.core.journal.Area
+import app.kalil.core.journal.Kind
+import app.kalil.core.journal.Source
 import app.kalil.core.model.MealSlot
 import app.kalil.data.journal.ChangeJournalRepository
+import app.kalil.data.repo.DrinkRequest
 import app.kalil.food.MyFoodDraft
+import app.kalil.qa.journalGroups
 import app.kalil.ui.add.AddFoodRoute
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.changes.ChangesContent
@@ -33,11 +38,13 @@ import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
+import android.os.Looper
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -208,6 +215,148 @@ class F65HomeBudgetTest {
         with(rig) { compose.onNodeWithText("Save").tap() }
         until { runBlocking { rig.t.db.weightEntryDao().all() }.any { it.kg == 81.4 && it.deletedAt == null } }
         assertThat(rig.taps).isEqualTo(2)
+    }
+
+    /** J2: the morning weigh-in from the Weight card, its bar sentence, Undo, and the effect verb that redoes it. */
+    @Test
+    @Config(qualifiers = "w320dp-h470dp-mdpi") // the AlertDialog limit above
+    fun `J2 weigh in from the Weight card - bar names it, Undo removes it, Add again brings it back`() {
+        app()
+        compose.scrollTo("Weigh in")
+        with(rig) { compose.onNodeWithText("Weigh in").tap() }
+        compose.waitUntilAtLeastOneExists(hasText("Save"), 10_000)
+        compose.onNodeWithText("Weight").let { f -> "81.4".forEach { f.performTextInput(it.toString()) } }
+        with(rig) { compose.onNodeWithText("Save").tap() }
+        fun weights() = runBlocking { rig.t.db.weightEntryDao().all() }.filter { it.kg == 81.4 }
+        until { weights().any { it.deletedAt == null } }
+        val id = weights().single().id
+        compose.waitUntilAtLeastOneExists(hasText("Weight: \u206881.4 kg\u2069", substring = true), 10_000)
+        until { rig.barOnNewest() }
+        with(rig) { compose.onNodeWithText("Undo").tap() }
+        until { weights().single().deletedAt != null }
+        compose.waitUntilAtLeastOneExists(hasText("Add again"), 10_000)
+        until { rig.barOnNewest() }
+        with(rig) { compose.onNodeWithText("Add again").tap() }
+        until { weights().single().deletedAt == null }
+        assertThat(weights().single().id).isEqualTo(id) // the same row back, not a new one
+        val g = rig.t.db.journalGroups()
+        assertThat(g.map { it.kind }).containsExactly(Kind.ADD, Kind.REVERT, Kind.REVERT).inOrder()
+        assertThat(g[0].area).isEqualTo(Area.WEIGHT)
+        assertThat(g.map { it.source }.toSet()).containsExactly(Source.APP)
+        assertThat(g[1].revertsGroupId).isEqualTo(g[0].groupId)
+        assertThat(g[2].revertsGroupId).isEqualTo(g[1].groupId)
+        assertThat(rig.taps).isEqualTo(4)
+    }
+
+    /** J3: breakfast time, his usual on the next-step card — one tap, the bar names what was logged, one group. */
+    @Test
+    fun `J3 breakfast usual from home at 08-30 - one tap, the bar names it, one journaled add`() {
+        rig.t.advance(-(4 * 60 + 30) * 60_000L) // Sat 2026-11-07 08:30 Bangkok: breakfast is due
+        rig.withUsualNow = true
+        saveFoods("Oatmeal" to 150.0)
+        listOf("2026-11-06", "2026-11-05", "2026-11-04").forEach { rig.log("Oatmeal", 150.0, MealSlot.BREAKFAST, it) }
+        val before = rig.t.db.journalGroups().size
+        app()
+        rig.vm.refreshUsualChips()
+        val usual = hasContentDescription("Log Oatmeal,", substring = true) and
+            hasText("Usual: \u2068Oatmeal\u2069", substring = true)
+        compose.waitUntilAtLeastOneExists(usual, 10_000)
+        until { rig.screenLoaded() }
+        with(rig) { compose.onNode(usual).tap() }
+        until { rig.live().isNotEmpty() }
+        assertThat(rig.live().single().entry.mealSlot).isEqualTo(MealSlot.BREAKFAST)
+        assertThat(rig.live().single().items.single().name).isEqualTo("Oatmeal")
+        compose.waitUntilAtLeastOneExists(hasText("Added: \u2068Oatmeal\u2069", substring = true), 10_000)
+        val g = rig.t.db.journalGroups().drop(before)
+        assertThat(g).hasSize(1)
+        assertThat(g.single().kind).isEqualTo(Kind.ADD)
+        assertThat(g.single().area).isEqualTo(Area.FOOD)
+        assertThat(g.single().source).isEqualTo(Source.APP)
+        assertThat(rig.taps).isAtMost(2)
+        assertThat(rig.taps).isEqualTo(1)
+    }
+
+    /** J16 (home half): the Water card's pill repeats his last amount, journaled as an app change. */
+    @Test
+    fun `J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP`() {
+        runBlocking { rig.food.logDrink(DrinkRequest("water", 330, "Water")) }
+        app()
+        val pill = hasContentDescription("Log again: Water · 330 ml")
+        compose.waitUntilAtLeastOneExists(pill, 10_000)
+        until { rig.screenLoaded() }
+        val before = rig.t.db.journalGroups().size
+        with(rig) { compose.onNode(pill).tap() }
+        fun cups() = runBlocking { rig.t.db.waterEntryDao().all() }.filter { it.deletedAt == null }
+        until { cups().size == 2 }
+        assertThat(cups().map { it.ml }).containsExactly(330, 330)
+        val g = rig.t.db.journalGroups().drop(before)
+        assertThat(g).hasSize(1)
+        assertThat(g.single().kind).isEqualTo(Kind.ADD)
+        assertThat(g.single().area).isEqualTo(Area.WATER)
+        assertThat(g.single().source).isEqualTo(Source.APP)
+        assertThat(rig.taps).isEqualTo(1)
+    }
+
+    /** The view model's minute tick (Today's one ticker) — Robolectric's main looper runs its `delay`. */
+    private fun minuteTick() {
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(61))
+        compose.waitForIdle()
+    }
+
+    /** J11: the craving chip comes with the 14:00 minute tick on home and opens the craving sheet; nothing written. */
+    @Test
+    fun `J11 F65_G4 the craving chip appears at 14-00 on home and opens the craving sheet - nothing written`() {
+        rig.t.advance(59 * 60_000L) // 13:59
+        rig.log("Eggs", 300.0, MealSlot.BREAKFAST)
+        rig.log("Soup", 400.0, MealSlot.LUNCH) // breakfast and lunch logged: no meal is due
+        var sheet by mutableStateOf(false)
+        compose.setContent {
+            rig.Today(onCraving = { sheet = true })
+            if (sheet) {
+                KalilTheme {
+                    app.kalil.ui.food.CravingSheet(rig.vm, 1200, emptyList(), { sheet = false }, {}, {})
+                }
+            }
+        }
+        until { rig.screenLoaded() }
+        compose.waitUntilAtLeastOneExists(hasText("Added: \u2068Soup\u2069", substring = true), 10_000)
+        compose.onNodeWithText("I want a snack").assertDoesNotExist()
+        val entries = rig.live().size
+        val groups = rig.t.db.journalGroups().size
+        rig.t.advance(60_000) // 14:00
+        minuteTick()
+        compose.waitUntilAtLeastOneExists(hasText("I want a snack"), 10_000)
+        with(rig) { compose.onNodeWithText("I want a snack").tap() }
+        compose.waitUntilAtLeastOneExists(hasText("Wait 10 min with water"), 10_000)
+        assertThat(sheet).isTrue()
+        assertThat(rig.live()).hasSize(entries)
+        assertThat(rig.t.db.journalGroups()).hasSize(groups)
+    }
+
+    /** J19: home stays open across 04:00 — the bar leaves, the next step is the new day's, nothing is written twice. */
+    @Test
+    fun `J19 BUG-074 04-00 with home open - the bar leaves, the day and next step move on, nothing written twice`() {
+        rig.t.advance((14 * 60 + 50) * 60_000L) // Sun 03:50: still Saturday's logical day
+        rig.withUsualNow = true
+        rig.log("Biscuit", 90.0, MealSlot.SNACK)
+        rig.bar.dayTickMs = 50 // the bar's minute tick, shortened (BUG-074)
+        app()
+        rig.vm.refreshUsualChips()
+        compose.waitUntilAtLeastOneExists(hasText("Added: \u2068Biscuit\u2069", substring = true), 10_000)
+        compose.onNodeWithText("Nov 7, 2026").assertExists()
+        val entries = runBlocking { rig.t.db.foodEntryDao().all() }.size
+        val groups = rig.t.db.journalGroups().size
+        rig.t.advance(15 * 60_000L) // 04:05: Sunday's logical day
+        minuteTick()
+        compose.waitUntilAtLeastOneExists(hasText("Nov 8, 2026"), 10_000)
+        until { compose.onAllNodesWithText("Biscuit", substring = true).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Undo").assertDoesNotExist()
+        compose.onNode(hasContentDescription("Food, Nothing logged yet", substring = true)).assertExists()
+        minuteTick() // another minute: still nothing re-fires
+        assertThat(runBlocking { rig.t.db.foodEntryDao().all() }).hasSize(entries)
+        assertThat(rig.t.db.journalGroups()).hasSize(groups)
+        assertThat(rig.live("2026-11-08")).isEmpty()
+        assertThat(rig.live("2026-11-07")).hasSize(1)
     }
 
     @Test

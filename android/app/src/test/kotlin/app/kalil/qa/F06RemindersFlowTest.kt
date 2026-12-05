@@ -186,6 +186,40 @@ class F06ReminderReceiversTest {
         assertThat(shadowOf(ctx).nextStartedActivity).isNull()
     }
 
+    /**
+     * J16 (notification half): the water reminder's „+250 ml“ (FR-021: the notification's fixed amounts; home's pill
+     * repeats the last drink, 011 Q2) is one journaled change with source NOTIFICATION, and its Undo reverts that group.
+     */
+    @Test
+    fun `J16 F64_G1 the notification +250 is journaled with source NOTIFICATION - its Undo reverts that group`() {
+        val bangkok = ZoneId.of("Asia/Bangkok")
+        val at13 = DayClock(Clock.fixed(Instant.parse("2026-11-07T06:00:00Z"), bangkok), db.profileDao()) { bangkok }
+        val scheduler = ReminderScheduler(ctx, db, ReminderRepository(db, at13), at13).apply { createChannels() }
+        runBlocking { scheduler.fire(ReminderType.WATER, null) }
+        val before = waterMl()
+        val rows = runBlocking { db.waterEntryDao().all() }.map { it.id }.toSet()
+        val groups = db.journalGroups().size
+        notifications().single().actions.single { it.title.toString() == "+250 ml" }.actionIntent.send()
+        awaitTrue { waterMl() == before + 250 }
+        awaitTrue { db.journalGroups().size == groups + 1 }
+        val add = db.journalGroups().last()
+        assertThat(add.kind).isEqualTo(app.kalil.core.journal.Kind.ADD)
+        assertThat(add.area).isEqualTo(app.kalil.core.journal.Area.WATER)
+        assertThat(add.source).isEqualTo(app.kalil.core.journal.Source.NOTIFICATION)
+        val row = runBlocking { db.waterEntryDao().all() }.single { it.id !in rows }
+        assertThat(row.ml).isEqualTo(250)
+        assertThat(add.rowIds).contains(row.id)
+
+        awaitTrue { notifications().singleOrNull()?.actions?.any { it.title.toString() == "Undo" } == true }
+        notifications().single().actions.single { it.title.toString() == "Undo" }.actionIntent.send()
+        awaitTrue { waterMl() == before }
+        awaitTrue { db.journalGroups().size == groups + 2 }
+        val revert = db.journalGroups().last()
+        assertThat(revert.kind).isEqualTo(app.kalil.core.journal.Kind.REVERT)
+        assertThat(revert.revertsGroupId).isEqualTo(add.groupId)
+        assertThat(shadowOf(ctx).nextStartedActivity).isNull()
+    }
+
     @Test
     fun `F28_I6 (B7) the notification Undo reverses exactly that water entry, even twice, with nothing in memory`() {
         val bangkok = ZoneId.of("Asia/Bangkok")
