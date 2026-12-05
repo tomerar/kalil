@@ -27,7 +27,6 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | area_weight_trend | Trend %1$s · %2$s this week | מגמה %1$s · %2$s השבוע |
 | area_weight_none_today | Not weighed in today | עוד לא נשקלת היום |
 | area_movement_week | %1$d min walking this week | %1$d דק׳ הליכה השבוע |
-| area_quick_usual | Usual · %1$s | כרגיל · %1$s |
 | area_quick_add | + Add | + הוסף |
 | area_quick_cup | + Cup | + כוס |
 | area_quick_weigh | Weigh in | שקילה |
@@ -60,11 +59,19 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | change_moved_many | (plural) Moved %1$d items to %2$s | (plural) „%1$d פריטים הועברו ל%2$s“ |
 | change_copied | (plural) Copied %1$d items to %2$s | (plural) „הועתקו %1$d פריטים ל%2$s“ |
 | change_day_closed | Day closed | היום נסגר |
+| change_day_closed_on | Closed: %1$s (another day: "yesterday" / d.M) | נסגר: %1$s („אתמול“ / d.M) |
+| change_day_reopened_on | Reopened: %1$s | נפתח מחדש: %1$s |
+| change_from_yesterday | from yesterday (appended „ · “ to a sentence about yesterday, made today) | מאתמול |
+| change_from_day | from %1$s (d.M) | מ-%1$s |
+| change_day_yesterday | yesterday | אתמול |
+| change_today | today (a copy into today without a meal) | היום |
 | change_day_reopened | Day reopened | היום נפתח מחדש |
 | change_meal_skipped | %1$s marked as not eaten | %1$s סומן „לא אכלתי“ |
 | change_med_taken | Logged: %1$s | נרשם: %1$s |
 | change_reverted | Back in %2$s: %1$s | הוחזר ל%2$s: %1$s |
 | change_reverted_add | Removed again: %1$s | הוסר שוב: %1$s |
+| change_restored | Back: %1$s | הוחזר: %1$s |
+| change_edited_short | Changed: %1$s | עודכן: %1$s |
 | change_generic | A change was made | בוצע שינוי |
 | change_more_names | %1$s +%2$d | %1$s ועוד %2$d |
 | change_undo | Undo | בטל |
@@ -78,8 +85,6 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | change_close | Close message | סגור הודעה |
 | change_changed_since | %1$s was edited after this, so it can’t be undone here | %1$s נערך אחרי זה, אז אי אפשר לבטל מכאן |
 | change_open | Open | פתח |
-| change_save_failed | Not saved — try again | לא נשמר — נסה שוב |
-| change_try_again | Try again | נסה שוב |
 | change_source_notification | From a notification | מהתראה |
 | change_source_claude | From Claude | מ-Claude |
 | change_source_hc | From Health Connect | מ-Health Connect |
@@ -128,13 +133,13 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 ## "What moved" card (H7, once)
 | Key | en | iw |
 |---|---|---|
-| moved_title | Today got calmer | מסך „היום“ התחדש |
-| moved_body | Your full diary is in the Food tab, and Claude is in More. Scrolling never deletes anything now, and every change can be undone. | היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל שינוי אפשר לבטל. |
+| moved_title | Today has a new look | מסך „היום“ התחדש |
+| moved_body | Your full diary is in the Food tab, and Claude is in More. Scrolling never deletes anything now, and anything you log can be undone for 30 days. | היומן המלא עבר ללשונית „אוכל“, ו-Claude עבר ל„עוד“. כבר שום דבר לא נמחק בגלילה, וכל מה שתרשום אפשר לבטל 30 יום. |
 | moved_show | Show me | הראה לי |
 | moved_ok | Got it | הבנתי |
 | coach_1 | Tap a card to open its area | הקש על כרטיס כדי לפתוח את התחום |
-| coach_2 | Your full food diary lives here | כל יומן האוכל נמצא כאן |
-| coach_3 | After every change, Undo stays here until you close it | אחרי כל שינוי, „בטל“ נשאר כאן עד שתסגור |
+| coach_2 | Your full food diary lives here, in the Food tab | כל יומן האוכל נמצא כאן, בלשונית „אוכל“ |
+| coach_3 | After every change, Undo stays at the bottom until you close it | אחרי כל שינוי, „בטל“ נשאר למטה עד שתסגור |
 
 ## Removed strings
 Delete the gesture-hint strings and the swipe coach-mark strings (`GestureHint`, the swipe tips); the copy lint must
@@ -162,3 +167,47 @@ en: "oops", "mistake", "careful" in change copy. iw: „אופס“, „טעות
 
 Rules: the snack slot is always „נשנוש“ (`slot_snack`); the footer is „לסגור את היום“ (008 FR-E80); there is one name for
 the changes list, „שינויים“, everywhere.
+
+## A closed day locks food (D-94, 2026-12-04)
+| Key | en | iw |
+|---|---|---|
+| day_locked_line | Day closed ✓ | היום סגור ✓ |
+| day_locked_reopen | Reopen | פתח מחדש |
+| day_locked_pill | Day closed ✓ · Reopen | היום סגור ✓ · פתח מחדש |
+| day_locked_ask | This day is closed. Reopen it and add? | היום סגור. לפתוח ולהוסיף? |
+| day_locked_open_add | Reopen and add | פתח והוסף |
+| day_locked_cancel | Cancel | ביטול |
+| day_locked_cd | Day closed. Reopen to change food | היום סגור. פתח מחדש כדי לשנות אוכל |
+| locked_reopen_to_edit | Reopen to edit | פתח מחדש כדי לערוך |
+| copy_meal_today (closed day row ⋮, D11-08) | Copy to today | העתק להיום |
+| change_day_reopened | Day reopened | היום נפתח מחדש |
+
+Built (T612a): `day_locked_reopen` is the existing `close_day_reopen` (same words); `day_locked_pill` is home's Food
+card pill on a closed day.
+
+Built (T613): the three tips show in place of the card (no arrows), so coach_2 / coach_3 name the place („בלשונית
+„אוכל““, „למטה“). A-19 sentences: change_weight „משקל: %1$s“, change_workout „אימון: %1$s · %2$s“, change_check_in
+„נרשם מה הביא לזה“, change_med_side_effect „תופעת לוואי נרשמה“, change_med_task_added „נוספה משימה רפואית“,
+change_med_task „משימה רפואית עודכנה“, change_med_dose „עודכן: %1$s“ (the medication's name only, D-80); a no-meal
+undo of a delete reads change_restored „הוחזר: …“. A-30: onb_start_fresh „התחל“ (primary), onb_restore_folder „שחזר
+מגיבוי“ (secondary).
+
+## Built as (drift D11-21, 2026-12-04)
+The strings files are the source of truth; this table records where they differ from the rows above.
+| Key above | Built |
+|---|---|
+| `area_quick_cup` | Superseded by round 5 Q2: the Water pill is „+<last drink>“ (TalkBack `drinks_add_again_cd` „Log again: …“). |
+| `food_add_to_meal` | An icon button with `add_to_meal_cd` („Add to <meal>“). |
+| `food_meal_empty` | The 1.8 meal empty line is reused. |
+| `editor_delete`, `a11y_row_actions` | `action_delete` („מחק“) in the editor, the ⋮ and the TalkBack action. |
+| `add_row_plus`, `add_title`, `add_search_hint` | The 007 Add food strings are kept („Log <name>, the usual amount“, the 007 title and hint). |
+| `tray_save_mine` | `quick_save_action`. |
+| `day_locked_reopen` | `close_day_reopen` (same words, noted above). |
+| `copied_today` | Built in drift D11-02 (en + iw plurals). |
+| `entry_group_label`, `editor_whole_entry` | Not added: item rows are deferred (D11-06). |
+| `change_save_failed`, `change_try_again` | Dropped (D11-11): no failure form; a failed local write is a crash report. |
+| `status_line` | No "›" in the string (the row has a chevron icon). |
+| `change_added_many`, `tray_line` (iw, one) | „נוסף 1 פריט …“ / „נוסף 1 פריט“ with the number, not „נוסף פריט אחד“. |
+| `more_my_foods` (iw) | „האוכל שלי“ (the 1.6 screen's title; owner question open). |
+| `quick_saved`, `my_foods_archived_snack`, `my_foods_restored_snack` | Removed in D11-05: those Undos are in the change bar. |
+

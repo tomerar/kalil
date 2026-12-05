@@ -1,11 +1,11 @@
 package app.kalil.ui.movement
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -14,8 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -82,7 +84,8 @@ fun WorkoutsCard(m: MovementUi, onDelete: (String) -> Unit = {}) {
 
 @Composable
 private fun WorkoutRow(w: WorkoutLogEntity, onDelete: (String) -> Unit) {
-    var confirm by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    // 011 FR-H50, A-27 (round 5 Q4): no one-tap trash; the row opens the workout, whose „מחק“ deletes.
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val date = LocalDate.parse(
         w.logicalDay,
@@ -99,37 +102,44 @@ private fun WorkoutRow(w: WorkoutLogEntity, onDelete: (String) -> Unit) {
     } else {
         stringResource(R.string.progress_workout_line, formatNumber(w.durationMin))
     }
+    val name = stringResource(workoutTypeName(w.type))
+    val openLabel = stringResource(R.string.workout_open, name, date)
+    val deleteLabel = stringResource(R.string.action_delete)
     // Name and numbers share one weighted column: at 200% font the numbers wrap below, never squeeze the name.
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        androidx.compose.foundation.layout.FlowRow(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(workoutTypeName(w.type)), style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodyMedium)
-        }
-        // A workout logged by mistake can be removed (review M4).
-        androidx.compose.material3.IconButton(onClick = { confirm = true }) {
-            androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Rounded.Delete,
-                stringResource(R.string.cd_delete_workout, stringResource(workoutTypeName(w.type)), date),
-            )
-        }
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(onClickLabel = openLabel) { open = true }
+            .semantics {
+                customActions = listOf(
+                    androidx.compose.ui.semantics.CustomAccessibilityAction(deleteLabel) {
+                        onDelete(w.id)
+                        true
+                    },
+                )
+            },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(name, style = MaterialTheme.typography.bodyLarge)
+        Text(detail, style = MaterialTheme.typography.bodyMedium)
     }
-    if (confirm) {
+    if (open) {
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.workout_delete_title)) },
+            onDismissRequest = { open = false },
+            title = { Text(name) },
+            text = { Text(stringResource(R.string.workout_open_detail, detail, date)) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    confirm = false
-                    onDelete(w.id)
-                }) { Text(stringResource(R.string.action_delete)) }
+                androidx.compose.material3.TextButton(onClick = { open = false }) {
+                    Text(stringResource(R.string.workout_close))
+                }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    confirm = false
-                }) { Text(stringResource(R.string.action_cancel)) }
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        open = false
+                        onDelete(w.id)
+                    },
+                    modifier = Modifier.testTag("workout_delete"),
+                ) { Text(deleteLabel) }
             },
         )
     }

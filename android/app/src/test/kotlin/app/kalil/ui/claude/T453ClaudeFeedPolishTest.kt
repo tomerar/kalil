@@ -16,10 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.components.CaptureFab
-import app.kalil.ui.components.EntryRow
 import app.kalil.ui.haptics.KalilHaptics
 import app.kalil.ui.haptics.LocalKalilHaptics
 import app.kalil.ui.haptics.TimePickerTicks
@@ -153,20 +151,6 @@ class T453ClaudeFeedPolishTest {
         compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
         assertThat(camera).isEqualTo(1)
         assertThat(played).containsExactly(HapticFeedbackConstants.LONG_PRESS)
-    }
-
-    @Test
-    fun `DR29_swipeDeletePlaysGestureEnd`() {
-        var deleted = 0
-        compose.setContent {
-            CompositionLocalProvider(LocalKalilHaptics provides haptics) {
-                KalilTheme { EntryRow("Toast", 120, 4, 20, 2, onDelete = { deleted++ }) }
-            }
-        }
-        compose.onNodeWithText("Toast").performTouchInput { swipeLeft() }
-        compose.waitForIdle()
-        assertThat(deleted).isEqualTo(1)
-        assertThat(played).containsExactly(HapticFeedbackConstants.GESTURE_END)
     }
 
     @OptIn(ExperimentalMaterial3Api::class)

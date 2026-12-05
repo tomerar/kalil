@@ -11,6 +11,8 @@ import app.kalil.data.dao.WeightEntryDao
 import app.kalil.data.entity.DayStatusEntity
 import app.kalil.data.entity.WaterEntryEntity
 import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.data.journal.ChangeWriter
+import app.kalil.data.journal.record
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,6 +27,8 @@ class WaterRepository
         private val clock: DayClock,
         /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
         private val stamps: WriteClock = WriteClock.unanchored(clock),
+        /** 011 T603: every write is one journaled change (Hilt injects it; a DAO-only test may leave none). */
+        private val changes: ChangeWriter? = null,
     ) {
         fun observeTotal(day: String): Flow<Int> = dao.observeTotal(day)
 
@@ -41,10 +45,10 @@ class WaterRepository
             dao.observeDayTotals(from, to)
 
         /** Logs [ml] now; returns the new entry id (for undo). */
-        suspend fun add(ml: Int): String {
+        suspend fun add(ml: Int): String = changes.record {
             val id = DayClock.newId()
             dao.upsert(newEntry(id, ml))
-            return id
+            id
         }
 
         /**
@@ -54,7 +58,7 @@ class WaterRepository
          */
         suspend fun addOnce(actionId: String, ml: Int): String? {
             val id = java.util.UUID.nameUUIDFromBytes("water-action:$actionId".toByteArray()).toString()
-            return id.takeIf { dao.insertIfAbsent(newEntry(id, ml)) != -1L }
+            return changes.record { id.takeIf { dao.insertIfAbsent(newEntry(id, ml)) != -1L } }
         }
 
         private suspend fun newEntry(id: String, ml: Int): WaterEntryEntity {
@@ -72,17 +76,17 @@ class WaterRepository
             )
         }
 
-        suspend fun softDelete(id: String) {
-            val row = dao.get(id) ?: return
-            if (row.deletedAt != null) return
+        suspend fun softDelete(id: String) = changes.record {
+            val row = dao.get(id) ?: return@record
+            if (row.deletedAt != null) return@record
             val at = stamps.stamp(row.updatedAt)
             dao.upsert(row.copy(deletedAt = at, updatedAt = at))
         }
 
         /** Undo of [softDelete] (snackbar, Recently deleted): updatedAt is newer than the tombstone's (G20). */
-        suspend fun restore(id: String) {
-            val row = dao.get(id) ?: return
-            if (row.deletedAt == null) return
+        suspend fun restore(id: String) = changes.record {
+            val row = dao.get(id) ?: return@record
+            if (row.deletedAt == null) return@record
             dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
         }
 
@@ -103,6 +107,8 @@ class WeightRepository
         private val clock: DayClock,
         /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
         private val stamps: WriteClock = WriteClock.unanchored(clock),
+        /** 011 T603: every write is one journaled change (Hilt injects it; a DAO-only test may leave none). */
+        private val changes: ChangeWriter? = null,
     ) {
         private val writeLock = Mutex()
 
@@ -117,32 +123,47 @@ class WeightRepository
             source: MeasureSource = MeasureSource.MANUAL,
         ): WeightEntryEntity {
             require(kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG) { "kg out of range: $kg" }
-            return writeLock.withLock {
-                val now = clock.nowMillis()
-                val live = dao.forDay(day)
-                val at = stamps.stamp(live?.updatedAt ?: Long.MIN_VALUE)
-                val row = live?.copy(kg = kg, source = source, updatedAt = at)
-                    ?: WeightEntryEntity(DayClock.newId(), now, at, null, day, kg, source)
-                dao.upsert(row)
-                row
-            }
+            return writeLock.withLock { changes.record { write(day, kg, source) } }
+        }
+
+        /**
+         * 011 A-20: several days at once (a Health Connect sync) — one lock, one change group. Each kg is in range
+         * (the caller checked).
+         */
+        suspend fun logDays(days: Map<String, Double>, source: MeasureSource) {
+            if (days.isEmpty()) return
+            writeLock.withLock { changes.record { days.forEach { (day, kg) -> write(day, kg, source) } } }
+        }
+
+        private suspend fun write(day: String, kg: Double, source: MeasureSource): WeightEntryEntity {
+            val now = clock.nowMillis()
+            val live = dao.forDay(day)
+            val at = stamps.stamp(live?.updatedAt ?: Long.MIN_VALUE)
+            val row = live?.copy(kg = kg, source = source, updatedAt = at)
+                ?: WeightEntryEntity(DayClock.newId(), now, at, null, day, kg, source)
+            dao.upsert(row)
+            return row
         }
 
         suspend fun logToday(kg: Double): WeightEntryEntity = logForDay(clock.today(), kg)
 
         /** A-05: removes a past weigh-in (soft delete, recoverable; Undo = [restoreWeight]). */
         suspend fun deleteWeight(id: String) = writeLock.withLock {
-            val row = dao.get(id) ?: return@withLock
-            if (row.deletedAt != null) return@withLock
-            val at = stamps.stamp(row.updatedAt)
-            dao.upsert(row.copy(deletedAt = at, updatedAt = at))
+            changes.record {
+                val row = dao.get(id) ?: return@record
+                if (row.deletedAt != null) return@record
+                val at = stamps.stamp(row.updatedAt)
+                dao.upsert(row.copy(deletedAt = at, updatedAt = at))
+            }
         }
 
         /** Undo of [deleteWeight]; skipped if that day got a new live weigh-in meanwhile (one live row per day). */
         suspend fun restoreWeight(id: String) = writeLock.withLock {
-            val row = dao.get(id) ?: return@withLock
-            if (row.deletedAt == null || dao.forDay(row.logicalDay) != null) return@withLock
-            dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
+            changes.record {
+                val row = dao.get(id) ?: return@record
+                if (row.deletedAt == null || dao.forDay(row.logicalDay) != null) return@record
+                dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
+            }
         }
 
         /** DR-04: weights deleted since [since], newest first. */
@@ -153,14 +174,16 @@ class WeightRepository
          * there since is set aside as a tombstone — it shows in Recently deleted, so nothing is lost.
          */
         suspend fun restore(id: String): Boolean = writeLock.withLock {
-            val row = dao.get(id) ?: return@withLock false
-            if (row.deletedAt == null) return@withLock true
-            dao.forDay(row.logicalDay)?.let { live ->
-                val at = stamps.stamp(live.updatedAt)
-                dao.upsert(live.copy(deletedAt = at, updatedAt = at))
+            changes.record {
+                val row = dao.get(id) ?: return@record false
+                if (row.deletedAt == null) return@record true
+                dao.forDay(row.logicalDay)?.let { live ->
+                    val at = stamps.stamp(live.updatedAt)
+                    dao.upsert(live.copy(deletedAt = at, updatedAt = at))
+                }
+                dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
+                true
             }
-            dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
-            true
         }
     }
 
@@ -255,6 +278,8 @@ class DayStatusRepository
         private val clock: DayClock,
         /** B1: the one stamper (Hilt injects the app's singleton; tests may leave the unanchored default). */
         private val stamps: WriteClock = WriteClock.unanchored(clock),
+        /** 011 T603: every write is one journaled change (Hilt injects it; a DAO-only test may leave none). */
+        private val changes: ChangeWriter? = null,
     ) {
         private val writes = DayStatusWrites(dao, clock, stamps)
 
@@ -264,19 +289,34 @@ class DayStatusRepository
 
         /** 1.6 callers: complete ⇔ COMPLETE; off ⇔ no state (the skips stay). */
         suspend fun setComplete(day: String, complete: Boolean) {
-            writes.setState(day, DayStateKind.COMPLETE.takeIf { complete })
+            changes.record { writes.setState(day, DayStateKind.COMPLETE.takeIf { complete }) }
         }
 
         /** Each write returns the row before, for its Undo ([restore]). */
-        suspend fun setState(day: String, state: DayStateKind?): DayStatusEntity? = writes.setState(day, state)
+        suspend fun setState(
+            day: String,
+            state: DayStateKind?,
+        ): DayStatusEntity? = changes.record { writes.setState(day, state) }
 
-        suspend fun skip(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.skip(day, slots)
+        suspend fun skip(day: String, slots: Set<MealSlot>): DayStatusEntity? = changes.record {
+            writes.skip(day, slots)
+        }
 
-        suspend fun unskip(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.unskip(day, slots)
+        suspend fun unskip(day: String, slots: Set<MealSlot>): DayStatusEntity? = changes.record {
+            writes.unskip(day, slots)
+        }
 
-        suspend fun reopen(day: String): DayStatusEntity? = writes.reopen(day)
+        suspend fun reopen(day: String): DayStatusEntity? = changes.record { writes.reopen(day) }
 
-        suspend fun fasted(day: String, slots: Set<MealSlot>): DayStatusEntity? = writes.fasted(day, slots)
+        suspend fun fasted(day: String, slots: Set<MealSlot>): DayStatusEntity? = changes.record {
+            writes.fasted(day, slots)
+        }
 
-        suspend fun restore(day: String, before: DayStatusEntity?) = writes.restore(day, before)
+        suspend fun restore(day: String, before: DayStatusEntity?) = changes.record { writes.restore(day, before) }
+
+        /**
+         * 011 review R3: [block]'s day writes as one change — an Undo event built inside it carries the group, so the
+         * bar offers it (never a snackbar beside it) and its Undo is the journal revert.
+         */
+        suspend fun <T> oneChange(block: suspend () -> T): T = changes.record(block = block)
     }

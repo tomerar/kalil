@@ -186,8 +186,8 @@ class F02RestoreFlowTest : FlowTest() {
         }
         show(state)
         shown("No Kalil backup in that folder.")
-        shown("Start fresh", substring = false)
-        shown("Restore from backup folder", substring = false)
+        shown("Start", substring = false)
+        shown("Restore from backup", substring = false)
     }
 
     @Test
@@ -243,7 +243,7 @@ class F02RestoreFlowTest : FlowTest() {
         }
         show(state)
         shown("GitHub didn't accept the access key")
-        shown("Restore from backup folder", substring = false)
+        shown("Restore from backup", substring = false)
     }
 
     @Test

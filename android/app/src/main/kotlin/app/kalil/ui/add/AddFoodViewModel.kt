@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -129,6 +130,7 @@ class AddFoodViewModel
         private val bankSource: FoodBank,
         private val usualSource: UsualNowSource,
         private val local: DeviceLocalStore,
+        journal: app.kalil.data.journal.ChangeJournalRepository,
     ) : ViewModel() {
         // V2-01: what he typed survives process death like the fields showing it (their rememberSaveable).
         private val query = MutableStateFlow(handle.get<String>(QUERY).orEmpty())
@@ -154,8 +156,19 @@ class AddFoodViewModel
         /** 006 A-16: the app's language now (the route sets it): bank names, and the name a promoted food keeps. */
         private val hebrew = MutableStateFlow(false)
 
-        private val _logged = MutableStateFlow(false)
-        val logged: StateFlow<Boolean> = _logged
+        /** 011 T609: how many logs this flow made — the screen stays (FR-H30); each one clears the search. */
+        private val _logged = MutableStateFlow(0)
+        val logged: StateFlow<Int> = _logged
+
+        /** FR-H33: „כמו אתמול“ logs a whole meal and leaves, as 1.8 did. */
+        private val _leave = MutableStateFlow(false)
+        val leave: StateFlow<Boolean> = _leave
+
+        /** 011 T609 (A-28): the meal tray — what this flow added, rebuilt from the database after process death. */
+        val flow = AddFlow(handle, food, journal, viewModelScope)
+
+        /** FR-M15: „שמור לאוכל שלי“ from the tray after quick calories — the one save writer (with its clash ask). */
+        val saves = app.kalil.ui.today.TodaySaves(library, viewModelScope) {}
 
         private val bankFoods = flow { emit(bankSource.foods()) }
 
@@ -340,17 +353,23 @@ class AddFoodViewModel
             allBank.value = true
         }
 
-        /** One log per screen: its id is made once and kept in the saved state (SM-F-05). */
-        private val entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
-        private var saving = false
+        /**
+         * One log per id: made once and kept in the saved state (SM-F-05), so a retry or a process death never logs
+         * twice; 011 T609: a new one after each log, as the flow stays open for the next item.
+         */
+        private var entryId: String = handle.get<String>(ENTRY_ID) ?: DayClock.newId().also { handle[ENTRY_ID] = it }
+
+        /** The rows whose "+" is saving now; [writes] lets one write run at a time. */
+        private val saving = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val writes = kotlinx.coroutines.sync.Mutex()
 
         /** T407 "+": [foodId] at its usual amount, in one tap (a double tap logs once). */
-        fun log(foodId: String) = once { library.quickLog(foodId, slot.value, entryId, day) }
+        fun log(foodId: String) = once(foodId) { library.quickLog(foodId, slot.value, entryId, day) }
 
         /** 006: "+" on any row — his food, or a bank food (its first log makes it his, A-2). */
         fun logPick(p: FoodPick) = when (p) {
             is FoodPick.Library -> log(p.entity.id)
-            is FoodPick.Bank -> once { library.quickLogBank(p.food, hebrew.value, slot.value, entryId, day) }
+            is FoodPick.Bank -> once(p.key) { library.quickLogBank(p.food, hebrew.value, slot.value, entryId, day) }
         }
 
         /** T407: a tap on a food opens the amount step with its usual amount, in the unit he used last. */
@@ -390,7 +409,7 @@ class AddFoodViewModel
             val s = step.value ?: return
             val amount = s.draft.amount() ?: return
             val bank = stepBank.value
-            once {
+            once(bank?.link ?: s.food.id) {
                 if (bank != null) {
                     library.logBank(bank, hebrew.value, amount, slot.value, entryId, day)
                 } else {
@@ -406,10 +425,10 @@ class AddFoodViewModel
          */
         fun repeatYesterday() {
             val r = repeat.value ?: return
-            once {
+            once(REPEAT_KEY) {
                 val action = "usual-repeat:$entryId:${r.slot}"
                 val target = app.kalil.core.food.CopyPlan.Target(java.time.LocalDate.parse(r.today), r.slot)
-                food.copyOnce(action, r.entryIds, target)?.let { undo.emit(it) }?.let { REPEATED }
+                food.copyOnce(action, r.entryIds, target)?.also { undo.emit(it) }?.also { _leave.value = true }
             }
         }
 
@@ -441,12 +460,9 @@ class AddFoodViewModel
             val kcal = app.kalil.core.food.search.QuickQuery.kcal(query.value)?.toDouble()
                 ?.takeIf { it > 0 && it <= NutritionValidator.MAX_KCAL_PER_ITEM } ?: return
             val item = NewItem(name, null, kcal, 0.0, 0.0, 0.0, ItemOrigin.MANUAL)
-            once {
-                val outcome = food.log(
-                    LogRequest(FoodSource.MANUAL, listOf(item), slot.value, day = day, entryId = entryId),
-                )
-                // A-16: marked as quick, so its Undo snackbar can offer „שמור לאוכל שלי“ (T525)
-                (outcome as? LogOutcome.Logged)?.let { LogOutcome.Logged(it.undo.copy(quickKcal = kcal)) } ?: outcome
+            // A-16 → 011 T609: the tray's line 2 offers „שמור לאוכל שלי“ (Today no longer gets a quick snackbar).
+            once(QUICK_KEY, quickKcal = kcal) {
+                food.log(LogRequest(FoodSource.MANUAL, listOf(item), slot.value, day = day, entryId = entryId))
             }
         }
 
@@ -476,20 +492,38 @@ class AddFoodViewModel
             }.toMap()
         }
 
-        private fun once(write: suspend () -> Any?) = viewModelScope.launch {
-            if (saving || _logged.value) return@launch // a double tap logs once
-            saving = true
+        /**
+         * One "+" (FR-H31). A double tap of the same row logs once; another row's "+" tapped meanwhile waits its turn
+         * (011 review R15) — each write then has its own id, rotated after the one before it was saved.
+         */
+        private fun once(key: String, quickKcal: Double? = null, write: suspend () -> Any?) = viewModelScope.launch {
+            if (key in saving || _leave.value) return@launch // a double tap logs once
+            saving += key
             try {
-                val outcome = withContext(NonCancellable) { write() }
-                (outcome as? LogOutcome)?.let(undo::emit)
-                if (outcome != null) {
-                    step.value = null
-                    stepBank.value = null
-                    stepSource.value = null
-                    _logged.value = true
-                }
+                writes.withLock { if (!_leave.value) logOnce(key, quickKcal, write) }
             } finally {
-                saving = false
+                saving -= key
+            }
+        }
+
+        private suspend fun logOnce(key: String, quickKcal: Double?, write: suspend () -> Any?) {
+            val outcome = try {
+                withContext(NonCancellable) { write() }
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // 011 review R8 (D-94): „פתח והוסף“ runs this same "+" — the tray, the next id and the search follow.
+                food.changes.dayLockAsks.instead(e) { writes.withLock { logOnce(key, quickKcal, write) } }
+                return
+            }
+            (outcome as? LogOutcome)?.let(undo::emit)
+            if (outcome != null) {
+                step.value = null
+                stepBank.value = null
+                stepSource.value = null
+                flow.added(key, outcome, quickKcal)
+                // 011 T609: the next item gets its own id; the search clears for it (ux §13.2)
+                entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
+                onQuery("")
+                _logged.update { it + 1 }
             }
         }
 
@@ -502,8 +536,9 @@ class AddFoodViewModel
             const val MINE_SHOWN = 10
             const val FAVORITES_SHOWN = 8
 
-            /** [once]'s "something was written" for a write that emitted its own Undo. */
-            private val REPEATED = Unit
+            /** The tray's ×N keys of the rows that are not a food: „כמו אתמול“ and quick calories. */
+            private const val REPEAT_KEY = "repeat"
+            private const val QUICK_KEY = "quick"
             private const val STOP_TIMEOUT = 5_000L
 
             /** A-10: dismissals are keyed by the bank id (a bank food) or the library id. */

@@ -57,6 +57,19 @@ class TodayRig(dir: File) {
     val settings = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(dir, "rig.preferences_pb") })
     val food = FoodRepository(t.db, t.dayClock)
     val undo = UndoEvents()
+
+    /** As the app wires it: one writer, so a day write is one journaled change (011 review R3). */
+    val days by lazy {
+        app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock, food.writeClock, food.changes)
+    }
+
+    /** 011 T605: the change bar over the rig's journal (the app docks it above the navigation bar). */
+    val bar by lazy {
+        app.kalil.ui.changes.ChangeBarViewModel(
+            app.kalil.data.journal.ChangeJournalRepository(t.db, food.changes),
+            t.dayClock,
+        ).also { it.tapWindowMs = 0 } // scripted taps follow each other at once (R11's window: its own tests)
+    }
     val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
     val selected = SelectedDay(t.dayClock)
     var taps = 0
@@ -90,7 +103,7 @@ class TodayRig(dir: File) {
             t.db.mealWindowDao(),
             settings,
             undo,
-            app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
+            days,
             t.db.targetHistoryDao(),
             habits,
             library,
@@ -171,7 +184,7 @@ class TodayRig(dir: File) {
             val h by history.state.collectAsStateWithLifecycle()
             val day by vm.state.collectAsStateWithLifecycle()
             KalilTheme {
-                app.kalil.ui.diary.HistoryCalendarSheet(
+                app.kalil.ui.food.HistoryCalendarSheet(
                     h,
                     runCatching { java.time.LocalDate.parse(day.day) }.getOrNull(),
                     onOpen = history::open,
@@ -200,7 +213,7 @@ class TodayRig(dir: File) {
                 library,
             ),
             food,
-            app.kalil.data.repo.DayStatusRepository(t.db.dayStatusDao(), t.dayClock),
+            days,
             library,
             undo,
         ).also { made += it }
@@ -250,12 +263,20 @@ class TodayRig(dir: File) {
 
     /** 008 T548: Today with its footer and pending line wired to the close-day sheet, as [TodayRoute] does. */
     @Composable
-    fun TodayWithCloseDay(snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
+    fun TodayWithCloseDay(
+        snackbar: SnackbarHostState = remember { SnackbarHostState() },
+        /** 011 T611: the meals (and their skip / estimate lines) are in Food; the footer is on both. */
+        food: Boolean = false,
+    ) {
         var sheet by androidx.compose.runtime.saveable.rememberSaveable {
             androidx.compose.runtime.mutableStateOf<String?>(null)
         }
         val day by (restarted ?: vm).state.collectAsStateWithLifecycle()
-        Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
+        if (food) {
+            Food(snackbar = snackbar, onCloseDay = { sheet = day.day })
+        } else {
+            Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
+        }
         val header: @Composable (app.kalil.day.CloseDayData) -> Unit = { d -> if (withMed) LowIntakeHeader(d, medVm) }
         sheet?.let { d ->
             KalilTheme {
@@ -293,43 +314,93 @@ class TodayRig(dir: File) {
     fun Today(
         snackbar: SnackbarHostState = remember { SnackbarHostState() },
         onCapture: (app.kalil.ui.add.CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
-        onOpenEntry: (EntryUi) -> Unit = {},
         onOpenCalendar: () -> Unit = {},
         onCloseDay: () -> Unit = {},
         onYesterday: (String) -> Unit = {},
+        onOpenFood: () -> Unit = {},
+        onOpenWater: () -> Unit = {},
+        onOpenChanges: (() -> Unit)? = null,
+    ) {
+        val vm = restarted ?: vm
+        val state by vm.state.collectAsStateWithLifecycle()
+        val usualChips by vm.usualChips.collectAsStateWithLifecycle()
+        val hero = if (withMed) rememberMedHero(state, medVm) else null
+        KalilTheme {
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides hero) {
+                        TodayScreen(
+                            state,
+                            {},
+                            usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
+                            onCapture = onCapture,
+                            onPreviousDay = { vm.previousDay() },
+                            onNextDay = { vm.nextDay() },
+                            snackbar = snackbar,
+                            onOpenFood = onOpenFood,
+                            onOpenWater = onOpenWater,
+                            onAddWater = { vm.addWater(it) },
+                            onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
+                            claudeInstalled = true,
+                            onOpenCalendar = onOpenCalendar,
+                            onCloseDay = onCloseDay,
+                            morning = MorningActions(onYesterday) { vm.hideMorning(it) },
+                            onReopenDay = { vm.reopenDay() },
+                            onCoachNext = { vm.coachNext() },
+                            onRingsHintSeen = { vm.ringsHintSeen() },
+                            medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
+                        )
+                    }
+                }
+                app.kalil.ui.changes.ChangeBarHost(bar, onOpenChanges = onOpenChanges)
+            }
+        }
+    }
+
+    /** 011 T608: the Food area on the same view model, as `FoodDayRoute` wires it (+ the change bar under it). */
+    @Composable
+    fun Food(
+        snackbar: SnackbarHostState = remember { SnackbarHostState() },
+        onCapture: (app.kalil.ui.add.CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
+        onOpenEntry: (EntryUi) -> Unit = {},
+        onOpenCalendar: () -> Unit = {},
+        onOpenChanges: () -> Unit = {},
+        onCloseDay: () -> Unit = {},
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
         val selection by vm.selection.collectAsStateWithLifecycle()
         val allSelected by vm.allPicked.collectAsStateWithLifecycle()
         val usualChips by vm.usualChips.collectAsStateWithLifecycle()
-        val hero = if (withMed) rememberMedHero(state, medVm) else null
         KalilTheme {
-            androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides hero) {
-                TodayScreen(
-                    state,
-                    {},
-                    usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
-                    onCapture = onCapture,
-                    onOpenEntry = onOpenEntry,
-                    onDeleteEntry = { vm.deleteEntry(it) },
-                    onPreviousDay = { vm.previousDay() },
-                    onNextDay = { vm.nextDay() },
-                    snackbar = snackbar,
-                    selection = selection,
-                    allSelected = allSelected,
-                    // 008 FR-E20: „צלם לאחר כך“ as TodayRoute wires it (tests provide LocalSnapNow).
-                    entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
-                        remember(vm, snap) { vm.entryActions(snap::launch) }
-                    },
-                    onOpenCalendar = onOpenCalendar,
-                    onCloseDay = onCloseDay,
-                    morning = MorningActions(onYesterday) { vm.hideMorning(it) },
-                    onReopenDay = { vm.reopenDay() },
-                    onCoachNext = { vm.coachNext() },
-                    onRingsHintSeen = { vm.ringsHintSeen() },
-                    medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
-                )
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.kalil.ui.changes.LocalUndoAction provides app.kalil.ui.changes.rememberUndoAction(bar),
+            ) {
+                androidx.compose.foundation.layout.Column {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                        app.kalil.ui.food.FoodDayScreen(
+                            state,
+                            onPreviousDay = { vm.previousDay() },
+                            onNextDay = { vm.nextDay() },
+                            onToday = { vm.toToday() },
+                            onOpenChanges = onOpenChanges,
+                            onOpenCalendar = onOpenCalendar,
+                            onCapture = onCapture,
+                            onOpenEntry = onOpenEntry,
+                            onDeleteEntry = { vm.deleteEntry(it) },
+                            onCloseDay = onCloseDay,
+                            onReopenDay = { vm.reopenDay() },
+                            entryActions = app.kalil.ui.closeday.rememberSnapNow(vm::snapNow).let { snap ->
+                                remember(vm, snap) { vm.entryActions(snap::launch) }
+                            },
+                            usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
+                            selection = selection,
+                            allSelected = allSelected,
+                            snackbar = snackbar,
+                        )
+                    }
+                    app.kalil.ui.changes.ChangeBarHost(bar)
+                }
             }
         }
     }
@@ -360,10 +431,9 @@ class TodayRig(dir: File) {
 
     fun close() {
         // The view model's flows stop before the database closes (a late read would hit a closed connection).
-        if (vmMade) vm.viewModelScope.cancel()
-        restarted?.viewModelScope?.cancel()
-        if (historyMade) history.viewModelScope.cancel()
-        made.forEach { it.viewModelScope.cancel() }
+        stopViewModels(
+            listOfNotNull(if (vmMade) vm else null, restarted, if (historyMade) history else null) + made,
+        )
         // Room's invalidation work may still be on its executor: let it settle before the database closes.
         Thread.sleep(CLOSE_SETTLE_MS)
         scope.cancel()
@@ -372,3 +442,15 @@ class TodayRig(dir: File) {
 }
 
 private const val CLOSE_SETTLE_MS = 300L
+
+/**
+ * Cancels each view model's scope and waits (bounded) until its work — a read on `Dispatchers.Default` among it — has
+ * ended, so closing the database next can't fail a read that then leaks into the next test.
+ */
+fun stopViewModels(vms: List<androidx.lifecycle.ViewModel>) {
+    val jobs = vms.mapNotNull { it.viewModelScope.coroutineContext[kotlinx.coroutines.Job] }
+    jobs.forEach { it.cancel() }
+    runBlocking { kotlinx.coroutines.withTimeoutOrNull(STOP_WAIT_MS) { jobs.forEach { it.join() } } }
+}
+
+private const val STOP_WAIT_MS = 2_000L

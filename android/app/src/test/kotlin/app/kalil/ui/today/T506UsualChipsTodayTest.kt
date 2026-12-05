@@ -49,7 +49,7 @@ class T506UsualChipsTodayTest {
     private fun chips() = rig.vm.usualChips.value?.chips.orEmpty()
 
     private fun showToday() {
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         until { !rig.vm.state.value.loading }
         rig.vm.refreshUsualChips()
         until { chips().isNotEmpty() }

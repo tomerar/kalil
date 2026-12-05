@@ -1,4 +1,4 @@
-package app.kalil.ui.diary
+package app.kalil.ui.food
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.history.DayMark
 import app.kalil.core.history.MonthGrid
+import app.kalil.ui.diary.HistoryUiState
+import app.kalil.ui.diary.HistoryViewModel
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter

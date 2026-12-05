@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -27,6 +28,7 @@ import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -131,7 +133,7 @@ class T460SnapAppTest {
     fun `T460b Snap copies the instructions even after the guide was seen`() {
         clipboard.setPrimaryClip(ClipData.newPlainText("other", "something else"))
         app()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Paste from Claude"), 10_000)
         compose.waitForIdle()
@@ -145,7 +147,7 @@ class T460SnapAppTest {
     @Test
     fun `T460b F29_G1 tap budget - long-press Log something copies and opens Claude in one gesture`() {
         app()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
         compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() } // 1 action
         afterHint()
         eventually { opened.size == 1 }
@@ -161,7 +163,7 @@ class T460SnapAppTest {
     }
 
     private fun longPressSnap() {
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
         compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
     }
 
@@ -370,7 +372,7 @@ class T460SnapAppTest {
         app(snap = 1 to MealSlot.LUNCH, window = window, lifecycle = life)
         // R3-04: Today is up and the Snap is waiting for focus — nothing decided yet (within the 3 s wait).
         var frames = 0
-        while (compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes().isEmpty()) {
+        while (compose.onAllNodes(hasText("Food") and isSelectable()).fetchSemanticsNodes().isEmpty()) {
             check(++frames < 60) { "Today did not appear within 60 frames" }
             compose.mainClock.advanceTimeByFrame()
             compose.waitForIdle()

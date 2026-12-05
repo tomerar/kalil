@@ -1,20 +1,18 @@
 package app.kalil.ui.today
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
@@ -30,7 +27,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
@@ -46,6 +42,8 @@ import app.kalil.core.med.TakenChoice
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.med.enabledSites
 import app.kalil.notify.MedAlarmPlanner
+import app.kalil.ui.components.AreaCard
+import app.kalil.ui.components.AreaPill
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.med.MedCardUi
@@ -53,7 +51,6 @@ import app.kalil.ui.med.uiDirection
 import app.kalil.ui.med.withScheme
 import app.kalil.ui.settings.TimeDialog
 import app.kalil.ui.settings.hhmm
-import app.kalil.ui.theme.CardShape
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -62,75 +59,101 @@ import java.time.format.TextStyle
 /** What the card's buttons do (009 T568). */
 class MedCardActions(
     val onAnswer: (DueDose, DoseStatus, Long?, InjectionSite?) -> Unit = { _, _, _, _ -> },
-    /** The answered line's „בטל“: the answer row goes (P9). */
-    val onUndoAnswer: (String) -> Unit = {},
     val choices: (DueDose) -> List<TakenChoice> = { emptyList() },
     val otherTime: (Int) -> Long = { 0L },
-    /** The module's place (Settings › ליווי טיפול תרופתי). */
+    /** The Medication area (Settings › ליווי טיפול תרופתי): the list, the help, the summary, side effects. */
     val onOpen: () -> Unit = {},
     /** A-11: „איך אתה מרגיש?“ — the side-effect chips in a sheet. */
     val onFeel: () -> Unit = {},
-    /** The card's ⋮ › „מתי לפנות לעזרה“ (2 taps from Today). */
-    val onHelp: () -> Unit = {},
-    /** FR-RX46: the week-4 line — open the summary, or „לא עכשיו“ (both hide it for good). */
-    val onSummary: () -> Unit = {},
-    val onSummaryLater: () -> Unit = {},
 )
 
 /**
- * 009 T568 (FR-RX12, RX18, RX19; NC-8 (a), A-11): „התרופה שלי“ on Today while the module is on. On a dose day while
- * the dose is open: the due line and „נלקח“ (+ the site chips for an injection); after the answer one line with
- * „בטל“ for the rest of the day; 4 h after the due: the neutral question with the leaflet pointer. Every other day:
- * the collapsed one-line door. Never "missed", never a number about the dose (FR-RX70).
+ * 011 drift D11-04 (FR-H02, ux §2.2, the function table, A-10): home's ONE medication area card — „התרופה שלי“, one
+ * summary line and the „נלקח“ pill while a dose is open. An injection's „נלקח“ opens the site sheet (the suggestion
+ * chosen: 1 → 2 taps); an unmarked dose's „לקחתי“ opens the when-sheet with „לא לקחתי“ and the leaflet line. A tap on
+ * the card opens the Medication area (the list, „מתי לפנות לעזרה“, the visit summary and its week-4 offer). A dose
+ * answer is journaled: its one Undo is the change bar's. Under the card, only the day's lines that must stay in sight
+ * (the fluids line, the low-intake line) and A-11's „איך אתה מרגיש?“. Never "missed", never a dose amount (D-80).
  */
 @Composable
 fun MedicationCard(
     ui: MedCardUi,
     actions: MedCardActions,
     modifier: Modifier = Modifier,
-    /** 009 T570 (FR-RX23/RX24): the low-intake line, at the card's foot. */
+    /** 009 T570 (FR-RX23/RX24): the low-intake line, under the card. */
     lowIntake: app.kalil.med.LowIntakeLine? = null,
 ) {
     val model = ui.model
-    Surface(
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().testTag("med_card"),
-    ) {
-        if (model.collapsed) return@Surface Collapsed(ui, actions, lowIntake)
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.med_card_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                CardMenu(actions)
-            }
-            if (model.noMedication) {
-                Text(stringResource(R.string.med_card_no_med), style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(
-                    onClick = actions.onOpen,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("med_card_add"),
-                ) { Text(stringResource(R.string.med_add)) }
-            }
-            model.lines.forEach { line ->
-                val med = ui.medications[line.medicationId] ?: return@forEach
-                when (line) {
-                    is MedCardLine.Due -> DueLine(ui, med, line.dose, actions)
-                    is MedCardLine.Answered -> AnsweredLine(ui, line, actions)
-                    is MedCardLine.Unmarked -> UnmarkedLine(ui, med, line.dose, actions)
+    val first = model.lines.firstOrNull { it.medicationId in ui.medications }
+    var sheet by rememberSaveable { mutableStateOf<String?>(null) } // the dose id the sheet answers
+    val summary = summaryOf(ui, first)
+    val pill = when {
+        model.noMedication -> AreaPill(stringResource(R.string.med_add), actions.onOpen, tag = "med_card_add")
+        first is MedCardLine.Due -> {
+            val med = ui.medications.getValue(first.medicationId)
+            AreaPill(stringResource(R.string.med_action_taken), {
+                if (med.form == MedForm.INJECTION) {
+                    sheet = first.dose.id
+                } else {
+                    actions.onAnswer(first.dose, DoseStatus.TAKEN, null, null)
                 }
-            }
-            Footer(ui, actions, lowIntake)
+            }, tag = "med_taken_${med.id}")
         }
+        first is MedCardLine.Unmarked ->
+            AreaPill(stringResource(R.string.med_card_took), {
+                sheet = first.dose.id
+            }, tag = "med_took_${first.medicationId}")
+        else -> null
+    }
+    Column(modifier.fillMaxWidth().testTag("med_card"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        AreaCard(
+            Icons.Rounded.Medication,
+            stringResource(R.string.med_card_title),
+            summary,
+            actions.onOpen,
+            pill,
+            openTag = "med_card_open",
+        )
+        Column(Modifier.padding(horizontal = 16.dp)) { Footer(ui, actions, lowIntake) }
+    }
+    val open = sheet?.let { id ->
+        model.lines.firstOrNull { line ->
+            when (line) {
+                is MedCardLine.Due -> line.dose.id == id
+                is MedCardLine.Unmarked -> line.dose.id == id
+                is MedCardLine.Answered -> false
+            }
+        }
+    }
+    if (sheet != null && open == null) sheet = null // answered elsewhere (a notification): nothing left to ask
+    open?.let { line ->
+        val med = ui.medications[line.medicationId] ?: return@let
+        DoseSheet(ui, med, line, actions) { sheet = null }
     }
 }
 
-/** FR-RX25 and A-11: the fluids line after vomiting or diarrhea today, and „איך אתה מרגיש?“. */
+/** The card's one line: the open dose, the answer, or the next dose (A-11). */
+@Composable
+private fun summaryOf(ui: MedCardUi, line: MedCardLine?): String {
+    val model = ui.model
+    if (model.noMedication) return stringResource(R.string.med_card_no_med)
+    val med = line?.let { ui.medications[it.medicationId] }
+    return when (line) {
+        is MedCardLine.Due -> dueText(ui, med!!, line.dose)
+        is MedCardLine.Answered -> answeredText(ui, line)
+        is MedCardLine.Unmarked -> stringResource(
+            R.string.med_card_unmarked,
+            isolate(med!!.name),
+            dayWord(line.dose.date, ui.today),
+        )
+        null -> model.next?.let { stringResource(R.string.med_card_next, nextWord(it, ui)) }
+            ?: stringResource(R.string.med_card_open)
+    }
+}
+
+/** FR-RX25 and A-11: the fluids line after vomiting or diarrhea today, the low-intake line, „איך אתה מרגיש?“. */
 @Composable
 private fun Footer(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kalil.med.LowIntakeLine?) {
-    if (ui.week4) Week4(actions)
     lowIntake?.let { LowIntakeText(it) }
     if (ui.fluids) {
         Text(
@@ -145,206 +168,123 @@ private fun Footer(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kalil.
     ) { Text(stringResource(R.string.med_feel)) }
 }
 
-/** FR-RX46 (NC-6 (a)): „4 שבועות עם הליווי — הסיכום לביקור מוכן“, once. */
+/** „היום · 18:00 · <name>“; 010 FR-L40: a dose after midnight says its own calendar day. */
 @Composable
-private fun Week4(actions: MedCardActions) {
-    Column(Modifier.testTag("med_week4"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.sum_week4_title), style = MaterialTheme.typography.bodyMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = actions.onSummary,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("med_week4_open"),
-            ) { Text(stringResource(R.string.sum_week4_open)) }
-            TextButton(
-                onClick = actions.onSummaryLater,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("med_week4_later"),
-            ) { Text(stringResource(R.string.sum_week4_later)) }
-        }
-    }
-}
-
-/** The card's ⋮: „מתי לפנות לעזרה“ (FR-RX33/34) and the module's place. */
-@Composable
-private fun CardMenu(actions: MedCardActions) {
-    var open by androidx.compose.runtime.remember { mutableStateOf(false) }
-    androidx.compose.foundation.layout.Box {
-        androidx.compose.material3.IconButton(
-            onClick = { open = true },
-            modifier = Modifier.testTag("med_card_menu"),
-        ) {
-            androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Rounded.MoreVert,
-                contentDescription = stringResource(R.string.med_menu),
-            )
-        }
-        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Text(stringResource(R.string.med_help)) },
-                onClick = {
-                    open = false
-                    actions.onHelp()
-                },
-                modifier = Modifier.testTag("med_card_help"),
-            )
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Text(stringResource(R.string.med_card_open)) },
-                onClick = {
-                    open = false
-                    actions.onOpen()
-                },
-            )
-        }
-    }
-}
-
-/** A-11: „התרופה שלי · הבא: חמישי“ — one quiet line that opens the module's place. */
-@Composable
-private fun Collapsed(ui: MedCardUi, actions: MedCardActions, lowIntake: app.kalil.med.LowIntakeLine?) {
-    val text = listOfNotNull(
-        stringResource(R.string.med_card_title),
-        ui.model.next?.let { stringResource(R.string.med_card_next, nextWord(it, ui)) },
-    ).joinToString(" · ")
-    Column(Modifier.padding(start = 0.dp, end = 4.dp, bottom = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
-                modifier = Modifier.weight(1f)
-                    .clickable(onClickLabel = stringResource(R.string.med_card_open), onClick = actions.onOpen)
-                    .heightIn(min = 48.dp).padding(16.dp).testTag("med_card_collapsed"),
-            )
-            CardMenu(actions)
-        }
-        Column(Modifier.padding(horizontal = 16.dp)) { Footer(ui, actions, lowIntake) }
-    }
-}
-
-@Composable
-private fun DueLine(ui: MedCardUi, med: MedicationEntity, dose: DueDose, actions: MedCardActions) {
+private fun dueText(ui: MedCardUi, med: MedicationEntity, dose: DueDose): String {
     val time = clockOf(dose.at, ui.zone)
-    // 010 FR-L40: a dose after midnight (before the day start) says its own calendar day — „חמישי · 01:30“, not „היום“.
     val calendar = Instant.ofEpochMilli(dose.at).atZone(ui.zone).toLocalDate()
-    val night = calendar != ui.today
-    val day = weekday(calendar)
-    val cd = if (night) {
-        stringResource(R.string.med_card_due_day_cd, med.name, day, time)
+    return if (calendar != ui.today) {
+        stringResource(R.string.med_card_due_day, weekday(calendar), ltr(time), isolate(med.name))
     } else {
-        stringResource(R.string.med_card_due_cd, med.name, time)
-    }
-    Text(
-        if (night) {
-            stringResource(R.string.med_card_due_day, day, ltr(time), isolate(med.name))
-        } else {
-            stringResource(R.string.med_card_due, ltr(time), isolate(med.name))
-        },
-        style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
-        modifier = Modifier.semantics { contentDescription = cd },
-    )
-    var site by rememberSaveable(med.id) { mutableStateOf(ui.suggestions[med.id]?.site?.name) }
-    if (med.form == MedForm.INJECTION) SiteChips(med, ui.suggestions[med.id], site, ui.now) { site = it.name }
-    // 010 FR-L42: „עכשיו / בשעה אחרת“ at any time, not only after due + 4 h.
-    var otherTime by rememberSaveable(dose.id) { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = { actions.onAnswer(dose, DoseStatus.TAKEN, null, siteOf(site)) },
-            modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_${med.id}"),
-        ) { Text(stringResource(R.string.med_action_taken)) }
-        OutlinedButton(
-            onClick = { otherTime = true },
-            modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_other_${med.id}"),
-        ) { Text(stringResource(R.string.med_card_other_time)) }
-    }
-    if (otherTime) {
-        TimeDialog(med.timeMin ?: DEFAULT_MINUTE, onDismiss = { otherTime = false }) { minute ->
-            otherTime = false
-            actions.onAnswer(dose, DoseStatus.TAKEN, actions.otherTime(minute), siteOf(site))
-        }
+        stringResource(R.string.med_card_due, ltr(time), isolate(med.name))
     }
 }
 
-/** „נלקח 18:04 · הבא: חמישי · בטל“ for the rest of the day. */
+/** „<name> · נלקח 18:04 · הבא: חמישי“ for the rest of the day (its Undo: the change bar). */
 @Composable
-private fun AnsweredLine(ui: MedCardUi, line: MedCardLine.Answered, actions: MedCardActions) {
+private fun answeredText(ui: MedCardUi, line: MedCardLine.Answered): String {
     val row = ui.doses[line.dose.id]
     val first = if (line.status == DoseStatus.SKIPPED) {
         stringResource(R.string.med_card_skipped_line)
     } else {
         stringResource(R.string.med_card_taken_line, ltr(clockOf(row?.takenAt ?: line.dose.at, ui.zone)))
     }
-    val text = listOfNotNull(
+    return listOfNotNull(
         isolate(ui.medications[line.medicationId]?.name.orEmpty()),
         first,
         line.next?.let { stringResource(R.string.med_card_next, nextWord(it, ui)) },
     ).joinToString(" · ")
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
-            modifier = Modifier.weight(1f).testTag("med_answered_${line.medicationId}"),
-        )
-        TextButton(
-            onClick = { actions.onUndoAnswer(line.dose.id) },
-            modifier = Modifier.heightIn(min = 48.dp).testTag("med_undo_${line.medicationId}"),
-        ) { Text(stringResource(R.string.action_undo)) }
-    }
 }
 
-/** FR-RX18: the neutral question — „לקחתי“ (when?) · „לא לקחתי“ — and the leaflet pointer. Kalil computes nothing. */
+/**
+ * The dose sheet: an injection's due dose — the sites (the suggestion chosen) and „נלקח“ / „בשעה אחרת“; an unmarked
+ * dose (FR-RX18) — when („בשעה שתוכננה“ first), „לא לקחתי“, and the leaflet pointer. Kalil computes nothing.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun UnmarkedLine(ui: MedCardUi, med: MedicationEntity, dose: DueDose, actions: MedCardActions) {
-    Text(
-        stringResource(R.string.med_card_unmarked, isolate(med.name), dayWord(dose.date, ui.today)),
-        style = MaterialTheme.typography.bodyLarge.copy(textDirection = uiDirection()),
-        modifier = Modifier.testTag("med_unmarked_${med.id}"),
-    )
-    var asking by rememberSaveable(dose.id) { mutableStateOf(false) }
+private fun DoseSheet(
+    ui: MedCardUi,
+    med: MedicationEntity,
+    line: MedCardLine,
+    actions: MedCardActions,
+    onClose: () -> Unit,
+) {
+    val dose = when (line) {
+        is MedCardLine.Due -> line.dose
+        is MedCardLine.Unmarked -> line.dose
+        is MedCardLine.Answered -> return
+    }
     var site by rememberSaveable(med.id) { mutableStateOf(ui.suggestions[med.id]?.site?.name) }
     var otherTime by rememberSaveable(dose.id) { mutableStateOf(false) }
-    if (!asking) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { asking = true },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("med_took_${med.id}"),
-            ) { Text(stringResource(R.string.med_card_took)) }
-            OutlinedButton(
-                onClick = { actions.onAnswer(dose, DoseStatus.SKIPPED, null, null) },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("med_didnt_${med.id}"),
-            ) { Text(stringResource(R.string.med_card_didnt)) }
-        }
-    } else {
-        Text(stringResource(R.string.med_card_when), style = MaterialTheme.typography.titleSmall)
-        if (med.form == MedForm.INJECTION) SiteChips(med, ui.suggestions[med.id], site, ui.now) { site = it.name }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            actions.choices(dose).forEachIndexed { i, c ->
-                val label = choiceLabel(c, dose, ui)
-                val click = { actions.onAnswer(dose, DoseStatus.TAKEN, c.at, siteOf(site)) }
-                val tag = Modifier.heightIn(min = 48.dp).testTag("med_when_${c.kind.name}")
-                if (i == 0) {
-                    Button(onClick = click, modifier = tag) { Text(label) }
+    val answer = { status: DoseStatus, at: Long? ->
+        onClose()
+        actions.onAnswer(dose, status, at, siteOf(site).takeIf { status == DoseStatus.TAKEN })
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose) {
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).testTag("med_dose_sheet"),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val unmarked = line is MedCardLine.Unmarked
+            Text(
+                if (unmarked) {
+                    stringResource(R.string.med_card_unmarked, isolate(med.name), dayWord(dose.date, ui.today))
                 } else {
-                    OutlinedButton(onClick = click, modifier = tag) { Text(label) }
+                    dueText(ui, med, dose)
+                },
+                style = MaterialTheme.typography.titleMedium.copy(textDirection = uiDirection()),
+            )
+            if (med.form == MedForm.INJECTION) SiteChips(med, ui.suggestions[med.id], site, ui.now) { site = it.name }
+            if (unmarked) {
+                Text(stringResource(R.string.med_card_when), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    actions.choices(dose).forEachIndexed { i, c ->
+                        val label = choiceLabel(c, dose, ui)
+                        val tag = Modifier.heightIn(min = 48.dp).testTag("med_when_${c.kind.name}")
+                        if (i == 0) {
+                            Button(onClick = { answer(DoseStatus.TAKEN, c.at) }, modifier = tag) { Text(label) }
+                        } else {
+                            OutlinedButton(onClick = { answer(DoseStatus.TAKEN, c.at) }, modifier = tag) { Text(label) }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { otherTime = true },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("med_when_other"),
+                    ) { Text(stringResource(R.string.med_card_other_time)) }
+                    OutlinedButton(
+                        onClick = { answer(DoseStatus.SKIPPED, null) },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("med_didnt_${med.id}"),
+                    ) { Text(stringResource(R.string.med_card_didnt)) }
+                }
+                Text(stringResource(R.string.med_card_leaflet), style = MaterialTheme.typography.bodyMedium)
+                med.leafletUrl?.let(::withScheme)?.let { url ->
+                    // FR-L53: only http, https, tel
+                    val uri = LocalUriHandler.current
+                    TextButton(
+                        onClick = { runCatching { uri.openUri(url) } },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.med_card_open_leaflet)) }
+                }
+            } else {
+                // 010 FR-L42: „עכשיו / בשעה אחרת“ at any time.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { answer(DoseStatus.TAKEN, null) },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("med_sheet_taken"),
+                    ) { Text(stringResource(R.string.med_action_taken)) }
+                    OutlinedButton(
+                        onClick = { otherTime = true },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("med_taken_other_${med.id}"),
+                    ) { Text(stringResource(R.string.med_card_other_time)) }
                 }
             }
-            OutlinedButton(
-                onClick = { otherTime = true },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("med_when_other"),
-            ) { Text(stringResource(R.string.med_card_other_time)) }
         }
     }
     if (otherTime) {
         TimeDialog(med.timeMin ?: DEFAULT_MINUTE, onDismiss = { otherTime = false }) { minute ->
             otherTime = false
-            actions.onAnswer(dose, DoseStatus.TAKEN, actions.otherTime(minute), siteOf(site))
+            answer(DoseStatus.TAKEN, actions.otherTime(minute))
         }
-    }
-    Text(stringResource(R.string.med_card_leaflet), style = MaterialTheme.typography.bodyMedium)
-    med.leafletUrl?.let(::withScheme)?.let { url ->
-        // FR-L53: only http, https, tel
-        val uri = LocalUriHandler.current
-        TextButton(
-            onClick = { runCatching { uri.openUri(url) } },
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.med_card_open_leaflet)) }
     }
 }
 
@@ -457,7 +397,6 @@ fun medicationCardSlot(
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val care by viewModel.care.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val undoLabel = stringResource(R.string.action_undo)
     val res = context.resources
     var feel by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf(false) }
@@ -468,25 +407,9 @@ fun medicationCardSlot(
     androidx.compose.runtime.LaunchedEffect(viewModel) {
         viewModel.events.collect { e ->
             when (e) {
-                is app.kalil.ui.med.MedCardEvent.Answered -> {
-                    val time = clockOf(e.at, viewModel.state.value.zone)
-                    val text = when {
-                        e.status == DoseStatus.SKIPPED -> res.getString(R.string.med_card_skipped_line)
-                        e.site != null ->
-                            res.getString(
-                                R.string.med_answer_taken_site,
-                                time,
-                                res.getString(MedAlarmPlanner.siteName(e.site)),
-                            )
-                        else -> res.getString(R.string.med_answer_taken, time)
-                    }
-                    if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) viewModel.undo(e.undo)
-                }
-                is app.kalil.ui.med.MedCardEvent.Symptom -> {
-                    if (e.openCareCard) help = true
-                    val text = app.kalil.ui.med.symptomSaved(res, e.symptom, e.severity, e.note)
-                    if (snackbar.showUndo(text, undoLabel, talkBackOn(context))) viewModel.undo(e.undo)
-                }
+                // 011 T605 (A-10): a dose answer is a journaled change — its Undo is in the change bar.
+                is app.kalil.ui.med.MedCardEvent.Answered -> Unit
+                is app.kalil.ui.med.MedCardEvent.Symptom -> if (e.openCareCard) help = true
                 is app.kalil.ui.med.MedCardEvent.AlreadyMarked -> snackbar.showSnackbar(
                     res.getString(R.string.med_already_marked, clockOf(e.at, viewModel.state.value.zone)),
                 )
@@ -504,18 +427,10 @@ fun medicationCardSlot(
     val actions = androidx.compose.runtime.remember(viewModel, onOpen) {
         MedCardActions(
             onAnswer = { dose, status, at, site -> viewModel.answer(dose, status, at, site) },
-            onUndoAnswer = { id -> viewModel.undo(app.kalil.med.MedUndo.Rows(doses = mapOf(id to null))) },
             choices = viewModel::choices,
             otherTime = viewModel::otherTime,
             onOpen = onOpen,
             onFeel = { feel = true },
-            onHelp = { help = true },
-            onSummary = {
-                viewModel.week4Done()
-                app.kalil.ui.med.MedSummaryRequest.pending.value = true
-                onOpen()
-            },
-            onSummaryLater = { viewModel.week4Done() },
         )
     }
     return { MedicationCard(ui, actions, Modifier.padding(horizontal = 16.dp), care.lowIntake) }

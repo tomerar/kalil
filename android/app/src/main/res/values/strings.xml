@@ -66,8 +66,8 @@
     <!-- Onboarding: restore first (ux-flows §9) -->
     <string name="onb_welcome_title">Welcome to Kalil</string>
     <string name="onb_welcome_body">Had Kalil before? Bring your history back first — nothing is lost.</string>
-    <string name="onb_restore_folder">Restore from backup folder</string>
-    <string name="onb_start_fresh">Start fresh</string>
+    <string name="onb_restore_folder">Restore from backup</string>
+    <string name="onb_start_fresh">Start</string>
     <string name="onb_scanning">Looking for your backup…</string>
     <string name="onb_restoring">Restoring your data…</string>
     <string name="onb_found_title">Backup found</string>
@@ -569,8 +569,6 @@
     <string name="progress_micro_days_cd">Quick exercises per day, last %1$s days: %2$s done.</string>
     <string name="snack_workout_logged">Workout logged</string>
     <string name="snack_micro_logged">Micro-workout logged</string>
-    <string name="workout_delete_title">Delete this workout?</string>
-    <string name="cd_delete_workout">Delete %1$s, %2$s</string>
     <string name="exercise_edit">Edit exercise</string>
     <string name="coach_open">Ask Claude</string>
     <string name="channel_weekly">Weekly review</string>
@@ -743,8 +741,6 @@
     <string name="my_foods_duplicate">Duplicate &amp; edit</string>
     <string name="my_foods_archive">Archive</string>
     <string name="my_foods_restore">Restore</string>
-    <string name="my_foods_archived_snack">%1$s moved to the archive</string>
-    <string name="my_foods_restored_snack">%1$s is back in My foods</string>
     <string name="my_foods_log_kcal">Log · %1$s kcal</string>
     <string name="my_foods_how_much">How much?</string>
     <string name="my_foods_unit_share">Part of the recipe</string>
@@ -809,9 +805,6 @@
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_yesterday">Yesterday</string>
     <string name="day_with_date">%1$s · %2$s</string>
-    <string name="hint_swipe">Tip: swipe a meal to the left to delete it, or tap ⋮ for more. You can always undo.</string>
-    <string name="hint_long_press">Tip: press and hold a meal to select a few, then move, copy or delete them together.</string>
-    <string name="hint_got_it">Got it</string>
     <string name="select_exit">Exit selection</string>
     <plurals name="select_count">
         <item quantity="one">%1$d selected</item>
@@ -1117,7 +1110,6 @@
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
     <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
-    <string name="coach_capture">The button below opens every way to log: “Snap in Claude | Paste”, “Add food”, barcode and “Manual entry”. Long-press goes straight to Claude.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
@@ -1461,8 +1453,6 @@
     <string name="weigh_ins_title">Weigh-ins</string>
     <string name="weigh_ins_open">All weigh-ins — fix or remove</string>
     <string name="weigh_in_edit">Fix the weigh-in of %1$s</string>
-    <string name="weigh_in_delete">Remove the weigh-in of %1$s</string>
-    <string name="weigh_in_removed">Weigh-in removed</string>
     <string name="weigh_in_kg">%1$s kg</string>
     <string name="progress_tab_weight">Weight</string>
     <string name="progress_tab_target">Target</string>
@@ -1544,7 +1534,6 @@
     <string name="add_food_not_found_manual">Not found? Manual entry</string>
     <string name="quick_save_action">Save to My foods</string>
     <string name="quick_save_title">Save to My foods as</string>
-    <string name="quick_saved">Saved to My foods</string>
     <string name="barcode_source_mine">Source: barcode</string>
     <string name="barcode_source_off">Source: Open Food Facts</string>
     <string name="barcode_snap_label">Snap the label in Claude</string>
@@ -2021,4 +2010,172 @@
     <string name="sum_week4_later">Not now</string>
     <!-- 009 T574 (F52 M2) -->
     <string name="sum_ended">ended on %1$s</string>
+    <!-- 011 T604 (FR-H50, A-27): a workout opens; its „מחק“ deletes (no one-tap trash). -->
+    <string name="workout_open">Open %1$s, %2$s</string>
+    <string name="workout_open_detail">%1$s · %2$s</string>
+    <string name="workout_close">Close</string>
+    <!-- 011 T605 change bar (copy.md › Change bar and sentences) -->
+    <string name="change_added">Added: %1$s · %2$s</string>
+    <plurals name="change_added_many">
+        <item quantity="one">Added %1$d item to %2$s · %3$s</item>
+        <item quantity="other">Added %1$d items to %2$s · %3$s</item>
+    </plurals>
+    <string name="change_deleted">Deleted: %1$s · %2$s</string>
+    <plurals name="change_deleted_many">
+        <item quantity="one">Deleted %1$d item</item>
+        <item quantity="other">Deleted %1$d items</item>
+    </plurals>
+    <string name="change_edited">Changed: %1$s · %2$s (was %3$s)</string>
+    <string name="change_edited_short">Changed: %1$s</string>
+    <string name="change_moved">Moved %1$s to %2$s</string>
+    <plurals name="change_moved_many">
+        <item quantity="one">Moved %1$d item to %2$s</item>
+        <item quantity="other">Moved %1$d items to %2$s</item>
+    </plurals>
+    <plurals name="change_copied">
+        <item quantity="one">Copied %1$d item to %2$s</item>
+        <item quantity="other">Copied %1$d items to %2$s</item>
+    </plurals>
+    <string name="change_day_closed">Day closed</string>
+    <string name="change_day_reopened">Day reopened</string>
+    <!-- 011 drift D11-02: a change made today to another day names that day -->
+    <string name="change_from_yesterday">from yesterday</string>
+    <string name="change_from_day">from %1$s</string>
+    <string name="change_day_yesterday">yesterday</string>
+    <string name="change_today">today</string>
+    <string name="change_day_closed_on">Closed: %1$s</string>
+    <string name="change_day_reopened_on">Reopened: %1$s</string>
+    <plurals name="copied_today">
+        <item quantity="one">Copied %1$d item to today · %2$s</item>
+        <item quantity="other">Copied %1$d items to today · %2$s</item>
+    </plurals>
+    <string name="change_meal_skipped">%1$s marked as not eaten</string>
+    <string name="change_med_taken">Logged: %1$s</string>
+    <string name="change_reverted">Back in %2$s: %1$s</string>
+    <string name="change_reverted_add">Removed again: %1$s</string>
+    <string name="change_restored">Back: %1$s</string>
+    <string name="change_generic">A change was made</string>
+    <string name="change_more_names">%1$s +%2$d</string>
+    <string name="change_undo">Undo</string>
+    <string name="change_redo_delete">Delete again</string>
+    <string name="change_redo_add">Add again</string>
+    <string name="change_redo_edit">Change again</string>
+    <string name="change_all">Changes (%1$d)</string>
+    <string name="change_close">Close message</string>
+    <string name="change_changed_since">%1$s was edited after this, so it can’t be undone here</string>
+    <string name="change_open">Open</string>
+    <string name="change_source_notification">From a notification</string>
+    <string name="change_source_claude">From Claude</string>
+    <string name="change_source_hc">From Health Connect</string>
+    <string name="change_source_widget">From the widget</string>
+    <string name="change_source_shortcut">From a shortcut</string>
+    <string name="changes_row_remove">Remove</string>
+    <string name="changes_row_restore">Restore</string>
+    <string name="changes_row_restore_value">Back to %1$s</string>
+    <string name="changes_title">Changes</string>
+    <string name="changes_today">Today</string>
+    <string name="changes_yesterday">Yesterday</string>
+    <string name="changes_more_days">More days</string>
+    <string name="changes_filter_all">All</string>
+    <string name="changes_filter_deleted">Deleted only</string>
+    <string name="changes_reverted_at">Undone at %1$s</string>
+    <string name="changes_empty">No changes on this day</string>
+    <string name="changes_after_restore">The restore replaced your data — changes from before it aren\'t listed here</string>
+    <string name="changes_kept_days">Changes are kept for 30 days</string>
+    <string name="nav_food">Food</string>
+    <string name="food_title">Food</string>
+    <string name="food_day_total">%1$s · %2$s kcal</string>
+    <string name="food_calendar">Past days</string>
+    <string name="food_changes">Changes</string>
+    <string name="food_totals">%1$s kcal · protein %2$s g · carbs %3$s g · fat %4$s g</string>
+    <string name="copy_meal_today">Copy to today</string>
+    <string name="copy_meal_today_cd">Copy %1$s to today</string>
+    <string name="day_prev">Previous day</string>
+    <string name="day_next">Next day</string>
+    <string name="day_label_today">Today</string>
+    <string name="day_label_yesterday">Yesterday</string>
+    <string name="a11y_undo_action">Undo: %1$s</string>
+    <plurals name="tray_line">
+        <item quantity="one">%1$s: %2$d added · %3$s kcal</item>
+        <item quantity="other">%1$s: %2$d added · %3$s kcal</item>
+    </plurals>
+    <string name="tray_meal_total">%1$s now %2$s kcal</string>
+    <string name="tray_times">×%1$d</string>
+    <string name="tray_done">Done</string>
+    <string name="tray_remove">Remove %1$s</string>
+    <string name="tray_added">Added: %1$s</string>
+    <string name="tray_removed">Removed: %1$s</string>
+    <string name="tray_quick">Logged %1$s kcal</string>
+    <string name="tray_expand_cd">Show the items added</string>
+    <string name="tray_collapse_cd">Hide the items added</string>
+    <string name="add_row_added">Added</string>
+    <string name="add_close">Done</string>
+    <string name="area_water">Water</string>
+    <string name="area_weight">Weight</string>
+    <string name="area_movement">Movement</string>
+    <string name="area_med">My medication</string>
+    <string name="area_quick_weigh">Weigh in</string>
+    <string name="area_quick_workout">+ Workout</string>
+    <string name="area_food">Food</string>
+    <string name="area_food_summary_meal">%1$s %2$s</string>
+    <string name="area_food_empty">Nothing logged yet</string>
+    <string name="area_water_summary">%1$s of %2$s L</string>
+    <string name="area_weight_trend">Trend %1$s · %2$s this week</string>
+    <string name="area_weight_trend_only">Trend %1$s</string>
+    <string name="area_weight_none_today">Not weighed in today</string>
+    <string name="area_movement_week">%1$d min walking this week</string>
+    <string name="area_quick_add">+ Add</string>
+    <string name="area_quick_add_cd">Add food</string>
+    <string name="a11y_area_card">%1$s, %2$s. Opens %1$s</string>
+    <string name="status_sheet_title">Things to look at</string>
+    <plurals name="status_line">
+        <item quantity="one">1 thing to look at</item>
+        <item quantity="other">%1$d things to look at</item>
+    </plurals>
+    <string name="next_usual">Usual: %1$s · %2$s</string>
+    <string name="next_usual_cd">Log %1$s, %2$s calories</string>
+    <string name="next_other">Something else</string>
+    <string name="next_log_meal">Log %1$s</string>
+    <string name="next_meal_due">%1$s — log it when you\'re ready</string>
+    <string name="next_first_meal">Log your first meal of the day</string>
+    <string name="next_none_plain">You\'re on track.</string>
+    <string name="area_weight_last">Not weighed in today · trend %1$s</string>
+    <string name="area_movement_none">No walking logged this week</string>
+    <!-- 011 T612 (copy.md › Navigation, More) -->
+    <string name="nav_more">More</string>
+    <string name="nav_more_unread_cd">More, a new message from Claude</string>
+    <string name="more_title">More</string>
+    <string name="more_claude">Claude</string>
+    <string name="more_claude_unread_cd">Claude, new message</string>
+    <string name="more_recent_changes">Changes</string>
+    <string name="more_fasting">Fasting</string>
+    <string name="more_recently_deleted">Recently deleted</string>
+    <string name="more_my_foods">My foods</string>
+    <string name="more_settings">Settings</string>
+    <string name="more_about">About</string>
+    <!-- 011 T612a (D-94): a closed day locks food -->
+    <string name="day_locked_line">Day closed ✓</string>
+    <string name="day_locked_pill">Day closed ✓ · Reopen</string>
+    <string name="day_locked_ask">This day is closed. Reopen it and add?</string>
+    <string name="day_locked_open_add">Reopen and add</string>
+    <string name="day_locked_cancel">Cancel</string>
+    <string name="day_locked_cd">Day closed. Reopen to change food</string>
+    <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
+    <string name="locked_reopen_to_edit">Reopen to edit</string>
+    <!-- 011 T613 (A-19): change sentences for the other areas -->
+    <string name="change_weight">Weight: %1$s</string>
+    <string name="change_workout">Workout: %1$s · %2$s</string>
+    <string name="change_check_in">Noted what led to it</string>
+    <string name="change_med_side_effect">Side effect noted</string>
+    <string name="change_med_task_added">Medical task added</string>
+    <string name="change_med_task">Medical task updated</string>
+    <string name="change_med_dose">Dose updated: %1$s</string>
+    <!-- 011 T613 (FR-H60): the one-time „what moved“ card and its tips -->
+    <string name="moved_title">Today has a new look</string>
+    <string name="moved_body">Your full diary is in the Food tab, and Claude is in More. Scrolling never deletes anything now, and anything you log can be undone for 30 days.</string>
+    <string name="moved_show">Show me</string>
+    <string name="moved_ok">Got it</string>
+    <string name="coach_1">Tap a card to open its area</string>
+    <string name="coach_2">Your full food diary lives here, in the Food tab</string>
+    <string name="coach_3">After every change, Undo stays at the bottom until you close it</string>
 </resources>

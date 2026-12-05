@@ -59,8 +59,12 @@ class F37AddFoodBudgetTest {
     private val undo = UndoEvents()
     private var taps = 0
 
+    /** The screens' view models: their library flows stop before the database closes (no late read, no leak). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
     @After fun close() {
         compose.waitForIdle()
+        app.kalil.ui.today.stopViewModels(made)
         t.close()
     }
 
@@ -104,10 +108,11 @@ class F37AddFoodBudgetTest {
             undo,
             food,
             t,
-        )
+        ).also { made += it }
         // made only when the screen opens (its suggestion index follows the library until the test ends)
         val manual by lazy {
             ManualEntryViewModel(SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name)), food, library, undo)
+                .also { made += it }
         }
         compose.setContent {
             KalilTheme {

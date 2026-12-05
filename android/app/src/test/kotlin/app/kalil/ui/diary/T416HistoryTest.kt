@@ -23,6 +23,7 @@ import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.repo.DayStatusRepository
 import app.kalil.data.repo.ProfileRepository
 import app.kalil.ui.eventually
+import app.kalil.ui.food.MonthCalendar
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.SelectedDay
 import app.kalil.ui.today.TodayRig
@@ -140,6 +141,8 @@ class T416HistoryTest {
         with(rig) {
             compose.onNodeWithContentDescription("Calendar: go to any day").tap()
             until { compose.onNodeWithText("Go to a day").assertExists().let { true } }
+            // The sheet's title can land a frame before its month controls; wait for the control itself.
+            until { compose.onNodeWithContentDescription("Previous month").assertExists().let { true } }
             compose.onNodeWithContentDescription("Previous month").tap()
             val day = LocalDate.of(2026, 10, 17)
             until { dayNode(day).assertExists().let { true } }
@@ -176,6 +179,22 @@ class T416HistoryTest {
             .inOrder()
         older.performClick()
         until { rig.selected.shown(today) == LocalDate.of(2026, 11, 1) }
+    }
+
+    @Test
+    fun `owner 2026-12-05 SC-H4 Food's Past days shows the 1_8 day list under its title, a tap opens the day`() {
+        profile(2000)
+        rig.log("Toast", 500.0, MealSlot.BREAKFAST, day = "2026-11-05")
+        var opened: LocalDate? = null
+        compose.setContent {
+            val s by rig.history.state.collectAsStateWithLifecycle()
+            KalilTheme { DiaryScreen(s, title = "Past days", onOpen = { opened = it }) }
+        }
+        until { rig.history.state.value.rows.size == 1 }
+        compose.onNodeWithText("Past days").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Calendar: go to any day").assertExists() // keeps its calendar
+        dayNode(LocalDate.of(2026, 11, 5)).performClick() // 1.8: Diary tab, day = 2; 1.9: Food, 📅, day = 3
+        until { opened == LocalDate.of(2026, 11, 5) }
     }
 
     @Test

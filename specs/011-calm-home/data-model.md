@@ -2,6 +2,27 @@
 
 Binding for T601–T603, T606 and T607. It extends [plan.md](./plan.md) §1–§3. The existing tables are not changed.
 
+## Built as (drift D11-17, 2026-12-04) — read this before the sections below
+The amendments (A-2, A-3, A-24) and the build changed these points; where a section below differs, this wins.
+- **Table:** two more columns, `madeDay TEXT NOT NULL` (the logical day the change was *made*, A-3) and `role TEXT NOT
+  NULL` (`ROW` · `TOUCH` · `DELTA`, A-2); three indices `(logicalDay, at)`, `(groupId)`, `(madeDay, at)`.
+  `MIGRATION_5_6` = 4 statements (`V6_TABLES` in `KalilDatabaseFactory.kt`: the CREATE TABLE and 3 CREATE INDEX).
+- **Snapshots:** `beforeJson`/`afterJson` are SQLite column maps of the row (`JournalRecorder`, `Revert.kt`), not
+  backup DTO JSON. `afterUpdatedAt` is informational.
+- **Precondition (A-2):** a `ROW` revert needs the row's current **content** (every column but `updatedAt`) to equal
+  `afterJson`; `updatedAt` is not compared. `day_status` is compared and reverted field-wise. `TOUCH` rows are never
+  checked or reverted; `DELTA` (library use counts) reverts as an inverse.
+- **Writer:** `ChangeWriter.change(hint) { … }` (a `ChangeHint` with area/kind/summary) runs one Room transaction;
+  rows are recorded by per-connection TEMP triggers (`JournalRecorder`), not by `ChangeTx.put/tombstone`. The day
+  lock (`DayLockGuard`, D-94) runs inside the same transaction before the rows are journaled.
+- **DAO (as built):** `insertAll`, `group`, `groups()` (Flow) / `groupsNow()`, `dismiss`, `prune`, `clearAll`,
+  `deleteMedGroups`, `latestGroupOf`, `createdBy`, `count`, `all`. Callers outside the journal package:
+  `MedicationRepository`, `ReminderScheduler`, `MedActionReceiver` (notification Undo → `revert`).
+- **Tables:** `meal_window` is journaled for the meal-move answer only (A-24). `ChangeSummary` also carries `day`,
+  `toDay`, `kcalBefore`, `dayAction`, `revertsKind` and `medPart`.
+- **Bar:** journal-only — the newest group made today and not dismissed (A-3); the in-memory `UndoEvent` is no longer
+  part of it.
+
 ## 1. Table `change_journal`
 
 | Column | Type | Null | Meaning | Rules |
@@ -12,7 +33,7 @@ Binding for T601–T603, T606 and T607. It extends [plan.md](./plan.md) §1–§
 | `logicalDay` | TEXT | no | ISO date of the **affected** day (day start 04:00 aware) | A copy to another day uses the **target** day; a move between days writes one group under the target day with `summary.fromDay` |
 | `area` | TEXT | no | `FOOD` · `WATER` · `WEIGHT` · `MOVEMENT` · `DAY` · `MED` | Drives the filters and the 🕒 per area |
 | `kind` | TEXT | no | `ADD` · `EDIT` · `MOVE` · `COPY` · `DELETE` · `DAY` · `REVERT` | `DAY` = day-state changes (close, reopen, skipped meal) |
-| `source` | TEXT | no | `APP` · `NOTIFICATION` · `CLAUDE` · `HEALTH_CONNECT` · `WIDGET` · `SHORTCUT` | Shown as the second line in the bar and the sheet |
+| `source` | TEXT | no | `APP` · `NOTIFICATION` · `CLAUDE` · `HEALTH_CONNECT` · `WIDGET` · `SHORTCUT` | Shown as the second line in the sheet. 1.9 produces `APP`, `NOTIFICATION`, `WIDGET`, `HEALTH_CONNECT`; `CLAUDE`/`SHORTCUT` are kept (stored by name), unused (D11-14) |
 | `tableName` | TEXT | no | The Room table of the row | Only tables in §3 |
 | `rowId` | TEXT | no | That row's primary key | |
 | `beforeJson` | TEXT | yes | The row before (backup DTO JSON) | null = the row did not exist |
@@ -51,7 +72,7 @@ sentence is "נרשם: <name>").
 | Action | Journal rows | summaryJson |
 |---|---|---|
 | Log yogurt to snack (search) | food_entry +1, food_item +1, library_food (useCount) +1 | `{"area":"FOOD","kind":"ADD","names":["יוגורט 3%"],"count":1,"kcal":150,"slot":"SNACK"}` |
-| Claude import of a 4-item lunch | food_entry 1 + food_item 4 + library_food deltas | `{"area":"FOOD","kind":"ADD","names":["סלט","חזה עוף"],"count":4,"kcal":640,"slot":"LUNCH"}`, source `CLAUDE` |
+| Claude import of a 4-item lunch | food_entry 1 + food_item 4 + library_food deltas | `{"area":"FOOD","kind":"ADD","names":["סלט","חזה עוף"],"count":4,"kcal":640,"slot":"LUNCH"}`, source `APP` (an in-app import, D11-14) |
 | Edit amount 150 g → 200 g | food_item 1 (+ food_entry `updatedAt`) | `{"kind":"EDIT","names":["אורז"],"kcal":260}` |
 | Move 2 items lunch → dinner | food_entry 1–2 | `{"kind":"MOVE","names":[…],"count":2,"slot":"LUNCH","toSlot":"DINNER"}` |
 | Copy yesterday's breakfast to today | new rows | `{"kind":"COPY","count":3,"fromDay":"2026-12-02","toDay":"2026-12-03"}` |
@@ -88,13 +109,15 @@ a **new** `updatedAt` (so a later redo has a precondition). A null `beforeJson` 
 It is never a hard delete.
 
 ## 6. Retention, backup, privacy
-- `DailyChecksWorker` deletes groups whose `at` < now − 30 days, in one statement per day. Tombstones follow D-42.
+- `DailyChecksWorker` deletes groups whose `at` < now − 30 days, in one statement per day (the Recently-deleted window, DR-04).
+  Tombstones themselves are kept forever (D-40).
 - **Not** in `BackupData` and **not** in `DataRepoExporter`. Tests assert that the backup JSON and the repo export have
   no journal key. The backup format stays 4.
 - Restore (`RestoreService`) deletes all journal rows in the same transaction and writes one info flag
   (`DeviceLocalStore.journalResetAt`) for the sheet's "restore replaced the data" line.
 - Android Auto Backup copies the DB file with the journal like any table (D-88).
-- Crash reports and DB copies mask `change_journal.*Json` like the medication tables (009 masking).
+- Journal JSON and sentences are never logged (`KLog`); `Redaction`/`MedNames` already cover names in crash text. The
+  user-shared DB copy (D-93) includes the journal like every table (STEP 0 A-21).
 - With the medication module off, `MED` groups are hidden in the sheet and the bar but kept. „מחק את נתוני הליווי“
   also deletes `MED` journal rows.
 

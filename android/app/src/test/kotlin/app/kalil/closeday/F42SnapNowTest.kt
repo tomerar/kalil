@@ -72,7 +72,7 @@ class F42SnapNowTest {
                     onShot(next(slot))
                 }
             },
-        ) { rig.Today() }
+        ) { rig.Food() }
     }
 
     /** The chip of one meal, by its TalkBack words (each NOW/MISSED meal has one), scrolled into view. */
@@ -108,7 +108,7 @@ class F42SnapNowTest {
         assertThat(e.items).isEmpty()
         compose.eventually { rig.vm.state.value.pendingPhotos == 1 }
         assertThat(rig.vm.state.value.energy.eatenKcal).isEqualTo(0)
-        compose.scrollTo("+ 1 photo waiting")
+        // 011 T611: the snap chip and the row are in Food; the "+ 1 photo waiting" line stays under home's hero.
         compose.scrollTo("Photo · 13:00")
         compose.onNodeWithText("Needs details").assertExists()
         compose.onNodeWithText("—").assertExists()
@@ -158,7 +158,7 @@ class F42SnapNowTest {
         with(rig) { he.tap() }
         compose.eventually { pending().isNotEmpty() }
         assertThat(rig.taps).isEqualTo(1)
-        compose.scrollTo("+ תמונה אחת ממתינה")
+        compose.eventually { rig.vm.state.value.pendingPhotos == 1 } // home's hero line reads it (T611)
     }
 
     @Test

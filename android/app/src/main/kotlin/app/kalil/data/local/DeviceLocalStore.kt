@@ -215,6 +215,30 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun markPhotoDefaultPinned() = set { it[PHOTO_DEFAULT_PINNED] = "1" }
 
+    /** 011 A-23 / round 5 Q5: when a restore last emptied the change history (the sheet's info line); null = never. */
+    suspend fun journalResetAt(): Long? = get(JOURNAL_RESET_AT)?.toLongOrNull()
+
+    suspend fun markJournalReset(at: Long) = set { p -> p[JOURNAL_RESET_AT] = at.toString() }
+
+    /**
+     * 011 T613 (FR-H60, A-16): the „מה זז“ card. [whatMovedFrom] is when this install first asked (its data before that
+     * moment is from before 1.9); [whatMovedNoneAt] remembers a "nothing to show" answer (so 30 days later, when the
+     * journal of the first days is pruned, it isn't asked again — only a later restore re-opens the question).
+     */
+    suspend fun whatMovedFrom(now: Long): Long {
+        get(WHAT_MOVED_FROM)?.toLongOrNull()?.let { return it }
+        set { p -> p.putIfAbsent(WHAT_MOVED_FROM, now.toString()) }
+        return get(WHAT_MOVED_FROM)?.toLongOrNull() ?: now
+    }
+
+    suspend fun whatMovedDone(): Boolean = get(WHAT_MOVED_DONE) == "1"
+
+    suspend fun markWhatMovedDone() = set { p -> p[WHAT_MOVED_DONE] = "1" }
+
+    suspend fun whatMovedNoneAt(): Long? = get(WHAT_MOVED_NONE_AT)?.toLongOrNull()
+
+    suspend fun markWhatMovedNone(at: Long) = set { p -> p[WHAT_MOVED_NONE_AT] = at.toString() }
+
     /** 009 FR-RX24: the day the repeated low-intake line was last shown (at most once per 7 days). */
     suspend fun lowIntakeRepeatedOn(): String? = get(LOW_INTAKE_REPEATED)
 
@@ -491,6 +515,10 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val CARE_CARD_SHOWN = "careCardShown"
         const val CARE_CARD_KEEP = 60
         const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
+        const val JOURNAL_RESET_AT = "journalResetAt"
+        const val WHAT_MOVED_FROM = "whatMovedFrom"
+        const val WHAT_MOVED_DONE = "whatMovedDone"
+        const val WHAT_MOVED_NONE_AT = "whatMovedNoneAt"
         const val SUMMARY_WEEK4 = "summaryWeek4"
         const val PUSH_EPOCH = "pushEpoch"
         const val BACKUP_COUNTS = "lastBackupCounts"

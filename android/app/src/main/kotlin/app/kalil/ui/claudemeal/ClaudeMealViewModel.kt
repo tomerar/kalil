@@ -597,7 +597,15 @@ class ClaudeMealViewModel
                 ref = m.ref,
                 note = m.notes.ifBlank { null },
             )
-            (food.completePending(request) as? app.kalil.data.repo.ConfirmOutcome.Confirmed)?.let { undo.emit(it.undo) }
+            // 011 review R7 (D-94): a closed day — nothing written, the review stays readable, and „פתח והוסף“ runs
+            // this same completion (then the next photo of the round, or the end).
+            val out = try {
+                food.completePending(request)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                askDay(e) { complete(m, entryId, items) }
+                return
+            }
+            (out as? app.kalil.data.repo.ConfirmOutcome.Confirmed)?.let { undo.emit(it.undo) }
             val round = _state.value.round ?: return finish()
             if (position + 1 >= steps.size) return finish()
             _state.update { it.copy(review = it.review.copy(saving = false)) }
@@ -617,7 +625,13 @@ class ClaudeMealViewModel
                 minuteOfDay = _state.value.eatenAtMinute,
                 note = m.notes.ifBlank { null },
             )
-            when (val out = food.replaceClaude(request)) {
+            val outcome = try {
+                food.replaceClaude(request)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                askDay(e) { replace(m, u, items) } // 011 review R7 (D-94), as [complete]
+                return
+            }
+            when (val out = outcome) {
                 is ReplaceOutcome.Replaced -> {
                     undo.emit(out.undo)
                     finish()
@@ -659,36 +673,16 @@ class ClaudeMealViewModel
         }
 
         private suspend fun logNew(m: ClaudeMealParse.Meal, items: List<NewItem>) {
-            val s = _state.value.review
             // G9 / SM-F-09: log + learn + fingerprint (+ the 24 h duplicate check) are one NonCancellable transaction,
             // so a share and a copy of the same answer can't both save it, and Back can't leave half a meal.
             val outcome = if (!duplicateOk && m.fingerprint in settings.legacyClaudeImported(clock.nowMillis())) {
                 null
             } else {
-                food.log(
-                    LogRequest(
-                        FoodSource.CLAUDE, // T420b (FR-L13): 1.3 imports stay TEXT (B13)
-                        items,
-                        s.slot,
-                        aiStatus = AiStatus.CONFIRMED,
-                        day = day, // T408: on the earlier day he was looking at (noon of that day)
-                        eatenAt = eatenAt.takeIf { day == null },
-                        // Claude's assumption ("הנחתי כף שמן") stays with the meal as its note.
-                        note = m.notes.ifBlank { null },
-                        entryId = entryId,
-                        fingerprint = m.fingerprint,
-                        // A second meal under the same ref (add as new) keeps it: the newest is the one updated next.
-                        claudeRef = m.ref,
-                        allowDuplicate = duplicateOk,
-                        learn = true,
-                        // 007 A-6/A-18: each swapped bank food is promoted with this log
-                        promote = promotions(s),
-                    ),
-                )
+                logOrAsk(m, items) ?: return
             }
             if (outcome == null || outcome is LogOutcome.Duplicate) {
                 edit { it.copy(saving = false) }
-                val existing = (outcome as? LogOutcome.Duplicate)?.entryId
+                val existing = outcome?.entryId // null, or the duplicate's entry
                 _state.update { it.copy(problem = ClaudeMealProblem.ALREADY_ADDED, existingEntryId = existing) }
                 return
             }
@@ -696,6 +690,44 @@ class ClaudeMealViewModel
             // 005 T473 (A-10 rule 2): only a new Claude meal closes a loop — never a D-59 replace or Keep mine.
             loop.record(app.kalil.core.claude.LoopEventType.SAVED)
             finish()
+        }
+
+        /**
+         * D-94 (T612a): the meal's day is closed — nothing is written; the review stays on screen with its meal, and
+         * „היום סגור. לפתוח ולהוסיף?“ waits: „פתח והוסף“ saves this same meal (and closes the review), „ביטול“
+         * keeps it.
+         */
+        private suspend fun logOrAsk(m: ClaudeMealParse.Meal, items: List<NewItem>): LogOutcome? = try {
+            val s = _state.value.review
+            food.log(
+                LogRequest(
+                    FoodSource.CLAUDE, // T420b (FR-L13): 1.3 imports stay TEXT (B13)
+                    items,
+                    s.slot,
+                    aiStatus = AiStatus.CONFIRMED,
+                    day = day, // T408: on the earlier day he was looking at (noon of that day)
+                    eatenAt = eatenAt.takeIf { day == null },
+                    // Claude's assumption ("הנחתי כף שמן") stays with the meal as its note.
+                    note = m.notes.ifBlank { null },
+                    entryId = entryId,
+                    fingerprint = m.fingerprint,
+                    // A second meal under the same ref (add as new) keeps it: the newest is the one updated next.
+                    claudeRef = m.ref,
+                    allowDuplicate = duplicateOk,
+                    learn = true,
+                    // 007 A-6/A-18: each swapped bank food is promoted with this log
+                    promote = promotions(s),
+                ),
+            )
+        } catch (e: app.kalil.data.journal.DayClosedException) {
+            askDay(e) { logNew(m, items) }
+            null
+        }
+
+        /** D-94: the review leaves "saving" and the ask, once answered, runs [again] — this screen's own write. */
+        private fun askDay(e: app.kalil.data.journal.DayClosedException, again: suspend () -> Unit) {
+            edit { it.copy(saving = false) }
+            food.changes.dayLockAsks.instead(e, again)
         }
 
         private companion object {

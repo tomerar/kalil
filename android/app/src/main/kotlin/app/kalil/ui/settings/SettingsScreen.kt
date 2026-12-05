@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
@@ -185,6 +186,8 @@ fun SettingsScreen(
     onPasteFromClaude: () -> Unit = {},
     onOpenRecentlyDeleted: () -> Unit = {},
     onOpenMyFoods: () -> Unit = {},
+    /** 011 T606: More › „שינויים“. */
+    onOpenChanges: () -> Unit = {},
 ) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
@@ -207,6 +210,7 @@ fun SettingsScreen(
             onOpenPlace = { place = it },
             onPasteFromClaude = onPasteFromClaude,
             onOpenRecentlyDeleted = onOpenRecentlyDeleted,
+            onOpenChanges = onOpenChanges,
         )
     }
 }
@@ -312,6 +316,7 @@ private fun SettingsPlaceScreen(
     onOpenPlace: (SettingsPlace) -> Unit = {},
     onPasteFromClaude: () -> Unit = {},
     onOpenRecentlyDeleted: () -> Unit = {},
+    onOpenChanges: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -411,6 +416,13 @@ private fun SettingsPlaceScreen(
                     Anchor(S.BACKUP) {
                         BackupSettingsSection(onMessage = { scope.launch { snackbar.showSnackbar(it) } })
                     }
+                    // 011 T606: every change of the last 30 days, each with its Undo.
+                    HubRow(
+                        Icons.Rounded.History,
+                        R.string.changes_title,
+                        stringResource(R.string.changes_kept_days),
+                        onClick = onOpenChanges,
+                    )
                     // DR-04 (FR-008): what he deleted in the last 30 days, with Restore.
                     HubRow(
                         Icons.Rounded.RestoreFromTrash,
@@ -441,6 +453,7 @@ private fun SettingsPlaceScreen(
                         about = medAbout,
                         onAboutDone = { medAbout = false },
                         onSkip = onBack,
+                        week4 = app.kalil.ui.med.week4Offer(),
                         onMessage = { text, token ->
                             scope.launch {
                                 val r = snackbar.showSnackbar(

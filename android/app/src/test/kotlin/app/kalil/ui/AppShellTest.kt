@@ -3,6 +3,7 @@ package app.kalil.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -30,8 +31,8 @@ class AppShellTest {
     fun `F01_U3 fresh install offers restore before anything else, GitHub under More ways`() {
         // FR-012 / D-05: restore choices first, no bottom bar, GitHub restore offered (T051).
         // The start gate reads DataStore off the main thread; wait for the first screen.
-        compose.waitUntilAtLeastOneExists(hasText("Restore from backup folder"), timeoutMillis = 10_000)
-        compose.onNodeWithText("Restore from backup folder").performScrollTo().assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText("Restore from backup"), timeoutMillis = 10_000)
+        compose.onNodeWithText("Restore from backup").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Step 1 of 6").assertIsDisplayed() // 003 U-O-17
         // 003 U-O-15: the GitHub way is under "More ways", not on screen one.
         compose.onNodeWithText("Restore from GitHub (kalil-data)").assertDoesNotExist()
@@ -39,7 +40,7 @@ class AppShellTest {
         compose.onNodeWithText("Restore from GitHub (kalil-data)").performScrollTo().assertIsEnabled()
         compose.onNode(hasText("Today") and isSelectable()).assertDoesNotExist()
         // Start fresh → backup folder step; Continue disabled until a folder is chosen.
-        compose.onNodeWithText("Start fresh").performScrollTo().performClick()
+        compose.onNodeWithText("Start").performScrollTo().performClick()
         compose.onNodeWithText("Choose a backup folder").assertIsDisplayed()
         compose.onNodeWithText("Step 2 of 6").assertIsDisplayed()
         compose.onNodeWithText("Continue").assertIsNotEnabled()
@@ -61,8 +62,8 @@ class MainShellTest {
     fun bottomBarShowsFourDestinations_andAvatarOpensSettings() {
         compose.setContent { app.kalil.ui.theme.KalilTheme { KalilApp(startInOnboarding = false) } }
         // Bottom-bar items are selectable tabs; the Today title is plain text.
-        // T416 (L9): the Diary tab is back as History's day list (the 003 placeholder was hidden, FR-E13).
-        listOf("Today", "Diary", "Progress").forEach {
+        // 011 T608: the Food area replaces the Diary tab (its past days live behind 📅 „ימים קודמים“).
+        listOf("Today", "Food", "Progress").forEach {
             compose.onNode(hasText(it) and isSelectable()).assertExists()
         }
         // 003 FR-E10: the Claude tab appears only once Claude is connected.
@@ -79,9 +80,9 @@ class MainShellTest {
         compose.onNodeWithText("Save a backup file").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Previous day").assertIsDisplayed()
-        // T416 (P8): the Diary tab is History's day list; a fresh install has no days yet.
-        compose.onNode(hasText("Diary") and isSelectable()).performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Your days show up here"), timeoutMillis = 10_000)
-        compose.onNodeWithContentDescription("Calendar: go to any day").assertIsDisplayed()
+        // 011 T608: the Food tab is the day's meals; past days open from its 📅.
+        compose.onNode(hasText("Food") and isSelectable()).performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Past days"), timeoutMillis = 10_000)
+        compose.onNodeWithContentDescription("Changes").assertIsDisplayed()
     }
 }

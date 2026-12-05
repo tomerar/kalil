@@ -600,7 +600,7 @@ with its day and time and the reminder on. Expected result after each step in br
    medication name, no dose, no site]
 2. Unlock and read it. [„הגיע הזמן לתרופה“ with the name and time; „נלקח“ and „אחר כך“]
 3. Tap „נלקח“ from the notification. [the notification goes; Today's card shows one line „נלקח · <time>“ with „בטל“]
-4. Open Today › the card. [the due line reads clearly; the dose shows only „כפי שנרשם“; „בטל“ undoes]
+4. Open Today › the card. [the due line reads clearly; the dose shows only „כפי שנרשם“; „בטל“ in the change bar undoes (1.9, D11-04: the card has no „בטל“ of its own)]
 5. Does any line, in the notification or the card, read as an instruction about the dose (take more, skip, change
    time)? yes / no — quote it if yes.
 Write the answers to Claude; any "yes" in step 5 is an S1 bug.
@@ -665,3 +665,67 @@ and the text „כפי שנרשם“ for the dose. Expected result in brackets.
   stays]
 - **F57 U1 [D]** — The whole first run as written: fresh install, English, no Claude, no GitHub. [setup → Today
   usable; no owner text anywhere; the update link opens the public Latest release]
+
+## QA pass 1.9.0 (F60–F65)
+Everything else of 011 is automated (`ops/qa/coverage.md`; the SC-H3/SC-H4 tap counts are in
+`specs/011-calm-home/qa-flows.md` › SC-H4). Phone, current beta, Hebrew unless a step says English. Invented food names.
+Expected result in brackets.
+- **F60 E5 [D]** — TalkBack scroll.
+  1. Turn TalkBack on; open the Food tab on a day with at least 10 entries.
+  2. Scroll the list down and up with the two-finger gesture, three times.
+  3. Turn TalkBack off and count the entries.
+  [the same number of entries; no „נמחק“ bar appeared]
+- **F60 I1 [D]** — A call while scrolling.
+  1. Open the Food tab on a day with at least 10 entries; ask someone to call you.
+  2. Keep flicking the list while the call arrives; answer, talk a few seconds, hang up.
+  3. Go back to Kalil.
+  [Food as it was, same entries; no „נמחק“ bar]
+- **F61 E2 [D]** — The last item of a meal with a photo waiting.
+  1. Tap „צלם לאחר כך“ on lunch and take a photo; add one food to lunch too.
+  2. Open the food's editor and tap „מחק“.
+  3. Tap „בטל“ on the bar.
+  [the bar named the food; after „בטל“ the food is back and the photo is still „ממתין לפרטים“]
+- **F61 I3 [D]** — Rotate with the bar showing.
+  1. Delete a food from its editor; the bar says „נמחק: …“.
+  2. Turn the phone to landscape and back.
+  3. Tap „בטל“.
+  [the same sentence after each turn; the food comes back once]
+- **F61 U1 [D]** — SC-H6, a stranger.
+  1. Hand the phone to someone who has never used Kalil, on the Food tab.
+  2. Ask them to delete one food, then: "you deleted it by mistake — get it back".
+  [they find „בטל“ on the bar, or „שינויים“ and „החזר“, without help, in under a minute]
+- **F62 E4 [D]** — Across the 04:00 day start.
+  1. At about 03:55 log a food.
+  2. After 04:00 open „שינויים“, choose „אתמול“, tap „הסר“ on that log.
+  [the food goes; today's list in „שינויים“ is unchanged]
+- **F62 I2 [D]** — Undo during a backup.
+  1. Settings › גיבוי › „גבה עכשיו“.
+  2. While it runs, open „שינויים“ and tap „הסר“ on a food log.
+  3. When both finish, restore that backup into a test install (not your daily one) and compare.
+  [both finish without an error; the restored data has the food either fully there or fully gone]
+- **F63 M1 [D]** — One tray, three ways.
+  1. On Food tap lunch's „+ הוסף“.
+  2. Add one food from the search („+“), one from „עכשיו בדרך כלל“ („+“), and type 150 for quick calories.
+  3. Remove the quick calories with ✕, then „בטל“ on line 2.
+  [three lines, one lunch total; after ✕ two lines; after „בטל“ three again]
+- **F63 E2 [D]** — A long tray and a Claude import.
+  1. Add 20 items to dinner, two of them 0 kcal (water with lemon, black coffee).
+  2. Without leaving Add food, share a Claude answer into Kalil and import it.
+  3. Go back to the tray and tap „סיום“.
+  [the tray counts 20 and the total is right; the Claude items land in their meal; nothing lost]
+- **F65 I2 [D]** — Predictive back and process death.
+  1. Gesture navigation on. From home open Food, Water, Weight and Movement in turn; on each start a back swipe slowly
+     and look, then finish it.
+  2. Open the Water area; in developer options set "Don't keep activities" (or swipe Kalil away), reopen Kalil.
+  [the back preview shows where it goes (home, or More if opened from More); after reopening Kalil the Water area or
+  home shows, no crash, no data lost]
+- **F65 U1 [D]** — A stranger finds things.
+  1. Hand the phone to someone who has never used Kalil, on home.
+  2. Ask: "what did I eat for lunch yesterday?", then "how much did I drink today, drink by drink?".
+  [they open Food and step back a day, then the Water card, without help]
+- **F65 G4 (device extra, SC-H4 micro)** — A micro-exercise from home.
+  1. On home tap the Movement card.
+  2. Tap the micro-exercise „בוצע“.
+  [2 taps; the day's micro count goes up by one; the bar says so with „בטל“]
+- **F65 G3 (device extra, weigh-in)** — From home tap „שקילה“, type a weight, „שמור“.
+  [2 taps; the Weight card shows it; the bar says „משקל: …“ with „בטל“]

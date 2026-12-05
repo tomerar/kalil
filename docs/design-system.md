@@ -291,6 +291,10 @@ Spec, colours and the generator: `docs/brand/README.md`.
 - **No destructive gestures.** No `SwipeToDismissBox` (or any swipe) that deletes, anywhere in `ui/` (lint/test guard).
   Delete = the editor's „מחק“ (text button in `error` colour, no dialog) or selection mode, then Undo in the bar.
   Horizontal swipe changes the day only on the Food day header, never on rows.
+- **A closed day locks food (D-94).** On a closed day Food shows „היום סגור ✓ · פתח מחדש“ (a tonal row, 48 dp, one
+  tap, journaled) in place of „+ הוסף“; a row's ⋮ offers only „פתח מחדש כדי לערוך“ and „העתק להיום“ (no „העתק להיום“
+  when the closed day is today). Food from outside asks „היום סגור. לפתוח ולהוסיף?“ (AlertDialog, confirm first).
+  Plain water stays open; a drink with calories locks like food.
 - **`AreaCard`** (`ui/components/AreaCard.kt`): `surfaceContainerLow`, shape `large` (Part A §F), 16 dp padding,
   min height 72 dp; a 40 dp icon tile tinted with the area's data colour (Part A §B: calories for Food, water,
   movement; weight = `primary`; medication = `tertiary`), then title (`titleSmall`) over a one-line summary
@@ -298,7 +302,9 @@ Spec, colours and the generator: `docs/brand/README.md`.
   height 40 dp inside a 48 dp target). All cards have equal visual weight; there is no "featured" card. The whole
   card opens the area (ripple); the pill is a separate target. TalkBack: card = one merged node + the pill as a
   second node. Shared-element transition card → area title (Part A §C `emphasized`, 300 ms), crossfade when
-  animations are off.
+  animations are off. Built as (011 drift D11-13): `surfaceContainer` and a `titleMedium` title (one step stronger,
+  so the card reads on the `surface` home in both themes); the shared-element transition is not built in 1.9.0 — the
+  areas use the app's standard screen transition (deferred in 011 tasks T611, 1.9.1).
 - **`ChangeBar`** (`ui/changes/ChangeBar.kt`): a docked contextual bar, **not a Snackbar** (no `SnackbarHost`, no
   snackbar look; design-research C1). It lives in the Scaffold `bottomBar` slot together with the navigation bar
   (content padding and the FAB lift come for free), full width with no side margins, `surfaceContainerHighest` /
@@ -310,7 +316,9 @@ Spec, colours and the generator: `docs/brand/README.md`.
   the actions wrap to a second row. It enters with a slide up + fade (`standard`, 200 ms) and leaves with a fade.
   It never times out. It is a polite live region. Lists get bottom padding = bar height + 8 dp.
 - **Restored-row highlight.** After a revert or a "+" in the tray, the affected rows scroll into view and get a
-  `primaryContainer` tint at 40 % that fades over 2 s. With animations off it is a static tint for 2 s.
+  `primaryContainer` tint at 40 % that fades over 2 s. With animations off it is a static tint for 2 s. Built as
+  (D11-13): the 1.4 DR-35 "just logged" highlight is reused (`Modifier.highlighted`, `secondaryContainer`, the motion
+  fade), so a restored row and a new row look the same.
 - **`MealTray`** (`ui/add/MealTray.kt`): bottom-docked in the add flow in place of the navigation bar (C3),
   `secondaryContainer`, shape `large` top corners, 56 dp. It shows „<meal>: n פריטים · kcal“ and a filled „סיום“
   button; the last change of the flow shows as a second line with „בטל“ (the change bar is not stacked on it). Tap expands it to a list of the
@@ -347,7 +355,7 @@ Spec, colours and the generator: `docs/brand/README.md`.
 | Job | Taps |
 |---|---|
 | Log the usual for the current meal from home | 1 |
-| Log a known food from home via the Food card „+ הוסף“ | ≤ 3 |
+| Log a known food from home via the Food card „+ הוסף“ | 2 |
 | A 4-item meal | ≤ 9 |
 | A cup of water from home | 1 |
 | Weigh-in from home | ≤ 2 |

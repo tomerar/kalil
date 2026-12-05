@@ -1,7 +1,6 @@
 package app.kalil.ui.today
 
 import app.kalil.food.LibraryComponent
-import app.kalil.food.LibraryDelta
 import app.kalil.food.LibraryRepository
 import app.kalil.food.OwnerSave
 import app.kalil.food.SaveMode
@@ -25,18 +24,6 @@ class TodaySaves(
     private val pending = MutableStateFlow<SelectionClash?>(null)
     val clash: StateFlow<SelectionClash?> = pending
 
-    private val savedOffer = MutableStateFlow<LibraryDelta?>(null)
-
-    /**
-     * A quick entry saved — „נשמר לאוכל שלי · בטל“ (its own Undo, A-8 / F37 R1). Review R12: state, not an event, so
-     * a rotation while the snackbar shows offers it again; [shown] clears it once the snackbar finished.
-     */
-    val saved: StateFlow<LibraryDelta?> = savedOffer
-
-    fun shown() {
-        savedOffer.value = null
-    }
-
     suspend fun selection(name: String, items: List<LibraryComponent>) =
         ask(OwnerSave(name.trim(), items, star = items.size > 1), quick = false)
 
@@ -57,9 +44,6 @@ class TodaySaves(
         write(p.save.copy(mode = mode), p.quick)
     }
 
-    /** Undo of a quick save: the new food goes, an updated one gets its values back. */
-    fun undo(delta: LibraryDelta) = scope.launch { library.revertSave(delta) }
-
     private suspend fun ask(save: OwnerSave, quick: Boolean) {
         val c = library.clash(save.name, save.shape)
         if (c == null) {
@@ -70,7 +54,8 @@ class TodaySaves(
     }
 
     private suspend fun write(save: OwnerSave, quick: Boolean) {
-        val delta = library.saveOwner(save) ?: return
-        if (quick) savedOffer.value = delta else onSelectionSaved()
+        // 011 A-10 / D11-05: journaled — a quick save's one Undo is the change bar's.
+        library.saveOwner(save) ?: return
+        if (!quick) onSelectionSaved()
     }
 }

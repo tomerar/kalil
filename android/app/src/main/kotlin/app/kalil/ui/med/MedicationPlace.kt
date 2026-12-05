@@ -51,6 +51,8 @@ fun MedicationPlace(
     onSkip: () -> Unit,
     onMessage: (String, MedUndo?) -> Unit = { _, _ -> },
     viewModel: MedicationViewModel = hiltViewModel(),
+    /** 011 D11-04: the week-4 summary offer (FR-RX46) — on top of the area, no longer on home. */
+    week4: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -155,11 +157,54 @@ fun MedicationPlace(
             ),
             tasks = MedTaskActions(onSave = viewModel::saveTask, onDone = viewModel::setTaskDone),
             remindersOff = remindersOff(state),
+            week4 = week4,
         )
     }
 }
 
 private const val NEW = "new"
+
+/**
+ * FR-RX46 (NC-6 (a)), 011 D11-04: „4 שבועות עם הליווי — הסיכום לביקור מוכן“, once — „לסיכום“ opens the summary,
+ * „לא עכשיו“ hides it for good. Null while it isn't due (or the module is off).
+ */
+@Composable
+fun week4Offer(viewModel: MedCardViewModel = hiltViewModel(key = "med-week4")): (@Composable () -> Unit)? {
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
+    if (!ui.week4 || !app.kalil.core.med.ModuleGate.visible(app.kalil.core.med.ModuleEntry.SUMMARY_OFFER, ui.on)) {
+        return null
+    }
+    return {
+        Week4Offer(onOpen = {
+            viewModel.week4Done()
+            MedSummaryRequest.pending.value = true
+        }, onLater = { viewModel.week4Done() })
+    }
+}
+
+@Composable
+internal fun Week4Offer(onOpen: () -> Unit, onLater: () -> Unit) {
+    Column(
+        Modifier.padding(horizontal = 16.dp).testTag("med_week4"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.sum_week4_title), style = MaterialTheme.typography.bodyMedium)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onOpen,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("med_week4_open"),
+            ) { Text(stringResource(R.string.sum_week4_open)) }
+            androidx.compose.material3.TextButton(
+                onClick = onLater,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("med_week4_later"),
+            ) { Text(stringResource(R.string.sum_week4_later)) }
+        }
+    }
+}
 
 /** The summary's own view model (its choices survive process death, F52 I1). */
 @Composable

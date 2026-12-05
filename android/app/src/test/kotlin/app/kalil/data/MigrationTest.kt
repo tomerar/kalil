@@ -461,6 +461,83 @@ class MigrationTest {
     }
 
     @Test
+    fun `F62_R2 v5 to v6 - every real-shaped v5 row survives, the change journal is new and empty`() = runTest {
+        helper.createDatabase(dbName, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
+                    "mealSlot, source, photoPath, aiStatus, offSchedule, note, claudeRef, claudeFingerprint, " +
+                    "copiedFromId, importedAt) VALUES " +
+                    "('e1', 1, 2, NULL, 1000, 120, '2026-12-01', 'LUNCH', 'ESTIMATE', NULL, 'NONE', 0, 'בערך', " +
+                    "NULL, NULL, NULL, NULL), " +
+                    "('e3', 5, 6, 7, 3000, 120, '2026-11-30', 'SNACK', 'CLAUDE', NULL, 'CONFIRMED', 1, NULL, " +
+                    "'ex-1', 'fp', 'e1', 8)",
+            )
+            db.execSQL(
+                "INSERT INTO food_item (id, createdAt, updatedAt, deletedAt, entryId, name, grams, kcal, proteinG, " +
+                    "carbsG, fatG, origin, aiConfidence, libraryFoodId, qty, unit, ml) VALUES " +
+                    "('i1', 1, 2, NULL, 'e1', 'שקשוקה', 300.0, 330.0, 18.0, 14.0, 22.0, 'AI', 0.7, NULL, 1.0, " +
+                    "'serving', NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO day_status (id, createdAt, updatedAt, deletedAt, logicalDay, markedComplete, state, " +
+                    "skippedSlots) VALUES ('d2', 3, 4, NULL, '2026-12-01', 0, 'PARTIAL', 'BREAKFAST,SNACK')",
+            )
+            db.execSQL(
+                "INSERT INTO med_dose (id, createdAt, updatedAt, deletedAt, medicationId, logicalDay, dueAt, " +
+                    "takenAt, status, doseText, site, note) VALUES ('dose-m-1', 1, 2, NULL, 'm', '2026-12-01', " +
+                    "10, 11, 'TAKEN', '1 unit', NULL, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO step_day (id, createdAt, updatedAt, deletedAt, logicalDay, steps, walkMinutes) VALUES " +
+                    "('s1', 1, 2, NULL, '2026-12-01', 8123, 31)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 6, true, MIGRATION_5_6).use { db ->
+            db.query("SELECT COUNT(*) FROM change_journal").use {
+                it.moveToFirst()
+                assertThat(it.getInt(0)).isEqualTo(0)
+            }
+        }
+        val room = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            KalilDatabase::class.java,
+            dbName,
+        ).apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }.allowMainThreadQueries().build()
+        try {
+            val entries = room.foodEntryDao().all().sortedBy { it.id }
+            assertThat(entries.map { it.id to it.deletedAt }).containsExactly("e1" to null, "e3" to 7L).inOrder()
+            assertThat(entries[0].note).isEqualTo("בערך")
+            assertThat(listOf(entries[1].claudeRef, entries[1].copiedFromId, entries[1].importedAt))
+                .containsExactly("ex-1", "e1", 8L).inOrder()
+            val item = room.foodItemDao().all().single()
+            assertThat(listOf(item.name, item.kcal, item.qty, item.unit))
+                .containsExactly("שקשוקה", 330.0, 1.0, "serving")
+                .inOrder()
+            val day = room.dayStatusDao().all().single()
+            assertThat(listOf(day.state?.name, day.skippedSlots))
+                .containsExactly("PARTIAL", "BREAKFAST,SNACK").inOrder()
+            assertThat(room.medDoseDao().all().single().doseText).isEqualTo("1 unit")
+            assertThat(room.stepDayDao().all().single().walkMinutes).isEqualTo(31)
+            assertThat(room.changeJournalDao().count()).isEqualTo(0)
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
+    fun `T602 MIGRATION_5_6 only creates - and no journal column is named updatedAt (A-22)`() {
+        val creates = listOf("CREATE TABLE IF NOT EXISTS", "CREATE INDEX IF NOT EXISTS")
+        assertThat(V6_TABLES.all { sql -> creates.any { sql.startsWith(it) } })
+            .isTrue()
+        assertThat(V6_TABLES.first()).doesNotContain("`updatedAt`")
+        val json = File("schemas/${KalilDatabase::class.java.name}/6.json").readText()
+        val journal = json.substringAfter("\"tableName\": \"change_journal\"").substringBefore("\"primaryKey\"")
+        assertThat(journal).doesNotContain("\"columnName\": \"updatedAt\"")
+        assertThat(journal).contains("\"columnName\": \"madeDay\"")
+        assertThat(journal).contains("\"columnName\": \"role\"")
+    }
+
+    @Test
     fun v3_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
         // G5 / D-58: once a schema-3 build left the branch, 3.json is frozen — any change = a 3 → 4 migration.
         // FROZEN_V3_SHA256 is set when the first schema-3 build is released (T419); until then only the identity
@@ -491,6 +568,15 @@ class MigrationTest {
         assertThat(hash).isEqualTo(FROZEN_V5_SHA256)
     }
 
+    @Test
+    fun v6_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
+        // D-58 / T614: v1.9.0 releases schema 6; any later change is a 6 → 7 migration, never an edit of 6.json.
+        val json = File("schemas/${KalilDatabase::class.java.name}/6.json").readText()
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        assertThat(hash).isEqualTo(FROZEN_V6_SHA256)
+    }
+
     private companion object {
         val MED_TABLES = listOf("med_settings", "medication", "med_dose", "med_side_effect", "med_task")
 
@@ -502,5 +588,8 @@ class MigrationTest {
 
         /** Set at T575, v1.8.0 (D-58, D-81): schema 5 left the branch; any change is a 5→6 migration, never an edit. */
         const val FROZEN_V5_SHA256 = "9e9af5405693bb8ce4e945a815ccf89443fe4892c3beb8dc45e5c4d5797d5159"
+
+        /** Set at T614, v1.9.0 (D-58, D-88): schema 6 left the branch; any change is a 6→7 migration, never an edit. */
+        const val FROZEN_V6_SHA256 = "88460a1b68b7161f467388d312eae99977ae64911b25a915e44293c4de2f90bc"
     }
 }

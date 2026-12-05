@@ -99,16 +99,26 @@ class F45DayStatusDataTest {
         }
 
     @Test
-    fun `A-4 food on a FASTED day clears FASTED in the same write, Undo restores FASTED`() = runTest {
-        days.skip(today, setOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER))
-        days.setState(today, DayStateKind.FASTED)
-        val outcome = food.log(LogRequest(FoodSource.MANUAL, listOf(item()), slot = MealSlot.LUNCH))
-        assertThat(listOf(row().state, row().markedComplete, row().skippedSlots))
-            .containsExactly(null, false, "BREAKFAST,DINNER").inOrder()
-        food.undo((outcome as LogOutcome.Logged).undo)
-        assertThat(listOf(row().state, row().markedComplete, row().skippedSlots))
-            .containsExactly(DayStateKind.FASTED, true, "BREAKFAST,LUNCH,DINNER").inOrder()
-    }
+    fun `A-4 D-94 food on a FASTED day waits for a reopen - then it lands and clears its skip, Undo puts it back`() =
+        runTest {
+            days.skip(today, setOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER))
+            days.setState(today, DayStateKind.FASTED)
+            // D-94 (owner 2026-12-04, T612a): a closed day — FASTED too — takes no food until it is reopened.
+            org.junit.Assert.assertThrows(app.kalil.data.journal.DayClosedException::class.java) {
+                kotlinx.coroutines.runBlocking {
+                    food.log(LogRequest(FoodSource.MANUAL, listOf(item()), slot = MealSlot.LUNCH))
+                }
+            }
+            assertThat(row().state).isEqualTo(DayStateKind.FASTED)
+            assertThat(t.db.foodEntryDao().all()).isEmpty()
+            days.reopen(today)
+            val outcome = food.log(LogRequest(FoodSource.MANUAL, listOf(item()), slot = MealSlot.LUNCH))
+            assertThat(listOf(row().state, row().markedComplete, row().skippedSlots))
+                .containsExactly(null, false, "BREAKFAST,DINNER").inOrder()
+            food.undo((outcome as LogOutcome.Logged).undo)
+            assertThat(listOf(row().state, row().markedComplete, row().skippedSlots))
+                .containsExactly(null, false, "BREAKFAST,LUNCH,DINNER").inOrder()
+        }
 
     @Test
     fun `F45_I1 a food write that rolls back leaves the skip as it was - neither or both`() = runTest {

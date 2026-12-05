@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -71,34 +72,28 @@ class T414DrinksTodayTest {
         rig.food.logDrink(DrinkRequest(drink, ml, name)) as DrinkOutcome.Logged
     }
 
-    /** Today + the drinks sheet, wired as [TodayRoute] wires them (FT-06: no "log again?" prompt). */
+    /**
+     * 011 T611: home's Water card opens the Water area, which holds the 1.8 drinks sheet's card (cups, + last, minus,
+     * Other…, the timeline). [home] = home first, its Water card opens the area (wired as `KalilApp` wires them).
+     */
     @Composable
-    private fun Drinks() {
+    private fun Drinks(home: Boolean = false) {
         val vm = rig.vm
         val state by vm.state.collectAsStateWithLifecycle()
-        var sheet by remember { mutableStateOf(false) }
+        var area by remember { mutableStateOf(!home) }
         KalilTheme {
-            TodayScreen(
-                state,
-                {},
-                onAddWater = vm::addWater,
-                onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
-                onOpenWater = { sheet = true },
-                onPreviousDay = { vm.previousDay() },
-                onToday = { vm.toToday() },
-            )
-            if (sheet) {
-                val day = state.day.takeIf { state.dayOffset > 0 }
-                WaterSheet(
+            if (area) {
+                app.kalil.ui.areas.WaterAreaRoute(onBack = { area = false }, onOpenChanges = {}, vm, rig.medVm)
+            } else {
+                TodayScreen(
                     state,
-                    DrinksActions(
-                        onAdd = { d, ml, n -> vm.addDrink(d, ml, n, day) },
-                        onRemoveLast = vm::removeLastDrink,
-                        onRemove = vm::removeWater,
-                        onEdit = vm::editDrink,
-                        onSaveCups = vm::saveCups,
-                    ),
-                ) { sheet = false }
+                    {},
+                    onAddWater = vm::addWater,
+                    onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
+                    onOpenWater = { area = true },
+                    onPreviousDay = { vm.previousDay() },
+                    onToday = { vm.toToday() },
+                )
             }
         }
     }
@@ -117,15 +112,21 @@ class T414DrinksTodayTest {
         return compose.onNode(matcher).performScrollTo()
     }
 
-    private fun openSheet(title: String = "Drinks") = with(rig) {
-        compose.scrollTo(title)
-        compose.onNode(hasText(title) and hasClickAction()).tap()
+    /** The Water area is open: its drinks card shows its title. */
+    private fun openSheet(title: String = "Drinks") {
+        until { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isNotEmpty() }
+        until { !rig.vm.state.value.loading } // tap once the day is in: the area's list is final
+        compose.waitForIdle()
     }
 
     @Test
     fun `F26_G1 T414a L7 P10 FT-06 tile logs his cup in 1 tap - the same drink again logs at once with Undo`() {
-        compose.setContent { Drinks() }
-        compose.scrollTo("Drinks")
+        compose.setContent { Drinks(home = true) }
+        // home's Water card: its pill is „+<last drink>“ (011 round 5 Q2)
+        val pill = hasContentDescription("Log again: Water", substring = true)
+        until { compose.onAllNodes(pill).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+            .performScrollToNode(pill)
         with(rig) { cd("Log again: Water").tap() }
         until { drinks().map { it.ml } == listOf(250) }
         assertThat(rig.taps).isEqualTo(1)
@@ -151,8 +152,8 @@ class T414DrinksTodayTest {
         until { drinks().map { it.drink to it.ml } == listOf("coffee" to 200) }
         rig.t.advance(5 * 60_000L) // later than "a moment ago": no prompt
         until {
-            // the tile and the sheet both offer it now
-            compose.onAllNodes(hasContentDescription("Log again: Coffee · 200 ml")).fetchSemanticsNodes().size == 2
+            // the area's card offers it now (011 T611: home's pill is the same „+<last drink>“)
+            compose.onAllNodes(hasContentDescription("Log again: Coffee · 200 ml")).fetchSemanticsNodes().isNotEmpty()
         }
         with(rig) { compose.onNode(hasText("+ last", substring = true) and hasClickAction()).performScrollTo().tap() }
         until { drinks().size == 2 }
@@ -169,7 +170,9 @@ class T414DrinksTodayTest {
         openSheet()
         with(rig) {
             compose.onNode(hasText("Other…") and hasClickAction()).performScrollTo().tap()
-            compose.onNode(hasSetTextAction() and hasText("Amount (ml)")).type("200")
+            val amount = hasSetTextAction() and hasText("Amount (ml)")
+            until { compose.onAllNodes(amount).fetchSemanticsNodes().isNotEmpty() } // the editor opens a frame later
+            compose.onNode(amount).type("200")
             compose.onNode(hasText("Juice") and hasClickAction()).tap()
             compose.onNode(hasText("Save") and hasClickAction()).tap()
         }
@@ -199,16 +202,17 @@ class T414DrinksTodayTest {
     }
 
     @Test
-    fun `T414c swipe deletes a drink and its calories in 1 action - Undo brings both back`() {
+    fun `T414c 011 FR-H50 TalkBack Delete removes a drink and its calories - Undo brings both back`() {
         logDrink("coffee_milk", 250, "Coffee with milk")
         compose.setContent { Drinks() }
         openSheet()
-        rig.taps = 0
-        rig.taps++ // the swipe
-        row("Coffee with milk")
-            .performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
+        // The drinks-timeline row (its only custom action is Delete); the swipe is covered by the RTL test below.
+        val rowMatcher = hasText("Coffee with milk") and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
+        until { compose.onAllNodes(rowMatcher).fetchSemanticsNodes().isNotEmpty() }
+        val node = compose.onAllNodes(rowMatcher).fetchSemanticsNodes()
+            .first { n -> n.config[SemanticsActions.CustomActions].map { it.label } == listOf("Delete") }
+        compose.runOnIdle { node.config[SemanticsActions.CustomActions].single { it.label == "Delete" }.action() }
         until { drinks().isEmpty() && kcal() == 0.0 }
-        assertThat(rig.taps).isEqualTo(1)
         until { rig.lastUndo() is UndoEvent.WaterDeleted }
         runBlocking { rig.food.undo(rig.lastUndo()!!) }
         until { drinks().size == 1 && kcal() == 100.0 }
@@ -216,16 +220,15 @@ class T414DrinksTodayTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `F26_U1 T414c FR-L05 RTL Hebrew - the drink swipe toward the start (right) deletes, toward the end does not`() {
+    fun `F26_U1 T414c 011 FR-H50 RTL Hebrew - no drink swipe deletes, either way`() {
         logDrink("tea", 250, "תה")
         compose.setContent { Drinks() }
         openSheet("שתייה")
         val tea = row("תה")
         tea.performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
+        tea.performTouchInput { swipeRight(startX = left + 8f, endX = right - 8f) }
         compose.waitForIdle()
         assertThat(drinks()).hasSize(1)
-        tea.performTouchInput { swipeRight(startX = left + 8f, endX = right - 8f) }
-        until { drinks().isEmpty() }
     }
 
     @Test

@@ -126,8 +126,31 @@ internal val V5_COLUMNS: List<Pair<String, String>> = listOf(
     "step_day" to "`walkMinutes` INTEGER",
 )
 
+/**
+ * 5 → 6 (011 T602, D-88, STEP 0 A-2/A-3): CREATE TABLE `change_journal` + its 3 indexes, exactly as 6.json creates
+ * them. Nothing else: every v5 row and value is untouched. Schema 5 stays frozen (`FROZEN_V5_SHA256`).
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        V6_TABLES.forEach { db.execSQL(it) }
+    }
+}
+
+/** The v6 table and indexes (011 data-model §1), exactly as 6.json creates them. */
+internal val V6_TABLES: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `change_journal` (`id` TEXT NOT NULL, `groupId` TEXT NOT NULL, " +
+        "`at` INTEGER NOT NULL, `madeDay` TEXT NOT NULL, `logicalDay` TEXT NOT NULL, `area` TEXT NOT NULL, " +
+        "`kind` TEXT NOT NULL, " +
+        "`source` TEXT NOT NULL, `tableName` TEXT NOT NULL, `rowId` TEXT NOT NULL, `role` TEXT NOT NULL, " +
+        "`beforeJson` TEXT, `afterJson` TEXT, `afterUpdatedAt` INTEGER, `summaryJson` TEXT NOT NULL, " +
+        "`revertsGroupId` TEXT, `dismissedAt` INTEGER, PRIMARY KEY(`id`))",
+    "CREATE INDEX IF NOT EXISTS `index_change_journal_logicalDay_at` ON `change_journal` (`logicalDay`, `at`)",
+    "CREATE INDEX IF NOT EXISTS `index_change_journal_groupId` ON `change_journal` (`groupId`)",
+    "CREATE INDEX IF NOT EXISTS `index_change_journal_madeDay_at` ON `change_journal` (`madeDay`, `at`)",
+)
+
 /** All schema migrations, in order. Add MIGRATION_N_N+1 here with a MigrationTest (kalil-migration). */
-val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
 object KalilDatabaseFactory {
     /** Builds the on-disk database. Destructive fallback is intentionally NOT configured. */

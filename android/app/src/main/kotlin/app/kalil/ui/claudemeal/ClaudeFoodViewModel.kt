@@ -69,7 +69,7 @@ class ClaudeFoodViewModel
             val path = photoStore?.let { runCatching { it.keep(file) }.getOrNull() } ?: return@launch
             val slot = repo.preselect(null, null)
             val out = repo.snap(app.kalil.data.repo.SnapRequest(app.kalil.data.repo.DayClock.newId(), path, slot))
-            if (out is app.kalil.data.repo.LogOutcome.Logged) undo?.emit(out.undo.copy(snapSlot = slot))
+            if (out is app.kalil.data.repo.LogOutcome.Logged) undo?.emit(out.undo.with(snapSlot = slot))
         }
 
         suspend fun askAtSnap(): Boolean = loop.askAtSnap()

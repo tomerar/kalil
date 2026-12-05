@@ -82,9 +82,9 @@ class F41CloseDaySheetTest {
         )
     }
 
-    private fun show() {
+    private fun show(food: Boolean = false) {
         profile()
-        compose.setContent { rig.TodayWithCloseDay() }
+        compose.setContent { rig.TodayWithCloseDay(food = food) }
         until { !rig.vm.state.value.loading }
     }
 
@@ -200,7 +200,7 @@ class F41CloseDaySheetTest {
 
     @Test
     fun `FR-E08 A-4 Didn't eat - the row leaves with Undo, Today, the reminder and the widget read the skip`() {
-        show()
+        show(food = true) // 011 T611: the meal cards are in Food
         openSheet()
         tap(text("I didn't eat")) // the first row's (breakfast)
         until { SkippedSlots.decode(state()?.skippedSlots.orEmpty()) == setOf(MealSlot.BREAKFAST) }
@@ -314,7 +314,7 @@ class F41CloseDaySheetTest {
         }
         val kept = runBlocking { rig.food.get(e.entry.id) }!!
         assertThat(kept.entry.source).isEqualTo(FoodSource.ESTIMATE)
-        show()
+        show(food = true)
         compose.scrollTo("Estimate")
         val replaced = item.copy(id = "new-item", name = "Rice", kcal = 500.0)
         runBlocking {

@@ -6,13 +6,16 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import app.kalil.core.journal.Source
 import app.kalil.core.model.MeasureSource
 import app.kalil.core.target.TargetCalculator
 import app.kalil.data.KalilDatabase
+import app.kalil.data.journal.ChangeSource
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.WeightRepository
 import app.kalil.data.settings.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -59,19 +62,20 @@ class HealthConnectWeights
                     .groupBy({ it.first }, { it.second }).mapValues { (_, rs) -> rs.maxBy { it.time } }
                 val deleted = db.weightEntryDao().all().filter { it.deletedAt != null }
                     .groupBy { it.logicalDay }.mapValues { (_, rows) -> rows.maxOf { it.deletedAt!! } }
-                byDay.count { (day, r) ->
+                val take = byDay.filter { (day, r) ->
                     val kg = r.weight.inKilograms
                     val existing = db.weightEntryDao().forDay(day)?.takeIf { it.deletedAt == null }
                     // A weigh-in the owner deleted after the scale wrote it stays deleted (review M2).
                     val deletedLater = deleted[day]?.let { it >= r.time.toEpochMilli() } == true
                     // In range, never over a weight the owner typed, and only when it actually differs.
-                    val take = kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG &&
+                    kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG &&
                         !deletedLater &&
                         existing?.source != MeasureSource.MANUAL &&
                         existing?.kg != kg
-                    if (take) weights.logForDay(day, kg, MeasureSource.HEALTH_CONNECT)
-                    take
-                }
+                }.mapValues { (_, r) -> r.weight.inKilograms }
+                // 011 A-20: one change group per sync run, shown with its source (A-12).
+                withContext(ChangeSource(Source.HEALTH_CONNECT)) { weights.logDays(take, MeasureSource.HEALTH_CONNECT) }
+                take.size
             }.onFailure { app.kalil.util.KLog.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
         }
 

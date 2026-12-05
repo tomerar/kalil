@@ -61,7 +61,7 @@ class MealMoves
         /** Yes: the meal's window starts at his usual time (same length); its reminder follows. */
         suspend fun accept(s: MoveSuggestion) {
             val w = windows().firstOrNull { it.mealSlot == s.slot } ?: return
-            habits.saveWindow(w.copy(startMin = s.suggested.startMin, endMin = s.suggested.endMin))
+            habits.moveWindow(w.copy(startMin = s.suggested.startMin, endMin = s.suggested.endMin))
         }
 
         /** No: not asked about this meal again for 14 days. */

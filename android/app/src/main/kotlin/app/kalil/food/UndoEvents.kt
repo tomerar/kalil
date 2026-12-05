@@ -45,6 +45,12 @@ enum class DayChange { CLOSED, PARTIAL, FASTED, REOPENED, SKIPPED, UNSKIPPED }
 sealed interface UndoEvent {
     val entryId: String
 
+    /**
+     * 011 T603: the change-journal group this action wrote (set when the event is built inside the change, null for
+     * an event built after it); its Undo reverts exactly that group. Not part of equality.
+     */
+    val groupId: String?
+
     /** A new entry was logged (or a proposal confirmed, [SideEffects.aiStatusBefore] set). */
     data class Logged(
         override val entryId: String,
@@ -56,15 +62,30 @@ sealed interface UndoEvent {
         val quickKcal: Double? = null,
         /** 008 FR-E21: a snapped photo for this meal — „נשמרה תמונה לארוחת צהריים · בטל“. In memory only. */
         val snapSlot: app.kalil.core.model.MealSlot? = null,
-    ) : UndoEvent
+    ) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
 
-    data class Deleted(override val entryId: String) : UndoEvent
+        /** A copy with the snackbar's extras that keeps [groupId] (a data-class copy would lose it). */
+        fun with(
+            quickKcal: Double? = this.quickKcal,
+            snapSlot: app.kalil.core.model.MealSlot? = this.snapSlot,
+        ): Logged = copy(quickKcal = quickKcal, snapSlot = snapSlot).also { it.groupId = groupId }
+    }
+
+    data class Deleted(override val entryId: String) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+    }
 
     /**
      * T402 (G20 inverse model): the edit sheet saved [before]'s meal; Undo writes these values back (stamped now). A
      * Keep mine that brought a deleted meal back is a [Logged] instead (Undo deletes it again).
      */
     data class Edited(val before: app.kalil.data.repo.EntryWithItems) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+
         override val entryId: String get() = before.entry.id
     }
 
@@ -76,6 +97,9 @@ sealed interface UndoEvent {
         val before: List<app.kalil.data.repo.EntryWithItems>,
         val createdIds: List<String> = emptyList(),
     ) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+
         override val entryId: String get() = createdIds.firstOrNull() ?: before.first().entry.id
     }
 
@@ -87,6 +111,9 @@ sealed interface UndoEvent {
         val before: app.kalil.data.repo.EntryWithItems,
         val sideEffects: SideEffects = SideEffects(),
     ) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+
         override val entryId: String get() = before.entry.id
     }
 
@@ -100,16 +127,25 @@ sealed interface UndoEvent {
         val change: DayChange,
         val slots: Set<app.kalil.core.model.MealSlot> = emptySet(),
     ) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+
         override val entryId: String get() = "day:$day"
     }
 
     /** T402: copies or a duplicate (new ids); one Undo deletes them all. */
     data class Copied(val newIds: List<String>) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+
         override val entryId: String get() = newIds.first()
     }
 
     /** T402: several meals deleted at once; one Undo restores them all. */
     data class DeletedMany(val entryIds: List<String>) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+
         override val entryId: String get() = entryIds.first()
     }
 
@@ -121,10 +157,16 @@ sealed interface UndoEvent {
         override val entryId: String,
         val ml: Int = 0,
         val drink: String = app.kalil.core.food.DrinkCatalog.WATER,
-    ) : UndoEvent
+    ) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+    }
 
     /** A drink deleted (from the drinks timeline, or with its linked food) — Undo brings both back (G13). */
-    data class WaterDeleted(override val entryId: String) : UndoEvent
+    data class WaterDeleted(override val entryId: String) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+    }
 
     /**
      * T414c: a drink edited (type, amount, time). Undo writes [before] back, deletes the food the edit created
@@ -135,6 +177,9 @@ sealed interface UndoEvent {
         val foodBefore: app.kalil.data.repo.EntryWithItems? = null,
         val createdFoodId: String? = null,
     ) : UndoEvent {
+        override var groupId: String? = app.kalil.data.journal.ChangeWriter.currentGroupId()
+            internal set
+
         override val entryId: String get() = before.id
     }
 }

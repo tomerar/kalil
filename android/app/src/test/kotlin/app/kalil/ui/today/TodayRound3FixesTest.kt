@@ -60,7 +60,6 @@ class TodayRound3FixesTest {
     private fun TodayWired() {
         val vm = rig.vm
         val state by vm.state.collectAsStateWithLifecycle()
-        val selection by vm.selection.collectAsStateWithLifecycle()
         KalilTheme {
             Box {
                 TodayScreen(
@@ -72,6 +71,24 @@ class TodayRound3FixesTest {
                     onToday = { vm.toToday() },
                     onNextDay = { vm.nextDay() },
                     onPreviousDay = { vm.previousDay() },
+                )
+            }
+        }
+    }
+
+    /** 011 T608: the meals (and their „כמו היום“ / „כמו אתמול“) live in Food. */
+    @Composable
+    private fun FoodWired() {
+        val vm = rig.vm
+        val state by vm.state.collectAsStateWithLifecycle()
+        val selection by vm.selection.collectAsStateWithLifecycle()
+        KalilTheme {
+            Box {
+                app.kalil.ui.food.FoodDayScreen(
+                    state,
+                    onToday = { vm.toToday() },
+                    onNextDay = { vm.nextDay() },
+                    onPreviousDay = { vm.previousDay() },
                     selection = selection,
                     entryActions = remember { vm.entryActions() },
                 )
@@ -79,14 +96,26 @@ class TodayRound3FixesTest {
         }
     }
 
-    private fun tomorrow() {
-        compose.setContent { TodayWired() }
+    /** 011 T611: where the job lives now — Food for the meals, the Water area for the drinks. */
+    private enum class Where { HOME, FOOD, WATER }
+
+    @Composable
+    private fun Wired(where: Where) = when (where) {
+        Where.HOME -> TodayWired()
+        Where.FOOD -> FoodWired()
+        Where.WATER -> KalilTheme {
+            app.kalil.ui.areas.WaterAreaRoute(onBack = {}, onOpenChanges = {}, viewModel = rig.vm, medVm = rig.medVm)
+        }
+    }
+
+    private fun tomorrow(where: Where = Where.FOOD) {
+        compose.setContent { Wired(where) }
         compose.runOnIdle { rig.vm.nextDay() }
         until { rig.vm.state.value.day == "2026-11-08" }
     }
 
-    private fun yesterday() {
-        compose.setContent { TodayWired() }
+    private fun yesterday(where: Where = Where.HOME) {
+        compose.setContent { Wired(where) }
         compose.runOnIdle { rig.vm.previousDay() }
         until { rig.vm.state.value.day == "2026-11-06" }
     }
@@ -103,7 +132,8 @@ class TodayRound3FixesTest {
         until { rig.live("2026-11-08").map { it.items.single().name } == listOf("Chicken salad") }
         until { rig.lastUndo() is UndoEvent.Copied }
         assertThat(rig.live().map { it.items.single().name }).containsExactly("Chicken salad") // today's stays
-        compose.scrollTo("“Same as today” copies today's meal here", substring = true)
+        // home's planned-day card says what the chip copies (011 T611: the chip is in Food, the card on home)
+        assertThat(res().getString(R.string.ahead_day_text)).contains("“Same as today” copies today's meal here")
     }
 
     @Test
@@ -121,7 +151,7 @@ class TodayRound3FixesTest {
     @Test
     fun `FT3-02 today and earlier days keep Same as yesterday`() {
         rig.log("Toast", 200.0, MealSlot.BREAKFAST, day = "2026-11-06")
-        compose.setContent { TodayWired() }
+        compose.setContent { FoodWired() }
         compose.scrollTo("Same as yesterday")
         compose.onNode(hasText("Same as today")).assertDoesNotExist()
     }
@@ -133,14 +163,14 @@ class TodayRound3FixesTest {
         tomorrow()
         compose.scrollTo("כמו היום")
         compose.onNode(hasText(res().getString(R.string.same_as_yesterday))).assertDoesNotExist()
-        compose.scrollTo("„כמו היום“ מעתיק לכאן את הארוחה של היום", substring = true)
+        assertThat(res().getString(R.string.ahead_day_text)).contains("„כמו היום“ מעתיק לכאן את הארוחה של היום")
     }
 
     // ---- FT3-03 (S3) ----------------------------------------------------------------------------------------------
 
     @Test
-    fun `FT3-03 on an earlier day the tile's +250 logs onto that day, with Undo`() {
-        yesterday()
+    fun `FT3-03 on an earlier day the Water area's +250 logs onto that day, with Undo`() {
+        yesterday(Where.WATER) // 011 T611: home's pills are hidden on an earlier day; the area logs onto it
         compose.scrollTo("Drinks")
         val again = compose.onNode(hasContentDescription("Log again: Water", substring = true) and hasClickAction())
         with(rig) { again.tap() }
@@ -155,7 +185,7 @@ class TodayRound3FixesTest {
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `FT3-03 Hebrew at 200 percent - רשום שוב logs onto the earlier day`() {
-        yesterday()
+        yesterday(Where.WATER)
         compose.scrollTo(res().getString(R.string.drinks_title))
         compose.onNode(hasContentDescription("רשום שוב", substring = true) and hasClickAction()).performClick()
         until { drinks("2026-11-06").size == 1 }
@@ -163,8 +193,8 @@ class TodayRound3FixesTest {
     }
 
     @Test
-    fun `FT3-03 a day ahead's tile still logs to today and goes there - its card says so`() {
-        tomorrow()
+    fun `FT3-03 a day ahead's Water area still logs to today`() {
+        tomorrow(Where.WATER)
         compose.scrollTo("Drinks")
         compose.onNode(hasContentDescription("Log again: Water", substring = true) and hasClickAction()).performClick()
         until { drinks("2026-11-07").size == 1 }
@@ -197,12 +227,11 @@ class TodayRound3FixesTest {
 
     @Test
     fun `FT3-05 a day ahead has no FAB - Back to today is never covered`() {
-        compose.setContent { TodayWired() }
+        compose.setContent { FoodWired() } // 011 FR-H05: the FAB lives in Food
         compose.onNodeWithContentDescription("Log something").assertExists()
         compose.runOnIdle { rig.vm.nextDay() }
         until { rig.vm.state.value.dayOffset == -1 }
         compose.onNodeWithContentDescription("Log something").assertDoesNotExist()
-        compose.scrollTo("Back to today")
     }
 
     @Test

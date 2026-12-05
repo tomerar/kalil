@@ -18,6 +18,8 @@ import app.kalil.data.entity.ReminderConfigEntity
 import app.kalil.data.entity.StepDayEntity
 import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.data.entity.WorkoutPlanEntity
+import app.kalil.data.journal.ChangeWriter
+import app.kalil.data.journal.record
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.WriteClock
 import app.kalil.notify.ReminderRepository
@@ -88,6 +90,8 @@ class MovementRepository
         private val clock: DayClock,
         /** B1 (BUG-023): every write is stamped by the one WriteClock, so a clock set back can't hide it from push. */
         private val stamps: WriteClock = WriteClock.forDatabase(clock, db),
+        /** 011 T603: every log/delete/restore is one journaled change (FR-H40). */
+        private val changes: ChangeWriter = ChangeWriter.forDatabase(db, clock),
     ) {
         fun observeSummary(): Flow<MovementSummary> =
             db.invalidationTracker.createFlow("workout_plan", "workout_log", "micro_workout_log", "step_day").map {
@@ -199,7 +203,10 @@ class MovementRepository
         }
 
         /** FR-053: run = distance + duration (pace derived); others = type, duration, optional note. */
-        suspend fun logWorkout(type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?): String {
+        suspend fun logWorkout(type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?): String =
+            changes.record { logWorkoutNow(type, durationMin, distanceM, note) }
+
+        private suspend fun logWorkoutNow(type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?): String {
             require(durationMin in 1..MAX_DURATION_MIN) { "duration out of range" }
             val s = clock.stamp()
             val id = DayClock.newId()
@@ -250,7 +257,10 @@ class MovementRepository
         }
 
         /** Undo / correct a workout logged by mistake (review M4): soft delete, travels with backups. */
-        suspend fun deleteWorkout(id: String) {
+        suspend fun deleteWorkout(id: String) =
+            changes.record { deleteWorkoutNow(id) }
+
+        private suspend fun deleteWorkoutNow(id: String) {
             val row = db.workoutLogDao().all().firstOrNull { it.id == id && it.deletedAt == null } ?: return
             val at = stamps.stamp(row.updatedAt)
             db.workoutLogDao().upsert(row.copy(deletedAt = at, updatedAt = at))
@@ -260,7 +270,10 @@ class MovementRepository
         suspend fun deletedWorkoutsSince(since: Long): List<WorkoutLogEntity> = db.workoutLogDao().deletedSince(since)
 
         /** DR-04: brings a deleted workout back to its day; updatedAt is newer than the tombstone's (G20). */
-        suspend fun restoreWorkout(id: String): Boolean {
+        suspend fun restoreWorkout(id: String): Boolean =
+            changes.record { restoreWorkoutNow(id) }
+
+        private suspend fun restoreWorkoutNow(id: String): Boolean {
             val row = db.workoutLogDao().get(id) ?: return false
             if (row.deletedAt == null) return true
             // Newer than the tombstone it replaces (G20) and than anything written before (B1).
@@ -269,7 +282,10 @@ class MovementRepository
             return true
         }
 
-        suspend fun deleteMicro(id: String) {
+        suspend fun deleteMicro(id: String) =
+            changes.record { deleteMicroNow(id) }
+
+        private suspend fun deleteMicroNow(id: String) {
             val row = db.microWorkoutLogDao().all().firstOrNull { it.id == id && it.deletedAt == null } ?: return
             val at = stamps.stamp(row.updatedAt)
             db.microWorkoutLogDao().upsert(row.copy(deletedAt = at, updatedAt = at))
@@ -463,7 +479,10 @@ class MovementRepository
             return list[Math.floorMod(day * PROMPTS_PER_DAY_HINT + promptIndex, list.size)]
         }
 
-        suspend fun logMicro(exerciseId: String, status: MicroStatus): String? {
+        suspend fun logMicro(exerciseId: String, status: MicroStatus): String? =
+            changes.record { logMicroNow(exerciseId, status) }
+
+        private suspend fun logMicroNow(exerciseId: String, status: MicroStatus): String? {
             val s = clock.stamp()
             val ex = db.microExerciseDao().all().firstOrNull { it.id == exerciseId } ?: return null
             val id = DayClock.newId()

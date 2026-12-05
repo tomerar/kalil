@@ -70,7 +70,30 @@ class RecentlyDeletedViewModel
         fun refresh() = viewModelScope.launch { _state.value = RecentlyDeletedUiState(false, load()) }
 
         fun restore(row: DeletedRow) = viewModelScope.launch {
+            val ok = try {
+                restoreNow(row)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // D11-03 (owner 2026-12-04): the row's day is closed — the app asks „היום סגור. לפתוח ולהוסיף?“; this
+                // screen's own ask runs the same restore once the day is open, then reloads the list. No failure.
+                val writer = e.ask
+                food.changes.dayLockAsks.instead(e) {
+                    writer?.then?.invoke() ?: restoreNow(row)
+                    refresh().join()
+                }
+                return@launch
+            }
+            _state.value = RecentlyDeletedUiState(false, load())
+            messagesOut.send(if (ok) RestoreMessage.RESTORED else RestoreMessage.FAILED)
+        }
+
+        private suspend fun restoreNow(row: DeletedRow): Boolean {
             val ok = runCatching {
+                // 011 T606: a delete made in 1.9 of this row alone is undone as its journal group; a row of a bulk
+                // delete (review R12), a weigh-in whose day was weighed again (R4) and a delete from before 1.9 use
+                // the per-row restore, itself journaled.
+                if (food.revertWrites(tableOf(row.kind), listOf(row.id), soleRow = true).isEmpty()) {
+                    return@runCatching true
+                }
                 when (row.kind) {
                     DeletedKind.FOOD -> food.restore(row.id)
                     // FT-02 (G13): the drink and its linked calories come back together.
@@ -78,9 +101,17 @@ class RecentlyDeletedViewModel
                     DeletedKind.WEIGHT -> weight.restore(row.id)
                     DeletedKind.WORKOUT -> movement.restoreWorkout(row.id)
                 }
-            }.getOrDefault(false)
-            _state.value = RecentlyDeletedUiState(false, load())
-            messagesOut.send(if (ok) RestoreMessage.RESTORED else RestoreMessage.FAILED)
+            }
+            // A closed day is a question, not a failure (D11-03).
+            ok.exceptionOrNull()?.let { if (it is app.kalil.data.journal.DayClosedException) throw it }
+            return ok.getOrDefault(false)
+        }
+
+        private fun tableOf(kind: DeletedKind) = when (kind) {
+            DeletedKind.FOOD -> app.kalil.core.journal.JournalTables.FOOD_ENTRY
+            DeletedKind.WATER -> app.kalil.core.journal.JournalTables.WATER_ENTRY
+            DeletedKind.WEIGHT -> app.kalil.core.journal.JournalTables.WEIGHT_ENTRY
+            DeletedKind.WORKOUT -> app.kalil.core.journal.JournalTables.WORKOUT_LOG
         }
 
         private suspend fun load(): List<DeletedRow> {

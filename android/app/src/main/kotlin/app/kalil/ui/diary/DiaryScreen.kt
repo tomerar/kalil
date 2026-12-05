@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +33,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
@@ -40,9 +43,30 @@ import app.kalil.core.history.DayRow
 import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.food.DayDot
+import app.kalil.ui.food.HistoryCalendarSheet
+import app.kalil.ui.food.dayDescription
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+
+/**
+ * Owner 2026-12-05 (T612 day list, SC-H4): Food's 📅 „ימים קודמים“ opens the 1.8 day list as it was — newest first,
+ * kcal vs target, a complete mark, its own calendar icon — full screen, no new design. A tapped day opens on Food and
+ * closes the list; Back closes it.
+ */
+@Composable
+fun PastDaysRoute(onDismiss: () -> Unit, viewModel: HistoryViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            DiaryScreen(state, title = stringResource(R.string.food_calendar), onOpen = {
+                viewModel.open(it)
+                onDismiss()
+            })
+        }
+    }
+}
 
 /** T416 wiring: a tapped day opens on Today ([onOpenDay] switches to the Today tab). */
 @Composable
@@ -59,7 +83,11 @@ fun DiaryRoute(onOpenDay: () -> Unit, viewModel: HistoryViewModel = hiltViewMode
  * mark; the calendar icon opens the month view (P8: two ways to any day, with Today's calendar icon).
  */
 @Composable
-fun DiaryScreen(state: HistoryUiState, onOpen: (LocalDate) -> Unit) {
+fun DiaryScreen(
+    state: HistoryUiState,
+    onOpen: (LocalDate) -> Unit,
+    title: String = stringResource(R.string.nav_diary),
+) {
     var calendar by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -67,7 +95,7 @@ fun DiaryScreen(state: HistoryUiState, onOpen: (LocalDate) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.nav_diary),
+                title,
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )

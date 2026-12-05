@@ -72,6 +72,7 @@ class LoggingFlowTest {
             library.starredFrom(e, "Shakshuka + bread").id
         }
         start()
+        compose.toFoodTab() // 011 FR-H05: the "+" lives in Food
         // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.onNodeWithText("Add food").performTouchInput { click() }
@@ -80,7 +81,14 @@ class LoggingFlowTest {
         // opens the amount step instead).
         compose.onAllNodes(hasContentDescription("Log Shakshuka + bread, the usual amount"))[0].performClick()
 
-        compose.waitUntilAtLeastOneExists(hasText("Logged"), timeoutMillis = 10_000)
+        // 011 T609: Add food stays open — its tray counts the item; „סיום“ leaves (the item was saved at the "+").
+        compose.waitUntilAtLeastOneExists(hasText("1 added · 520 kcal", substring = true), timeoutMillis = 10_000)
+        compose.onNodeWithText("Done").performClick()
+        // 011 T605: the change bar says it („נוסף: … · 520 קק״ל“), with its Undo — no snackbar.
+        compose.waitUntilAtLeastOneExists(
+            hasText("Added:", substring = true) and hasText("520 kcal", substring = true),
+            timeoutMillis = 10_000,
+        )
         val logged = runBlocking { food.observeDay(dayClock.today()).first() }
         assertThat(logged.single().items.single().libraryFoodId).isEqualTo(favoriteId)
         // Back on Today, the new entry is in the meal list (F04 G1 "Today updates").
@@ -92,7 +100,8 @@ class LoggingFlowTest {
     fun `F05_R1 a photo still waiting from 1_2 is confirmed by manual entry`() {
         val id = runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
         start()
-        // The bento Today (002) puts meals below the anchors: scroll to the pending entry first.
+        compose.toFoodTab() // 011 T611: the meals live in Food
+        // Food's list: scroll to the pending entry first.
         compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), timeoutMillis = 10_000)
         compose.waitUntil(10_000) {
             runCatching {

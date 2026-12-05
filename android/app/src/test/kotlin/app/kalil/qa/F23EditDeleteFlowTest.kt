@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
@@ -17,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.AiStatus
@@ -65,7 +66,7 @@ class F23EditDeleteFlowTest {
     @Composable
     private fun TodayWithSheet() {
         var open by remember { mutableStateOf<String?>(null) }
-        rig.Today(onOpenEntry = { open = it.id })
+        rig.Food(onOpenEntry = { open = it.id })
         open?.let { id ->
             val vm = remember(id) {
                 EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), rig.food, rig.undo, rig.t.dayClock)
@@ -140,16 +141,19 @@ class F23EditDeleteFlowTest {
     }
 
     @Test
-    fun `F23_M1 swipe one row, delete another from its menu - the latest Undo is offered, each restores its own`() {
+    fun `F23_M1 delete one by TalkBack, one from its menu - the latest Undo is offered, each restores its own`() {
         val toast = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         val egg = rig.log("Egg", 80.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Toast")
-        compose.onNodeWithText("Toast").performTouchInput { swipeLeft(startX = right - 8f, endX = left + 8f) }
+        // 011 FR-H50: no swipe delete — the TalkBack action is the gesture-free twin.
+        val node = compose.onNode(hasText("Toast") and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+            .fetchSemanticsNode()
+        compose.runOnIdle { node.config[SemanticsActions.CustomActions].single { it.label == "Delete" }.action() }
         until { rig.live().map { it.entry.id } == listOf(egg) }
         until { rig.lastUndo() == UndoEvent.Deleted(toast) }
         compose.scrollTo("Egg")
-        // The swiped row leaves with an animation and the rows below slide up: a tap aimed at the ⋮ while it still
+        // The deleted row leaves with an animation and the rows below slide up: a tap aimed at the ⋮ while it still
         // moves can land beside it (the menu never opens — the gate's F23_M1 flake). Tap it once it stands still.
         until { compose.onAllNodesWithText("Toast").fetchSemanticsNodes().isEmpty() }
         val more = compose.onNodeWithContentDescription("More options: Egg").performScrollTo()
@@ -217,7 +221,12 @@ class F23EditDeleteFlowTest {
                 EditEntrySheet(vm, onClose = {})
             }
         }
-        compose.onNodeWithText("אין עדיין כלום בארוחה הזו. כתוב מה אכלת ושמור.").performScrollTo().assertExists()
+        // The entry loads from Room: wait until its empty line is laid out (a full run's load was one frame early).
+        compose.waitUntil(10_000) {
+            runCatching {
+                compose.onNodeWithText("אין עדיין כלום בארוחה הזו. כתוב מה אכלת ושמור.").performScrollTo()
+            }.isSuccess
+        }
         listOf("מזון", "קלוריות").forEach {
             compose.onNode(hasSetTextAction() and hasText(it)).performScrollTo().assertExists()
         }

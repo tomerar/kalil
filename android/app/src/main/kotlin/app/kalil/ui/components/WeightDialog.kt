@@ -13,6 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -25,7 +27,14 @@ import app.kalil.core.trend.WeightTrend
  * saving it is the owner's confirmation (plan.md §2: outliers are confirmed, never silently used).
  */
 @Composable
-fun WeightDialog(initial: Double?, referenceKg: Double?, onDismiss: () -> Unit, onSave: (Double) -> Unit) {
+fun WeightDialog(
+    initial: Double?,
+    referenceKg: Double?,
+    onDismiss: () -> Unit,
+    /** 011 FR-H50, A-27: a weigh-in is deleted from its editor (Undo in the bar), never by a one-tap trash. */
+    onDelete: (() -> Unit)? = null,
+    onSave: (Double) -> Unit,
+) {
     var text by remember { mutableStateOf(initial?.toString().orEmpty()) }
     val value = text.replace(',', '.').toDoubleOrNull()
     val valid = value != null && value in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG
@@ -75,7 +84,16 @@ fun WeightDialog(initial: Double?, referenceKg: Double?, onDismiss: () -> Unit, 
                 Text(stringResource(if (unusual) R.string.weight_save_anyway else R.string.action_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            androidx.compose.foundation.layout.Row {
+                onDelete?.let {
+                    TextButton(onClick = it, modifier = Modifier.testTag("weight_delete")) {
+                        Text(stringResource(R.string.action_delete))
+                    }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
     )
 }
 

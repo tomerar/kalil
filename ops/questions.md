@@ -1481,3 +1481,107 @@ prompt use "the day's minimum" = the floor, or the day's target when lower). Not
   design and tests on the restore path (data-safety). Low risk: the folder is the user's own. FR-L53's cap covers the
   file picker (Settings › import).
 — status: backlog (architect: decide the fasting and low-intake "day minimum"; design the capped folder read)
+
+## 2026-12-04 — T605: the close-day sheet's Undo (builder, safer option chosen)
+A-10 maps `CloseDaySheet`'s Undo to the change bar, but the bar sits **under** any open sheet (ux §6.1), so while the
+close-day sheet is open its last answer could not be undone where he is looking (F41 G1/FR-E08 relied on it). Safer
+option taken: the sheet keeps its own Undo line (it already reverts the journal group, T603); the bar shows the same
+change after the sheet closes. Owner, which do you want?
+(a) Keep the sheet's own Undo line inside the sheet (current build).
+(b) Only the bar — answers in the sheet are undone after closing it.
+(c) Lift the bar above the sheet while the close-day sheet is open.
+— status: closed (owner 2026-12-04: (a) — the sheet keeps its „בטל“ line; after it closes the bar shows the same change
+once; one journal group, never two Undo surfaces at once. Recorded in 011 spec › Clarifications 2026-12-04.)
+
+## 2026-12-04 — T609: add-flow details not built yet (builder)
+The add flow stays open with its meal tray (FR-H30…H33). Four smaller items of ux §13 were left for later so the
+core flow could ship tested: tap-to-edit an item **inside** the tray (today: ✕ only; the item edits from Food), the
+barcode icon **inside** the search field (the „ברקוד“ button stays under the list), the „סרוק עוד“ line after a scan,
+and the 2 s highlight of the new rows when „סיום“ returns to Food. Owner, how should these go?
+(a) Build them in 1.9.1 (polish, after the home and navigation are in).
+(b) Build them now, before T611 (delays the new home).
+(c) Drop them — the tray as built is enough.
+— status: answered 2026-12-05 by the owner: (a) build them in 1.9.1 (drift D11-10).
+
+## 2026-12-04 — T611: where the backup-broken banner sits on home (builder, safer option chosen)
+ux §2.1 lists the backup banner 6th on home (after the cards). In the app-level tests at phone size it landed below
+the first screen, so a broken backup could go unseen — data safety (Constitution I) comes first. Safer option taken:
+the banner is the first thing under the header, inline (never in the status sheet). Owner, which do you want?
+(a) Keep it at the top of home while backups are broken (current build).
+(b) Move it back under the cards, as ux §2.1 drew it.
+(c) Top of home, and also a row in the status sheet.
+— status: answered 2026-12-05 by the owner: (a) top of home (current build).
+
+## 2026-12-04 — T612: the 1.8 Diary day list (builder, safer option chosen)
+The Diary tab is gone (D-87); Food's 📅 opens the month calendar. The 1.8 Diary also had a **day list** (each day with
+its kcal vs that day's target and a complete mark) that the calendar sheet does not show. Safer option taken: the
+list's code and tests stay (no function deleted), but nothing opens it in 1.9.0. Owner, how should it go?
+(a) Add the day list under the calendar in Food's „ימים קודמים“ sheet (1.9.1).
+(b) Drop it — the calendar's marks are enough.
+(c) Open it from More as „ימים קודמים“.
+— status: answered 2026-12-05 by the owner: **now, in 1.9.0** — Food's 📅 „ימים קודמים“ opens the existing day list
+  as it was (full screen, no new design; the list keeps its calendar icon). No 1.8 job may be lost (SC-H4). Built:
+  `PastDaysRoute`, test `T416HistoryTest` „owner 2026-12-05 SC-H4 …“.
+
+## 2026-12-04 — T612: More › „המזונות שלי“ vs the screen „האוכל שלי“ (builder, safer option chosen)
+copy.md names the More row „המזונות שלי“ (My foods), but the screen it opens (and every other place) says
+„האוכל שלי“. Safer option taken: the row uses the screen's own name, so the row and the screen it opens match.
+(a) Keep „האוכל שלי“ everywhere (current build).
+(b) Rename everything to „המזונות שלי“.
+— status: answered 2026-12-05 by the owner: (a) „האוכל שלי“ everywhere.
+
+## 2026-12-04 — T612a: a drink with calories on a closed day (builder, safer option chosen)
+D-94 locks food and keeps water open. A drink with calories (juice, milk, a latte) is logged in the Water area and
+also writes a linked food row with its kcal. Safer option taken: it belongs to water, so it stays open — nothing he
+drinks is refused or lost — and its kcal still count in the closed day's total.
+(a) Keep drinks open on a closed day, calories included (current build).
+(b) A drink with calories asks „היום סגור. לפתוח ולהוסיף?“ like food; plain water stays open.
+(c) Log the water only and drop the calories on a closed day.
+— status: answered 2026-12-04 by the owner: **(b)** a drink with calories locks like food and asks; plain water stays
+open. Built in `DayLock` (the area no longer exempts a change; any food row locks) — also closes fresh-review R1.
+
+## 2026-12-04 — T612a: an in-notification meal action on a closed day (builder, safer option chosen)
+„כמו אתמול“ / a favorite tapped inside a meal notification runs in the background, where no question can be shown.
+Safer option taken: nothing is written, the notification stays as it was, and the question waits — the next time he
+opens Kalil (while the phone keeps the app in memory) „היום סגור. לפתוח ולהוסיף?“ appears and „פתח והוסף“ logs it.
+(a) Keep it so (current build).
+(b) Also open Kalil straight away with the question when he taps the action.
+(c) Hide those actions from a closed day's notifications.
+— status: answered 2026-12-04 by the owner: **(a)** keep it so.
+
+## 2026-12-04 — 011 review R10: journal the fast's start, end and time edit? (fixer, safer option chosen)
+A-2 says a hand fast action is a DAY change in the bar and „שינויים“. Today they are not journaled: `fast_log` is
+derived from the food, and journaling hand actions needs a per-change role, new sentences („הצום התחיל“, „הצום
+הסתיים“, „שעות הצום תוקנו“ and their Undo forms) and a precondition the hourly recompute often breaks. Safer option
+taken: unchanged in 1.9.0 — End fast is corrected by the fast's own time edit (DR-33), Start fast by End fast.
+(a) Keep it so; record in the spec that the fast's controls are its own Undo (current build).
+(b) Journal them in 1.9.1 (new copy to approve; „נערך אחרי זה“ when the plan has moved the fast since).
+— status: answered 2026-12-04 by the owner: **(a)** keep as built (the fast's own controls are its Undo; not journaled in 1.9).
+
+## 2026-12-04 — 011 review R18: „אל תציע“ Undo (fixer, safer option chosen)
+Hiding a suggestion („אל תציע“) is a device-only setting, not a table, so it is not in the journal and keeps its 1.6
+timed snackbar Undo (A-10 maps it to the change bar). Safer option taken: unchanged (no journal kind for settings).
+(a) Keep the snackbar; record in the spec that settings stay outside the bar (current build).
+(b) Journal it as a FOOD/EDIT change in the bar (a new non-table journal kind, 1.9.1).
+(c) No Undo; the hidden suggestion comes back from My foods.
+— status: answered 2026-12-04 by the owner: **(a)** keep the snackbar with „בטל“.
+
+## 2026-12-04 — 011 review R4/R13: weigh-in Undo on a re-weighed day; asks after rotation (fixer, safer options chosen)
+R4: Undo of a weigh-in's delete on a day that has a newer weigh-in refuses („נערך אחרי זה“ opens the newer one);
+Recently deleted's restore still sets the newer one aside, as in 1.8. R13: a closed-day ask is a queue (never replaced);
+an in-app ask leaves with the screen on rotation — he taps the "+" again; a notification keeps its own question.
+(a) Keep both (current build).
+(b) R4: the Undo replaces the newer weigh-in (it goes to Recently deleted) like the restore does.
+(c) R13: keep the in-app ask across rotation (needs a saved intent per screen).
+— status: answered 2026-12-04 by the owner: **(a)** R4 keep as built (the Undo is refused, „נערך אחרי זה“ + „פתח“; one weigh-in per day). R13 kept as built (architect: an in-app ask is dropped on rotation, he taps again).
+
+## 2026-12-04 — 011 drift D11-06: Food rows per item (ux §13.5) (fixer, safer option chosen)
+ux §13.5 and mockup 4 show a Food row per **item**: a Claude lunch of 4 foods = 4 rows under a light label „מ-Claude ·
+13:06“, a tap opens that item's editor with a link „כל הארוחה (4 פריטים)“. The build shows one row per **meal entry**
+(„Claude lunch · 4 items · 820“), whose tap opens the whole entry. Changing it touches the rows, selection (item or
+entry), delete/move/copy of one item, the bar's sentences, TalkBack order and every Food screenshot — a redesign, not a
+fix. Safer option taken: 1.9.0 keeps entry rows (all its QA, tap counts and screenshots are on them).
+(a) Keep entry rows in 1.9.0; item rows in 1.9.1 as their own task with new screenshots to approve (current build).
+(b) Build item rows before 1.9.0 ships (delays the release; new screenshots to approve first).
+(c) Keep entry rows for good and drop item rows from ux §13.5.
+— status: answered 2026-12-05 by the owner: (a) entry rows in 1.9.0; item rows in 1.9.1.

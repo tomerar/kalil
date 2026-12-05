@@ -29,7 +29,11 @@ class TodayPolishUiTest {
     fun `DR28_claudeNoteSpotlightOpensTheFeed`() {
         var opened = 0
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.claudeNote, {}, onOpenClaude = { opened++ }) } }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Protein is on track"))
+        // 011 T611 (function table): Claude's note waits in the status sheet.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(
+            androidx.compose.ui.test.hasTestTag(STATUS_LINE_TAG),
+        )
+        compose.onNode(androidx.compose.ui.test.hasTestTag(STATUS_LINE_TAG)).performClick()
         compose.onNodeWithText("Protein is on track").assertIsDisplayed()
         compose.onNodeWithText("All messages").performScrollTo().performClick()
         assertThat(opened).isEqualTo(1)
@@ -78,7 +82,10 @@ class TodayPolishUiTest {
         var opened: String? = null
         compose.setContent {
             KalilTheme {
-                TodayScreen(TodaySamples.lunchtime, {}, highlightEntryId = "e1", onOpenEntry = { opened = it.id })
+                app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, highlightEntryId = "e1", onOpenEntry = {
+                    opened =
+                        it.id
+                })
             }
         }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Shakshuka + 2 slices bread"))

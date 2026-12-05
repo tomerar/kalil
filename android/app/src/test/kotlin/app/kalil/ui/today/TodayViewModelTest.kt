@@ -44,7 +44,11 @@ class TodayViewModelTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** View models made here; stopped before the database closes so none reads a closed pool in a later test. */
+    private val made = mutableListOf<TodayViewModel>()
+
     @After fun close() {
+        stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
@@ -155,7 +159,7 @@ class TodayViewModelTest {
                 ),
                 t.db.claudeMessageDao(),
                 SelectedDay(t.dayClock),
-            )
+            ).also { made += it }
         val state = withContext(Dispatchers.Default) {
             withTimeout(10_000) { vm.state.first { !it.loading && it.energy.eatenKcal == 520 && it.waterMl == 500 } }
         }

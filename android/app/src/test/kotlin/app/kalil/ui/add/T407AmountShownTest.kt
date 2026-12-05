@@ -66,15 +66,15 @@ class T407AmountShownTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
     @Test
-    fun `T407 qty-unit a Today row reads 2 slices, 60 g`() {
-        compose.setContent { KalilTheme { TodayScreen(slices, {}) } }
+    fun `T407 qty-unit a Food row reads 2 slices, 60 g`() {
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(slices) } } // 011 T611: rows are in Food
         scrollTo("2 slices · 60 g")
     }
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
     fun `T407 qty-unit Hebrew - a Today row reads 2 slices, 60 g in Hebrew`() {
-        compose.setContent { KalilTheme { TodayScreen(slices, {}) } }
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(slices) } } // 011 T611: rows are in Food
         scrollTo("2 פרוסות · 60 ג׳")
     }
 

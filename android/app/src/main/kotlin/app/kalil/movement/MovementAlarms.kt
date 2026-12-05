@@ -392,7 +392,11 @@ class MovementAlarms
         }
     }
 
-private val movementScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+/** 011 A-5: every write from a notification button is journaled with its source (FR-H47). */
+private val movementScope = CoroutineScope(
+    SupervisorJob() + Dispatchers.Default +
+        app.kalil.data.journal.ChangeSource(app.kalil.core.journal.Source.NOTIFICATION),
+)
 
 /** Notification buttons (Done / Later / Skip); alarms and system triggers go to AlarmTriggerReceiver (T446c). */
 @AndroidEntryPoint

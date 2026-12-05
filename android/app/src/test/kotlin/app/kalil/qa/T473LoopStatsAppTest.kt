@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -33,6 +32,7 @@ import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.eventually
 import app.kalil.ui.settings.DiagnosticsSection
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -116,7 +116,7 @@ class T473LoopStatsAppTest {
                 },
             ) { KalilTheme { KalilApp(startInOnboarding = false, claudeMealRequest = request.intValue) } }
         }
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
     }
 
     private fun snap() = compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
@@ -219,7 +219,7 @@ class T473LoopStatsAppTest {
                 },
             ) { KalilTheme { KalilApp(startInOnboarding = false) } }
         }
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        compose.toFoodTab()
         snap()
         tap("Take a photo")
         waitFor("Only this photo")
@@ -278,6 +278,7 @@ class T473LoopStatsAppTest {
         assertThat(events().count { it.type == LoopEventType.CRAVING_OPEN }).isEqualTo(0)
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
+        compose.toFoodTab() // 011 FR-H05: the "+" lives in Food
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         // 007 FR-M28: Today's chip and the "+" sheet's row share the name „בא לי לנשנש“ — the sheet's row (last)
         compose.waitUntilAtLeastOneExists(hasText("I want a snack"), 10_000)

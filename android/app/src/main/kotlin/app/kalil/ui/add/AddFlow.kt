@@ -1,0 +1,140 @@
+package app.kalil.ui.add
+
+import androidx.lifecycle.SavedStateHandle
+import app.kalil.core.food.MealTray
+import app.kalil.core.model.MealSlot
+import app.kalil.data.journal.ChangeJournalRepository
+import app.kalil.data.repo.EntryWithItems
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.LogOutcome
+import app.kalil.food.UndoEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** 011 T609 (ux §13.4): the tray's last change — line 2, with „בטל“ (and „שמור לאוכל שלי“ after quick calories). */
+sealed interface TrayChange {
+    val groupId: String?
+
+    /** [name] is filled from the live items of [entryIds] (an undone add simply has none). */
+    data class Added(
+        override val groupId: String?,
+        val entryIds: List<String>,
+        val quickKcal: Double? = null,
+        val name: String = "",
+    ) : TrayChange
+
+    data class Removed(override val groupId: String?, val name: String) : TrayChange
+}
+
+/** What the tray shows: the flow's live items, its line, the "+" ×N marks, line 2 and the meal's whole total. */
+data class TrayUi(
+    val items: List<MealTray.Item> = emptyList(),
+    val summary: MealTray.Summary? = null,
+    val times: Map<String, Int> = emptyMap(),
+    val last: TrayChange? = null,
+    val slot: MealSlot? = null,
+    val mealKcal: Int? = null,
+)
+
+/**
+ * 011 T609 (FR-H30…H33, A-28): the add flow's memory. Every add is saved when it happens (its own journaled group);
+ * the flow keeps which entries it added (and from which row) in the [handle], so the tray rebuilds from the database
+ * after a process death. A tray ✕ is a journaled delete; line 2's „בטל“ reverts that change's group.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class AddFlow(
+    private val handle: SavedStateHandle,
+    private val food: FoodRepository,
+    private val journal: ChangeJournalRepository,
+    private val scope: CoroutineScope,
+) {
+    private val adds = MutableStateFlow(MealTray.decode(handle.get<ArrayList<String>>(ADDS)))
+    private val last = MutableStateFlow<TrayChange?>(null)
+
+    private val entries: Flow<List<EntryWithItems>> = adds.flatMapLatest { list ->
+        val ids = list.map { it.entryId }.distinct()
+        if (ids.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            combine(ids.map { food.observe(it) }) { rows ->
+                rows.filterNotNull().filter { it.entry.deletedAt == null && it.items.isNotEmpty() }
+            }
+        }
+    }.catch { emit(emptyList()) } // the tray only shows what was saved: a failed read hides it, never breaks logging
+
+    /** The meal's whole total on its day („בצהריים עכשיו 650“), from the flow's latest live entry. */
+    private val meal: Flow<Pair<MealSlot?, Int?>> = entries.flatMapLatest { live ->
+        val head = live.lastOrNull()?.entry ?: return@flatMapLatest flowOf(null to null)
+        food.observeDay(head.logicalDay).map { day ->
+            head.mealSlot to day.filter { it.entry.mealSlot == head.mealSlot && it.counts }
+                .sumOf { it.kcal }.roundToInt()
+        }
+    }.catch { emit(null to null) }
+
+    val tray: StateFlow<TrayUi> = combine(entries, adds, last, meal) { live, a, l, m ->
+        val items = live.map { e -> MealTray.Item(e.entry.id, e.items.joinToString(", ") { it.name }, e.kcal) }
+        TrayUi(
+            items,
+            MealTray.summary(items),
+            MealTray.times(a, items.map { it.entryId }.toSet()),
+            (l as? TrayChange.Added)?.let { add ->
+                add.copy(name = items.filter { it.entryId in add.entryIds }.joinToString(", ") { it.name })
+            } ?: l,
+            m.first,
+            m.second,
+        )
+    }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_MS), TrayUi())
+
+    /** A log of the row [key] wrote [outcome]: the tray takes it (an already-saved id is not counted twice). */
+    fun added(key: String, outcome: Any?, quickKcal: Double? = null) {
+        val ids = when (outcome) {
+            is LogOutcome.Logged -> listOf(outcome.entryId)
+            is UndoEvent.Copied -> outcome.newIds
+            else -> emptyList()
+        }
+        if (ids.isEmpty()) return
+        val group = (outcome as? LogOutcome.Logged)?.undo?.groupId ?: (outcome as? UndoEvent)?.groupId
+        remember(adds.value + ids.map { MealTray.Add(key, it) })
+        last.value = TrayChange.Added(group, ids, quickKcal)
+    }
+
+    /** Tray ✕: a journaled delete; line 2 becomes „הוסר: <name> · בטל“. */
+    fun remove(entryId: String) = scope.launch {
+        val name = tray.value.items.firstOrNull { it.entryId == entryId }?.name ?: return@launch
+        val deleted = food.softDeleteMany(listOf(entryId)) ?: return@launch
+        last.value = TrayChange.Removed(deleted.groupId, name)
+    }
+
+    /** Line 2's „בטל“: that change's group is reverted (an add goes, a removed item comes back). */
+    fun undoLast() = scope.launch {
+        val change = last.value ?: return@launch
+        last.value = null
+        change.groupId?.let { journal.revert(it) }
+    }
+
+    fun clearLast() {
+        last.value = null
+    }
+
+    private fun remember(list: List<MealTray.Add>) {
+        adds.value = list
+        handle[ADDS] = MealTray.encode(list)
+    }
+
+    private companion object {
+        const val ADDS = "add_flow_adds"
+        const val STOP_MS = 5_000L
+    }
+}

@@ -7,17 +7,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +29,6 @@ import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.data.repo.WeightRepository
 import app.kalil.ui.components.WeightDialog
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -46,7 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import javax.inject.Inject
 
-/** A-05: past weigh-ins can be fixed or removed (P9: removed with Undo, never "are you sure?"). */
+/** A-05: past weigh-ins can be fixed or removed (P9: Undo in the change bar, never "are you sure?"). */
 @HiltViewModel
 class WeighInsViewModel
     @Inject
@@ -62,8 +55,6 @@ class WeighInsViewModel
 
         fun delete(id: String) = viewModelScope.launch { weights.deleteWeight(id) }
 
-        fun undo(id: String) = viewModelScope.launch { weights.restoreWeight(id) }
-
         private companion object {
             const val STOP_MS = 5_000L
         }
@@ -74,47 +65,53 @@ class WeighInsViewModel
 fun WeighInsSheet(onDismiss: () -> Unit, viewModel: WeighInsViewModel = hiltViewModel()) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<WeightEntryEntity?>(null) }
-    var removed by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(removed) {
-        if (removed != null) {
-            delay(UNDO_MS)
-            removed = null
-        }
-    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             stringResource(R.string.weigh_ins_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        removed?.let { id ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.weigh_in_removed), Modifier.weight(1f))
-                TextButton(onClick = {
-                    viewModel.undo(id)
-                    removed = null
-                }) { Text(stringResource(R.string.action_undo)) }
-            }
-        }
-        LazyColumn(Modifier.padding(bottom = 24.dp)) {
-            items(rows, key = { it.id }) { row ->
-                WeighInRow(row, onEdit = { editing = row }) {
-                    viewModel.delete(row.id)
-                    removed = row.id
-                }
-            }
-        }
+        LazyColumn(Modifier.padding(bottom = 24.dp)) { weighInRows(rows) { editing = it } }
     }
     editing?.let { row ->
-        WeightDialog(initial = row.kg, referenceKg = null, onDismiss = { editing = null }) {
-            viewModel.edit(row, it)
+        WeighInEditor(row, onSave = { viewModel.edit(row, it) }, onDelete = { viewModel.delete(row.id) }) {
             editing = null
         }
     }
 }
 
+/** The weigh-ins, newest first: a tap opens the editor (its „מחק“ is journaled, Undo in the bar). */
+internal fun androidx.compose.foundation.lazy.LazyListScope.weighInRows(
+    rows: List<WeightEntryEntity>,
+    onEdit: (WeightEntryEntity) -> Unit,
+) {
+    items(rows, key = { it.id }) { row -> WeighInRow(row, onEdit = { onEdit(row) }) }
+}
+
+/** A weigh-in's editor: the new weight, or „מחק“ (011 T605: Undo in the change bar). */
 @Composable
-private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit, onDelete: () -> Unit) {
+internal fun WeighInEditor(
+    row: WeightEntryEntity,
+    onSave: (Double) -> Unit,
+    onDelete: () -> Unit,
+    onDone: () -> Unit,
+) {
+    WeightDialog(
+        initial = row.kg,
+        referenceKg = null,
+        onDismiss = onDone,
+        onDelete = {
+            onDelete()
+            onDone()
+        },
+    ) {
+        onSave(it)
+        onDone()
+    }
+}
+
+@Composable
+private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit) {
     val day = LocalDate.parse(row.logicalDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val editLabel = stringResource(R.string.weigh_in_edit, day)
     Row(
@@ -123,11 +120,10 @@ private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit, onDelete: () 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(day, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.weigh_in_kg, "%.1f".format(row.kg)), style = MaterialTheme.typography.titleMedium)
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.weigh_in_delete, day))
-        }
+        Text(
+            stringResource(R.string.weigh_in_kg, "%.1f".format(row.kg)),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(end = 16.dp),
+        )
     }
 }
-
-private const val UNDO_MS = 6_000L

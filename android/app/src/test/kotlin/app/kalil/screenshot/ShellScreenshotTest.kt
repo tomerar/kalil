@@ -51,6 +51,18 @@ class ShellScreenshotTest {
         TodayScreen(TodaySamples.claudeNote, {})
     }
 
+    /** 011 T611 (ux §2.4): the status line under the cards, the backup banner inline (P6). */
+    @Test
+    fun todayStatusLine() = captureMatrix("today_status_line", MATRIX.filter { !it.dark }) {
+        TodayScreen(
+            TodaySamples.lunchtime.copy(backupBroken = true),
+            {},
+            movement = MovementSamples.week,
+            remindersBlocked = true,
+            restoreHeld = true,
+        )
+    }
+
     @Test
     fun todayEmptyWithBackupBanner() = captureMatrix("today_empty_banner", MATRIX.filter { it.fontScale == 1f }) {
         TodayScreen(TodaySamples.emptyDay.copy(backupBroken = true), {})
@@ -333,7 +345,7 @@ class ShellScreenshotTest {
      */
     @Test
     fun `F24_U1 today selection in every theme`() = captureMatrix("today_selection") {
-        TodayScreen(TodaySamples.lunchtime, {}, selection = setOf("e1"))
+        app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, selection = setOf("e1"))
     }
 
     @Test
@@ -342,7 +354,7 @@ class ShellScreenshotTest {
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodUiState(), {}, {}, {}, {}) { _, _ -> }
     }
 
-    /** 006 T506 (FR-B13): Today's lunch (state NOW) with „כמו אתמול“ and three usual-now chips; tall, to show it. */
+    /** 011 T611 (A-14): home's next step with his usual for lunch („כרגיל: …“ + „משהו אחר“); tall, to show it all. */
     @Test
     @Config(qualifiers = "w411dp-h1600dp-xxhdpi")
     fun todayUsualChips() = captureMatrix("today_usual_chips") {
@@ -366,6 +378,33 @@ class ShellScreenshotTest {
     fun addFoodUsual() = captureMatrix("add_food_usual") {
         val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
         app.kalil.ui.add.AddFoodScreen(app.kalil.ui.add.AddFoodSamples.hub(hebrew), {}, {}, {}, {}) { _, _ -> }
+    }
+
+    /** 011 T609 (ux §13.4): the meal tray after two items — expanded on tap; line 2 = the last change with Undo. */
+    @Test
+    fun addFoodTray() = captureMatrix("add_food_tray") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        val hub = app.kalil.ui.add.AddFoodSamples.hub(hebrew)
+        val first = hub.usual.first()
+        val items = listOf(
+            app.kalil.core.food.MealTray.Item("e1", first.entity.name, 95.0),
+            app.kalil.core.food.MealTray.Item("e2", if (hebrew) "לחם מלא" else "Whole wheat bread", 160.0),
+        )
+        app.kalil.ui.add.AddFoodScreen(
+            hub.copy(slot = app.kalil.core.model.MealSlot.LUNCH),
+            {},
+            {},
+            {},
+            {},
+            tray = app.kalil.ui.add.TrayUi(
+                items,
+                app.kalil.core.food.MealTray.summary(items),
+                mapOf(first.key to 1),
+                app.kalil.ui.add.TrayChange.Added("g", listOf("e2"), name = items.last().name),
+                app.kalil.core.model.MealSlot.LUNCH,
+                mealKcal = 775,
+            ),
+        ) { _, _ -> }
     }
 
     /** 006 T504: a search — "שלך" (his promoted apple), then "בסיסי" and "עוד". */

@@ -65,6 +65,8 @@ import app.kalil.data.entity.WorkoutPlanEntity
         app.kalil.data.entity.MedSettingsEntity::class, app.kalil.data.entity.MedicationEntity::class,
         app.kalil.data.entity.MedDoseEntity::class, app.kalil.data.entity.MedSideEffectEntity::class,
         app.kalil.data.entity.MedTaskEntity::class,
+        // 011 (schema 6, D-88): the device-only change journal.
+        app.kalil.data.entity.ChangeJournalEntity::class,
     ],
 )
 abstract class KalilDatabase : RoomDatabase() {
@@ -124,8 +126,10 @@ abstract class KalilDatabase : RoomDatabase() {
 
     abstract fun medTaskDao(): app.kalil.data.dao.MedTaskDao
 
+    abstract fun changeJournalDao(): app.kalil.data.dao.ChangeJournalDao
+
     companion object {
-        const val VERSION = 5
+        const val VERSION = 6
         const val NAME = "kalil.db"
     }
 }

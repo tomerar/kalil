@@ -187,6 +187,12 @@ Android project lives in `android/`.
   signed only by Actions › release (owner presses Run workflow; refuses the debug cert; `kalil.apk` + SHA-256 as Latest;
   beta/alpha are internal artifacts only), D-93 private crash reports. Fresh review (H1, M1–M3, L1–L4) + drift
   (D10-01…D10-14) fixed; old GitHub releases kept (owner). No schema/backup change. The `downloads` branch is retired.
+- 2026-12-05: 011 calm home → v1.9.0 (T600–T614, P14, D-86…D-90, D-94 a closed day locks food, Amendments; owner
+  rulings C1/C2, D11-03/05/08, R4/R10/R18): home of area cards, tabs Today · Food · Progress · More, the meal tray, the
+  change bar + „שינויים“ (30-day journal, every change revertible, no swipe delete), Food's 📅 opens the 1.8 day list.
+  Schema 6 (`MIGRATION_5_6`, CREATE only; `FROZEN_V6_SHA256` set), backup format 4. Fresh review (R1–R19) + EGM drift
+  (D11-01…D11-25) fixed; QA 820/820 incl. F60–F65, SC-H3/SC-H4 tap tests. Local beta 1.9.0-beta.114 as a chat file;
+  next run number 115. 1.9.1: item rows (D11-06), add-flow details (D11-10).
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.

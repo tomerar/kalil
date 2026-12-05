@@ -167,7 +167,11 @@ class F09DailyComfortsTest : FlowTest() {
     fun `F09_U2 afternoon - I want a snack in the Snack section opens the snack flow`() {
         var opened = 0
         compose.setContent {
-            KalilTheme { TodayScreen(TodaySamples.lunchtime.copy(cravingChip = true), {}, onCraving = { opened++ }) }
+            KalilTheme {
+                app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime.copy(cravingChip = true), onCraving = {
+                    opened++
+                })
+            }
         }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("I want a snack"))
         compose.onNodeWithText("I want a snack").performClick()
@@ -179,7 +183,15 @@ class F09DailyComfortsTest : FlowTest() {
     fun `F09_U2 in Hebrew the chip and the fasting button read naturally`() {
         compose.setContent {
             KalilTheme {
-                TodayScreen(TodaySamples.lunchtime.copy(cravingChip = true, fasting = FastState.Eating(120)), {})
+                // 011 T611 (FR-H03): with no meal due, home's next step is „בא לי לנשנש“
+                TodayScreen(
+                    TodaySamples.lunchtime.copy(
+                        cravingChip = true,
+                        fasting = FastState.Eating(120),
+                        nextAction = app.kalil.core.today.NextAction.None,
+                    ),
+                    {},
+                )
             }
         }
         compose.onNodeWithText("התחל צום עכשיו").performScrollTo().assertExists()

@@ -53,7 +53,10 @@ backup format 3; published via the `downloads` branch.
 backup format 4; published via the `downloads` branch. 
 **v1.8.1 (2026-12-04):** launch readiness (010), beta 1.8.1 run **113**, `app.kalil.beta` 1.8.1-beta.113 (code 10801113), fixed
 key 3F:24:7B…, smoke OK (19.6 MB); sha256 75a4df43…891512fe; schema 5 / backup format 4; sent to the owner as a chat file
-(owner 2026-12-04: no public release yet). **Next run number: 114.**
+(owner 2026-12-04: no public release yet).
+**v1.9.0 (2026-12-05):** calm home, safe changes (011), beta 1.9.0 run **114**, `app.kalil.beta` 1.9.0-beta.114 (code
+10900114), fixed key 3F:24:7B…, smoke OK (20.1 MB); sha256 4c674638…fec30c703; schema 6 / backup format 4; sent to the owner
+as a chat file. **Next run number: 115.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

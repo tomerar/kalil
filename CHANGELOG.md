@@ -3,6 +3,24 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.0] — 2026-12-05 — calm home, safe changes
+### Changed
+- **A calm home:** Today shows a short summary and cards for food, water, weight, movement and (when it's on)
+  medication. A card opens its area, where you add and edit. The usual meal is one tap from home („כרגיל“).
+- **New tabs:** Today · Food · Progress · More. Past days open from Food's calendar button („ימים קודמים“) — the same
+  day list as before. Claude and the settings live in More.
+- **Adding a meal stays in the meal:** add several foods one after another; the tray above the keyboard shows what you
+  added, and „סיום“ takes you back.
+### Added
+- **Every change can be reversed:** after an add, edit, delete or move, a bar shows what happened with „בטל“. It stays
+  on every tab until you close it — no timer. „שינויים“ lists the last 30 days of changes, and you can undo any of them.
+- **A closed day stays closed:** after you close a day, its food can't be changed by accident. „פתח מחדש“ opens it in
+  one tap; food that arrives from outside asks first and is never lost. Water stays open.
+- A one-time card shows where things moved.
+### Removed
+- Swipe to delete. Scrolling never deletes; delete is in the ⋮ menu or the edit screen, always with „בטל“.
+- בית רגוע עם כרטיסים, כל שינוי אפשר לבטל מ„שינויים“, יום סגור נשאר סגור, בלי מחיקה בהחלקה.
+
 ## [1.8.1] — 2026-12-03 — ready to share
 ### Changed
 - **The public app:** Kalil now comes from GitHub Releases ("Latest"), signed with a private key, with its SHA-256

@@ -55,6 +55,23 @@ class T587TaskAndUndoTest : FlowTest() {
     }
 
     @Test
+    fun `R6 the done answer's Undo reverts that change - never his later edit of the task`() = runTest {
+        val task = repo.newTask(MedTaskKind.RENEWAL, "2026-11-07")
+        repo.saveTask(task)
+        MedActions(ctx, t.db, t.dayClock, c, local).handle(done(task.id))
+        val nm = shadowOf(ctx.getSystemService(android.app.NotificationManager::class.java))
+        val undo = nm.allNotifications.single().actions.single().actionIntent
+        val intent = shadowOf(undo).savedIntent
+        assertThat(intent.getStringExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP)).isNotNull()
+        // In the app he adds a note to the done task (a later change of the same row).
+        repo.saveTask(repo.tasks().single { it.id == task.id }.copy(note = "pharmacy closed on Sunday"))
+        MedActions(ctx, t.db, t.dayClock, c, local).handle(intent)
+        val after = repo.tasks().single { it.id == task.id }
+        assertThat(after.note).isEqualTo("pharmacy closed on Sunday") // his edit is not what gets undone
+        assertThat(after.doneAt).isNotNull() // changed since: nothing written (FR-H41), never the old inverse
+    }
+
+    @Test
     fun `A-20 save A, end A, save B, undo the end - distinct notification slots`() = runTest {
         val a = (repo.saveMedication(draft("Example A")) as MedSave.Saved).id
         val undo = repo.endMedication(a)

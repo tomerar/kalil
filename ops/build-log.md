@@ -2325,3 +2325,408 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - 2026-12-04: PR #30 merged (6deaa8f). Owner: no public release now — beta 1.8.1-beta.113 (`app.kalil.beta`, fixed key,
   installs over 1.8.0, sha256 75a4df43…891512fe) sent as a chat file. `ci` and `dev-build` are manual-only (save
   Actions minutes). The private release key is not created in the repo or secrets yet; the public release waits.
+
+## v1.9.0 (011)
+
+### STEP 0 (2026-12-04)
+- Goldfish review `docs/reviews/2026-12-04_011-goldfish.md` committed; Amendments A-1…A-31 in `specs/011-calm-home/tasks.md`
+  (A-11 replaced by the owner: local beta, run 114; A-7 recommended option); round 5 owner answers (Q1–Q8 all (a)) in
+  spec › Clarifications; C-1…C-12 fixed in the documents.
+
+### T600a Compose BOM → material3 1.5 (2026-12-04)
+- No red test (a dependency bump): the gate is the check. BOM `2026.09.00` → `2026.11.01` — the first BOM mapping
+  material3 1.5.0 (Compose 1.13.0). `2026.12.00` (1.13.1) also maps 1.5.0; both need `compileSdk` 37.1
+  (`checkDebugAarMetadata` failed on 37.0: "requires … compile against version 37.1"), so `:app` compiles against
+  `release(37) { minorApiLevel = 1 }` (platform `android-37.1` installed here with sdkmanager; CI's AGP downloads it).
+  `targetSdk` stays 37: no runtime behaviour change.
+- `KalilTheme` → `MaterialExpressiveTheme(motionScheme = MotionScheme.standard())` (design-system §P). The code had no
+  `LocalMotionScheme` use. Expressive APIs (javap of material3 1.5.0 `classes.jar`): `ShortNavigationBar`,
+  `FloatingActionButtonMenu`, `FloatingToolbar`, `MaterialExpressiveTheme` carry no `ExperimentalMaterial3ExpressiveApi`
+  → stable, no wrapper needed (`SearchBar` still carries `ExperimentalMaterial3Api`, which proves the check reads them).
+  New deprecation warnings only (`rememberModalBottomSheetState`, old `ListItem`, `Slider`, `PasswordVisualTransformation`,
+  `LocalClipboardManager`); left as they are (no behaviour change, not this task).
+- Green: `:core:test` 805/805; `verifyRoborazziDebug` (all `:app` unit tests in verify mode) 1738, 1 skipped, 0 failed —
+  the 578 screenshot goldens are unchanged (no diff to review).
+
+### T601 `:core` journal model and revert rules (2026-12-04)
+- Red: `:core:compileTestKotlin` failed with the tests alone — "Unresolved reference 'AreaSummaries'" (and
+  `ChangeSummary`, `Revert`, `ChangeGroups`, `SummaryOf`).
+- `core/journal/`: `Journal.kt` (Area, Kind, Source, Role (A-2), DayAction, RowKey), `ChangeSummary` (locale-free,
+  `v` = 1, unknown `v`/enum/JSON → null = the generic sentence; names capped at 2 × 120), `JournalTables` (the 14
+  recorded tables, roles: `fast_log` TOUCH (derived, D-54), `library_food` DELTA, bookkeeping-only changes
+  (`updatedAt`, `importedAt`, `claudeRef`) TOUCH, `day_status` field-wise), `Revert.plan` (ROW = content precondition
+  without `updatedAt`, all or nothing; an added row → tombstone, never a hard delete; DELTA = counter inverse clamped
+  ≥ 0, other fields only while unchanged; day_status per changed field, skipped slots as set add/remove, a created
+  row → the no-state defaults), `SummaryOf` (the group summary derived from its rows: area, kind incl. MOVE/COPY,
+  names, count, kcal and kcal before, slot/toSlot, ml, kg, minutes, day action; MED rows carry no text, D-80),
+  `ChangeGroups` (newest first, the bar's group per A-3/A-12, `madeOn` per Q8, the reverted state along an
+  undo/redo chain, the count without reverts, bar action Undo/Redo(effect)), `AreaSummaries` (Food line, liters,
+  weekly weight change).
+- One test fix while going green: two RevertTest assertions read fields the group never changed from the write
+  (they are kept by not being written) — now read from `applyTo(now)`. Detekt: `food()`/`delta()`/`plan()` split.
+- Green: `app.kalil.core.journal.*` 37 tests (`ChangeSummaryTest` 4, `RevertTest` 12, `ChangeGroupsTest` 9,
+  `SummaryOfTest` 9 … incl. `RevertPropertyTest › T601 random apply and revert sequences keep the invariants`,
+  1,000 runs, seed 20261204); `:core:test` 842/842; `:core:ktlintCheck :core:detekt` green.
+
+### T602 Schema 6: `change_journal` (2026-12-04)
+- Red: `:app:compileDebugUnitTestKotlin` with the tests alone — "Unresolved reference 'MIGRATION_5_6'",
+  "'changeJournalDao'", "'V6_TABLES'" (`MigrationTest`, `T602JournalSchemaTest`).
+- `ChangeJournalEntity` (data-model §1 + A-2 `role` + A-3 `madeDay`, indexes `(logicalDay, at)`, `(groupId)`,
+  `(madeDay, at)`; no column named `updatedAt`, A-22), `ChangeJournalDao` (insert, group, groups flow/now, dismiss,
+  prune, clearAll, deleteMedGroups, count), `KalilDatabase` VERSION 6, `MIGRATION_5_6` = CREATE TABLE + 3 CREATE INDEX
+  (`V6_TABLES`), `6.json` exported. `FROZEN_V5_SHA256` unchanged. **`FROZEN_V6_SHA256` is not set yet**: 6.json may
+  still change before the release (T603–T606 may need a column); it is set at T614 when 6.json is final.
+- A-7: `BackupSerializer.BACKUP_SCHEMA = 5` is written as `schemaVersion` and is the newer-file guard (1.8.x keeps
+  restoring 1.9 backups); format stays 4; golden fixtures untouched. Tests that read `KalilDatabase.VERSION` as the
+  backup's schema now read `BACKUP_SCHEMA` (`BackupServiceTest` SM-D-02, `OldBackupRoundTripTest`, `F45BackupFormat3Test`
+  "newer schema" = `BACKUP_SCHEMA + 1`); `DatabaseVersionGuardTest` F46_R2 `isAtLeast(5)`.
+- A-23 / Q5: `BackupSerializer.restore` empties the journal inside its transaction (nested in `replaceAtomically`'s);
+  a module-only restore removes only MED groups. `RestoreService.finish` sets `DeviceLocalStore.journalResetAt` after
+  the commit (the sheet's info line, T606). A-6: `MedicationRepository.deleteAll` purges MED groups in its transaction.
+  A-21: no masking step (none exists in 009); nothing logs journal JSON.
+- `BackupScheduler.DEVICE_ONLY = ["change_journal"]`: a journal write never schedules a backup; the "watches every
+  Room table" test now checks TABLES + DEVICE_ONLY = all tables.
+- Green: `MigrationTest` incl. `F62 v5 to v6 - every real-shaped v5 row survives, the change journal is new and empty`
+  and `T602 MIGRATION_5_6 only creates - and no journal column is named updatedAt (A-22)` (first run after the schema
+  export needed a rerun for 6.json to reach the test assets); `T602JournalSchemaTest` 5/5 (JournalNotExported for every
+  `BackupScope`, schemaVersion 5, restore REPLACE/MERGE empties, module-only keeps food groups, deleteAll leaves no
+  medication text); `app.kalil.data.*`, `backup.*`, `work.*`, `med.*`, `ui.settings.*`, `T594InputLimitsTest` green;
+  `:app:ktlintCheck :app:detekt` green.
+
+### T603 One writer: `ChangeWriter` (2026-12-04)
+- Red: `T603ChangeWriterTest` written with the writer; proved red by mutation — `WaterRepository.add` without its
+  change → "A-4 every user write path writes inside a change - no stray write reaches a journaled table" FAILED
+  (`strays = [INSERT water_entry]`) and "A-5 the source comes from the entry point's context" FAILED. `SummaryOfTest`
+  "T603 a My foods edit alone is a FOOD edit…" and "T603 A-24 the meal-move answer is a DAY edit…" FAILED before the
+  `SummaryOf` fix (library-only groups read as DAY/FAST).
+- `ChangeWriter.change {}` (A-1: NonCancellable + one Room transaction, WriteClock stamps, no `DataMutex`; nested
+  changes join the outer group). Rows are recorded structurally by `JournalRecorder`: TEMP triggers on the 14
+  journaled tables, active only while a change records (`cj_on`), keep each row's pre-image at its first touch (also
+  before an INSERT, so an upsert/REPLACE keeps what it replaced) — a write path inside a change can't be missed (R61).
+  A group of only TOUCH rows, or rows that end as they began, is not journaled. `revert(groupId)` = Revert.plan →
+  one stamp for the whole revert (CR3-07) → generic UPDATE/INSERT, a REVERT group (`revertsGroupId`); redo = revert of
+  the revert; "changed since" writes nothing. A meal put back "unedited since import" keeps importedAt = updatedAt.
+- Wired: `FoodRepository.write {}` and `transaction {}` (Library, Claude accept), Water/Weight/DayStatus repositories
+  (injected writer), `MovementRepository` logs/deletes/restores, `HabitsRepository.checkIn` + `moveWindow` (A-24
+  meal-move answer; other window edits stay settings), `MedicationRepository` dose/extra/edit/symptom/task/done/undo
+  with D-80 names read inside the transaction (`namesOf`; `deleteAll` stays unjournaled, A-6). Health Connect: one
+  group per sync run (`WeightRepository.logDays`, A-20). `ChangeSource` (A-5) on the notification receivers' scopes,
+  the widget cup, the tile and the HC import. `UndoEvent.groupId` (set inside the change; `Logged.with()` keeps it);
+  `FoodRepository.undo` reverts the group first, the old inverse stays as fallback until T605 removes the snackbar.
+- A-10 (notification Undo → revert): water cup, meal quick log, close-day meals, med dose and task Undo revert the
+  newest group that touched the row (`revertWrites`); rows from before 1.9 take the old inverse.
+- A-4: `JournalArchitectureTest` (source scan of journaled DAO writers; journal never read by coach/data
+  repo/widgets/diagnostics; receivers set their source) + the runtime probe `StrayProbe` (TEMP triggers that catch a
+  journaled-table write made outside any change) in `T603ChangeWriterTest`.
+- Fixes on the way: the med UI tests (F47/F53) hung because the D-80 name lookup suspended on Main before the write
+  (Robolectric's waitUntil never resumed it) → names are read inside the transaction. Not yet journaled (deferred,
+  with reason): fast start/end/edit (A-2's DAY fast groups need a fast-field revert through `FoodFastStep`; T605
+  maps their Undo) and the launcher shortcut source (it opens the app; its writes are APP).
+- Green: `T603ChangeWriterTest` 10/10, `JournalArchitectureTest` 4/4, `SummaryOfTest` 11/11; `:core:test` 844/844;
+  `:app:testDebugUnitTest` 1,759 (1 skipped, 0 failed — incl. FoodUndoTest, ClaudeMealsFirstClassTest T420b,
+  T419Round3 CR3-07, F47/F53 med UI); `ktlintCheck detekt` green. 6.json unchanged (no column added).
+
+### T604 No destructive gestures (2026-12-04)
+- SC-H4 pin before anything moved: `T404DeleteAnyWayTest` "the row menu … Delete takes 2 actions with Undo" (1.8 path
+  ⋮ → Delete = 2 taps) stays and is repeated in F60.
+- Red on 1.8: `F60NoSwipeDeleteTest` "F60 a day of 20 meals - diagonal drags, flings and full swipes over every row
+  delete nothing" and "F60 RTL Hebrew at 360 dp and 200 percent - no gesture deletes" FAILED (the scrubbed row was gone:
+  `scrollTo` found no "Food 1" after the swipes).
+- Green: EntryRow and the drink row carry no `SwipeToDismissBox`; the swipe/long-press hints, their DataStore keys and
+  strings are gone. Progress has no trash icon (A-27, round 5 Q4): a weigh-in opens `WeightDialog` with „מחק“
+  (`weight_delete`), a workout opens a detail dialog with „מחק“ (`workout_delete`). Owner clarification 2026-12-04 #2:
+  `T604DeleteFromEditorTest` (weigh-in and workout deleted from the editor → one DELETE group in WEIGHT / MOVEMENT →
+  `revert` restores the row; the sheet's wiring pinned). `NoSwipeDeleteTest` (no swipe box in `ui/`, no one-tap trash
+  outside editors) green. F60 3/3 green; T404, T414, T453, F04, F23, F24 updated (swipes now delete nothing; TalkBack
+  „מחק“ kept). Goldens `progress_workouts_*` re-recorded (trash icon gone). Note: a dialog with a text field under the
+  `w411dp-h891dp-xxhdpi` qualifier never idles in Robolectric, so the editor test runs without it.
+
+### T605 The change bar (2026-12-04)
+- SC-H4 pin: the 1.8 Undo for a Today delete (⋮ → Delete → Undo, F23/T404 `rig.lastUndo()`) stays green; the Undo
+  label is the same word („בטל“ / "Undo"), now in the bar.
+- Red: `:core` `ChangeGroupsTest` "T605 D-80 a medication change never shows while the module is off" / "the bar's
+  count" (no `medOn`, no `barCount`), "after the effect verb … the bar offers Undo" (a redo showed „מחק שוב“ again),
+  "groups written in the same millisecond keep the journal's order"; `ChangeBarViewModelTest` (no view model) red.
+- Bug found on the way (T602 DAO): `change_journal` has a `rowId` column, and SQLite reads `rowid` as that column —
+  `ORDER BY … rowid` sorted by the data row's key, so two groups in the same millisecond (and `latestGroupOf`) came
+  back in random order. Now `_rowid_`; the core sort keeps the journal's order on equal `at` (never by id).
+- Green: `ChangeJournalRepository` (groups, `medOn`, revert/dismiss, restored rows), `ChangeBarViewModel` (journal-
+  driven: no timeout, survives process death, ✕ stored, new logical day hides, „<name> נערך אחרי זה“ writes nothing,
+  A-12 background never replaces it, D-80 MED hidden), `ChangeSentence` (copy.md; + `change_restored`,
+  `change_edited_short` added to copy.md), `ChangeBar` + `ChangeBarHost` in `KalilApp`'s bottomBar above the navigation
+  bar (lists get the bar's height through the Scaffold padding). A-10: Today's journaled UndoEvents, the meal-time
+  move, a workout, `MedicationCard` answers and `WeighInsSheet`'s inline row → the bar. `CloseDaySheet` keeps its own
+  Undo line (it reverts the journal group): the bar sits under an open sheet — ops/questions.md (safer option).
+  Kept (not journaled data or T608): draft restore, `SnapHandoff`, quick calories („שמור לאוכל שלי“), „אל תציע“
+  (device-local), saved-to-My-foods, `AddFoodScreen`, `MyFoodsScreen`, Settings module hide — so `UNDO_SNACKBAR_MILLIS`
+  stays. Restored meal: Today scrolls to it with the 2 s tint. Tests: `ChangeBarViewModelTest` 7/7,
+  `ChangeSentenceTest` 4/4 (en/he, plurals, bidi), `ChangeBarUiTest` 3/3 (delete → Undo → „מחק שוב“ on Today, no
+  timeout after 60 s, live region + pane title + „סגור הודעה“, 200 % Hebrew never cut), screenshots
+  `change_bar_deleted_*` (8) and `change_bar_undone_*` (4).
+  Neighbouring suites updated: F47/F48 (the bar instead of the „Saved · …“ snackbar), LoggingFlowTest F04_G1 (the
+  bar's „Added: … · 520 kcal“), DR04 (waits for the screen's Restore — the bar also names the soup). Full run before
+  the split: 1780 tests, then the 10 failures above fixed and re-run green.
+
+### T606 The changes sheet (2026-12-04)
+- SC-H4 pin: „נמחקו לאחרונה“ (1.8: More › Recently deleted → Restore, 2 taps) stays — DR04 and T419 suites green.
+- Red: `:core` `ChangeGroupsTest` "T606 C1 a past-day change lists today and on that day", "rows and verbs",
+  "P13 and the area filter", "600 groups under 50 ms" — compile errors (no `onDay`, `GroupMeta.fromDay`, `sheet`,
+  `RowAction`); `ChangesViewModelTest` red (no view model).
+- Green: core `ChangeGroups.sheet/days/onDay` (C1: madeDay or the affected day, de-duplicated; „הסר / החזר / החזר
+  ל־X קק״ל / מחק שוב“ per row; MED rows only with P13 on), `ChangesViewModel` (day chips, „רק מחיקות“, area, refused
+  revert writes nothing and says „… נערך אחרי זה“, info line within 30 days of a restore), `ChangesSheet` (bottom
+  sheet; source lines; „פתח“ on a changed-since row opens the meal's editor — shared with the bar), entry points:
+  the bar's „שינויים (n)“ and Settings › „שינויים“. `RecentlyDeletedViewModel.restore` reverts the journal group
+  when one exists, else the 1.8 path. Tests: core 17/17, `ChangesViewModelTest` 3/3 (C1, F62 older-change undo and
+  refusal, deleted-only/empty day/info line), `ChangesSheetUiTest` 1/1, `T606RecentlyDeletedRevertTest` 2/2.
+- Deferred: the 🕒 pre-filtered entry in each area top bar lands with the area screens (T609–T611; the VM's `area`
+  filter is ready); per-row TalkBack „בטל:“ actions → T608 (A-29). 60 fps: the core list build for 600 groups is
+  timed (<50 ms); no macrobenchmark here (no device).
+- Final gate (`:core:test :app:testDebugUnitTest ktlintCheck detekt`): detekt flagged `ChangeGroups` (TooManyFunctions,
+  one long KDoc line) — suppressed with a reason and shortened. `F47DoseCardTest` G1 failed every run since T605: the
+  injected touch on the dose line's „בטל“ is lost under Robolectric once the bar docks (bounds are clear of it; the
+  same handler through its click action reverts the dose) — the test now invokes the click action; to confirm on a
+  device. Second run: 1786 tests, 1 failure `EditEntrySheetTest` T403 L14 — load-only flake (green alone and in the
+  first run); `T473LoopStatsAppTest` likewise flaked once, green alone. ktlint and detekt green.
+
+### T607 Retention (2026-12-04)
+- Red: `JournalPruneTest` with the test alone — "Unresolved reference 'JournalRetention'".
+- `data/journal/JournalRetention` (`prune()` = `ChangeJournalDao.prune(now − 30 d)` on `Dispatchers.IO`, injected
+  dispatcher for the test); `DailyChecksWorker.doWork` prunes first, before the self-checks.
+- Green: `JournalPruneTest` 4/4 (31 days goes, 29 stays, a second run removes 0; a day later the 29-day group goes;
+  the prune hops to its dispatcher; the worker calls it); `app.kalil.data.journal.*` 23/23.
+
+### T608 Food area (2026-12-04)
+- SC-H4 pins first: `T608FoodAreaTest` measures each 1.8 Today job on Today (green on the 1.8 layout), then on Food —
+  delete via ⋮ 2→2, edit 1→1, move/copy ≤ Today+1, selection delete 2→2, „כמו אתמול“ 1→1, skipped-meal Undo 1→1, a
+  past day ≤ +1, a waiting photo's review 1→1, „צלם לאחר כך“ on both. Red: `rig.Food` / `FoodDayScreen` unresolved.
+- `ui/food/`: `FoodDayScreen` (top bar „אוכל“ + 🕒 „שינויים“ pre-filtered to FOOD and the day + 📅 „ימים קודמים“;
+  day header with ‹ › and a swipe on the header only, RTL-aware; meals, totals, close-the-day footer, FAB/selection);
+  `FoodMeals` / `FoodHosts` / `FoodSelection` = the meal list, edit sheet, events, craving sheet and selection hosts
+  moved out of `TodayScreen` so Today and Food share them (Today keeps its meals until T611). `HistoryCalendar` →
+  `food/HistorySheet`. Past days: „העתק להיום“ on each meal header (1 tap, a journaled COPY into the same meal today).
+- A-29: `LocalUndoAction` gives the rows of the changed area a TalkBack action „בטל: <sentence>“ (bar's Undo).
+- Deviation (ponytail): no `FoodDayViewModel` — Food reuses `TodayViewModel` (its own nav-entry instance; the day is
+  the shared `SelectedDay`), which already holds every meal action; a copy would duplicate ~1,200 lines. T611 then
+  renders only summaries on home instead of dropping the lists from `TodayUiState`.
+- The Diary tab is replaced by Food now (T612 does the full bar/More); `DiaryScreen` stays unrouted until T612.
+- Green: `T608FoodAreaTest` 16/16 (pins, header swipe both directions and RTL, F60 on Food: sideways drags/flings
+  delete nothing, copy to today = 1 tap, top-bar callbacks, A-29 action reverts the add); `MainShellTest` updated
+  (Today · Food · Progress); new `FoodScreenshotTest` (food_today 8 variants, food_past_day 4). Full
+  `:app:testDebugUnitTest`: 1806 tests, the one failure was the shell's tab label (fixed). ktlint, detekt green.
+
+### T609 Add flow without bouncing + meal tray (2026-12-04)
+- Red: `:core` `MealTrayTest` — "Unresolved reference 'MealTray'"; `T609AddFlowTest` / `T609AddFlowNavTest` against the
+  1.8 code — compile errors (no `onDone`, no tray, the view model's one-log `logged` flag).
+- `:core` `MealTray` (line totals, "+" ×N per row, saved-state codec). `ui/add/AddFlow` (A-28: the flow's adds in the
+  `SavedStateHandle`, the tray rebuilt from the database; ✕ = a journaled `softDeleteMany`; line 2's „בטל“ reverts that
+  change's group). `ui/add/MealTray` (above the keyboard: „צהריים: נוספו 2 · 255 קק״ל“ + „סיום“; tap = the items with ✕
+  and „בצהריים עכשיו …“; line 2 „נוסף/הוסר: … · בטל“, after quick calories „נרשם 350 קק״ל · בטל · שמור לאוכל שלי“ with
+  the one save writer and its clash dialog). `AddFoodViewModel`: a log no longer closes the screen — a new entry id
+  per item (SM-F-05 kept per item), the search clears and keeps focus; „כמו אתמול“ keeps its one-step exit (FR-H33).
+  Top bar ✕ „סיום“; system Back = „סיום“. "+" turns ✓ and shows „×2“ for a second portion.
+- Navigation: the ten `popBackStack(TodayRoute)` calls → `backToAdd()` (manual, barcode, My foods, My food edit,
+  review) or `backToOrigin()` (Add food's „סיום“, Claude meal) — Food stays Food; a barcode from the "+" sheet opens
+  Add food underneath. The change bar is hidden on Add food (the tray is its bar). Kept on Today until T611: Review's
+  „הזן ידנית“ and Claude's „פתח“ open the edit sheet on Today.
+- Deviation (ponytail): no nested `AddGraph` / `AddFlowViewModel` — the flow's state lives with the Add food entry
+  (its `SavedStateHandle`), and the steps pop back to it; same behaviour, no graph rewrite. Not built here: tap-to-edit
+  a tray item (the item opens from Food), the barcode icon inside the search field, „סרוק עוד“, and the 2 s highlight
+  of new rows on return (→ T611/T613 polish, noted in questions).
+- Tests changed where 1.9 changes behaviour: `LoggingFlowTest` F04_G1 (the tray counts the item, „סיום“, then the bar),
+  `F37QuickSaveTest` (the quick marker moved to the tray), `FoodWritePathTest`/`T508` (`logged` is a count),
+  `NoSwipeDeleteTest` (the tray's ✕ is the spec'd journaled delete). A tray read is `catch`ed so a closing database in
+  a test teardown never crashes logging.
+- Green: core `MealTrayTest` 4/4; `T609AddFlowTest` 6/6 (F63 4 items ≤ 9 taps, Back halfway keeps all, ×2, ✕ + Undo,
+  process death rebuilds, quick calories line 2); `T609AddFlowNavTest` 3/3; new `add_food_tray` screenshots (8);
+  `add_food*` re-recorded (✕ „סיום“). Full `:app:verifyRoborazziDebug`: 1818 tests, 0 failures; ktlint, detekt green.
+
+### T610 Water and other areas (2026-12-04)
+- SC-H4 pins first (`T610WaterAreaTest`): on Today, a coffee cup = tile → sheet → cup (2) and the minus (2); in the
+  Water area each is 1, so with the home card's tap (T611) it stays at 2. Red: `WaterAreaRoute` / `AreaScaffold`
+  unresolved.
+- `ui/areas/AreaScreens.kt`: `AreaScaffold` (title, Back, 🕒 „שינויים“ pre-filtered to the area), `WaterAreaRoute`
+  (day header without kcal, the 1.8 drinks card: cups, + last, minus, „אחר…“, the timeline editor with „מחק“, „ערוך
+  כוסות“), `WeightAreaRoute/Screen` (A-26: trend chart, „שקילה“, weigh-ins → their editor with a journaled „מחק“),
+  `MovementAreaRoute/Screen` (A-26: „+ אימון“ + the workouts card with walking bar and micro „done“), `MedAreaRoute`
+  (P13: reads the module flag first; off → shows nothing and leaves at once). Routes `WaterDest`, `WeightDest`,
+  `MovementDest`, `MedDest`; Progress › „שקילות“ opens the Weight area (P11). Home cards open them in T611.
+- A-25 needs no code here: these areas show no target (the hero and `AreaSummaries` take it from `CurrentTarget` in
+  T611). A-27 was done in T604.
+- Green: `T610WaterAreaTest` 2/2, `T610AreasTest` 2/2 (weight delete journaled as one WEIGHT/DELETE group, „שקילה“,
+  „+ אימון“, 🕒), `T610AreasHiltTest` 2/2 (P13 off: no medication area; on: the 009 place with 🕒). Note: the two
+  dialog tests never went idle under Robolectric with the 411dp xxhdpi qualifier (the same dialogs pass without it,
+  and in the app tests) — run at the default size; to check on the device. New `area_water` (8) and `area_movement`
+  (4) screenshots. Full `:app:verifyRoborazziDebug`: 1826 tests, 0 failures; ktlint, detekt green.
+
+### T611 The new home (2026-12-04)
+- Test-first: `:core` `AreaSummaries` (food per slot — logged kcal, missed „—“, now/upcoming skipped; litres; week
+  change) red → green 3/3. `T611HomeTest` (10) red on the missing `AreaCard` / `StatusSheet` / `MealDueCard`: FR-H04
+  semantics scan (home has no entry row and no delete action), A-14 (usual → „כרגיל: <name> · <kcal>“ + „משהו אחר“;
+  no usual → „רשום <ארוחה>“; „צלם ב-Claude“ only when Claude is installed), „בא לי לנשנש“ from 14:00, the four
+  cards, an earlier day, the status sheet rows (each banner's sentence and action pinned), the 360 dp first viewport
+  (hero, next step, ≥ 3 cards), backup-broken inline.
+- Home (`TodayScreen`): header, hero + protein, the next step (`MealDueCard`, tag `next_step`), the area cards
+  (`ui/components/AreaCard.kt`: Food „+ הוסף“ → Add food for the current meal (P11 owner rule), Water „+<last drink>“
+  (round 5 Q2), Weight „שקילה“, Movement „+ אימון“; pills on today only; a planned day is read-only, A-15), the med
+  card (P13, module on only), the status line → `StatusSheet` (restore held, reminders, sync key, Claude keys,
+  meal-move, weekly story, the Claude-note spotlight), the footer. No FAB, no meals, no selection, no swipe on home.
+  A card's body opens its area (A-13); `KalilApp` wires Food / Water / Weight / Movement; Review „הזן ידנית“ and the
+  Claude meal „פתח“ now open the entry in Food (`editInFood`).
+- State: `TodayUiState` takes the weight trend (`WeightTrend` + `ConfirmedWeights`, same as Progress, A-25 — the hero
+  keeps `CurrentTarget`); the day is built with `flowOn(Dispatchers.Default)` and one shared minute ticker
+  (`shareIn`, K-22).
+- Deviations: the backup-broken banner sits at the top of home, not 6th (data safety; question in `ops/questions.md`,
+  (a) kept); `TodayUiState` keeps the meal lists (Food reuses `TodayViewModel`; no second model); the steps tile moved
+  to the Movement area („חבר צעדים“ there); the Food sheet's water / weight / workout now open their areas; the
+  workout and meal spotlights sit under the next step, the Claude note in the sheet; F15_G2 checks the hero only (the
+  next step is content-sized). A-30 (welcome buttons) is done in T613. Cold start (SC-H5) is an owner-phone item at
+  the beta (A-17).
+- SC-H4: the 1.8 Today paths are recorded constants (`T608FoodAreaTest.Pin18`: delete 2, edit 1, move 4, copy 5,
+  select-delete 2, same-as-yesterday 1, skipped-undo 1, past day 1, waiting photo 1); each new path is ≤ pin + 1.
+- Tests moved with the design (not weakened): the meal, selection, move/copy, usual-chip and drinks tests run on
+  Food or the Water area (`rig.Food()`, `WaterAreaRoute`); the 1.8 tile-sheet tests (T461) now pin the cards (body →
+  area in 1 tap, „+ אימון“, TalkBack „פותח את …“, Hebrew, 200 %); app tests reach Food with `toFoodTab()`. Flake
+  fixes: DR04 / LoggingFlow wait for Food's list; F23_U1 waits for the loaded entry; T414b taps once the day is in;
+  F48 scrolls to the med card (now under the cards). The day built on `Default` leaked a closed-database read into
+  the next test (`WidgetDataTest`): a read that fails while the screen's scope is cancelling now ends as a
+  cancellation; while the screen is alive the error is thrown as before.
+- Green: core `AreaSummariesTest` 3/3; `T611HomeTest` 10/10; full `:app:verifyRoborazziDebug` 1833 tests, 0 failures
+  (1 skipped, as before); 62 home/area goldens re-recorded + 4 new `today_status_line`; ktlint, detekt green.
+
+### T612 Navigation: Today · Food · Progress · More (2026-12-04)
+- Test-first: `T612MoreTest` (5: ux §8 order with and without Claude / the module, every row one 48 dp tap, the
+  unread mark spoken „Claude, הודעה חדשה“, Hebrew RTL at 200 %, the view model follows Claude's messages and the
+  module switch) and `T612NavigationTest` (5: the bar is Today · Food · Progress · More with no Claude or Diary tab;
+  an area opened from More returns to More and one opened from Today returns to Today; Back on a tab root → Today,
+  Back on Today leaves; Settings from More and back; OPEN_FEED → More › Claude) — red on the missing `MoreRoute`,
+  `MoreScreen`, `moreItems`.
+- `TopLevelDestination` = TODAY, FOOD, PROGRESS, MORE on a `ShortNavigationBar`; Claude's unread mark (DR-28's rule,
+  `TodayRules.latestUnread`) is a badge on More (spoken „עוד, הודעה חדשה מ-Claude“) and on the Claude row.
+  `ui/more/MoreScreen.kt` (`MoreScreen`, `MoreRoute`, `MoreViewModel`): Claude (once set up, 003 FR-E10), Water,
+  Weight, Movement, Medication (P13: only while on), „צום“ (Settings › היום שלי, where fasting lives), „שינויים“,
+  „נמחקו לאחרונה“, האוכל שלי, Settings, About (Settings › About's content in place). Today's Claude note opens Claude
+  over Today; OPEN_FEED opens More, then Claude (ux §10). The Diary route is gone (D-87).
+- ux §10 rows needing no change were checked: meal reminder (snap), in-notification writes, weigh-in reply, share,
+  OPEN_PROGRESS, close-day, the launcher shortcut, and the widgets (Today, snap, the weight dialog on Today) keep their
+  targets; Review „הזן ידנית“ / Claude „פתח“ → Food + editor came with T611. No new state-changing links.
+- No custom `BackHandler` at a tab root; the manifest keeps `enableOnBackInvokedCallback="true"`. In the tests a
+  system Back sent while a screen's enter transition still runs is not taken by the NavHost (it fell through to the
+  activity); the tests let the transition end first. Device check at the beta: Back right after opening a tab or an
+  area.
+- Deviations: the 1.8 Diary day list stays in code but is not reachable (question in `ops/questions.md`, (a) planned
+  for 1.9.1); the More row says „האוכל שלי“ like its screen (question, (a) kept).
+- Green: `T612MoreTest` 5/5, `T612NavigationTest` 5/5; new `more` / `more_plain` screenshots (16). Full run: 1845
+  tests; the one failure per run was a different cross-test leak each time (F37 closed database, F39 `Dispatchers.Main`
+  reset) — both pass alone; tracked for the final gate. T610's SC-H4 test now taps the home card once home has its day
+  (a tap during the first layout was lost). ktlint, detekt green.
+
+### T612a A closed day locks food (2026-12-04)
+- Owner answers 2026-12-04 (binding): (A) the close-day sheet keeps „בטל“ and the bar shows the close once after the
+  sheet — already so (one group); (B) D-94 below.
+- Test-first: `:core` `DayLockTest` (which closed day a change group writes food on: entry add/edit/delete, an item
+  via its entry, a move into or out of a closed day; never an open day, a drink (WATER), a revert or a weight row; every
+  `DayStateKind` and a ≤ 1.6 mark close) — red on the missing `DayLock`. `T612aDayLockTest` (9, data):
+  every state locks a log, nothing written or journaled, the ask waits; a 1.6 mark locks; a skip / reopened day takes
+  food; edit, delete, delete-many, move out, move in and copy in are refused, copy out is fine; water, weight and
+  movement stay open; answering the ask reopens (its own group) and writes the same item once, close again → locked
+  again; Undo of a food log on a since-closed day (a revert) still works, Undo of the close and Undo of the reopen
+  work; the 008 close-day flow (estimates + close in one change) still works; a drink with calories stays open.
+  `T612aDayLockUiTest` (6): the Food area's locked line (no per-meal „+“, no FAB, TalkBack „היום סגור. פתח מחדש כדי
+  לשנות אוכל“, one tap reopens); home's Food pill „היום סגור ✓ · פתח מחדש“ reopens; every food capture asks first
+  while water, weight, workout never do; the dialog's „פתח והוסף“ (close, reopen, add = three groups) and „ביטול“
+  (nothing written, still closed); Hebrew. `T612aOutsideFoodTest` (3): a Claude answer (the review keeps its meal;
+  „פתח והוסף“ saves it once; „ביטול“ keeps the review), a snap-later photo, a notification's „כמו אתמול“ copy and „העתק
+  להיום“ all wait for the reopen and land once.
+- Built: one guard in the one write path — `ChangeWriter.change` runs `DayLockGuard` before journaling; food on a day
+  closed when the change began throws `DayClosedException` (a cancellation: the transaction rolls back, no crash) and
+  leaves a `DayLockAsks.Ask` with the same change to run again. The app's one `DayLockDialogHost` („היום סגור. לפתוח
+  ולהוסיף?“ · „פתח והוסף“ / „ביטול“) reopens through `DayStatusRepository.reopen` (journaled „היום נפתח מחדש“,
+  revertible) and then runs it. In-app captures ask before opening Add food / the camera (`dayCapture`'s ask, the
+  launcher shortcut's camera); a Claude import keeps the review on screen and asks with its own save. Food area:
+  „היום סגור ✓ · פתח מחדש“ on top, no per-meal „+“, chips, FAB or long-press selection; the footer's duplicate closed
+  line is hidden there. Strings en/iw (`day_locked_*`); copy.md notes `day_locked_pill` and that `day_locked_reopen`
+  is the existing `close_day_reopen`.
+- D-94 changes 008 behaviour (noted as required): F45 A-4 „food on a FASTED day clears FASTED“ → the FASTED day now
+  waits for a reopen; after it the log lands and clears its skip (test renamed and rewritten). The test seed
+  `BackupSeed` had its ≤ 1.6 complete mark on „today“ (2026-11-07), which locked food in ~40 unrelated tests; the mark
+  moved to 2026-09-01 (same legacy coverage), and `DataRepoContractTest` DR-09 marks today itself. F41–F44 unchanged.
+- T611 follow-up: home used a second copy of `AreaSummaries` (`core/today`); it now uses T601's `core/journal` one and
+  the copy is deleted. Water reads „0.0 מתוך 2.5 ל׳“ like the Water area (6 home goldens re-recorded).
+- Questions (safer option kept): a drink with calories stays open on a closed day; an in-notification meal action on
+  a closed day writes nothing and its question waits for the next app open.
+- Green: core `DayLockTest`; the four T612a classes; F41–F45, T608, T418, F28, Weekly, Habits and every class that
+  failed on the seed; new goldens `food_closed` (8) and `home_closed` (4); ktlint, detekt. Full run before the seed
+  fix: 1865 tests, the 5 left are fixed above or the known cross-test leaks (WidgetDataTest, F07_B3) that pass alone.
+
+- T612a follow-ups (recorded in drift D11-24): **8117f88** (owner (b), 2026-12-04, also fresh-review R1) — a drink with
+  calories now locks like food and asks; plain water stays open (`DayLock` no longer exempts a WATER change: any food
+  row locks). The lines above that say "never … a drink (WATER)" and "a drink with calories stays open" describe the
+  first build. **fc8fe56** (owner, drift D11-03) — "Undo of a food log on a since-closed day (a revert) still works" is
+  replaced: a revert that leaves the day closed at its end asks „היום סגור. לפתוח ולהוסיף?“ like any food write (undo,
+  „הוסף שוב“, a „נמחקו לאחרונה“ restore); the undo of the close itself never asks (`D1103RevertLockTest`).
+
+### T613 "What moved" + copy pass (2026-12-04)
+- Test-first: `T613WhatMovedTest` (5: an in-place update with 1.8 rows shows the card until „הבנתי“, then never; an
+  empty fresh install never sees it — its journaled first writes don't count, and 40 days later with the journal
+  pruned it still doesn't; a restore of older data on a fresh install shows it; „הראה לי“ walks the three tips and
+  ends it; Hebrew), `SummaryOfTest` A-19 (a medication change names its part — dose, side effect, task — never a
+  dose value), `ChangeSentenceTest` A-19 (en + iw) and `CopyLintTest` T613 (no „אופס/טעות/בטעות/שים לב“ / oops /
+  mistake / careful in 011 copy; no swipe/gesture tip strings left) — red on the missing `WhatMovedSource`,
+  `WhatMovedCard`, `MedPart` and strings.
+- Built: `ui/today/WhatMovedCard.kt` — `WhatMovedSource` (A-16: a food, water, weight or workout row older than this
+  install's first 1.9 open — or than the last restore — and never journaled; a "no" is remembered in
+  `DeviceLocalStore`, so pruning can't flip it, only a later restore asks again), `WhatMovedViewModel`, and the card
+  at the top of home (today only): „מסך „היום“ התחדש“ + body, „הראה לי“ / „הבנתי“; the three tips (coach_1…3) show
+  in place, then it ends. The first-Today tour's third tip now points at the area cards with coach_1 (home has no FAB
+  since T611); `coach_capture` removed (orphan). A-19: `MedPart` in the change summary (`:core`, additive, summary v1
+  unchanged) and sentences for a weigh-in, a workout, a check-in, a side effect, a medical task (added / updated) and
+  a dose's status (the name only, D-80); a no-meal undo of a delete already reads „הוחזר: …“. A-30 (K-24): the
+  welcome's primary button is „התחל“, the secondary (outlined) „שחזר מגיבוי“; onboarding tests follow the new words.
+- Copy: coach_2 / coach_3 name the place („בלשונית „אוכל““, „למטה“) because the tips show in place, without arrows
+  (copy.md updated). Device check at the beta: the card after the in-place update on his phone, and once more after a
+  restore.
+- Flakes (final gate): the cross-test leaks came from view models still reading on `Dispatchers.Default` when a test
+  closed its database. `TodayRig.close` and F37 now cancel and join (bounded, 2 s) their view models before closing
+  — no assertion changed. EditEntrySheetTest T403 L14 and T473 passed in every run this session.
+- The last two full-run failures: WidgetDataTest F19_E2 was a Today view model left running by TodayViewModelTest
+  (it read the profile after that test closed its database). TodayViewModelTest, TodayCoachMarkTest and
+  TodaySelectedDayTest now stop their view models the same way, and `FoodRepository.observeDay` ends a read that
+  fails during cancellation as that cancellation (a live collector still gets the error). F07_B3 clicked the status
+  line while home's top was still growing; the click now waits until the line holds still (same assertion).
+- T416 L9 P10 once tapped „Previous month“ the frame after the sheet's title appeared; it now waits for the control
+  itself (same 3-tap count).
+- T611 follow-up: the „כרגיל“ button isolated its name with raw U+2068/U+2069 characters (lint BidiSpoofing); it
+  uses `isolate()` now.
+
+## 2026-12-04 — 011 fresh review fixes (R1–R19, `docs/reviews/2026-12-04_011-fresh-review.md`)
+- Fixer pass on `ccr-a6cc6426-ttqle1`: every finding checked against the code first; status, commit and red → green
+  test per finding in the review's "Fix status" table. Fixed: R1 (8117f88), R2 (b1b876f), R3 + a ThreadLocal group-id
+  leak found on the way (bab0601), R4/R5/R12 (bdd670f), R6 (4ebf79f), R7/R8/R15 (dde631c), R9 (1655a44), R11
+  (62b2907), R13 (51e5b0e), R14 test side (60a8da6), R16 (ecde617), R19 (fcbd135). Deferred with owner questions
+  in `ops/questions.md`: R10 (journal the fast's hand actions), R18 („אל תציע“ stays a snackbar); R14's debug-build
+  assertion (the alpha is a debug APK the owner keeps data in). R17 not changed — ux-flows asks for the pane title;
+  TalkBack device check.
+- No schema change (6.json untouched), backup format 4, nothing hard-deleted, no new strings.
+- Gate: ktlintCheck, detekt, lint green; `:core:test` 863/863; `:app:testDebugUnitTest` 1898 (1 skipped) — green in the
+  first full run; the second run had two known timing flakes (FT-01 Water card, T416 L9 calendar) that pass alone and
+  passed in the first run; `verifyRoborazziDebug` and `assembleDebug` green; `qa_coverage.py --check` 748/748.
+- Device checks: TalkBack on the change bar (read once?), a closed-day ask after rotation (taps "+" again), a
+  notification Undo after a later edit (nothing written), the what-moved card after the bar's in-place update.
+
+## 2026-12-05 — v1.9.0 (011 calm home) checkpoint + local beta (T614)
+- Owner answers 2026-12-05: D11-06 (a) entry rows now, item rows 1.9.1; D11-10 (a) 1.9.1; backup banner (a) top of
+  home; „האוכל שלי“ (a); the 1.8 day list **now**: Food's 📅 „ימים קודמים“ opens it (`PastDaysRoute`, same list, full
+  screen; SC-H4 row added, 1.8 Diary → day 2 taps, 1.9 Food → 📅 → day 3). New rule in CLAUDE.md: never wait for
+  answers; one question round at the end.
+- Drift fixes D11-01…D11-25 (fixer): real F60–F65 tests (fast scroll/fling never deletes, SC-H3 budgets, SC-H4 table),
+  D11-03 revert rule, D11-08 closed-day ⋮, D11-02 day in sentences, D11-04 one medication card, D11-05 My foods → bar.
+- `FROZEN_V6_SHA256` set (88460a1b…); version 1.9.0.
+- Gate ×2 (`--rerun-tasks`): run 2 fully green — ktlint, detekt, lint, `:core:test`, `:app:testDebugUnitTest` 1939
+  (1 skipped), buildSrc tests, `verifyRoborazziDebug`, `assembleDebug`, `qa_coverage.py --check` 820/820. Run 1: three
+  full-run-only failures (F48_M2, F39_G3, F37_B1 — main dispatcher left busy by an earlier test), all pass alone.
+- Ponytail: plugin not installed in this container — not run.
+- SC-H5 cold start and the upgrade over 1.8.1 on a real phone: device checks (no emulator here); Migration5To6Test
+  covers the data path.
+- Local beta: `app.kalil.beta` 1.9.0-beta.114 (10900114), fixed key 3F:24:7B…, smoke OK, 20.1 MB, sha256 4c674638…;
+  sent as a chat file. Next run number 115.

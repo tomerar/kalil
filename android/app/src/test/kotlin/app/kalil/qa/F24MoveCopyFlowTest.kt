@@ -5,7 +5,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -52,7 +51,7 @@ class F24MoveCopyFlowTest {
     @Test
     fun `F24_G1 P10 one item to Dinner by selection - hold, Move, Dinner = 3 actions, one Undo puts it back`() {
         val toast = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) {
             row("Toast").hold()
             bar("Move").tap()
@@ -71,7 +70,7 @@ class F24MoveCopyFlowTest {
     fun `F24_I1 process death in selection mode - Today comes back with no selection and nothing moved`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         rig.log("Egg", 80.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) {
             row("Toast").hold()
             row("Egg").tap()
@@ -93,18 +92,10 @@ class F24MoveCopyFlowTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `F24_U1 Hebrew - the hints come once, the FAB hides while selecting, Back exits selection`() {
+    fun `F24_U1 Hebrew - the FAB hides while selecting, Back exits selection`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
-        compose.scrollTo("טיפ: החלק ארוחה ימינה", substring = true) // FT-18: names the direction
-        compose.onNodeWithText("הבנתי").performClick()
-        compose.scrollTo("טיפ: לחץ לחיצה ארוכה", substring = true) // the long-press hint, once
-        compose.onNodeWithText("הבנתי").performClick()
-        until { runBlocking { rig.settings.current().gestureHint } == null }
-        // T481 (flake under the Roborazzi run): the screen follows the stored setting a moment later — wait for what
-        // the owner sees, not only for the store, before asserting the hint is gone.
-        until { compose.onAllNodesWithText("הבנתי").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("הבנתי").assertDoesNotExist()
+        compose.setContent { rig.Food() }
+        compose.scrollTo("Toast") // 011 T604: the one-time gesture hints are gone
         compose.onNodeWithContentDescription("רשום משהו").assertExists()
         with(rig) { row("Toast").hold() }
         compose.onNodeWithText("1 נבחר").assertExists()

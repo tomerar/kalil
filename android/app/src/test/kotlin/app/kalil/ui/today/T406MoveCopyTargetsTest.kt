@@ -44,7 +44,7 @@ class T406MoveCopyTargetsTest {
     @Test
     fun `F24_G3 F24_R1 T406 G19 L4 copy to tomorrow and Tuesday - planned copies, one Undo removes both`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Toast")
         compose.onNodeWithContentDescription("More options: Toast").performClick()
         compose.onNodeWithText("Copy").performClick()
@@ -73,7 +73,7 @@ class T406MoveCopyTargetsTest {
     @Test
     fun `T406 G19 move to tomorrow's dinner - one day only, the meal changes too`() {
         val id = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Toast")
         compose.onNodeWithContentDescription("More options: Toast").performClick()
         compose.onNodeWithText("Move").performClick()
@@ -87,7 +87,7 @@ class T406MoveCopyTargetsTest {
     @Test
     fun `F24_G2 T406 L5 P10 same as yesterday copies yesterday's breakfast in 1 tap, then the chip hides`() {
         val oats = rig.log("Oats", 300.0, MealSlot.BREAKFAST, day = "2026-11-06")
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Same as yesterday")
         rig.taps++
         compose.onNodeWithText("Same as yesterday").performClick()
@@ -106,7 +106,7 @@ class T406MoveCopyTargetsTest {
     @Test
     fun `F24_G2 T406 L5 no same-as-yesterday chip when yesterday had no such meal`() {
         rig.log("Oats", 300.0, MealSlot.BREAKFAST, day = "2026-11-05")
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Dinner")
         compose.onNodeWithText("Same as yesterday").assertDoesNotExist()
     }
@@ -114,7 +114,7 @@ class T406MoveCopyTargetsTest {
     @Test
     fun `T406 L5 the + on every meal card opens the add sheet for that meal`() {
         var asked: Pair<CaptureMethod, MealSlot?>? = null
-        compose.setContent { rig.Today(onCapture = { m, s -> asked = m to s }) }
+        compose.setContent { rig.Food(onCapture = { m, s -> asked = m to s }) }
         compose.scrollTo("Lunch")
         compose.onNodeWithContentDescription(
             "Add to Lunch",
@@ -133,7 +133,7 @@ class T406MoveCopyTargetsTest {
             val e = rig.food.get(rig.log("Soup", 200.0, MealSlot.DINNER))!!
             rig.food.save(e.entry.copy(loggedAt = now + 3 * 3_600_000), e.items)
         }
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Soup")
         compose.onNodeWithText("Planned").assertExists()
     }
@@ -142,7 +142,7 @@ class T406MoveCopyTargetsTest {
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
     fun `F24_U1 T406 Hebrew - the chip and the dated targets read in Hebrew`() {
         rig.log("Oats", 300.0, MealSlot.BREAKFAST, day = "2026-11-06")
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("כמו אתמול")
         compose.onNodeWithContentDescription("הוסף לארוחת בוקר").assertExists()
     }

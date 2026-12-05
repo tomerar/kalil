@@ -59,9 +59,10 @@ class TodayRound2FixesTest {
     private fun res() = ApplicationProvider.getApplicationContext<android.content.Context>().resources
 
     /** Today on tomorrow, with a planned lunch on it. */
-    private fun tomorrow(soup: Boolean = true) {
+    private fun tomorrow(soup: Boolean = true, food: Boolean = false) {
         if (soup) rig.log("Planned soup", 200.0, MealSlot.LUNCH, day = "2026-11-08")
-        compose.setContent { rig.Today() }
+        // 011 T611: the meals and their "+" live in Food; home shows the summary.
+        compose.setContent { if (food) rig.Food() else rig.Today() }
         compose.runOnIdle { rig.vm.nextDay() } // the › button (its label is in his language)
         until { rig.vm.state.value.day == "2026-11-08" }
     }
@@ -70,10 +71,10 @@ class TodayRound2FixesTest {
 
     @Test
     fun `FT2-02 on a day ahead there is no per-meal plus, and the card says adds go to today`() {
-        tomorrow()
+        tomorrow(food = true)
         compose.scrollTo("Planned soup")
         compose.onNode(hasContentDescription("Add to Lunch")).assertDoesNotExist()
-        compose.scrollTo("anything else you add goes to today.", substring = true) // FT3-02 copy
+        // 011 T611: the "adds go to today" card is home's (FT2-09 below); Food shows the planned meals.
         // Back on today the "+" is there again.
         rig.vm.toToday()
         until { rig.vm.state.value.dayOffset == 0 }
@@ -85,6 +86,7 @@ class TodayRound2FixesTest {
     fun `FT2-09 a day ahead says Tomorrow, its ring says left as planned, and it can't be marked complete`() {
         tomorrow(soup = false) // no target in this rig: a planned meal would read as "over"
         compose.onNodeWithText("Tomorrow · planned").assertIsDisplayed()
+        compose.scrollTo("anything else you add goes to today.", substring = true) // FT2-02 / FT3-02 copy, on home
         // The ring (a drawing) speaks its numbers: on a day ahead they are what is left as planned.
         compose.onNode(hasContentDescription("as planned", substring = true)).assertExists()
         assertThat(res().getString(R.string.today_planned_caption)).isEqualTo("left as planned")
@@ -172,7 +174,7 @@ class TodayRound2FixesTest {
         assertThat(res().getString(R.string.cd_more, "3 min")).isEqualTo("More: 3 min")
         assertThat(res().getString(R.string.cd_more_options, "Toast")).isEqualTo("More options: Toast")
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() } // 011 T611: the meal rows live in Food
         compose.scrollTo("Toast")
         compose.onNodeWithContentDescription("More options: Toast").assertExists()
     }

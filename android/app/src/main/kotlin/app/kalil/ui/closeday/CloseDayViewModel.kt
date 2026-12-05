@@ -152,8 +152,10 @@ class CloseDayViewModel
 
         /** FR-E08: „לא אכלתי“. */
         fun skip(slot: MealSlot) = write { d ->
-            val before = days.skip(d.day, setOf(slot))
-            SheetUndo(UndoEvent.DayChanged(d.day, before, DayChange.SKIPPED, setOf(slot)), SheetAction.SKIPPED, slot)
+            val event = days.oneChange {
+                UndoEvent.DayChanged(d.day, days.skip(d.day, setOf(slot)), DayChange.SKIPPED, setOf(slot))
+            }
+            SheetUndo(event, SheetAction.SKIPPED, slot)
         }
 
         /** FR-E33: a size on a pending photo turns that entry into the estimate (its own time and photo kept). */
@@ -197,8 +199,8 @@ class CloseDayViewModel
 
         /** FR-E09 „פתח מחדש“ inside the sheet (a closed day opened from Today's footer or History). */
         fun reopen() = write { d ->
-            val before = days.reopen(d.day)
-            SheetUndo(UndoEvent.DayChanged(d.day, before, DayChange.REOPENED), SheetAction.REOPENED)
+            val event = days.oneChange { UndoEvent.DayChanged(d.day, days.reopen(d.day), DayChange.REOPENED) }
+            SheetUndo(event, SheetAction.REOPENED)
         }
 
         fun undo(event: UndoEvent) {
@@ -208,13 +210,18 @@ class CloseDayViewModel
         private fun closeAs(kind: DayStateKind?) {
             kind ?: return
             write { d ->
-                val (before, change) = when (kind) {
-                    DayStateKind.FASTED -> days.fasted(d.day, d.windowSlots) to DayChange.FASTED
-                    DayStateKind.PARTIAL -> days.setState(d.day, kind) to DayChange.PARTIAL
-                    DayStateKind.COMPLETE -> days.setState(d.day, kind) to DayChange.CLOSED
+                // 011 review R3: built inside the change — the bar shows it once the sheet closed, never a snackbar
+                // too.
+                val event = days.oneChange {
+                    val (before, change) = when (kind) {
+                        DayStateKind.FASTED -> days.fasted(d.day, d.windowSlots) to DayChange.FASTED
+                        DayStateKind.PARTIAL -> days.setState(d.day, kind) to DayChange.PARTIAL
+                        DayStateKind.COMPLETE -> days.setState(d.day, kind) to DayChange.CLOSED
+                    }
+                    UndoEvent.DayChanged(d.day, before, change)
                 }
                 setConfirm(false)
-                undoEvents.emit(UndoEvent.DayChanged(d.day, before, change))
+                undoEvents.emit(event)
                 closes.emit(Unit)
                 null
             }

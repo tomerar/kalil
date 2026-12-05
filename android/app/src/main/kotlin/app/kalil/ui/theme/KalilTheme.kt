@@ -1,7 +1,8 @@
 package app.kalil.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -19,8 +20,11 @@ fun KalilTheme(
 ) {
     val spec = KalilThemeSpec(theme, darkTheme, contrast)
     CompositionLocalProvider(LocalKalilDataColors provides spec.dataColors()) {
-        MaterialTheme(
+        // material3 1.5 (011 T600a, design-system §P): the expressive theme with the *standard* motion scheme —
+        // calm screens don't bounce.
+        MaterialExpressiveTheme(
             colorScheme = spec.colorScheme(),
+            motionScheme = MotionScheme.standard(),
             typography = KalilTypography,
             shapes = KalilShapes,
             content = content,

@@ -30,7 +30,10 @@ class TodayCoachMarkTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    private val made = mutableListOf<TodayViewModel>()
+
     @After fun close() {
+        stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
@@ -43,7 +46,7 @@ class TodayCoachMarkTest {
             },
         )
         settings.setCoachMark(0)
-        val vm = todayViewModel(t, settings)
+        val vm = todayViewModel(t, settings).also { made += it }
         withContext(Dispatchers.Default) { withTimeout(10_000) { listOf(vm.coachNext(), vm.coachNext()).joinAll() } }
         assertThat(settings.current().coachMark).isEqualTo(2)
         vm.coachNext().join() // past the last tip → done

@@ -12,7 +12,11 @@ import kotlinx.coroutines.launch
 
 /** Quick-settings tile "+250 ml" (T101, ux-flows §11): logs water without opening the app. */
 class WaterTileService : TileService() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** 011 A-5: a cup from the tile is journaled with its source (FR-H47). */
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            app.kalil.data.journal.ChangeSource(app.kalil.core.journal.Source.WIDGET),
+    )
 
     override fun onStartListening() {
         super.onStartListening()

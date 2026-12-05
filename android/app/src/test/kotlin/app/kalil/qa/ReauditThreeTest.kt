@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -100,6 +101,10 @@ class ReauditThreeTest {
                 TodayScreen(TodaySamples.lunchtime, {}, remindersBlocked = true, onOpenSection = { opened = it })
             }
         }
+        // 011 T611 (ux §2.4): the banner waits in the status sheet, behind the status line.
+        compose.onNode(androidx.compose.ui.test.hasScrollAction())
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG))
+        compose.onNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG)).performClick()
         compose.onNodeWithText("Reminders can't reach you", substring = true).assertExists()
         compose.onNodeWithText("Fix").performClick()
         assertThat(opened).isEqualTo(SettingsSection.REMINDERS)

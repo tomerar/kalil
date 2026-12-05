@@ -32,7 +32,10 @@ class TodaySelectedDayTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    private val made = mutableListOf<TodayViewModel>()
+
     @After fun close() {
+        stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
@@ -91,9 +94,9 @@ class TodaySelectedDayTest {
             },
         )
         val selected = SelectedDay(t.dayClock)
-        todayViewModel(t, settings, selected).previousDay().join()
+        todayViewModel(t, settings, selected).also { made += it }.previousDay().join()
         // Another screen and back: a new Today view model reads the same absolute date.
-        val vm = todayViewModel(t, settings, selected)
+        val vm = todayViewModel(t, settings, selected).also { made += it }
         val s = withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { !it.loading } } }
         assertThat(s.day).isEqualTo("2026-11-06")
         assertThat(s.dayOffset).isEqualTo(1)

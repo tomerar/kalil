@@ -91,7 +91,10 @@ class AddWaterAction : ActionCallback {
         val ml = parameters[ML] ?: ReminderScheduler.SMALL_ML
         val drink = parameters[DRINK] ?: app.kalil.core.food.DrinkCatalog.WATER
         val graph = context.widgetEntryPoint()
-        graph.quickDrink().log(drink, ml, null)?.let { graph.scheduler().answerWater(ml, it, drink) }
+        // 011 A-5: journaled with its source (FR-H47).
+        kotlinx.coroutines.withContext(app.kalil.data.journal.ChangeSource(app.kalil.core.journal.Source.WIDGET)) {
+            graph.quickDrink().log(drink, ml, null)
+        }?.let { graph.scheduler().answerWater(ml, it, drink) }
         Widgets.updateAll(context)
     }
 

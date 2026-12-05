@@ -180,8 +180,8 @@ class MedScreenshotTest {
         )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
             if (withControls) {
-                val door = MedSamples.cards.first { it.model.collapsed }.copy(week4 = true)
-                MedicationCard(door, MedCardActions(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                // 011 D11-04: the week-4 offer sits on top of the Medication area (no longer on home's card).
+                app.kalil.ui.med.Week4Offer(onOpen = {}, onLater = {})
                 app.kalil.ui.med.VisitSummaryScreen(ui)
             } else {
                 app.kalil.ui.med.SummaryPage(ui)

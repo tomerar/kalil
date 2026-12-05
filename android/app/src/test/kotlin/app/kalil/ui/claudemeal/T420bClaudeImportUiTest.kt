@@ -199,7 +199,7 @@ class T420bClaudeImportUiTest {
         compose.setContent {
             KalilTheme {
                 var open by remember { mutableStateOf<String?>(null) }
-                rig.Today(onOpenEntry = { open = it.id })
+                rig.Food(onOpenEntry = { open = it.id })
                 open?.let { entry ->
                     val vm = remember(entry) {
                         EditEntryViewModel(
@@ -248,7 +248,7 @@ class T420bClaudeImportUiTest {
                 ),
             )
         }
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.scrollTo("Same as yesterday")
         compose.onNodeWithText("Same as yesterday").tap()
         until { assertThat(rig.live().single().entry.copiedFromId).isNotNull() }

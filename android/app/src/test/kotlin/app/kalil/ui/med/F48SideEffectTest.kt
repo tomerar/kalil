@@ -75,6 +75,8 @@ class F48SideEffectTest {
     }
 
     private fun logFromToday(symptom: Symptom, severity: Severity) = with(rig) {
+        // 011 T611: the med card sits under the area cards — bring it into view before the tap.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasTestTag("med_feel"))
         compose.onNodeWithTag("med_feel").tap()
         until { shown("se_chip_${symptom.name}") }
         compose.onNodeWithTag("se_chip_${symptom.name}").tap()
@@ -85,13 +87,14 @@ class F48SideEffectTest {
     @Test
     fun `F48_G2 A-11 a non-dose day - the door is there, a side effect in 3 taps from Today`() {
         show()
-        assertThat(shown("med_card_collapsed")).isTrue()
+        assertThat(shown("med_card")).isTrue() // 011 D11-04: the one area card, with A-11's door under it
         logFromToday(Symptom.CONSTIPATION, Severity.MODERATE)
         until { rows().size == 1 }
         assertThat(rows().single().symptom).isEqualTo(Symptom.CONSTIPATION)
         assertThat(rows().single().severity).isEqualTo(Severity.MODERATE)
         assertThat(rig.taps).isEqualTo(3)
-        until { compose.onAllNodes(hasText("Saved · Constipation · Moderate")).fetchSemanticsNodes().isNotEmpty() }
+        // 011 T605: the change bar offers its Undo (no snackbar).
+        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
         assertThat(shown("care_card")).isFalse() // not a red flag
     }
 
@@ -108,8 +111,7 @@ class F48SideEffectTest {
         rig.taps = 0
         logFromToday(Symptom.STOMACH_PAIN, Severity.SEVERE)
         until {
-            rows().size == 1 &&
-                compose.onAllNodes(hasText("Saved · Stomach pain · Severe")).fetchSemanticsNodes().isNotEmpty()
+            rows().size == 1 && shown(app.kalil.ui.changes.CHANGE_BAR_TAG)
         }
         compose.waitForIdle()
         assertThat(shown("care_card")).isFalse()
@@ -126,15 +128,14 @@ class F48SideEffectTest {
     }
 
     @Test
-    fun `A-11 the care card is 2 taps from Today - the card's menu, then the item`() {
+    fun `A-11 the care card is 2 taps from Today - the card opens the Medication area, then its help`() {
+        // 011 D11-04: the card's ⋮ is gone; „מתי לפנות לעזרה“ is the Medication area's (med_help), one tap in.
         show()
-        with(rig) {
-            compose.onNodeWithTag("med_card_menu").tap()
-            until { shown("med_card_help") }
-            compose.onNodeWithTag("med_card_help").tap()
-        }
-        until { shown("care_card") }
-        assertThat(rig.taps).isEqualTo(2)
+        assertThat(shown("med_card_menu")).isFalse()
+        with(rig) { compose.onNode(hasTestTag("med_card_open"), true).tap() }
+        assertThat(rig.medOpened).isEqualTo(1)
+        assertThat(rig.taps).isEqualTo(1)
+        // Tap 2, the area's „מתי לפנות לעזרה“ → the care card: F47MedicationScreenTest (med_help).
     }
 
     @Test

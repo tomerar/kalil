@@ -62,7 +62,7 @@ class T405SelectionModeTest {
     @Test
     fun `F24_R1 T405 L10 select three items, delete, one Undo restores all three`() {
         val ids = threeBreakfastItems()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         val sizes = mutableListOf<Int>()
         with(rig) {
             listOf("Toast", "Egg", "Coffee").forEachIndexed { i, name ->
@@ -88,7 +88,7 @@ class T405SelectionModeTest {
     fun `T405 P10 L10 delete a whole meal - long-press, meal checkbox, Delete = 3 actions`() {
         threeBreakfastItems()
         val lunch = rig.log("Salad", 300.0, MealSlot.LUNCH)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) {
             row("Toast").hold()
             compose.onNodeWithContentDescription("Select Breakfast").performScrollTo().tap()
@@ -102,7 +102,7 @@ class T405SelectionModeTest {
     @Test
     fun `F24_U1 T405 G22 in selection mode the FAB is hidden, swipe is off and a tap toggles`() {
         threeBreakfastItems()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         compose.onNodeWithContentDescription("Log something").assertExists()
         with(rig) { row("Egg").hold() }
         compose.onNodeWithText("1 selected").assertExists()
@@ -121,7 +121,7 @@ class T405SelectionModeTest {
     fun `F24_B1 T405 G22 Select all then Delete asks - Keep keeps everything, Delete N items deletes`() {
         threeBreakfastItems()
         rig.log("Salad", 300.0, MealSlot.LUNCH)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) { row("Toast").hold() }
         bar("Select all").performClick()
         compose.onNodeWithText("4 selected").assertExists()
@@ -139,7 +139,7 @@ class T405SelectionModeTest {
     @Test
     fun `F24_U1 T405 G22 Back exits selection mode`() {
         threeBreakfastItems()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) { row("Toast").hold() }
         compose.onNodeWithText("1 selected").assertExists()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -151,7 +151,7 @@ class T405SelectionModeTest {
     @Test
     fun `F24_B2 T405 G22 the close button exits, and switching the day clears the selection with a hint`() {
         threeBreakfastItems()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) { row("Toast").hold() }
         compose.onNodeWithContentDescription("Exit selection").performClick()
         until { rig.vm.selection.value.isEmpty() }
@@ -170,7 +170,7 @@ class T405SelectionModeTest {
     fun `F24_G1 F24_R1 T405 L4 move the selection to Dinner - one Undo puts both back`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         rig.log("Egg", 80.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) {
             row("Toast").hold()
             row("Egg").tap()
@@ -188,7 +188,7 @@ class T405SelectionModeTest {
     fun `T405 save the selection as one meal in the library`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
         rig.log("Egg", 80.0, MealSlot.BREAKFAST)
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) { row("Toast").hold() }
         with(rig) { row("Egg").tap() }
         compose.onNodeWithText("2 selected").assertExists()
@@ -210,7 +210,7 @@ class T405SelectionModeTest {
     @Test
     fun `F24_U1 T405 TalkBack - the Select action starts selection, rows say Selected, the meal box has a label`() {
         threeBreakfastItems()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         row("Toast")
         val select = compose.onNode(hasText("Toast") and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
             .fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Select" }
@@ -227,7 +227,7 @@ class T405SelectionModeTest {
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
     fun `F24_U1 F24_B1 T405 Hebrew - N selected, delete N items and keep read in Hebrew`() {
         threeBreakfastItems()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) {
             row("Toast").hold()
             row("Egg").tap()
@@ -244,7 +244,7 @@ class T405SelectionModeTest {
     @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `F24_U1 T405 200 percent font - the bars keep every action`() {
         threeBreakfastItems()
-        compose.setContent { rig.Today() }
+        compose.setContent { rig.Food() }
         with(rig) { row("Toast").hold() }
         listOf("Move", "Copy", "Delete", "Save to My foods", "Select all").forEach { bar(it).assertExists() }
         compose.onNodeWithContentDescription("Exit selection").assertExists()

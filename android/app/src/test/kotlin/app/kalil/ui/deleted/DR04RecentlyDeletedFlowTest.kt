@@ -17,6 +17,7 @@ import app.kalil.data.repo.NewItem
 import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -61,15 +62,24 @@ class DR04RecentlyDeletedFlowTest {
         compose.waitUntilAtLeastOneExists(hasContentDescription("Settings and life mode"), timeoutMillis = 10_000)
         compose.onNodeWithContentDescription("Settings and life mode").performClick()
         compose.onNodeWithText("Recently deleted").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Lentil soup", substring = true), timeoutMillis = 10_000)
+        // 011 T605: the change bar also names the soup ("Deleted: …"): wait for the screen's own Restore.
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription("Restore Lentil soup", substring = true),
+            timeoutMillis = 10_000,
+        )
         compose.onNodeWithContentDescription("Restore Lentil soup", substring = true).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Restored", substring = true), timeoutMillis = 10_000)
         assertThat(runBlocking { food.get(id)!!.entry.deletedAt }).isNull()
         compose.onNodeWithText("Nothing here").assertExists()
 
         compose.onNodeWithContentDescription("Back").performClick()
+        compose.toFoodTab() // 011 T611: the day's meals live in Food
         compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), timeoutMillis = 10_000)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lentil soup"))
+        compose.waitUntil(10_000) {
+            runCatching {
+                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lentil soup"))
+            }.isSuccess
+        }
         compose.onNodeWithText("Lentil soup").assertExists()
         assertThat(runBlocking { food.observeDay(dayClock.today()).first().map { it.entry.id } }).containsExactly(id)
     }

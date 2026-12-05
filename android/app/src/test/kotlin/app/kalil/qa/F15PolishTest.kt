@@ -45,7 +45,13 @@ class F15PolishTest : FlowTest() {
     fun `F15_U2 steps off - the tile says how to connect them, not a bare Turn on`() {
         compose.setContent {
             KalilTheme {
-                TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week.copy(stepsOn = false))
+                // 011 T611: the steps part lives in the Movement area.
+                app.kalil.ui.areas.MovementAreaScreen(
+                    MovementSamples.week.copy(stepsOn = false),
+                    onBack = {},
+                    onOpenChanges = {},
+                    onDeleteWorkout = {},
+                ) { _, _, _, _ -> }
             }
         }
         compose.onNodeWithText("Connect steps from your phone").performScrollTo().assertIsDisplayed()

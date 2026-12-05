@@ -59,8 +59,6 @@ class TodayEntryActions(
     val onMoveCopy: (ids: List<String>, copy: Boolean, days: List<LocalDate>, slot: MealSlot?) -> Unit =
         { _, _, _, _ -> },
     val onDuplicate: (String) -> Unit = {},
-    /** FR-L11: the one-time gesture hint was read ("Got it"). */
-    val onHintSeen: () -> Unit = {},
     /** T405: long-press (or TalkBack "Select") starts selection mode with this row. */
     val onSelect: (String) -> Unit = {},
     /** T405: a tap in selection mode. */
@@ -96,7 +94,6 @@ const val EARLIER_TARGET_DAYS = 3L
 fun TodayViewModel.entryActions(onSnapNow: ((MealSlot) -> Unit)? = null) = TodayEntryActions(
     onMoveCopy = { ids, copy, days, slot -> moveCopy(ids, copy, days, slot) },
     onDuplicate = { duplicate(it) },
-    onHintSeen = { gestureHintSeen() },
     onSelect = ::select,
     onToggle = ::toggle,
     onToggleMeal = ::toggleMeal,
@@ -221,33 +218,6 @@ fun dayLabel(day: LocalDate, today: LocalDate): String {
         else -> day.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
     }
     return stringResource(R.string.day_with_date, name, day.format(DateTimeFormatter.ofPattern("d.M", locale)))
-}
-
-/**
- * FR-L11: one-time hints for the row gestures — first the swipe, then the long-press — each shown once, next to
- * the meals it explains, and closed with "Got it". Every gesture has a visible twin (the ⋮ menu, P8).
- */
-@Composable
-fun GestureHint(step: Int, onSeen: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.padding(horizontal = 16.dp).fillMaxWidth().semantics {
-            liveRegion = LiveRegionMode.Polite
-        },
-    ) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
-            Text(
-                stringResource(if (step == 0) R.string.hint_swipe else R.string.hint_long_press),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.padding(end = 8.dp),
-            )
-            TextButton(onClick = onSeen, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.hint_got_it))
-            }
-        }
-    }
 }
 
 /**
@@ -443,3 +413,6 @@ fun SaveMealDialog(initialName: String, onSave: (String) -> Unit, onDismiss: () 
 }
 
 private const val MAX_MEAL_NAME = 80
+
+/** 011 T608: the usual-now chips' actions moved with the meal sections to the Food area (`ui/food`). */
+typealias UsualChipsActions = app.kalil.ui.food.UsualChipsActions

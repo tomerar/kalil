@@ -239,4 +239,23 @@ class CopyLintTest {
         assertThat(enKeys["med_feel"]).isEqualTo("How are you feeling?")
         assertThat(enKeys["med_feel_title"]).isEqualTo("How are you feeling today?")
     }
+
+    @Test
+    fun `T613 011 copy - change copy is calm in both languages, and no swipe-to-delete tips are left`() {
+        val name = Regex("""name="([^"]+)"""")
+        val prefixes = listOf("change_", "changes_", "day_locked_", "moved_", "coach_", "next_", "area_", "more_")
+
+        fun ours(dir: String) = values(dir).filter { (attrs, _) ->
+            val key = name.find(attrs)?.groupValues?.get(1).orEmpty()
+            prefixes.any { key.startsWith(it) }
+        }
+        val he = listOf("אופס", "טעות", "בטעות", "שים לב")
+        val en = listOf("oops", "mistake", "careful")
+        assertThat(ours("values-iw").filter { (_, text) -> he.any { it in text } }).isEmpty()
+        assertThat(ours("values").filter { (_, text) -> en.any { text.contains(it, ignoreCase = true) } }).isEmpty()
+        // copy.md › Removed strings: the swipe hints went with the gesture (FR-H50).
+        val swipeKeys = values("values").mapNotNull { (attrs, _) -> name.find(attrs)?.groupValues?.get(1) }
+            .filter { "swipe" in it || "gesture" in it }
+        assertThat(swipeKeys).isEmpty()
+    }
 }

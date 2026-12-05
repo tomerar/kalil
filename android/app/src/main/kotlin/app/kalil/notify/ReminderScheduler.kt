@@ -315,11 +315,15 @@ class ReminderScheduler
          * Undo carrying the row ids, so it needs nothing in memory and works once however often it is tapped.
          */
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-        fun answerMeal(slot: MealSlot, ids: List<String>) {
+        suspend fun answerMeal(slot: MealSlot, ids: List<String>) {
             val nm = NotificationManagerCompat.from(context)
             val id = notificationId(ReminderType.MEAL, slot)
             if (!canNotify(context)) return nm.cancel(id)
-            val undo = undo(UNDO_FOOD, ids.joinToString(IDS_SEPARATOR), slot)
+            // 011 review R6: the Undo reverts the change that logged them (its group), never a later one.
+            val group = ids.firstOrNull()?.let {
+                db.changeJournalDao().createdBy(app.kalil.core.journal.JournalTables.FOOD_ENTRY, it)
+            }
+            val undo = undo(UNDO_FOOD, ids.joinToString(IDS_SEPARATOR), slot, group)
             val b = NotificationCompat.Builder(context, CHANNEL_MEALS)
                 .setSmallIcon(R.drawable.ic_stat_kalil)
                 .setContentTitle(context.getString(R.string.reminder_meal_saved, context.getString(slotName(slot))))
@@ -513,7 +517,11 @@ class ReminderScheduler
                 .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
                 // CR-03 (G20): with Undo it stays 10 min; a plain "saved" leaves after a few seconds (R-08).
                 .setTimeoutAfter(if (entryId != null) UNDO_ANSWER_TIMEOUT_MS else ANSWER_TIMEOUT_MS)
-            entryId?.let { b.addAction(0, context.getString(R.string.action_undo), undo(UNDO_WATER, it)) }
+            entryId?.let {
+                // 011 review R6
+                val group = db.changeJournalDao().createdBy(app.kalil.core.journal.JournalTables.WATER_ENTRY, it)
+                b.addAction(0, context.getString(R.string.action_undo), undo(UNDO_WATER, it, group = group))
+            }
             nm.notify(id, b.build())
         }
 
@@ -577,13 +585,15 @@ class ReminderScheduler
         )
 
         /** B7: the row and its kind travel in the intent — the inverse needs nothing in memory. */
-        private fun undo(kind: String, rowId: String, slot: MealSlot? = null) = PendingIntent.getBroadcast(
-            context,
-            REQUEST_UNDO + (slot?.ordinal?.plus(1) ?: 0), // one per meal: two answers never share an Undo
-            Intent(context, ReminderActionReceiver::class.java).setAction(ACTION_UNDO)
-                .putExtra(EXTRA_UNDO_KIND, kind).putExtra(EXTRA_UNDO_ID, rowId).putExtra(EXTRA_SLOT, slot?.name),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        private fun undo(kind: String, rowId: String, slot: MealSlot? = null, group: String? = null) =
+            PendingIntent.getBroadcast(
+                context,
+                REQUEST_UNDO + (slot?.ordinal?.plus(1) ?: 0), // one per meal: two answers never share an Undo
+                Intent(context, ReminderActionReceiver::class.java).setAction(ACTION_UNDO)
+                    .putExtra(EXTRA_UNDO_KIND, kind).putExtra(EXTRA_UNDO_ID, rowId).putExtra(EXTRA_SLOT, slot?.name)
+                    .putExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP, group),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         /** RemoteInput needs a mutable PendingIntent (explicit component, so it stays safe). */
         private fun action(

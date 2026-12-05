@@ -57,6 +57,12 @@ class F47DoseCardTest {
     private fun textShown(text: String) =
         compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
+    /** 011 D11-04: the area card reads as one node — its summary is in the card's description. */
+    private fun cardSays(text: String) = compose.onAllNodes(
+        androidx.compose.ui.test.hasContentDescription(text, substring = true),
+        true,
+    ).fetchSemanticsNodes().isNotEmpty()
+
     /** Today's list scrolled to the card (it sits under the next step). */
     private fun card(tag: String = "med_card") = until {
         runCatching {
@@ -85,42 +91,46 @@ class F47DoseCardTest {
     }
 
     @Test
-    fun `F47_G1 budget 1 - the due card, Taken with the suggested site, the line with Next, Undo`() {
+    fun `F47_G1 budget 2 - Taken opens the site sheet with the suggestion, the line with Next, Undo in the bar`() {
+        // 011 D11-04 (function table): the site chips moved from the card into a sheet — 1 → 2 taps.
         val id = medication()
         show()
         card()
-        until { textShown("Today · ") && textShown("Example injection") }
-        compose.onNodeWithText("Suggested: Abdomen right (not used yet)", substring = true).assertExists()
-        with(rig) { compose.onNodeWithTag("med_taken_$id").tap() } // tap 1
+        until { cardSays("Today · ") && cardSays("Example injection") }
+        with(rig) { compose.onNodeWithTag("med_taken_$id").tap() } // tap 1: the sheet
+        until { textShown("Suggested: Abdomen right (not used yet)") }
+        with(rig) { compose.onNodeWithTag("med_sheet_taken").tap() } // tap 2
         until { rows().size == 1 }
         val row = rows().single()
         assertThat(row.status).isEqualTo(DoseStatus.TAKEN)
         assertThat(row.site).isEqualTo(InjectionSite.ABDOMEN_R)
-        assertThat(rig.taps).isEqualTo(1)
-        // The card collapses to „נלקח 13:00 · הבא: שבת · בטל“ (next week's Saturday).
-        until { shown("med_answered_$id") }
-        until { textShown("Taken 13:00") && textShown("Next: Saturday") }
-        // The snackbar says it; the line's „בטל“ undoes it: no row, the card is due again (F47 R1).
-        until { textShown("Saved · 13:00 · Abdomen right") }
-        compose.onNodeWithTag("med_undo_$id").performClick()
+        assertThat(rig.taps).isEqualTo(2)
+        // The card says „נלקח 13:00 · הבא: שבת“ (next week's Saturday) — with no „בטל“ of its own.
+        until { cardSays("Taken 13:00") && cardSays("Next: Saturday") }
+        assertThat(shown("med_undo_$id")).isFalse()
+        // 011 T605 / D11-04: the change bar says it (the medication's name only, D-80); its „בטל“ undoes it: no row,
+        // the card is due again (F47 R1).
+        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
+        rig.bar.act()
         until { rows().isEmpty() }
         until { shown("med_taken_$id") }
     }
 
     @Test
-    fun `F47_G3 budget 1 plus 1 - another site, then Taken, saves that site`() {
+    fun `F47_G3 budget 2 plus 1 - another site in the sheet, then Taken, saves that site`() {
         val id = medication()
         show()
         card()
+        with(rig) { compose.onNodeWithTag("med_taken_$id").tap() }
         until { shown("med_site_THIGH_L") }
         with(rig) {
             compose.onNodeWithTag("med_site_THIGH_L").tap() // +1
-            compose.onNodeWithTag("med_taken_$id").tap()
+            compose.onNodeWithTag("med_sheet_taken").tap()
         }
         until { rows().size == 1 }
         assertThat(rows().single().site).isEqualTo(InjectionSite.THIGH_L)
-        assertThat(rig.taps).isEqualTo(2)
-        // A-12: arms are off by default — never offered on Today.
+        assertThat(rig.taps).isEqualTo(3)
+        // A-12: arms are off by default — never offered.
         assertThat(shown("med_site_ARM_R")).isFalse()
     }
 
@@ -147,13 +157,12 @@ class F47DoseCardTest {
         val id = medication(minute = 8 * 60, leaflet = "example.org/leaflet")
         show()
         card()
-        until { shown("med_unmarked_$id") }
-        compose.onNodeWithText("from today isn't marked yet", substring = true).assertExists()
-        compose.onNodeWithText("Your medicine's leaflet says what to do", substring = true).assertExists()
-        compose.onNodeWithText("Open the leaflet").assertExists()
+        until { cardSays("from today isn't marked yet") }
         with(rig) {
-            compose.onNodeWithTag("med_took_$id").tap() // tap 1
+            compose.onNodeWithTag("med_took_$id").tap() // tap 1: the sheet
             until { shown("med_when_DUE") }
+            compose.onNodeWithText("Your medicine's leaflet says what to do", substring = true).assertExists()
+            compose.onNodeWithText("Open the leaflet").assertExists()
             compose.onNodeWithTag("med_when_DUE").tap() // tap 2: the due time, the default
         }
         until { rows().size == 1 }
@@ -165,32 +174,35 @@ class F47DoseCardTest {
     }
 
     @Test
-    fun `F47_B3 I did not take it - one tap, SKIPPED, the card says so without a word of blame`() {
+    fun `F47_B3 I did not take it - two taps, SKIPPED, the card says so without a word of blame`() {
         val id = medication(name = "Sample tablet", form = MedForm.PILL, schedule = MedSchedule.DAILY, minute = 8 * 60)
         show()
         card()
+        with(rig) { compose.onNodeWithTag("med_took_$id").tap() } // the sheet (011 D11-04: 1 → 2)
         until { shown("med_didnt_$id") }
         assertThat(shown("med_site_ABDOMEN_R")).isFalse() // a pill: no sites
         with(rig) { compose.onNodeWithTag("med_didnt_$id").tap() }
         until { rows().singleOrNull()?.status == DoseStatus.SKIPPED }
-        until { textShown("Marked: not taken") }
+        until { cardSays("Marked: not taken") }
+        assertThat(cardSays("missed")).isFalse()
+        assertThat(cardSays("Missed")).isFalse()
         assertThat(textShown("missed")).isFalse()
-        assertThat(textShown("Missed")).isFalse()
     }
 
     @Test
-    fun `F47_B3 the card leaves after its window - next day the collapsed door says when the next dose is (A-11)`() {
-        val id = medication()
+    fun `F47_B3 the card leaves after its window - next day the card says when the next dose is (A-11)`() {
+        val id = medication(name = "Sample tablet", form = MedForm.PILL)
         show()
         card()
         with(rig) { compose.onNodeWithTag("med_taken_$id").tap() }
-        until { shown("med_answered_$id") }
+        until { cardSays("Taken 13:00") }
         rig.t.advance(24 * hour) // Sunday 13:00
         rig.medVm.refresh()
-        card("med_card_collapsed")
-        until { textShown("My medication · Next: Saturday") }
-        assertThat(shown("med_answered_$id")).isFalse()
-        compose.onNodeWithTag("med_card_collapsed").performClick()
+        card()
+        until { cardSays("Next: Saturday") }
+        assertThat(cardSays("Taken 13:00")).isFalse()
+        assertThat(shown("med_taken_$id")).isFalse()
+        compose.onNode(hasTestTag("med_card_open"), true).performClick()
         assertThat(rig.medOpened).isEqualTo(1)
     }
 

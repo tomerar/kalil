@@ -31,7 +31,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
-private val medScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+/** 011 A-5: every write from a notification button is journaled with its source (FR-H47). */
+private val medScope = CoroutineScope(
+    SupervisorJob() + Dispatchers.Default +
+        app.kalil.data.journal.ChangeSource(app.kalil.core.journal.Source.NOTIFICATION),
+)
 
 /**
  * 009 T563 (FR-RX13…RX15, RX61…RX63): the module notification buttons — „נלקח“ (the dose row with the suggested site,
@@ -124,10 +128,11 @@ class MedActionReceiver : BroadcastReceiver() {
             Intent(ACTION_DISMISS).putExtra(EXTRA_SLOT, m.notifSlot),
         )
 
-        fun undo(context: Context, slot: Int, rowId: String) = broadcast(
+        fun undo(context: Context, slot: Int, rowId: String, group: String? = null) = broadcast(
             context,
             doseCode(slot, UNDO_ACTION),
-            Intent(ACTION_UNDO).putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_ID, rowId),
+            Intent(ACTION_UNDO).putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_ID, rowId)
+                .putExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP, group),
         )
 
         fun taskDone(context: Context, id: String) = broadcast(context, taskCode(0), taskIntent(ACTION_TASK_DONE, id))
@@ -135,8 +140,12 @@ class MedActionReceiver : BroadcastReceiver() {
         fun taskTomorrow(context: Context, id: String) =
             broadcast(context, taskCode(1), taskIntent(ACTION_TASK_TOMORROW, id))
 
-        fun taskUndo(context: Context, id: String, next: String?) =
-            broadcast(context, taskCode(2), taskIntent(ACTION_TASK_UNDO, id).putExtra(EXTRA_NEXT, next))
+        fun taskUndo(context: Context, id: String, next: String?, group: String? = null) = broadcast(
+            context,
+            taskCode(2),
+            taskIntent(ACTION_TASK_UNDO, id).putExtra(EXTRA_NEXT, next)
+                .putExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP, group),
+        )
     }
 }
 
@@ -158,11 +167,11 @@ class MedActions(
             MedActionReceiver.ACTION_TAKEN -> taken(intent, slot)
             MedActionReceiver.ACTION_LATER -> later(intent, slot)
             MedActionReceiver.ACTION_DISMISS -> nm.cancel(MedAlarmPlanner.doseId(slot))
-            MedActionReceiver.ACTION_UNDO -> id?.let { undoDose(it, slot) }
+            MedActionReceiver.ACTION_UNDO -> id?.let { undoDose(it, slot, intent.group()) }
             MedActionReceiver.ACTION_TASK_DONE -> id?.let { taskDone(it) }
             MedActionReceiver.ACTION_TASK_TOMORROW -> id?.let { taskTomorrow(it) }
             MedActionReceiver.ACTION_TASK_UNDO -> id?.let {
-                undoTask(it, intent.getStringExtra(MedActionReceiver.EXTRA_NEXT))
+                undoTask(it, intent.getStringExtra(MedActionReceiver.EXTRA_NEXT), intent.group())
             }
         }
     }
@@ -174,8 +183,14 @@ class MedActions(
         coordinator.snooze(AlarmChannel.MED_DOSE, "$med:$laters", MedAlarmPlanner.LATER_MIN, false)
     }
 
-    private suspend fun undoDose(id: String, slot: Int) {
-        repo.undo(MedUndo.Rows(doses = mapOf(id to null)))
+    private fun Intent.group() = getStringExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP)
+
+    /** 011 review R6: the group that wrote [id] just now (the answer's own change). */
+    private suspend fun groupOf(table: String, id: String) = db.changeJournalDao().latestGroupOf(table, id)
+
+    private suspend fun undoDose(id: String, slot: Int, group: String?) {
+        // 011 review R6: revert the change the answer made; an answer from before 1.9 takes the old inverse.
+        repo.undoNotification(group) { repo.undo(MedUndo.Rows(doses = mapOf(id to null))) }
         nm.cancel(MedAlarmPlanner.answerId(slot))
         coordinator.recompute()
     }
@@ -188,9 +203,13 @@ class MedActions(
         coordinator.recompute()
     }
 
-    private suspend fun undoTask(id: String, next: String?) {
-        repo.setDone(id, false)
-        next?.let { repo.undo(MedUndo.Rows(tasks = mapOf(it to null))) }
+    private suspend fun undoTask(id: String, next: String?, group: String?) {
+        // 011 review R6: one revert takes back the done and the next repeat it created — exactly the answer's change;
+        // an answer from before 1.9 takes the old inverse.
+        repo.undoNotification(group) {
+            repo.setDone(id, false)
+            next?.let { repo.undo(MedUndo.Rows(tasks = mapOf(it to null))) }
+        }
         nm.cancel(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
     }
 
@@ -208,7 +227,8 @@ class MedActions(
                 val time = hhmm(clock.nowMillis())
                 val line = site?.let { context.getString(R.string.med_answer_taken_site, time, siteName(it)) }
                     ?: context.getString(R.string.med_answer_taken, time)
-                answer(slot, line, MedActionReceiver.undo(context, slot, w.id))
+                val group = groupOf(app.kalil.core.journal.JournalTables.MED_DOSE, w.id)
+                answer(slot, line, MedActionReceiver.undo(context, slot, w.id, group))
                 return
             }
             is DoseWrite.AlreadyMarked ->
@@ -225,10 +245,15 @@ class MedActions(
         }
         val next = repo.nextRepeat(task)
         repo.setDone(id, true, next)
+        val group = groupOf(app.kalil.core.journal.JournalTables.MED_TASK, id)
         local.snoozeMedTask(id, null)
         val name = context.getString(MedAlarmPlanner.taskKindName(task.kind))
         val b = builder(context.getString(R.string.med_answer_done, name))
-            .addAction(0, context.getString(R.string.action_undo), MedActionReceiver.taskUndo(context, id, next?.id))
+            .addAction(
+                0,
+                context.getString(R.string.action_undo),
+                MedActionReceiver.taskUndo(context, id, next?.id, group),
+            )
         if (canNotify(context)) {
             @android.annotation.SuppressLint("MissingPermission")
             nm.notify(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID, b.build())

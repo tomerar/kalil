@@ -498,6 +498,9 @@ class LibraryRepository
         /** Undo of [saveOwner]: a new row is tombstoned, an updated one gets its values back (G20 revert rules). */
         suspend fun revertSave(delta: LibraryDelta) = food.transaction { writes.revert(delta) }
 
+        /** D-94: where a log through the library on a closed day leaves its ask (011 review R7). */
+        val dayLockAsks: app.kalil.data.journal.DayLockAsks get() = food.changes.dayLockAsks
+
         suspend fun byBarcode(barcode: String): LibraryFoodEntity? = dao.byBarcode(barcode)
 
         /** 007 T521 (A-11): the meal a picker opens with ([FoodRepository.preselect]). */

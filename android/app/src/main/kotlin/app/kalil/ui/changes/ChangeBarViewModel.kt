@@ -1,0 +1,123 @@
+package app.kalil.ui.changes
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.core.journal.BarAction
+import app.kalil.core.journal.ChangeGroups
+import app.kalil.core.journal.ChangeSummary
+import app.kalil.core.journal.GroupMeta
+import app.kalil.core.journal.Kind
+import app.kalil.core.journal.RowKey
+import app.kalil.data.journal.ChangeJournalRepository
+import app.kalil.data.journal.RevertResult
+import app.kalil.data.repo.DayClock
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** What the change bar shows (ux §6.2): the group, its sentence data, its action, today's count, a blocked Undo. */
+data class BarUi(
+    val group: GroupMeta,
+    val summary: ChangeSummary?,
+    val action: BarAction,
+    val count: Int,
+    /** „<name> נערך אחרי זה“: the rows changed since, when Undo could not run (nothing was written). */
+    val changedSince: List<RowKey>? = null,
+)
+
+/**
+ * 011 T605 (FR-H42, H46, ux §6.3): the change bar's state machine, read from the journal — so it has no timeout, a
+ * tab switch never hides it, and after process death the newest undismissed change of today is back. Activity-scoped
+ * (one bar above every tab).
+ */
+@HiltViewModel
+class ChangeBarViewModel
+    @Inject
+    constructor(
+        private val journal: ChangeJournalRepository,
+        private val clock: DayClock,
+    ) : ViewModel() {
+        private val today = MutableStateFlow<String?>(null)
+        private val blocked = MutableStateFlow<Pair<String, List<RowKey>>?>(null)
+
+        val state: StateFlow<BarUi?> = combine(journal.groups(), journal.medOn, today, blocked) {
+            groups,
+            medOn,
+            day,
+            b,
+            ->
+            val metas = groups.map { it.meta }
+            val shown = day?.let { ChangeGroups.bar(metas, it, medOn) }
+            shown?.let { g ->
+                val action = ChangeGroups.barAction(g, metas)
+                BarUi(
+                    group = g,
+                    summary = sentenceOf(groups.first { it.meta.groupId == g.groupId }.summary, g, action, metas),
+                    action = action,
+                    count = ChangeGroups.barCount(metas, day, medOn),
+                    changedSince = b?.takeIf { it.first == g.groupId }?.second,
+                )
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        init {
+            refreshDay()
+        }
+
+        /** A new logical day hides the bar (ux §6.3); called when the app comes back to the foreground. */
+        fun refreshDay() {
+            viewModelScope.launch { today.value = clock.today() }
+        }
+
+        private val taps = TapGuard()
+
+        /** 011 review R11: the window after an action in which another tap is the same tap (tests may shorten it). */
+        internal var tapWindowMs: Long
+            get() = taps.windowMs
+            set(value) {
+                taps.windowMs = value
+            }
+
+        /**
+         * „בטל“ or the effect verb: both revert the shown group (a redo is the revert of the revert). 011 review R11:
+         * a double tap acts once — taps while a revert runs, or within [tapWindowMs] after it, are ignored.
+         */
+        fun act() {
+            val g = state.value?.group ?: return
+            if (!taps.start()) return
+            viewModelScope.launch {
+                try {
+                    val result = journal.revert(g.groupId)
+                    blocked.value = (result as? RevertResult.Changed)?.let { g.groupId to it.rows }
+                } finally {
+                    taps.end()
+                }
+            }
+        }
+
+        /**
+         * A revert's summary names what it reverted; a redo (a revert of a revert) is the original change again, so
+         * its sentence reads as the original („נמחק: …“), never as an undo.
+         */
+        private fun sentenceOf(
+            summary: ChangeSummary?,
+            group: GroupMeta,
+            action: BarAction,
+            groups: List<GroupMeta>,
+        ): ChangeSummary? = when {
+            summary == null || group.kind != Kind.REVERT -> summary
+            action is BarAction.Redo -> summary.copy(kind = Kind.REVERT, revertsKind = action.originalKind)
+            else -> ChangeGroups.originalKindOf(group, groups)?.let { summary.copy(kind = it, revertsKind = null) }
+        }
+
+        /** ✕: stored on the group, so it stays hidden after a restart. */
+        fun dismiss() {
+            val g = state.value?.group ?: return
+            viewModelScope.launch { journal.dismiss(g.groupId) }
+        }
+    }

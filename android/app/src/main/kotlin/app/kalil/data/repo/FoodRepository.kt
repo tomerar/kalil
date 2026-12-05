@@ -19,7 +19,10 @@ import app.kalil.food.LibraryWrites
 import app.kalil.food.SideEffects
 import app.kalil.food.UndoEvent
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -296,6 +299,9 @@ class FoodRepository
         private val clock: DayClock,
         internal val writeClock: WriteClock = WriteClock(clock, WriteClock.databaseHighWater(db)),
         private val fastBreak: FastBreakThreshold = FastBreakThreshold(),
+        /** 011 T603: every food write is one journaled change (FR-H40). */
+        internal val changes: app.kalil.data.journal.ChangeWriter =
+            app.kalil.data.journal.ChangeWriter(db, clock, writeClock),
     ) {
         private val entries = db.foodEntryDao()
         private val items = db.foodItemDao()
@@ -305,6 +311,18 @@ class FoodRepository
 
         /** 008 FR-E08, A-4: an entry in a skipped slot (or on a FASTED day) clears it in the same transaction. */
         private val days = DayStatusWrites(db.dayStatusDao(), clock, writeClock)
+
+        init {
+            // 011 review R2 (A-2, D-54): every revert — the bar, the sheet, the tray, a notification — recomputes the
+            // fast from the food in its own transaction, like the forward write.
+            changes.onRevert(FAST_HOOK) { area ->
+                if (area == app.kalil.core.journal.Area.MED) return@onRevert null
+                val threshold = fastBreak.kcal()
+                val legacyBefore = fastBreak.legacyBefore()
+                val step: suspend () -> Unit = { fast.run(threshold, legacyBefore = legacyBefore) }
+                step
+            }
+        }
 
         /**
          * T406/T418/T505: yesterday's counted [slot] meal not yet copied today — the one rule behind Today's chip, the
@@ -316,6 +334,12 @@ class FoodRepository
         /** The day's live entries, each with its live items, from ONE query (B14, SM-F-19: no 0-kcal flash). */
         fun observeDay(day: String): Flow<List<EntryWithItems>> =
             entries.observeDayWithItems(day).map { rows -> rows.map { it.live() } }
+                // A read that fails while its collector is already going away (a closed screen, a closed database in
+                // a test) ends as that cancellation instead of an uncaught error; a live collector still gets it.
+                .catch { e ->
+                    currentCoroutineContext().ensureActive()
+                    throw e
+                }
 
         /** T416: each day's totals since [since] (yyyy-MM-dd), newest first, from one query. */
         fun observeDayTotals(since: String): Flow<List<app.kalil.core.history.DayTotals>> =
@@ -820,8 +844,8 @@ class FoodRepository
         /** B14: deleted items are hidden (the relation loads every item of the entry). */
         private fun EntryWithItemsRow.live() = EntryWithItems(entry, items.filter { it.deletedAt == null })
 
-        /** Runs [block] in one database transaction (read-check-write without races). */
-        suspend fun <R> transaction(block: suspend () -> R): R = db.withTransaction { block() }
+        /** Runs [block] in one database transaction (read-check-write without races), as one journaled change (011). */
+        suspend fun <R> transaction(block: suspend () -> R): R = changes.change { db.withTransaction { block() } }
 
         /** Entries saved by Kalil ≤ 1.2 still marked PENDING (D-52 sweep). */
         suspend fun pending(): List<EntryWithItems> = entries.pending().mapNotNull { get(it.id) }
@@ -1091,13 +1115,25 @@ class FoodRepository
             return UndoEvent.Logged(before.id, fx)
         }
 
+        /** 011 A-10: a notification's Undo of [rowIds] in [table]; returns the ids left for the old inverse. */
+        suspend fun revertWrites(table: String, rowIds: List<String>, soleRow: Boolean = false): List<String> =
+            changes.revertWrites(table, rowIds, soleRow)
+
         /**
          * G20 Undo = the inverse, in one transaction, every row stamped by the WriteClock (never the old updatedAt):
          * a new log is deleted (its fingerprint stops counting, so a re-import is new), a Review Confirm goes back to
          * the proposal, library deltas are reverted, and the fast is recomputed (a fast that meal broke reopens,
          * SM-T-02). Idempotent: a second Undo of the same event changes nothing. False = not a food event / gone.
          */
-        suspend fun undo(event: UndoEvent): Boolean = when (event) {
+        suspend fun undo(event: UndoEvent): Boolean {
+            // 011 T603: an event that knows its change group reverts exactly that group; the per-event inverse below
+            // stays for an event built outside a change, or a group pruned/changed since (removed at T605).
+            val group = event.groupId
+            if (group != null && revertGroup(group) is app.kalil.data.journal.RevertResult.Reverted) return true
+            return legacyUndo(event)
+        }
+
+        private suspend fun legacyUndo(event: UndoEvent): Boolean = when (event) {
             is UndoEvent.Logged -> write { undoLogged(event) }
             is UndoEvent.Deleted -> restore(event.entryId)
             is UndoEvent.Edited -> write { putBack(event.before) }
@@ -1332,6 +1368,14 @@ class FoodRepository
         suspend fun softDelete(entryId: String): Boolean = write { setDeleted(entryId, deleted = true) }
 
         /**
+         * 011 review R3: [softDelete] with its Undo event built inside the change, so it carries the group — the bar
+         * offers it (no snackbar beside it) and its Undo is the journal revert. Null = nothing was deleted.
+         */
+        suspend fun deleteWithUndo(entryId: String): UndoEvent.Deleted? = write {
+            UndoEvent.Deleted(entryId).takeIf { setDeleted(entryId, deleted = true) }
+        }
+
+        /**
          * DR-04 "Recently deleted": entries deleted since [since], newest first, each with the items that
          * were deleted together with it (the ones [restore] brings back).
          */
@@ -1368,14 +1412,23 @@ class FoodRepository
         private suspend fun <R> write(block: suspend () -> R): R {
             val threshold = fastBreak.kcal()
             val legacyBefore = fastBreak.legacyBefore()
-            return withContext(NonCancellable) {
-                db.withTransaction { block().also { fast.run(threshold, legacyBefore = legacyBefore) } }
+            return changes.change {
+                withContext(NonCancellable) {
+                    db.withTransaction { block().also { fast.run(threshold, legacyBefore = legacyBefore) } }
+                }
             }
         }
+
+        /**
+         * 011 T603 (FR-H41): reverses a change group — Undo on the bar, the sheet's „בטל“, a redo (a revert of a
+         * revert) — and recomputes the fast from the food in the same transaction (D-54, the hook above).
+         */
+        suspend fun revertGroup(groupId: String): app.kalil.data.journal.RevertResult = changes.revert(groupId)
 
         companion object {
             /** G9: the same Claude block within this window is a duplicate. */
             const val DUPLICATE_WINDOW = 24L * 60 * 60_000
+            private const val FAST_HOOK = "fast"
             private const val BACKFILL_HOUR = 12
             private const val MINUTES_PER_HOUR = 60
             private const val SECONDS_PER_MINUTE = 60

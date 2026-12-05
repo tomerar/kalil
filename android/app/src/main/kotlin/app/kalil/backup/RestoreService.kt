@@ -68,6 +68,8 @@ class RestoreService
         private val secrets: SecretStore? = null,
         /** B1: restored rows carry older stamps; the clock's high-water mark is re-read after every restore. */
         private val writeClock: app.kalil.data.repo.WriteClock? = null,
+        /** 011 A-23: after the commit, the changes sheet learns that a restore emptied the history. */
+        private val deviceLocal: app.kalil.data.local.DeviceLocalStore? = null,
     ) {
         /** True when the DB already holds the owner's data (e.g. Auto Backup restored it) → ask Replace/Merge. */
         suspend fun hasLocalData(): Boolean =
@@ -430,6 +432,7 @@ class RestoreService
                 applyLanguage()
             } finally {
                 runCatching { RestoreMarker.clear(db, job.id) } // `applied` is saved: the marker is not needed (R3-02)
+                runCatching { deviceLocal?.markJournalReset(clock.millis()) } // A-23: after the commit
                 clearPending(job.id)
                 mutableHeld.value = false
                 // The data is restored: the app re-arms every alarm from it, even if a later step failed (QA C2-1).

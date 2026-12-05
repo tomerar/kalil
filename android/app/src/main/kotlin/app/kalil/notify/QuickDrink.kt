@@ -70,9 +70,13 @@ class QuickDrink
                 .any { it.drink == drink && it.ml == ml && it.loggedAt <= now }
         }
 
-        /** B7: the Undo of exactly that drink and its linked food — idempotent (a second tap changes nothing). */
-        suspend fun undo(id: String) {
-            food.deleteDrink(id)
+        /**
+         * B7: the Undo of exactly that drink and its linked food — idempotent (a second tap changes nothing). 011
+         * review R6: [group] (the change the answer made) is reverted, never a later edit; an answer posted before
+         * 1.9 carries none and takes the old inverse.
+         */
+        suspend fun undo(id: String, group: String? = null) {
+            food.changes.undoNotification(group) { food.deleteDrink(id) }
         }
 
         companion object {
