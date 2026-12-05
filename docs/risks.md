@@ -77,3 +77,8 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 | R64 | **Journal snapshots leak medication data** | Low · Major | Device-only table, excluded from the backup file and the data repo; crash masking covers journal reads; module-off hides med rows |
 | R65 | **Public users install an APK signed with the public debug key** (anyone can push a fake update) | High · Critical | 010 T580: private key + public app id before any public link; `apksigner` check in the release checklist |
 | R66 | **Owner-specific defaults reach strangers** (instructions naming the owner, a fixed 1,500 floor, the update link to an old release) | High · Major | 010 T581, T582, T588; a build test banning owner text; a stranger first-run QA (F57) at every release |
+| R67 | **Samsung Health shares no exercise or sleep to Health Connect** → the 012 switches do nothing | Medium · Minor | 012 STEP 0 data check; honest status lines; nothing depends on it |
+| R68 | **A watch workout counted twice** (typed + watch, or two apps) | Medium · Major | 012 FR-W08/W09 in `:core`, test-first; F66 |
+| R69 | **A deleted watch workout comes back** on the next open | Medium · Major | Deterministic id + insert-if-absent over tombstones (FR-W04); F66 R1 |
+| R70 | **Sleep data leaks** into backups, the repo or Claude | Low · Major | Device-only (FR-W33); SC-W3 tests |
+| R71 | **The corruption handler loses the file** while moving it aside | Low · Critical | Copy + fsync + size check before delete; fixture test (F70 I1) |

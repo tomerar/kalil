@@ -36,9 +36,9 @@ first. I would rather find these now, in a calm pass, than on my phone at 22:00.
   option, log it in ops/questions.md as "assumed, to confirm", and continue. Ask everything in ONE AskUserQuestion
   round at the very end, after the beta is built. Only for data loss, security or medication safety: take the safer
   option, then continue.
-- Scope: fixes, dead-code removal, tests, docs. No new features. The items I deferred to "1.9.1" (Claude item rows,
-  Add-food details D11-10, the day list under the calendar, journaling the fast, „אל תציע“ in the bar) move to 1.9.2;
-  write that in ops/questions.md and do not build them.
+- Scope: fixes, dead-code removal, tests, docs. No new features. Claude item rows (D11-06) and the Add-food details
+  (D11-10) move to 1.9.2 (`specs/012-watch-and-finish/`); do not build them. Correction (architect 2026-12-05): the day
+  list already opens from Food's 📅 (built in 1.9.0); the fast and „אל תציע“ stay as built (owner (a), R10/R18).
 - Regression-first: every bug = a failing test first (red line in ops/build-log.md), then the fix, then green.
 - It is unacceptable to delete, skip, weaken or @Ignore a test to make the gate pass. If a test is wrong, prove it in
   the log and fix the test's expectation with the spec line that justifies it.
