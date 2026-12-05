@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-035 A crafted backup's photo path could read or write any app file — S1 — status: verified
+Flow: F02 restore / F07 sync (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-1)
+Steps: restore a backup / GitHub snapshot with an entry `photoPath = "../databases/<db>"`, photo sharing on, next push.
+Expected: only photos under files/photos are ever read, written or uploaded; the meal is kept.
+Actual: the path was used as is — the push uploaded the file it named (the Room DB, medication tables included), the
+GitHub photo restore wrote repo bytes to it, and a malformed `logicalDay` crashed the photo step after the restore.
+Fix: `PhotoStore.isSafePath` at parse (a bad path → null, the row kept) + `PhotoStore.resolve` (canonical, inside
+files/photos) at every use; malformed days skipped. Regression test F101PhotoPathTraversalTest — red before, green after.
+
 ### BUG-034 The weigh-in reminder never rang when he wakes after 07:30 — S2 — status: verified
 Flow: F31 (shapes: good G3, edge E2)  ·  Build: 1.4.3-beta.107 (owner's phone, 2026-11-30)
 Steps: My day with a wake-up after 07:30 (quiet hours end e.g. 08:00), the weigh-in time never changed → Settings ›

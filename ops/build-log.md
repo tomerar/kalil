@@ -2743,3 +2743,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   SKILL.md): no Must fix; ~360 lines removable with proof; F03_B1 guards a dead banner rule → fix plan F1-40.
 - Phase 2: six fresh hunters → fix plan `ops/qa/finish-1.9.1-fixplan.md` (F1-01…F1-41: 1 S1 security, 1 S1 photo,
   ~12 S2, ~18 S3, S4 polish). Not-bugs and assumed questions logged there and in `ops/questions.md`.
+- F1-01 red: F101PhotoPathTraversalTest.`F1-01 a traversal photoPath from a GitHub snapshot is dropped…` —
+  StringIndexOutOfBoundsException at GitHubRestore.restorePhotos (a malformed `logicalDay` after the restore committed);
+  the restored `photoPath` "../f101-secret.jpg" was kept as is (no check anywhere).
+- F1-01 green: same test — `PhotoStore.isSafePath` (`^photos/\d{4}/\d{2}/[A-Za-z0-9-]+\.jpg$`) drops a bad path at
+  parse (the meal stays, photo null), `PhotoStore.resolve` (canonical path inside files/photos) guards every read/write
+  (export, GitHub/folder photo restore, Claude round, notification, display); a malformed day is skipped in the photo
+  restore and the repo export. The code part landed early in e2b90e2 (swept by an unrelated docs commit).
