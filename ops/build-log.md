@@ -2735,3 +2735,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Phase 0 (2026-12-05): branch `finish-1.9.1` from main 189214c. Checklist `ops/qa/finish-1.9.1.json` (506 items: 63
   flows × 7 shapes, J1–J20, I01–I10, D01–D23 owner decisions, Q01–Q12 quality). 27 flow-shapes have no catalog case
   yet (to design in Phase 3). No emulator/device and no ponytail/EGM plugin in this container (noted per item).
+- Phase 0 baseline gate (one run, `--rerun-tasks --continue`, 7 read-only reviewers running at the same time):
+  ktlint, detekt, lint green; `:core:test` green; `:app:testDebugUnitTest` 1939 tests, **1 failed** (F49ProteinLowIntakeTest
+  F49_G2 — full-run only, passes alone), 1 skipped; buildSrc tests, `verifyRoborazziDebug`, `assembleDebug` green;
+  `qa_coverage.py --check` 820/820. Flakes are now checklist item B41 (no flaky test allowed at the end).
+- Phase 1 ponytail (plugin not installable here; its review skill run by a fresh agent from the plugin's own
+  SKILL.md): no Must fix; ~360 lines removable with proof; F03_B1 guards a dead banner rule → fix plan F1-40.
+- Phase 2: six fresh hunters → fix plan `ops/qa/finish-1.9.1-fixplan.md` (F1-01…F1-41: 1 S1 security, 1 S1 photo,
+  ~12 S2, ~18 S3, S4 polish). Not-bugs and assumed questions logged there and in `ops/questions.md`.

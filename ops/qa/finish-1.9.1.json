@@ -3518,7 +3518,7 @@
   "area": "quality",
   "what": "Phase 6: gate green twice, no flaky test",
   "status": "todo",
-  "evidence": ""
+  "evidence": "baseline 2026-12-05: ktlint/detekt/lint ok, :app 1939 tests 1 failed (F49_G2 flake), buildSrc ok, Roborazzi ok, assembleDebug ok, coverage 820/820"
  },
  {
   "id": "Q10",
@@ -3820,5 +3820,12 @@
   "what": "F1-40 (ponytail) Dead 1.8 code with proof (DiaryRoute, …) — from the ponytail review.",
   "status": "todo",
   "evidence": ""
+ },
+ {
+  "id": "B41",
+  "area": "bug",
+  "what": "Full-run-only flakes (no flaky test allowed): F49ProteinLowIntakeTest F49_G2 (baseline), F48_M2, F39_G3, F37_B1, ChangeBarUiTest F61_G1, EditEntrySheetTest F23_U1, TodayT419FixesTest FT-01, T416 L9, T473 F33_G1 — all pass alone; cross-test leak (Compose main dispatcher / view models outliving their DB). Find the leak, fix it without weakening assertions.",
+  "status": "todo",
+  "evidence": "baseline gate0-a: 1939 tests, 1 failed (F49_G2), 1 skipped"
  }
 ]
