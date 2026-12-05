@@ -285,7 +285,7 @@ fun DrinkEditor(
     var drink by rememberSaveable { mutableStateOf(editing?.drink ?: DrinkCatalog.WATER) }
     var ml by rememberSaveable { mutableStateOf(editing?.ml?.toString().orEmpty()) }
     var minute by rememberSaveable { mutableStateOf<Int?>(null) }
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) } // F1-36a
     val amount = ml.toIntOrNull()?.takeIf { it in 1..WaterRepository.MAX_ML_PER_ENTRY }
     val name = drinkName(drink)
     val save = { amount?.let { onSave(drink, it, name, minute) } }

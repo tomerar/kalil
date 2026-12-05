@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-072 Home polish: dialogs closed on rotation, tip 2 pointed at „this card“, a stale History opened today — S4 — status: verified
+Flow: F60 home, F65 navigation, T416 History (shapes: interruption, first-time, edge)  ·  Build: 1.9.0 (finish-1.9.1
+hunts H4-9, H4-10, H4-13)
+Steps: (a) home → tap the rings (or a weigh-in, the weight dialog, the break-fast question) → rotate; (b) the first
+tips → tip 2; (c) Food 📅 › the day list open past 04:00 → tap yesterday.
+Expected: (a) the dialog stays; (b) the tip says where the card is (tips show in place, no arrows); (c) yesterday opens.
+Actual: (a) the dialog closed; (b) „This card always shows…“ — the tip is itself a card, and „always“ isn't so on
+other days; (c) home showed today.
+Fix: those dialogs are saveable; tip 2 reads „The card below shows…“ / „הכרטיס למטה מראה…“; History picks against the
+clock's day now. Regression test F136HomePolishTest — red before, green after.
+
 ### BUG-071 Food entry polish: field vs results after a process death, a lost Undo line, "1,200" as 1.2, a double „מחק“ — S4 — status: verified
 Flow: F63 Add food, F04 manual, F05 edit sheet (shapes: interruption, recovery, bad, edge)  ·  Build: 1.9.0 (finish-1.9.1
 hunts H3-4, H3-6, H3-10)

@@ -1109,7 +1109,7 @@
     <string name="onb_day_skip">Continue with the automatic fix</string>
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
-    <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
+    <string name="coach_next">The card below shows the one thing worth doing now. Tap it to start.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>

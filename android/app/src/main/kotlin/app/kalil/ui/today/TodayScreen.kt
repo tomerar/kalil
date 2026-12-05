@@ -170,7 +170,7 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
-    var weightDialog by remember { mutableStateOf(false) }
+    var weightDialog by rememberSaveable { mutableStateOf(false) } // F1-36a: a rotation keeps it open
     // Each widget tap opens the dialog once: coming back to Today never reopens it (review).
     var handledWeight by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(weightRequest) {
@@ -250,7 +250,9 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     // Back from the background → today again after 30 min (G18, review H2): SelectedDay, driven by MainActivity.
-    var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
+    var pendingCapture by rememberSaveable(stateSaver = PendingCaptureSaver) { // F1-36a
+        mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
+    }
     val scope = rememberCoroutineScope()
     val medVm = hiltViewModel<app.kalil.ui.med.MedCardViewModel>()
     val medCard = medicationCardSlot(snackbar, medVm) {
@@ -776,7 +778,7 @@ private fun Header(
     onRingsHintSeen: () -> Unit = {},
 ) {
     // U-D-11: the three rings explain themselves on tap (a legend with words and numbers).
-    var legend by remember { mutableStateOf(false) }
+    var legend by rememberSaveable { mutableStateOf(false) } // F1-36a
     val openLegend = {
         legend = true
         if (state.ringsHint) onRingsHintSeen() // T478 (A-6): a tap on the rings or on the hint sets it
@@ -1285,7 +1287,7 @@ private fun HeroContent(
     onPending: (() -> Unit)?,
 ) {
     // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
-    var timeline by remember { mutableStateOf(false) }
+    var timeline by rememberSaveable { mutableStateOf(false) } // F1-36a
     val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     when (hero) {
@@ -1646,3 +1648,12 @@ private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
 
 private const val DAY_START_MIN = 4 * 60
 private const val MINUTES_PER_DAY_UI = 24 * 60
+
+/** F1-36a: the break-fast question waiting for an answer (method and meal) survives a rotation. */
+internal val PendingCaptureSaver = androidx.compose.runtime.saveable.Saver<Pair<CaptureMethod, MealSlot?>?, String>(
+    save = { pending -> pending?.let { (method, slot) -> "${method.name}|${slot?.name.orEmpty()}" } },
+    restore = { text ->
+        val (method, slot) = text.split('|')
+        CaptureMethod.valueOf(method) to slot.takeIf { it.isNotEmpty() }?.let(MealSlot::valueOf)
+    },
+)

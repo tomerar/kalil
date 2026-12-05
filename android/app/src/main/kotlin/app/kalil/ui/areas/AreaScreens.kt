@@ -160,7 +160,9 @@ fun WeightAreaScreen(
     onEdit: (WeightEntryEntity, Double) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    var editing by remember { mutableStateOf<WeightEntryEntity?>(null) }
+    // F1-36a: the open editor is kept by its row id, so a rotation keeps it open.
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editing = editingId?.let { id -> rows.firstOrNull { it.id == id } }
     var weighing by rememberSaveable { mutableStateOf(false) }
     AreaScaffold(R.string.area_weight, onBack, onOpenChanges) {
         if (state.trend.isNotEmpty()) item { WeightChart(state) }
@@ -170,10 +172,10 @@ fun WeightAreaScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.area_quick_weigh)) }
         }
-        weighInRows(rows) { editing = it }
+        weighInRows(rows) { editingId = it.id }
     }
     editing?.let { row ->
-        WeighInEditor(row, onSave = { onEdit(row, it) }, onDelete = { onDelete(row.id) }) { editing = null }
+        WeighInEditor(row, onSave = { onEdit(row, it) }, onDelete = { onDelete(row.id) }) { editingId = null }
     }
     if (weighing) {
         app.kalil.ui.components.WeightDialog(

@@ -3790,8 +3790,8 @@
   "id": "B36",
   "area": "bug",
   "what": "F1-36 (H4-9, H4-10, H4-13) Dialogs lost on rotation; `coach_next` copy; History `today` stale.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F136HomePolishTest (3) red→green; BUG-072; home dialogs rememberSaveable (legend, timeline, weight, break-fast, weigh-in editor, drink time); coach_next en+iw names the card below; History open() on the clock's day"
  },
  {
   "id": "B37",

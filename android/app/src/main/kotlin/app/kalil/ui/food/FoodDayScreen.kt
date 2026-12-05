@@ -110,7 +110,9 @@ fun FoodDayRoute(
     var snackSheet by rememberSaveable { mutableStateOf(false) }
     var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
     LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
-    var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
+    var pendingCapture by rememberSaveable(stateSaver = app.kalil.ui.today.PendingCaptureSaver) { // F1-36a
+        mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
+    }
     val scope = rememberCoroutineScope()
     FoodDayScreen(
         state = state,

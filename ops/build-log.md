@@ -3031,3 +3031,17 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `duplicate`, CR-02). Test note: under Robolectric the quick-save dialog over the focused search never lets Compose
   idle (other dialogs do), so (b) drives the clock by hand and reads line 2 from the tray state. F135, ui.add.*,
   ui.edit.*, ui.library.*, ui.claude.*, F04*, F37*, F40*, F124*, T419* = 391 tests green.
+- F1-36 red: F136HomePolishTest (3) — (a) the rings legend open, a rotation (StateRestorationTester): `could not find
+  … 'Today's three rings'` (plain `remember`); (b) `coach_next expected to contain: below but was: This card always
+  shows the one thing worth doing now — tap it.` (011 T613: the tips show in place, no arrows, so a tip names its
+  place — „This card“ reads as the tip itself; „always“ is not so on an earlier or a planned day); (c) History opened
+  on Sat 7.11 and left open past 04:00, a tap on Sat: `condition still false … (null)` (the pick was made on the stale
+  „today“, so it was over at once and home showed Sunday).
+- F1-36 green: same tests — (a) home's dialogs are saveable: Today's weight dialog, rings legend, day timeline and
+  break-fast question (`PendingCaptureSaver`, also Food's), the Weight area's weigh-in editor (kept by row id), the
+  drink editor's time picker; (b) coach_next en „The card below shows the one thing worth doing now. Tap it to start.“,
+  iw „הכרטיס למטה מראה את הדבר האחד ששווה לעשות עכשיו. הקש עליו כדי להתחיל.“ („הקש“ as coach_1); (c)
+  `HistoryViewModel.open` picks against the clock's day now and the rows read the clock's day at each update. Test
+  note: the weigh-in editor (a dialog with a focused field) never idles under StateRestorationTester, so the legend is
+  the rotation regression; the editor's fix is the same `rememberSaveable`. F136, ui.today.*, ui.food.*, ui.areas.*,
+  ui.diary.*, T416*, i18n*, Copy*, F10*, *Fast* = 308 tests green; no screenshot shows tip 2.
