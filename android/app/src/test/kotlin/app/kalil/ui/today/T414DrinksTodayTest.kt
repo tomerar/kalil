@@ -125,6 +125,7 @@ class T414DrinksTodayTest {
         // home's Water card: its pill is „+<last drink>“ (011 round 5 Q2)
         val pill = hasContentDescription("Log again: Water", substring = true)
         until { compose.onAllNodes(pill).fetchSemanticsNodes().isNotEmpty() }
+        until { rig.screenLoaded() } // B41: tap once the screen is in
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
             .performScrollToNode(pill)
         with(rig) { cd("Log again: Water").tap() }
@@ -132,6 +133,9 @@ class T414DrinksTodayTest {
         assertThat(rig.taps).isEqualTo(1)
         until { rig.lastUndo() is UndoEvent.WaterLogged }
         val first = rig.lastUndo()
+        // B41: …and once Today shows the first cup — the card redraws with it, and a tap made while it moved was lost
+        // (full run: the second cup never came, 10 s).
+        until { rig.vm.state.value.waterEntries.size == 1 }
 
         // FT-06 (P9, P10): a moment later, the same drink is logged at once — no "log again?" question — and its
         // Undo takes back exactly that one, so a mistaken double tap costs one tap to fix.
