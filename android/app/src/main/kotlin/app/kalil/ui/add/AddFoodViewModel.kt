@@ -522,7 +522,15 @@ class AddFoodViewModel
 
         private suspend fun logOnce(key: String, quickKcal: Double?, write: suspend () -> Any?) {
             val outcome = try {
-                withContext(NonCancellable) { write() }
+                withContext(NonCancellable) {
+                    // F1-32 (H3-7): restored after a process death with the id the last "+" already used — this tap
+                    // is a new item: it gets its own id (never dropped as „already saved“).
+                    write().let { first ->
+                        if (first !is LogOutcome.AlreadySaved) return@let first
+                        entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
+                        write()
+                    }
+                }
             } catch (e: app.kalil.data.journal.DayClosedException) {
                 // 011 review R8 (D-94): „פתח והוסף“ runs this same "+" — the tray, the next id and the search follow.
                 food.changes.dayLockAsks.instead(e) { writes.withLock { logOnce(key, quickKcal, write) } }

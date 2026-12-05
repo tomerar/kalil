@@ -2966,3 +2966,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   device transfer); AutoBackupRulesTest green. „Keep the newest 3“ not done: the backup contract says safety copies
   are never pruned automatically and the phone's copy can be the only one (no folder) — data safety, the safer
   option; logged in ops/questions.md (v1.9.1 finish, item 4, assumed, to confirm).
+- F1-32 red: F132AlreadySavedNextTapTest — Add food restored with the id its last "+" already used, then "+" Rice:
+  `condition still false after 10000 ms: rice logged TrayUi(items=[] …)` (the write met its own id, AlreadySaved: no
+  item, no tray, the id rotated — the tap was lost); F132DoubleDoneTest — two taps on ✕ „סיום“ in one frame, Add food
+  opened from Food: `not on FoodRoute: [null, TodayRoute]` (the second `backToOrigin` popped Food too).
+- F1-32 green: same tests — `AddFoodViewModel.logOnce`: an AlreadySaved "+" gets a fresh id and writes once more (in
+  the same NonCancellable write); Add food's „סיום“ / Back leave only while Add food is the current entry. F132*,
+  ui.add.*, ui.more.*, ui.food.*, T609*, F113*, AppShell* = 97 tests green.

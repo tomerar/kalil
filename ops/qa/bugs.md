@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-066 After a process death the next "+" in Add food was dropped; a double „סיום“ landed on Today — S3 — status: verified
+Flow: F63 Add food stays open (shapes: interruption, recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunts H3-7, H3-8)
+Steps: Add food → "+" Apple → the process is killed before the next id was saved → back in → "+" Rice. Or: Add food
+from Food → tap ✕ „סיום“ twice quickly.
+Expected: Rice is logged and in the tray; „סיום“ returns to Food once.
+Actual: Rice met Apple's id („already saved“) — nothing logged, no tray line, no message; the second „סיום“ popped
+Food as well and landed on Today.
+Fix: an „already saved“ "+" gets a new id and is written; „סיום“ / Back act only while Add food is in front.
+Regression tests F132AlreadySavedNextTapTest, F132DoubleDoneTest — red before, green after.
+
 ### BUG-065 The restore safety copies counted toward the Auto Backup quota — S3 — status: verified
 Flow: F03 backup / restore × Android Auto Backup (shapes: edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-4)
 Steps: a few Replace restores (each keeps `files/restore-safety/kalil-before-restore-….json`, a full backup).

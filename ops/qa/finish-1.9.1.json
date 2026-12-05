@@ -3762,8 +3762,8 @@
   "id": "B32",
   "area": "bug",
   "what": "F1-32 (H3-7, H3-8) AlreadySaved after a process death drops the next tap; a double „סיום“ lands on Today.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F132AlreadySavedNextTapTest + F132DoubleDoneTest red→green; BUG-066"
  },
  {
   "id": "B33",

@@ -542,10 +542,14 @@ fun KalilApp(
                     composable<AddFoodDest> { entry ->
                         val day = entry.toRoute<AddFoodDest>().day // T408: the sheet's other ways keep the day
                         // 011 T609 (FR-H30): a log stays here; „סיום“ / Back leave to where the flow started.
+                        // F1-32 (H3-8): a second „סיום“ / Back in the same frame leaves nothing more (never Food too).
+                        val leave = {
+                            if (navController.currentBackStackEntry?.id == entry.id) navController.backToOrigin()
+                        }
                         AddFoodRoute(
-                            onBack = { navController.backToOrigin() },
+                            onBack = leave,
                             onLogged = {},
-                            onDone = { navController.backToOrigin() },
+                            onDone = leave,
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
