@@ -226,7 +226,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: an upgrade test (1.8 DB + store → first launch shows the card once; a second launch doesn't); a
     fresh-install test (never shows); 0 i18n mismatches; no orphan strings.
 
-- [ ] **T614 Checkpoint + release v1.9.0**
+- [x] **T614 Checkpoint + release v1.9.0** ✅ 2026-12-05, local beta 1.9.0-beta.114 (chat file)
   - Steps (skills `kalil-checkpoint`, `kalil-qa`, `kalil-release`):
     1. Full gate twice: build, `:core` + app tests, lint, detekt, ktlint, screenshots he/en/dark/200 %, i18n.
     2. QA F60–F65 in the seven shapes (qa-flows.md), plus the tap-budget tests (SC-H3) and the function-table tests

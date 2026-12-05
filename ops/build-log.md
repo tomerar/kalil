@@ -2713,3 +2713,20 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   passed in the first run; `verifyRoborazziDebug` and `assembleDebug` green; `qa_coverage.py --check` 748/748.
 - Device checks: TalkBack on the change bar (read once?), a closed-day ask after rotation (taps "+" again), a
   notification Undo after a later edit (nothing written), the what-moved card after the bar's in-place update.
+
+## 2026-12-05 — v1.9.0 (011 calm home) checkpoint + local beta (T614)
+- Owner answers 2026-12-05: D11-06 (a) entry rows now, item rows 1.9.1; D11-10 (a) 1.9.1; backup banner (a) top of
+  home; „האוכל שלי“ (a); the 1.8 day list **now**: Food's 📅 „ימים קודמים“ opens it (`PastDaysRoute`, same list, full
+  screen; SC-H4 row added, 1.8 Diary → day 2 taps, 1.9 Food → 📅 → day 3). New rule in CLAUDE.md: never wait for
+  answers; one question round at the end.
+- Drift fixes D11-01…D11-25 (fixer): real F60–F65 tests (fast scroll/fling never deletes, SC-H3 budgets, SC-H4 table),
+  D11-03 revert rule, D11-08 closed-day ⋮, D11-02 day in sentences, D11-04 one medication card, D11-05 My foods → bar.
+- `FROZEN_V6_SHA256` set (88460a1b…); version 1.9.0.
+- Gate ×2 (`--rerun-tasks`): run 2 fully green — ktlint, detekt, lint, `:core:test`, `:app:testDebugUnitTest` 1939
+  (1 skipped), buildSrc tests, `verifyRoborazziDebug`, `assembleDebug`, `qa_coverage.py --check` 820/820. Run 1: three
+  full-run-only failures (F48_M2, F39_G3, F37_B1 — main dispatcher left busy by an earlier test), all pass alone.
+- Ponytail: plugin not installed in this container — not run.
+- SC-H5 cold start and the upgrade over 1.8.1 on a real phone: device checks (no emulator here); Migration5To6Test
+  covers the data path.
+- Local beta: `app.kalil.beta` 1.9.0-beta.114 (10900114), fixed key 3F:24:7B…, smoke OK, 20.1 MB, sha256 4c674638…;
+  sent as a chat file. Next run number 115.
