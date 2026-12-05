@@ -22,3 +22,8 @@ at 12 % (cream on cream disappears). Reduce-motion turns every animation off.
 **Files:** `build_bubble.py` (edit numbers here, re-run; never hand-edit SVGs), `icon-background.svg`,
 `icon-foreground.svg`, `icon-full.svg`, `icon-dark.svg`, `icon-monochrome.svg`, `ic-stat.svg`, `splash-icon.svg`,
 `mood-*.svg` (hello, logging, nicejob, nudge, empty, closed, glow, sleep, welcome, thinking, oops, safe).
+
+## Approved ChatGPT assets (2026-12-05)
+The owner chose ChatGPT art for every bubble asset; the SVGs above are a fallback only.
+- `chatgpt/icon-monochrome.png`: themed-icon layer, 1024², black + alpha, circle r = 0.294 W (inside the 0.3056 safe zone). Two eyes and a smile cut out, nothing else.
+- `chatgpt/ic-stat.png`: notification icon, white + alpha. The ChatGPT original is cropped so the circle fills the 22/24 dp live area, which makes the face readable at 24 px.
