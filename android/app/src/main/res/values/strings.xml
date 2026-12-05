@@ -515,7 +515,6 @@
     <string name="walk_title">A short walk?</string>
     <string name="walk_text_steps">%1$s of %2$s steps so far today. Ten minutes outside helps.</string>
     <string name="walk_text">Ten minutes outside helps.</string>
-    <string name="tile_workouts">Workouts this week</string>
     <string name="tile_micro">Quick exercises</string>
     <string name="tile_steps_enable">Connect steps from your phone</string>
     <string name="tile_log">Log</string>
@@ -977,11 +976,7 @@
     <string name="tile_open_week">Show the last 7 days</string>
     <string name="tile_sheet_now">Now</string>
     <string name="week_none">none</string>
-    <string name="weight_open_chart">Open weight chart</string>
-    <string name="weight_week_cd">Weight in the last 7 days, oldest first: %1$s kg</string>
     <string name="steps_week_cd">Steps in the last 7 days, oldest first: %1$s</string>
-    <string name="workouts_week_cd">Workouts per day in the last 7 days, oldest first: %1$s</string>
-    <string name="micro_week_cd">Quick exercises per day in the last 7 days, oldest first: %1$s</string>
     <string name="progress_past_fasts">Past fasts</string>
     <string name="progress_more">More</string>
     <!-- v1.4.1 Snap -->

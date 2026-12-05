@@ -216,13 +216,7 @@ fun MovementAreaScreen(
     AreaScaffold(R.string.area_movement, onBack, onOpenChanges) {
         // 011 T611 (function table): the 1.8 steps tile and its 7-day sheet live here — and, with steps off, the way
         // to connect them (U-D-13).
-        item {
-            app.kalil.ui.today.TileSheetContent(
-                app.kalil.ui.today.TileSheet.STEPS,
-                app.kalil.ui.today.TodayUiState(),
-                m,
-            )
-        }
+        item { app.kalil.ui.today.StepsWeekContent(m) }
         if (!m.stepsOn) {
             item {
                 androidx.compose.material3.TextButton(

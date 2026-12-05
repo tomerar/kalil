@@ -546,7 +546,6 @@
     <string name="walk_title">הליכה קצרה?</string>
     <string name="walk_text_steps">%1$s מתוך %2$s צעדים עד עכשיו. עשר דקות בחוץ עוזרות.</string>
     <string name="walk_text">עשר דקות בחוץ עוזרות.</string>
-    <string name="tile_workouts">אימונים השבוע</string>
     <string name="tile_micro">תרגילים קצרים</string>
     <string name="tile_steps_enable">חבר צעדים מהטלפון</string>
     <string name="tile_log">רשום</string>
@@ -956,11 +955,7 @@
     <string name="tile_open_week">הצג את 7 הימים האחרונים</string>
     <string name="tile_sheet_now">עכשיו</string>
     <string name="week_none">אין</string>
-    <string name="weight_open_chart">פתח את גרף המשקל</string>
-    <string name="weight_week_cd">משקל ב-7 הימים האחרונים, מהישן לחדש: %1$s ק״ג</string>
     <string name="steps_week_cd">צעדים ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
-    <string name="workouts_week_cd">אימונים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
-    <string name="micro_week_cd">תרגילים קצרים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
     <string name="progress_past_fasts">צומות קודמים</string>
     <string name="progress_more">עוד</string>
     <!-- v1.4.1 Snap -->

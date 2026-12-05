@@ -144,21 +144,14 @@ class ShellScreenshotTest {
         }
     }
 
-    /** T461 (DR-31): each tile's "today + 7 days" sheet — gaps skipped, time right→left in Hebrew. */
+    /** T461 (DR-31) → T611: the steps "today + 7 days" body in the Movement area — gaps skipped, RTL in Hebrew. */
     @Test
-    fun `T461 tile detail sheets`() {
-        for (sheet in app.kalil.ui.today.TileSheet.entries) {
-            captureMatrix("tile_sheet_${sheet.name.lowercase()}", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
-                androidx.compose.material3.Surface {
-                    app.kalil.ui.today.TileSheetContent(
-                        sheet,
-                        app.kalil.ui.today.TileSheetSamples.today,
-                        app.kalil.ui.today.TileSheetSamples.movement,
-                    )
-                }
+    fun `T461 steps week`() =
+        captureMatrix("tile_sheet_steps", MATRIX.filter { it.fontScale == 1f || !it.dark }) {
+            androidx.compose.material3.Surface {
+                app.kalil.ui.today.StepsWeekContent(app.kalil.ui.today.TileSheetSamples.movement)
             }
         }
-    }
 
     /** T414d: the daily drinks goal in My day, with how drinks count. */
     @Test

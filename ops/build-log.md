@@ -3080,3 +3080,14 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     journal by T603ChangeWriterTest. `MovementRepository.deleteMicro` now has only a test caller (MovementDriftTest)
     — not on the list, kept. Note: TodayT419FixesTest „FT-01 the Water card …“ timed out once in a 68-test filtered
     run and passed alone (19/19) — B41 candidate, not chased.
+  - 40c: `TileDetailSheet`, `TileSheetActions`, `enum TileSheet` and the WEIGHT/WORKOUTS/MICRO branches of
+    `ui/today/DetailSheets.kt` (+ the generic `SheetBody`, its buttons and `TileSheetSamples.today`); the one live
+    use, the steps body at the top of the Movement area (`AreaScreens.kt`), is now `StepsWeekContent(movement)` —
+    the same layout (its 6 `tile_sheet_steps_*` goldens verify byte-identical, AreasScreenshotTest 2/2 green).
+    Strings `weight_open_chart`, `weight_week_cd`, `workouts_week_cd`, `micro_week_cd`, `tile_workouts` (en + iw).
+    Tests: T461DetailSheetsTest „T461 the weight sheet reads its 7 weigh-ins, gaps as none“ removed — it rendered
+    only `TileSheetContent(TileSheet.WEIGHT)` (dead branch; `git grep TileSheet` in src/main before = AreaScreens'
+    STEPS call only). Today's `weightWeek` stays covered by T461 „Today keeps the last weigh-in of each of the 7
+    days“ and „V1-11“ (kept) and is read live by HomeCards' Weight card. ShellScreenshotTest „T461 tile detail
+    sheets“ → „T461 steps week“ (steps only); 18 goldens `tile_sheet_{weight,workouts,micro}_*` deleted (no
+    producer left), no golden re-recorded. ~200 lines.

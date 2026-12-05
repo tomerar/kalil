@@ -8,8 +8,6 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -62,7 +60,7 @@ class T461DetailSheetsTest {
     }
 
     // 011 T611 (FR-H01, ux §2.2): the 1.8 tiles and their 7-day sheets left home. A card opens its area — the week is
-    // there (the Weight area's chart, the Movement area's workouts and steps); the sheets below stay as components.
+    // there (the Weight area's chart, the Movement area's workouts and steps); the steps body stays (StepsWeekContent).
 
     @Test
     fun `T461 T611 the Weight card opens the Weight area in 1 tap, no sheet`() {
@@ -109,20 +107,6 @@ class T461DetailSheetsTest {
         } finally {
             org.robolectric.RuntimeEnvironment.setFontScale(1f)
         }
-    }
-
-    @Test
-    fun `T461 the weight sheet reads its 7 weigh-ins, gaps as none`() {
-        compose.setContent {
-            KalilTheme {
-                TileSheetContent(TileSheet.WEIGHT, TileSheetSamples.today, TileSheetSamples.movement)
-            }
-        }
-        compose.onNodeWithContentDescription(
-            "Weight in the last 7 days, oldest first: 93, none, 92.8, 92.9, none, 92.5, 92.4 kg",
-        ).assertExists()
-        compose.onNodeWithText("Open weight chart").assertIsDisplayed()
-        compose.onNodeWithText("Log weight").assertIsDisplayed()
     }
 
     @Test
