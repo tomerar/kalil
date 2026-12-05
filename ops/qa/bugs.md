@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-050 „שינויים“ offered a verb that could not work after undo → redo — S3 — status: verified
+Flow: F64 „שינויים“ (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-7)
+Steps: log a meal → „בטל“ → „הוסף שוב“ → „בטל“ → open „שינויים“ (or: delete a meal → „בטל“ → „מחק שוב“).
+Expected: one working verb for the change (ux §13.7).
+Actual: an older link of the chain also offered its verb; it compared the meal's `deletedAt` stamp that the later
+links had rewritten, so the tap said „נערך אחרי זה“ and wrote nothing.
+Fix: `ChangeGroups.sheet` — a group that was reverted at all carries no verb; the chain's newest link does.
+Regression test F116SheetChainActionTest — red before, green after.
+
 ### BUG-049 Undo of a My foods edit edited again since „worked“ but changed nothing — S3 — status: verified
 Flow: F25 My foods × F64 „שינויים“ (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-4)
 Steps: My foods › rename „אורז“ → „אורז מלא“ → rename again → „שינויים“ › the first rename › „בטל“.

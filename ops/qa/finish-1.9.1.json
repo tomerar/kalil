@@ -3650,8 +3650,8 @@
   "id": "B16",
   "area": "bug",
   "what": "F1-16 (H1-7) Changes sheet offers a dead action after undo → redo → undo.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F116SheetChainActionTest red→green; ChangeGroups.sheet: only a chain's newest link acts"
  },
  {
   "id": "B17",

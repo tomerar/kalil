@@ -2849,3 +2849,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   definition fields (all but `JournalTables.USE_FIELDS` and bookkeeping) changed since, or that is gone, is changed
   since; a log's side-effect delta stays an inverse (T601 DELTA tests unchanged). `:core:test` 874/874; Revert/Journal/
   T603/T606/Library/MyFood/F105 = 142 tests green.
+- F1-16 red: F116SheetChainActionTest (both) — `expected Reverted but was Changed([food_entry …, food_item …])`: after
+  add → undo → redo → undo (and delete → undo → redo) the sheet offered a verb on an older link of the chain too; its
+  revert compared the `deletedAt` stamp the later links had rewritten.
+- F1-16 green: same tests — `ChangeGroups.sheet` gives no action to a group that has any revert (the chain's newest
+  link carries it; `revertedAt` unchanged). `:core:test` 874/874; ui.changes.*, T606, F6* = 106 tests green.
