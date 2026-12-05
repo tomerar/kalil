@@ -65,10 +65,15 @@ class DayLockViewModel
 
         /**
          * An in-app action (Add food, the camera) waiting for [day] to open. F1-19: run, once answered, by the screen
-         * bound to [kind] then (never a lambda of a screen that went away).
+         * bound to [kind] then (never a lambda of a screen that went away). F1-37 (H2-8): with no such screen showing,
+         * nothing is added and he is told so ([failed]) — never a silent no-op.
          */
         fun ask(day: String, kind: String, key: String) =
-            asks.post(DayLockAsks.Ask(day, inApp = true, key = "$kind:$key") { bound[kind]?.invoke(key) })
+            asks.post(
+                DayLockAsks.Ask(day, inApp = true, key = "$kind:$key") {
+                    (bound[kind] ?: error("no screen shows $kind")).invoke(key)
+                },
+            )
 
         /** F1-19: the screen showing runs [kind]'s asks ([rememberDayLockAsk]). */
         fun bind(kind: String, handler: (String) -> Unit) {
@@ -110,19 +115,35 @@ class DayLockViewModel
         fun cancel() = asks.cancel()
     }
 
-/** „היום סגור. לפתוח ולהוסיף?“ — „פתח והוסף“ / „ביטול“, while a food write waits for a closed day. */
+/**
+ * „שבת · 7.11 סגור. לפתוח אותו ולהוסיף?“ — „פתח והוסף“ / „ביטול“, while a food write waits for a closed day. F1-37
+ * (H2-9): the question names its day (weekday and date) — „היום סגור“ alone read as „today is closed“, and an ask for
+ * an earlier day (Claude, a notification) would reopen a day he can't see.
+ */
 @Composable
 fun DayLockDialogHost(vm: DayLockViewModel = hiltViewModel()) {
     val ask by vm.ask.collectAsStateWithLifecycle()
-    if (ask == null) return
+    val day = ask?.day ?: return
     AlertDialog(
         onDismissRequest = vm::cancel,
         modifier = Modifier.testTag(DAY_LOCK_DIALOG_TAG),
-        text = { Text(stringResource(R.string.day_locked_ask)) },
+        text = { Text(stringResource(R.string.day_locked_ask, askedDay(day))) },
         confirmButton = {
             TextButton(onClick = vm::openAndAdd) { Text(stringResource(R.string.day_locked_open_add)) }
         },
         dismissButton = { TextButton(onClick = vm::cancel) { Text(stringResource(R.string.day_locked_cancel)) } },
+    )
+}
+
+/** The asked day as „שבת · 7.11“ (the weekday always: „היום“ would be ambiguous here). */
+@Composable
+private fun askedDay(day: String): String {
+    val date = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return day
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return stringResource(
+        R.string.day_with_date,
+        date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale),
+        date.format(java.time.format.DateTimeFormatter.ofPattern("d.M", locale)),
     )
 }
 

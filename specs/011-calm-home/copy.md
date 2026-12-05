@@ -174,7 +174,7 @@ the changes list, „שינויים“, everywhere.
 | day_locked_line | Day closed ✓ | היום סגור ✓ |
 | day_locked_reopen | Reopen | פתח מחדש |
 | day_locked_pill | Day closed ✓ · Reopen | היום סגור ✓ · פתח מחדש |
-| day_locked_ask | This day is closed. Reopen it and add? | היום סגור. לפתוח ולהוסיף? |
+| day_locked_ask | %1$s is closed. Reopen it and add? (F1-37: the day named, e.g. „Saturday · 7.11“) | %1$s סגור. לפתוח אותו ולהוסיף? („יום שבת · 7.11“) |
 | day_locked_open_add | Reopen and add | פתח והוסף |
 | day_locked_cancel | Cancel | ביטול |
 | day_locked_cd | Day closed. Reopen to change food | היום סגור. פתח מחדש כדי לשנות אוכל |

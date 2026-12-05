@@ -2,6 +2,23 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-073 Day-lock polish: a silent „פתח והוסף“, a lost „בטל“ line, a question without its day — S3 — status: verified
+Flow: F63 meal tray, T612a closed day (D-94) (shapes: interruption, recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunts
+H2-8, H2-9)
+Steps: (a) a closed day → „צלם ארוחה“ → the question → leave that screen (back) → „פתח והוסף“; (b) Add food → "+" a
+food → close the day (another surface) → tray line 2 „בטל“ → „ביטול“; (c) Claude or a notification adds to Friday
+(closed) while he is on Saturday.
+Expected: (a) the day opens and he hears that nothing was added; (b) line 2 and its „בטל“ stay until the undo lands
+(after „פתח והוסף“); (c) the question says which day.
+Actual: (a) the day reopened and nothing happened, without a word; (b) line 2 was gone at the tap — „ביטול“ lost the
+undo; (c) „היום סגור. לפתוח ולהוסיף?“ — reads as „today is closed“.
+Fix: a keyed in-app ask with no screen showing fails into the „didn't save“ line; „בטל“ keeps line 2 until the revert
+ran (one revert per double tap; a closed day asks through `instead`, line 2 goes when it lands); the question is
+„<weekday · d.M> סגור. לפתוח אותו ולהוסיף?“. Not a bug: a queued ask stays until answered, however old (D-94: never lost,
+never saved silently) — named by day now; one whose day was reopened meanwhile writes once and journals no second
+reopen (test d). DayLockAsks KDoc no longer claims a write's ask "holds only data". Regression test
+F137DayLockPolishTest — red before, green after.
+
 ### BUG-072 Home polish: dialogs closed on rotation, tip 2 pointed at „this card“, a stale History opened today — S4 — status: verified
 Flow: F60 home, F65 navigation, T416 History (shapes: interruption, first-time, edge)  ·  Build: 1.9.0 (finish-1.9.1
 hunts H4-9, H4-10, H4-13)

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.kalil.core.food.MealTray
 import app.kalil.core.model.MealSlot
 import app.kalil.data.journal.ChangeJournalRepository
+import app.kalil.data.journal.DayClosedException
 import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.LogOutcome
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -139,11 +141,29 @@ class AddFlow(
         last.value = TrayChange.Removed(deleted.groupId, name, slot)
     }
 
-    /** Line 2's „בטל“: that change's group is reverted (an add goes, a removed item comes back). */
+    private val undoing = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Line 2's „בטל“: that change's group is reverted (an add goes, a removed item comes back). F1-37 (H2-8): line 2
+     * stays until the revert is done (a double tap reverts once) — on a day closed since, the revert asks „לפתוח
+     * ולהוסיף?“ and line 2 goes only once „פתח והוסף“ ran it; a „ביטול“ keeps it.
+     */
     fun undoLast() = scope.launch {
         val change = last.value ?: return@launch
-        last.value = null
-        change.groupId?.let { journal.revert(it) }
+        val group = change.groupId ?: return@launch last.update { if (it == change) null else it }
+        if (!undoing.compareAndSet(false, true)) return@launch
+        val undo: suspend () -> Unit = {
+            journal.revert(group)
+            last.update { if (it == change) null else it }
+        }
+        try {
+            undo()
+        } catch (e: DayClosedException) {
+            food.changes.dayLockAsks.instead(e, undo)
+            throw e
+        } finally {
+            undoing.set(false)
+        }
     }
 
     fun clearLast() {

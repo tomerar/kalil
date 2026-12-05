@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
 
 /**
  * 011 T612a (D-94, owner 2026-12-04): on a closed day the Food area and home show „היום סגור ✓ · פתח מחדש“ instead of
- * „+ הוסף“ (one tap reopens); every food capture asks „היום סגור. לפתוח ולהוסיף?“ first while water, weight and
+ * „+ הוסף“ (one tap reopens); every food capture asks „<day> סגור. לפתוח אותו ולהוסיף?“ first while water, weight and
  * movement don't; the app's one dialog reopens and then runs the same write — or cancels and writes nothing.
  */
 @RunWith(AndroidJUnit4::class)
@@ -130,6 +130,9 @@ class T612aDayLockUiTest {
         assertThat(asked).doesNotContain("x")
     }
 
+    /** F1-37 (H2-9): the question names its day — today here, Sat 7.11. */
+    private val asked get() = ctx.getString(R.string.day_locked_ask, "Saturday · 7.11")
+
     private fun blockedLog() {
         try {
             runBlocking { rig.food.log(LogRequest(FoodSource.MANUAL, listOf(rice), slot = MealSlot.LUNCH)) }
@@ -145,11 +148,11 @@ class T612aDayLockUiTest {
         assertThat(rig.live()).isEmpty()
         val vm = DayLockViewModel(rig.food.changes.dayLockAsks, days())
         compose.setContent { KalilTheme { DayLockDialogHost(vm) } }
-        compose.onNodeWithText(ctx.getString(R.string.day_locked_ask)).assertExists()
+        compose.onNodeWithText(asked).assertExists()
         compose.onNodeWithText(ctx.getString(R.string.day_locked_open_add)).performClick()
         compose.eventually { rig.live().size == 1 }
         assertThat(state()).isNull()
-        compose.onNodeWithText(ctx.getString(R.string.day_locked_ask)).assertDoesNotExist()
+        compose.onNodeWithText(asked).assertDoesNotExist()
         val kinds = runBlocking { rig.t.db.changeJournalDao().all() }.groupBy { it.groupId }.values
             .map { rows -> rows.first().kind }
         // close, reopen, add: three groups — the reopen is undoable on its own in „שינויים“.
@@ -163,7 +166,7 @@ class T612aDayLockUiTest {
         val vm = DayLockViewModel(rig.food.changes.dayLockAsks, days())
         compose.setContent { KalilTheme { DayLockDialogHost(vm) } }
         compose.onNodeWithText(ctx.getString(R.string.day_locked_cancel)).performClick()
-        compose.onNodeWithText(ctx.getString(R.string.day_locked_ask)).assertDoesNotExist()
+        compose.onNodeWithText(asked).assertDoesNotExist()
         compose.waitForIdle()
         assertThat(rig.live()).isEmpty()
         assertThat(state()).isEqualTo(DayStateKind.COMPLETE)
@@ -177,7 +180,7 @@ class T612aDayLockUiTest {
         blockedLog()
         val vm = DayLockViewModel(rig.food.changes.dayLockAsks, days())
         compose.setContent { KalilTheme { DayLockDialogHost(vm) } }
-        compose.onNodeWithText("היום סגור. לפתוח ולהוסיף?").assertExists()
+        compose.onNodeWithText("יום שבת · 7.11 סגור. לפתוח אותו ולהוסיף?").assertExists()
         compose.onNodeWithText("פתח והוסף").assertExists()
         compose.onNodeWithText("ביטול").assertExists()
         assertThat(ctx.getString(R.string.day_locked_cd)).isEqualTo("היום סגור. פתח מחדש כדי לשנות אוכל")

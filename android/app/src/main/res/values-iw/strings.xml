@@ -2204,7 +2204,7 @@
     <!-- 011 T612a (D-94): a closed day locks food -->
     <string name="day_locked_line">היום סגור ✓</string>
     <string name="day_locked_pill">היום סגור ✓ · פתח מחדש</string>
-    <string name="day_locked_ask">היום סגור. לפתוח ולהוסיף?</string>
+    <string name="day_locked_ask">%1$s סגור. לפתוח אותו ולהוסיף?</string>
     <string name="day_locked_open_add">פתח והוסף</string>
     <string name="day_locked_cancel">ביטול</string>
     <string name="day_locked_cd">היום סגור. פתח מחדש כדי לשנות אוכל</string>

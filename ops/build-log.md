@@ -3045,3 +3045,17 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   note: the weigh-in editor (a dialog with a focused field) never idles under StateRestorationTester, so the legend is
   the rotation regression; the editor's fix is the same `rememberSaveable`. F136, ui.today.*, ui.food.*, ui.areas.*,
   ui.diary.*, T416*, i18n*, Copy*, F10*, *Fast* = 308 tests green; no screenshot shows tip 2.
+- F1-37 red: F137DayLockPolishTest (4) — (a) „פתח והוסף“ on an in-app ask whose screen is gone: `expected: 1 but was
+  : 0` failures (the day reopened, nothing was added, nothing was said); (b) the tray's „בטל“ on a day closed since:
+  `value of: getLast() expected: Added(…) but was: null` (line 2 gone before the undo landed — a „ביטול“ lost it); (c)
+  the question for Fri 6.11: `contains '6.11'` not found after 10 s (it said only „היום סגור“); (d) an ask whose day
+  was reopened meanwhile writes once, journals no second reopen — passes (by design, kept as evidence).
+- F1-37 green: same tests — (a) a keyed in-app ask whose kind has no screen showing fails (`error`) into the „didn't
+  save“ snackbar line (the day stays open, as the line says); (b) `AddFlow.undoLast` keeps line 2 until the revert ran
+  (one at a time, a double tap reverts once); a closed day asks through `DayLockAsks.instead` and line 2 goes when that
+  revert lands; „ביטול“ keeps it; (c) `day_locked_ask` takes the day: en "%1$s is closed. Reopen it and add?", iw
+  „%1$s סגור. לפתוח אותו ולהוסיף?“ with „יום שבת · 7.11“ (weekday always — no ambiguous „היום“); T612a/F119 expect
+  the named question (copy.md row updated); (d) stale asks: by design (D-94: an ask is never lost; named by day now).
+  DayLockAsks KDoc corrected (a write's ask runs the write again, not "only data"). Test note: F137b first captured
+  line 2 before its name filled — it now waits for "Apple". ui.daylock.*, ui.F1*, ui.add.*, data.journal.*, i18n.*,
+  ui.library.F1*, ui.today.F1* = 182 tests (180 green before the two expectation updates, then 24/24 for those).

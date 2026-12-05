@@ -70,7 +70,13 @@ class F119DayLockAskRotationTest {
         )
     }
 
-    private val ask = hasText("This day is closed. Reopen it and add?")
+    /** F1-37 (H2-9): the question names its day („Saturday · 7.11 is closed. …“) — here the clock's today. */
+    private val ask get() = java.time.LocalDate.parse(runBlocking { clock.today() }).let { day ->
+        hasText(
+            "${day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)} · " +
+                "${day.dayOfMonth}.${day.monthValue} is closed. Reopen it and add?",
+        )
+    }
 
     @Test
     fun `F1-19 the closed-day ask survives a rotation and its answer still opens the camera`() {

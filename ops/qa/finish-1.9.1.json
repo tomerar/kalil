@@ -3797,8 +3797,8 @@
   "id": "B37",
   "area": "bug",
   "what": "F1-37 (H2-8, H2-9) Ask consumed with no write; tray „בטל“ line; dialog names the day; stale queued asks; DayLock KDoc.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F137DayLockPolishTest (4); F1-37 commit; BUG-073; stale asks by design (test d)"
  },
  {
   "id": "B38",
