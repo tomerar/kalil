@@ -3580,8 +3580,8 @@
   "id": "B06",
   "area": "bug",
   "what": "F1-06 (H2-2) `ReviewProposalViewModel.confirm` stuck `saving=true` on a closed day (no finally).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F106ReviewClosedDayTest; 77f9e0b"
  },
  {
   "id": "B07",

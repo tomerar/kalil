@@ -2777,3 +2777,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-06 green: same test — `ReviewProposalViewModel.confirm` catches DayClosedException, asks with its own
   continuation (`instead`: the same Confirm → done) and leaves "saving" in `finally`. ReviewProposal*, F05*, F42PendingReview,
   T612a* green.
+- F1-07 red: F107DayLockRerunFailsTest — `expected to be empty but was: [IllegalStateException: the row is gone]`: a
+  „פתח והוסף“ re-run that throws (anything but DayClosedException) was uncaught in viewModelScope = an app crash.
+- F1-07 green: same test — `DayLockViewModel.openAndAdd` catches it (the writer already rolled back; a closed day again
+  is re-asked by the writer), the day stays open, the queue moves on, and the app snackbar says
+  `day_locked_not_saved` (en + iw). T612a*, string/i18n tests, lint green.

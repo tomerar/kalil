@@ -41,12 +41,30 @@ class DayLockViewModel
         /** 011 review R13: the activity whose navigation the in-app asks hold went away. */
         fun screenGone() = asks.dropInApp()
 
-        /** „פתח והוסף“: the reopen is its own change (journaled, revertible); then the same write or screen. */
-        fun openAndAdd() {
-            val ask = asks.take() ?: return
-            viewModelScope.launch {
-                days.reopen(ask.day)
-                ask.then()
+        private val failures = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        /** F1-07: the write „פתח והוסף“ ran again failed — a kind line in the app's snackbar, never a crash. */
+        val failed: kotlinx.coroutines.flow.SharedFlow<Unit> = failures
+
+        /**
+         * „פתח והוסף“: the reopen is its own change (journaled, revertible); then the same write or screen. F1-07: a
+         * write that fails for another reason (a refused save, a row gone meanwhile) rolled back in its writer; the day
+         * stays open and he is told kindly. A closed day again (closed meanwhile) asks again (the writer's own ask).
+         */
+        @Suppress("TooGenericExceptionCaught")
+        fun openAndAdd(): kotlinx.coroutines.Job? {
+            val ask = asks.take() ?: return null
+            return viewModelScope.launch {
+                try {
+                    days.reopen(ask.day)
+                    ask.then()
+                } catch (_: app.kalil.data.journal.DayClosedException) {
+                    // asked again by the writer
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    failures.tryEmit(Unit)
+                }
             }
         }
 

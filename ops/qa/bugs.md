@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-041 „פתח והוסף“ could crash the app when the waiting write failed — S2 — status: verified
+Flow: D-94 closed day ask (shapes: bad, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-5b)
+Steps: a write waits for a closed day → meanwhile its row is gone (or the save is refused) → „פתח והוסף“.
+Expected: nothing half-written, a kind line, the app keeps running. Actual: the exception from the re-run was uncaught
+in `viewModelScope` — Kalil crashed.
+Fix: `DayLockViewModel.openAndAdd` catches it (the writer already rolled back), the day stays open, the next ask shows,
+and the snackbar says „היום נפתח מחדש, אבל זה לא נשמר. אפשר להוסיף שוב.“. Regression test F107DayLockRerunFailsTest —
+red before, green after.
+
 ### BUG-040 The photo review froze after Confirm on a closed day — S2 — status: verified
 Flow: F42 pending review + D-94 closed day (shapes: bad, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-2)
 Steps: a photo waiting for details on today → close the day → the review › Confirm → „ביטול“ (or „פתח והוסף“).

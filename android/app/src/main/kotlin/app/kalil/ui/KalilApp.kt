@@ -371,6 +371,11 @@ fun KalilApp(
     // 011 A-29: „בטל: …“ on the rows of the area where the bar's change happened.
     val undoAction = app.kalil.ui.changes.rememberUndoAction(changeBar)
     if (!inOnboarding) app.kalil.ui.daylock.DayLockDialogHost(dayLock)
+    // F1-07: the waiting write failed after the reopen — said kindly, never a crash.
+    val dayLockFailed = stringResource(app.kalil.R.string.day_locked_not_saved)
+    androidx.compose.runtime.LaunchedEffect(dayLock) {
+        dayLock.failed.collect { appSnackbar.showSnackbar(dayLockFailed, withDismissAction = true) }
+    }
     if (changesOpen) {
         app.kalil.ui.changes.ChangesSheet(
             viewModel = hiltViewModel(),

@@ -2207,6 +2207,7 @@
     <string name="day_locked_open_add">פתח והוסף</string>
     <string name="day_locked_cancel">ביטול</string>
     <string name="day_locked_cd">היום סגור. פתח מחדש כדי לשנות אוכל</string>
+    <string name="day_locked_not_saved">היום נפתח מחדש, אבל זה לא נשמר. אפשר להוסיף שוב.</string>
     <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
     <string name="locked_reopen_to_edit">פתח מחדש כדי לערוך</string>
     <!-- 011 T613 (A-19): change sentences for the other areas -->
