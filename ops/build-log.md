@@ -2854,3 +2854,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   revert compared the `deletedAt` stamp the later links had rewritten.
 - F1-16 green: same tests — `ChangeGroups.sheet` gives no action to a group that has any revert (the chain's newest
   link carries it; `revertedAt` unchanged). `:core:test` 874/874; ui.changes.*, T606, F6* = 106 tests green.
+- F1-17 red: F117MedUndoPreconditionTest (2 of 3) — `deletedAt expected: null but was: 1794031260001` (the answer's
+  Undo after a dose edit tombstoned the edited dose) and `expected: 3 pills but was: 1 pill` (the first medication
+  edit's Undo overwrote the second): `MedicationRepository.undo` had no precondition.
+- F1-17 green: same tests — `MedUndo.Rows.written` (each module row's `updatedAt` as the write left it, `sealed()` at
+  every write that returns an Undo); `undoNow` writes nothing when a row's stamp changed since (returns true: no
+  „stayed ended“ line). The switch's settings are not compared. app.kalil.med.*, ui.med.*, F46–F52, T58*, *Med* =
+  143 tests green.

@@ -3657,8 +3657,8 @@
   "id": "B17",
   "area": "bug",
   "what": "F1-17 (H1-9) Medication snackbar Undo has no precondition (erases a later edit).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F117MedUndoPreconditionTest red→green; MedUndo.Rows.written precondition in MedicationRepository.undo"
  },
  {
   "id": "B18",

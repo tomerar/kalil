@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-051 The medication snackbar's „בטל“ erased a later edit — S3 — status: verified
+Flow: F47 dose log, F46 medication edit (shapes: mixed, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-9)
+Steps: Today's medication card › „נלקח“ (snackbar with „בטל“) → edit the dose (a note, the time) → „בטל“ on the
+snackbar still showing. Or: edit a medication → edit it again → „בטל“ of the first.
+Expected: P9 + FR-H41 — an Undo puts back only its own write; a row changed since is kept.
+Actual: the Undo put the old rows back unconditionally — the dose (with his note) became a tombstone; the second
+medication edit was overwritten by the first one's „before“.
+Fix: `MedUndo.Rows.written` keeps each row's stamp as the write left it; `MedicationRepository.undo` writes nothing
+when a row changed since. Regression test F117MedUndoPreconditionTest — red before, green after.
+
 ### BUG-050 „שינויים“ offered a verb that could not work after undo → redo — S3 — status: verified
 Flow: F64 „שינויים“ (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-7)
 Steps: log a meal → „בטל“ → „הוסף שוב“ → „בטל“ → open „שינויים“ (or: delete a meal → „בטל“ → „מחק שוב“).
