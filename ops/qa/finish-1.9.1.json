@@ -3540,5 +3540,285 @@
   "what": "Phase 7: upgrade from 1.9.0 with real-shaped data, schema 6, nothing lost",
   "status": "todo",
   "evidence": ""
+ },
+ {
+  "id": "B01",
+  "area": "bug",
+  "what": "F1-01 (H6-1) `photoPath` from a restored backup/GitHub snapshot is not validated → path traversal (read+upload any app file; write anywhere under app data). Reject on restore, ignore at use: `^photos/\\d{4}/\\d{2}/[A-Za-z0-9-]+\\.jpg$` + canonical path under `files/photos`. Also `GitHubRestore` `day.substring` crash on a malformed `logicalDay`.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B02",
+  "area": "bug",
+  "what": "F1-02 (H2-1) „שמור לאחר כך“ / snap-now on a closed day: the photo is moved before the write; cancel orphans it. Keep the photo reachable (move after the write, or keep it pending).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B03",
+  "area": "bug",
+  "what": "F1-03 (H1-3) `FoodRepository.undo`: a refused revert (`Changed`) falls back to `legacyUndo` and overwrites newer data / revives a fingerprint clash. Fall back only on `Missing`.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B04",
+  "area": "bug",
+  "what": "F1-04 (H1-1) `ChangeJournalDao.latestGroupOf` picks a TOUCH group → „נמחקו לאחרונה“ restore reverts the wrong group. Only ROW-role groups.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B05",
+  "area": "bug",
+  "what": "F1-05 (H1-2) Undo of a meal add is not refused after a later item was added to that meal (parent TOUCH not compared).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B06",
+  "area": "bug",
+  "what": "F1-06 (H2-2) `ReviewProposalViewModel.confirm` stuck `saving=true` on a closed day (no finally).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B07",
+  "area": "bug",
+  "what": "F1-07 (H2-5b) `DayLockViewModel` re-run: an exception other than `DayClosedException` from the re-run crashes the app.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B08",
+  "area": "bug",
+  "what": "F1-08 (H1-5) Revert racing a restore; pending day-lock asks and Undo events survive a restore. Read the group inside the transaction; drop asks/events on restore.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B09",
+  "area": "bug",
+  "what": "F1-09 (H4-1) `MainActivity` request counters reset on recreate → the next weight / snap-shortcut / close-day intent is ignored.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B10",
+  "area": "bug",
+  "what": "F1-10 (H4-2) Change bar `today` stale across 04:00 → shows and reverts yesterday's change.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B11",
+  "area": "bug",
+  "what": "F1-11 (H4-3) After onboarding the graph start is the onboarding route → tab `popUpTo` ignored → tabs stack, old requests re-fire.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B12",
+  "area": "bug",
+  "what": "F1-12 (H3-1) My foods / create-from-label in Add food opened on a past day log onto today (no `day` in the route).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B13",
+  "area": "bug",
+  "what": "F1-13 (H3-2) Items saved on a step (manual, barcode, My foods, label, review) never reach the tray.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B14",
+  "area": "bug",
+  "what": "F1-14 (H5-1) `SyncWorker` STATE run re-arms with REPLACE on its own unique name → cancels itself.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B15",
+  "area": "bug",
+  "what": "F1-15 (H1-4) DELTA (library) groups never refused; a no-op revert is journaled as done.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B16",
+  "area": "bug",
+  "what": "F1-16 (H1-7) Changes sheet offers a dead action after undo → redo → undo.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B17",
+  "area": "bug",
+  "what": "F1-17 (H1-9) Medication snackbar Undo has no precondition (erases a later edit).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B18",
+  "area": "bug",
+  "what": "F1-18 (H2-3) Claude round blocked on a PARTIAL day by a bookkeeping (`claudeRef`) stamp.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B19",
+  "area": "bug",
+  "what": "F1-19 (H2-4) Rotation drops a pending in-app day-lock ask.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B20",
+  "area": "bug",
+  "what": "F1-20 (H2-5) Screens without `instead` never learn the re-run result (edit sheet conflict, manual form, MyFoodEdit, moveCopy).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B21",
+  "area": "bug",
+  "what": "F1-21 (H2-6) Claude accept from the notification / widget caloric cup on a closed day: the ask lives only in memory.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B22",
+  "area": "bug",
+  "what": "F1-22 (H2-7, H5-4) Close-day notification actions use the tap-time day; `repeatYesterday` uses the load-time day.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B23",
+  "area": "bug",
+  "what": "F1-23 (H3-3) Changing the meal mid-flow does not re-scope the tray.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B24",
+  "area": "bug",
+  "what": "F1-24 (H3-5) Amount step / barcode allow kcal far above the per-item cap; manual macros not checked (FR-L53).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B25",
+  "area": "bug",
+  "what": "F1-25 (H3-9) Closed day in create-from-label: product saved, log asks, a second Save gives a name clash „(2)“.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B26",
+  "area": "bug",
+  "what": "F1-26 (H4-4) Two quick taps on an area card / ⚙ push the screen twice.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B27",
+  "area": "bug",
+  "what": "F1-27 (H4-6) A past day on home has a second add button that opens Manual entry and skips the closed-day pre-ask (ux §2.3).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B28",
+  "area": "bug",
+  "what": "F1-28 (H5-2) Micro-workout Done/Skip from the notification is not once per firing.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B29",
+  "area": "bug",
+  "what": "F1-29 (H5-3) Undoing a Health Connect weight *update* is re-imported on the next sync.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B30",
+  "area": "bug",
+  "what": "F1-30 (H6-2) `scripts/publish_release.py` (retired by D-92) still works and would steal Latest.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B31",
+  "area": "bug",
+  "what": "F1-31 (H6-4) `files/restore-safety/` not excluded from Auto Backup; keep the newest 3 (010 A-25).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B32",
+  "area": "bug",
+  "what": "F1-32 (H3-7, H3-8) AlreadySaved after a process death drops the next tap; a double „סיום“ lands on Today.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B33",
+  "area": "bug",
+  "what": "F1-33 (H1-6) Revert of a created `day_status` writes TEXT 'false' into `markedComplete`.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B34",
+  "area": "bug",
+  "what": "F1-34 (H1-8) A no-op undo returns `Reverted`.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B35",
+  "area": "bug",
+  "what": "F1-35 (H3-4, H3-6, H3-10) Search field vs results after process death; „שמור לאוכל שלי“ clears line 2 before the dialog; en \"1,200\" → 1.2; double „מחק“ emits twice.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B36",
+  "area": "bug",
+  "what": "F1-36 (H4-9, H4-10, H4-13) Dialogs lost on rotation; `coach_next` copy; History `today` stale.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B37",
+  "area": "bug",
+  "what": "F1-37 (H2-8, H2-9) Ask consumed with no write; tray „בטל“ line; dialog names the day; stale queued asks; DayLock KDoc.",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B38",
+  "area": "bug",
+  "what": "F1-38 (H5-5, H1-11) Prune and journal `at` on the wall clock (clock far ahead wipes the journal).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B39",
+  "area": "bug",
+  "what": "F1-39 (H6-3) Gradle refuses the debug cert for a non-beta release (defense in depth).",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "id": "B40",
+  "area": "bug",
+  "what": "F1-40 (ponytail) Dead 1.8 code with proof (DiaryRoute, …) — from the ponytail review.",
+  "status": "todo",
+  "evidence": ""
  }
 ]

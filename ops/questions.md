@@ -1592,3 +1592,12 @@ The owner's v1.9.1 brief is fixes, dead code, tests and docs only. Everything ea
 in the field, „סרוק עוד“, highlight on return), the day list under the calendar (the 1.8 list already opens from
 Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל תציע“ in the bar (R18 keeps its snackbar).
 — status: recorded (owner, 2026-12-05).
+
+## 2026-12-05 — v1.9.1 finish: assumed, to confirm (builder; recommended option taken)
+1. **The selected day across areas (hunt H4-5).** A day picked in Food (e.g. yesterday) is also the day home and the
+   areas (Water, Weight, Movement) show, and a cup added there lands on that day; the area's header names the day.
+   Assumed: (a) keep — one shared day (FR-H20), the header says which day. (b) Areas opened from More always open on
+   today. — status: assumed (a), to confirm.
+2. **The avatar menu on home (H4-7).** The spec's function table moves its items to More, but life mode has no other
+   entry. Assumed: (a) keep the avatar menu as a second way (P8) and home's 📅. (b) Move life mode to More and drop
+   the avatar menu. — status: assumed (a), to confirm.
