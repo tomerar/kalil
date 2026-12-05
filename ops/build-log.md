@@ -3227,3 +3227,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   card and Food's day „307“ for 307.5 kcal (Today cut the fraction, the tray rounds).
 - F1-42 green: same test — TodayViewModel rounds (`roundToInt`) the day's total, meal totals and rows. Full
   :app:testDebugUnitTest 2010 tests, 1 failure (T473 F33_G1, B41 load flake, green alone); screenshots unchanged.
+- F1-43 red: SummaryOfTest „BUG-076 a move of two meals names their items …“ — names [] and count 1 (J15's sheet read
+  „Moved  to Dinner“).
+- F1-43 green: `SummaryOf.food` names and counts a MOVE from its TOUCH items; :core green, ui.changes/ui.food/
+  data.journal green.
+- F1-44 red: ChangeSentenceTest „BUG-077 a copy into another day names it once …“ — „Copied 2 items to 5.12 · from
+  5.12“.
+- F1-44 green: `ChangeSentence.of` adds no day words to a copy whose day is its target; ui.changes green.

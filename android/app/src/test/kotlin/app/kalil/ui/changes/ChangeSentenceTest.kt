@@ -180,6 +180,25 @@ class ChangeSentenceTest {
         assertThat(on(move)).isEqualTo("Moved Rice to Dinner · from yesterday")
     }
 
+    /**
+     * BUG-077 (J15): a copy made today into tomorrow — its rows know only the day they landed on (`day` = `toDay`),
+     * so the sentence names that day once: „Copied 2 items to 5.12“, never „… to 5.12 · from 5.12“.
+     */
+    @Test
+    fun `BUG-077 a copy into another day names it once - no from the same day`() {
+        val copy = ChangeSummary(
+            area = Area.FOOD,
+            kind = Kind.COPY,
+            names = listOf("Apple", "Bread"),
+            count = 2,
+            day = "2026-12-05",
+            toDay = "2026-12-05",
+        )
+        assertThat(on(copy)).isEqualTo("Copied 2 items to 5.12")
+        // A revert of it keeps the day words: the copies came off 5.12.
+        assertThat(on(copy.copy(kind = Kind.REVERT, revertsKind = Kind.COPY))).endsWith("· from 5.12")
+    }
+
     @Test
     @Config(qualifiers = "iw")
     fun `D11-02 Hebrew - מאתמול, a short date, and closing yesterday is not היום נסגר`() {

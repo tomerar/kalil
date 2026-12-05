@@ -2,6 +2,27 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-077 A copy into another day read „Copied 2 items to 8.11 · from 8.11“ — S4 — status: verified
+Flow: F24 selection, F61/F62 changes, J15 (shapes: mixed)  ·  Build: 1.9.1 finish (Phase 3a journey J15)
+Steps: Food → hold a meal, pick another → Copy → Tomorrow on, Today off → Same meal → the bar / „שינויים“.
+Expected: the sentence names the target day once: „Copied 2 items to 8.11“.
+Actual: „… to 8.11 · from 8.11“ — a copy's rows only know the day they landed on (`day` = `toDay`), and the
+"another day" words (D11-02) were added on top.
+Fix: `ChangeSentence.of` adds no day words to a copy whose summary day is its target day (the sentence already names
+it); its Undo still says „· from 8.11“. Regression test ChangeSentenceTest „BUG-077 a copy into another day names it
+once …“ — red before, green after.
+
+### BUG-076 A move from ⋮ or selection read „Moved  to Dinner“ — no names, no count — S3 — status: verified
+Flow: F24 selection, T404 ⋮ Move, F61 bar, F62 changes, J15 (shapes: good, mixed)  ·  Build: 1.9.1 finish (Phase 3a
+journey J15)
+Steps: Food → hold Apple, tap Bread → Move → Dinner → read the bar and „שינויים“.
+Expected: „Moved 2 items to Dinner“ (one item: „Moved Apple to Dinner“), like data-model §2.
+Actual: „Moved  to Dinner“ (two spaces): a move writes the meals as ROW and their items as TOUCH (only `updatedAt`),
+and `SummaryOf.food` named a group only from ROW items — none, so no names and a count of 1.
+Fix: a MOVE with no changed items is named and counted from its touched items. Regression tests SummaryOfTest
+„BUG-076 a move of two meals names their items …“ (:core, red before) and T608FoodAreaTest „J15 …“ („Moved 2 items to
+Dinner“). Groups journaled before the fix keep their stored sentence.
+
 ### BUG-075 Home and Food showed one calorie less than the meal tray (307 vs 308) — S4 — status: verified
 Flow: F63 meal tray, F65 home budget, J4 lunch from three sources (shapes: mixed)  ·  Build: 1.9.1 finish (Phase 3a
 journey J4)
