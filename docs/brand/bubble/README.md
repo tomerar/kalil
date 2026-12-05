@@ -27,3 +27,6 @@ at 12 % (cream on cream disappears). Reduce-motion turns every animation off.
 The owner chose ChatGPT art for every bubble asset; the SVGs above are a fallback only.
 - `chatgpt/icon-monochrome.png`: themed-icon layer, 1024², black + alpha, circle r = 0.294 W (inside the 0.3056 safe zone). Two eyes and a smile cut out, nothing else.
 - `chatgpt/ic-stat.png`: notification icon, white + alpha. The ChatGPT original is cropped so the circle fills the 22/24 dp live area, which makes the face readable at 24 px.
+- `chatgpt/icon-background.png`: adaptive background, an ink gradient from #1E5A4A (top) to #0F3B30 (bottom).
+- `chatgpt/icon-foreground.png` and `icon-foreground-blink.png`: the ChatGPT #1 and #17 artwork with two local fixes. Each is scaled to 84%, so the circle r = 0.26 W leaves room inside the launcher mask. The grey floor shadow is re-tinted to dark ink, because a light shadow on the dark background read as a glow. The two frames are position-identical and can be swapped for the splash blink.
+- `chatgpt/moods/draft_*.png`: ten mood drafts (ChatGPT numbering, not the prompt numbers). Their geometry is consistent; they still need the 6% safe-zone scale-down when exported.
