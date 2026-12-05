@@ -19,11 +19,23 @@ class JournalRetention(
     @Inject
     constructor(db: KalilDatabase, clock: DayClock) : this(db, clock, Dispatchers.IO)
 
-    /** Deletes the rows of groups older than [KEEP_MS]; returns how many rows went. */
-    suspend fun prune(): Int = withContext(io) { db.changeJournalDao().prune(clock.nowMillis() - KEEP_MS) }
+    /**
+     * Deletes the rows of groups older than [KEEP_MS]; returns how many rows went. F1-38 (H5-5): a clock more than
+     * [WAIT_MS] past the newest change (set far ahead, or a long break) prunes nothing — the whole journal would go on
+     * the clock's word alone; the next change gives the window its reference again. Nothing is lost by waiting.
+     */
+    suspend fun prune(): Int = withContext(io) {
+        val dao = db.changeJournalDao()
+        val now = clock.nowMillis()
+        val newest = dao.newestAt() ?: return@withContext 0
+        if (now - newest > WAIT_MS) 0 else dao.prune(now - KEEP_MS)
+    }
 
     companion object {
         const val KEEP_DAYS = 30
         const val KEEP_MS = KEEP_DAYS * 24 * 3_600_000L
+
+        /** F1-38: twice the window — further than that past the newest change, the clock is not trusted to prune. */
+        const val WAIT_MS = 2 * KEEP_MS
     }
 }

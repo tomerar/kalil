@@ -56,6 +56,10 @@ interface ChangeJournalDao {
     @Query("DELETE FROM change_journal WHERE at < :cutoff")
     suspend fun prune(cutoff: Long): Int
 
+    /** F1-38: the newest group's `at` (null = an empty journal). */
+    @Query("SELECT MAX(at) FROM change_journal")
+    suspend fun newestAt(): Long?
+
     /** A restore replaced the data (A-23): the journal starts empty (round 5 Q5). */
     @Query("DELETE FROM change_journal")
     suspend fun clearAll()

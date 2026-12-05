@@ -314,7 +314,9 @@ class ChangeWriter
             val summary = (hint.summary ?: SummaryOf.rows(rows, hint.area, names)).let {
                 if (it.area == Area.MED && names.isEmpty()) it.copy(names = emptyList()) else it
             }
-            val at = clock.nowMillis()
+            // F1-38 (H1-11): never behind the newest group — a clock set back can't put this change behind older ones
+            // (the bar, „שינויים“ and a notification's Undo read the newest group by `at`).
+            val at = maxOf(clock.nowMillis(), db.changeJournalDao().newestAt() ?: Long.MIN_VALUE)
             val madeDay = clock.today()
             val source = coroutineContext[ChangeSource]?.source ?: Source.APP
             val summaryJson = summary.encode()

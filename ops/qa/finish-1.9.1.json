@@ -3804,8 +3804,8 @@
   "id": "B38",
   "area": "bug",
   "what": "F1-38 (H5-5, H1-11) Prune and journal `at` on the wall clock (clock far ahead wipes the journal).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F138JournalClockTest red→green; BUG-069; journal at = max(now, newest at); prune waits when the clock is >60 days past the newest change"
  },
  {
   "id": "B39",

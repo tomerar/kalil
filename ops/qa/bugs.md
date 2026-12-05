@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-069 A clock set far ahead let the daily prune wipe the change journal; a clock set back misordered it — S4 — status: verified
+Flow: F62 „שינויים“ retention (shapes: edge, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunts H5-5, H1-11)
+Steps: a few changes → the phone's clock jumps a year ahead (or is set back two hours, then a change).
+Expected (FR-H45, P14): the 30-day window keeps his changes; the newest change is the one he just made.
+Actual: the next daily prune deleted every group; after a clock set back, the new change sorted behind the older
+one (the bar and a notification's Undo picked the older).
+Fix: `at` never goes behind the newest group; the prune waits while the clock is more than 60 days past the newest
+change. Regression test F138JournalClockTest — red before, green after.
+
 ### BUG-068 An undo that changed nothing reported „undone“ — S4 — status: verified
 Flow: F61 „שינויים“ undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-8)
 Steps: close-the-day › skip lunch → unskip lunch → „שינויים“ › undo the skip.

@@ -2992,3 +2992,12 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-34 green: same test (no new journal row, the row's `updatedAt` unchanged) — a revert whose writes leave every row
   of the group as it was (bookkeeping aside) rolls back and returns `Changed` (FR-H41: the rows no longer match
   `after`). data.journal.*, ui.changes.*, closeday.*, daylock.*, *Day* = 267 tests green (A17 incl.).
+- F1-38 red: F138JournalClockTest (2) — two water changes, the clock then 400 days ahead, the daily prune: `expected: 0
+  but was: 2` (the whole journal went on the clock's word); a water add, the clock 2 h back, its delete: the newest
+  group `expected: <the delete> but was: <the add>` (`at` behind the older group; the bar, „שינויים“ and
+  `latestGroupOf` read the newest by `at`).
+- F1-38 green: same tests — the journal's `at` is never behind its newest group (`ChangeJournalDao.newestAt`, a DAO
+  query, no schema change); the prune waits while the clock is more than 60 days (2 × the window) past the newest
+  change — a jump or a long break; the next change gives the window its reference again (F62_E2/E3 unchanged: 31 days
+  go, 30 days and a bit go). A jump followed by a new change is indistinguishable from a real absence and prunes as
+  the spec says (FR-H45). data.journal.*, ui.changes.*, *Journal*, *DailyChecks*, F62* = 93 tests green.
