@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-038 „נמחקו לאחרונה“ restore reverted a group that only touched the meal — S2 — status: verified
+Flow: F61 recently deleted / F64 notification Undo (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-1)
+Steps: log a meal (E + I1) → add I2 to it → „הסר“ the meal add in „שינויים“ → „נמחקו לאחרונה“ › restore E.
+Expected: E, I1, I2 live again. Actual: the restore reverted the item-add group (E was only TOUCHed there) — I2 was
+removed, E stayed deleted, and the screen said "restored".
+Fix: `ChangeJournalDao.latestGroupOf` only returns groups where that row's role is ROW. Regression test
+F104LatestRowGroupTest — red before, green after.
+
 ### BUG-037 Undo forced through after the journal refused it (edited since / fingerprint clash) — S2 — status: verified
 Flow: F62 change journal Undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-3)
 Steps: log a meal → edit it → Undo the log; or delete a Claude meal → share the same answer again → Undo the delete.

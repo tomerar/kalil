@@ -3559,8 +3559,8 @@
   "id": "B03",
   "area": "bug",
   "what": "F1-03 (H1-3) `FoodRepository.undo`: a refused revert (`Changed`) falls back to `legacyUndo` and overwrites newer data / revives a fingerprint clash. Fall back only on `Missing`.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F103UndoRefusedTest; 4e16174"
  },
  {
   "id": "B04",

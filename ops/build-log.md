@@ -2760,3 +2760,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   inverse deleted the edited meal), and of a Claude meal's delete after its re-import revived a second live copy.
 - F1-03 green: same tests — `FoodRepository.undo` falls back to the legacy inverse only for an event without a group or
   a `Missing` group; `Changed` returns false and writes nothing. Journal/Revert/Undo/T603 suites green.
+- F1-04 red: F104LatestRowGroupTest — `latestGroupOf(food_entry, E)` returned the item-add group (E only TOUCHed there)
+  instead of the meal's own group; „נמחקו לאחרונה“ / a notification Undo reverted that one (removed the other item).
+- F1-04 green: same test — `ChangeJournalDao.latestGroupOf` takes only groups where the row's role is ROW; T606, T603,
+  Journal, Revert, F64 suites green. (The hunter's full scenario needs „הסר“ on the meal add after an item was added,
+  which F1-05 now refuses; the test pins the query and `revertWrites` instead.)

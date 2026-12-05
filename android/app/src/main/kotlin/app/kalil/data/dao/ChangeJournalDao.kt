@@ -67,10 +67,13 @@ interface ChangeJournalDao {
     )
     suspend fun deleteMedGroups()
 
-    /** A-10: the newest group (not a revert) that touched a row — what a notification's Undo reverts. */
+    /**
+     * A-10: the newest group (not a revert) that changed a row — what a notification's Undo reverts. F1-04: only a
+     * group where the row itself changed (role ROW), never one that only TOUCHed it (an item added to the meal).
+     */
     @Query(
         "SELECT groupId FROM change_journal WHERE tableName = :table AND rowId = :rowId AND kind != 'REVERT' " +
-            "ORDER BY at DESC, _rowid_ DESC LIMIT 1",
+            "AND role = 'ROW' ORDER BY at DESC, _rowid_ DESC LIMIT 1",
     )
     suspend fun latestGroupOf(table: String, rowId: String): String?
 
