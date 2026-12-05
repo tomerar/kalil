@@ -192,5 +192,9 @@ Android project lives in `android/`.
 - The owner reinstalls often during development → data safety is critical.
 - Communication: the owner speaks Hebrew; **always ask the owner questions as multiple-choice**
   (AskUserQuestion), never as open text lists.
+- **Builders never wait for an answer (owner 2026-12-05).** A question never blocks the work: take the recommended
+  option, log it in `ops/questions.md` ("assumed, to confirm"), and keep going to the end. Ask all such questions in
+  ONE AskUserQuestion round at the end, with the beta already built; a different answer becomes a small follow-up.
+  Only exception: data loss, security or medication safety → take the safer option, then continue.
 - Claude messages in the app must be accurate, timely, well-structured and concise.
 - Product goals and the problems Kalil solves: `docs/product-brief.md`. Personal context stays out of the repo.

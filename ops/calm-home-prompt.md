@@ -55,7 +55,8 @@ STAGE 1: STEP 0 REVIEW (before any code)
 - Check the function table against the real 1.8.1 Today screen. Any job missing from it: add a row (where it lives in
   1.9 + tap budget). Never drop a job.
 
-STAGE 2: OWNER QUESTIONS (only these, one AskUserQuestion round)
+STAGE 2: OWNER QUESTIONS (never wait: CLAUDE.md › "Builders never wait for an answer". Take the recommended option,
+log it, continue, and ask everything in one round at the end)
 - T600 is DONE: the owner approved the 15 mockups on 2026-12-03. Do not ask again. If STEP 0 forces a visible change to
   an approved screen, show that one screen and ask approve/change.
 - OQ-1 (the journal after a restore): the recorded answer is (a) "the journal starts empty, with one info line in the
