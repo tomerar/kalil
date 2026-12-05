@@ -165,7 +165,7 @@ class AddFoodViewModel
         val leave: StateFlow<Boolean> = _leave
 
         /** 011 T609 (A-28): the meal tray — what this flow added, rebuilt from the database after process death. */
-        val flow = AddFlow(handle, food, journal, viewModelScope)
+        val flow = AddFlow(handle, food, journal, viewModelScope, slot)
 
         /** FR-M15: „שמור לאוכל שלי“ from the tray after quick calories — the one save writer (with its clash ask). */
         val saves = app.kalil.ui.today.TodaySaves(library, viewModelScope) {}

@@ -35,7 +35,8 @@ sealed interface TrayChange {
         val name: String = "",
     ) : TrayChange
 
-    data class Removed(override val groupId: String?, val name: String) : TrayChange
+    /** [slot]: the meal it was removed from (F1-23: line 2 belongs to that meal's tray). */
+    data class Removed(override val groupId: String?, val name: String, val slot: MealSlot? = null) : TrayChange
 }
 
 /** What the tray shows: the flow's live items, its line, the "+" ×N marks, line 2 and the meal's whole total. */
@@ -52,6 +53,8 @@ data class TrayUi(
  * 011 T609 (FR-H30…H33, A-28): the add flow's memory. Every add is saved when it happens (its own journaled group);
  * the flow keeps which entries it added (and from which row) in the [handle], so the tray rebuilds from the database
  * after a process death. A tray ✕ is a journaled delete; line 2's „בטל“ reverts that change's group.
+ * F1-23 (ux §13.1): the tray speaks for the meal picked now ([slot]) — a meal changed mid-flow re-scopes it; what the
+ * flow added to another meal stays saved and shows again when that meal is picked.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddFlow(
@@ -59,11 +62,12 @@ class AddFlow(
     private val food: FoodRepository,
     private val journal: ChangeJournalRepository,
     private val scope: CoroutineScope,
+    slot: Flow<MealSlot?> = flowOf(null),
 ) {
     private val adds = MutableStateFlow(MealTray.decode(handle.get<ArrayList<String>>(ADDS)))
     private val last = MutableStateFlow<TrayChange?>(null)
 
-    private val entries: Flow<List<EntryWithItems>> = adds.flatMapLatest { list ->
+    private val all: Flow<List<EntryWithItems>> = adds.flatMapLatest { list ->
         val ids = list.map { it.entryId }.distinct()
         if (ids.isEmpty()) {
             flowOf(emptyList())
@@ -74,6 +78,13 @@ class AddFlow(
         }
     }.catch { emit(emptyList()) } // the tray only shows what was saved: a failed read hides it, never breaks logging
 
+    /** The flow's live entries split by the meal picked now: (that meal's, the other meals' ids). */
+    private val scoped = combine(all, slot) { live, s ->
+        val (here, there) = live.partition { s == null || it.entry.mealSlot == s }
+        Triple(s, here, there.map { it.entry.id }.toSet())
+    }
+    private val entries: Flow<List<EntryWithItems>> = scoped.map { it.second }
+
     /** The meal's whole total on its day („בצהריים עכשיו 650“), from the flow's latest live entry. */
     private val meal: Flow<Pair<MealSlot?, Int?>> = entries.flatMapLatest { live ->
         val head = live.lastOrNull()?.entry ?: return@flatMapLatest flowOf(null to null)
@@ -83,15 +94,20 @@ class AddFlow(
         }
     }.catch { emit(null to null) }
 
-    val tray: StateFlow<TrayUi> = combine(entries, adds, last, meal) { live, a, l, m ->
+    val tray: StateFlow<TrayUi> = combine(scoped, adds, last, meal) { (s, live, elsewhere), a, l, m ->
         val items = live.map { e -> MealTray.Item(e.entry.id, e.items.joinToString(", ") { it.name }, e.kcal) }
         TrayUi(
             items,
             MealTray.summary(items),
             MealTray.times(a, items.map { it.entryId }.toSet()),
-            (l as? TrayChange.Added)?.let { add ->
-                add.copy(name = items.filter { it.entryId in add.entryIds }.joinToString(", ") { it.name })
-            } ?: l,
+            when (l) {
+                // F1-23: a change of another meal waits for that meal's tray
+                is TrayChange.Added -> l.takeIf { l.entryIds.none { it in elsewhere } }?.copy(
+                    name = items.filter { it.entryId in l.entryIds }.joinToString(", ") { it.name },
+                )
+                is TrayChange.Removed -> l.takeIf { s == null || l.slot == null || l.slot == s }
+                null -> null
+            },
             m.first,
             m.second,
         )
@@ -118,8 +134,9 @@ class AddFlow(
     /** Tray ✕: a journaled delete; line 2 becomes „הוסר: <name> · בטל“. */
     fun remove(entryId: String) = scope.launch {
         val name = tray.value.items.firstOrNull { it.entryId == entryId }?.name ?: return@launch
+        val slot = food.get(entryId)?.entry?.mealSlot
         val deleted = food.softDeleteMany(listOf(entryId)) ?: return@launch
-        last.value = TrayChange.Removed(deleted.groupId, name)
+        last.value = TrayChange.Removed(deleted.groupId, name, slot)
     }
 
     /** Line 2's „בטל“: that change's group is reverted (an add goes, a removed item comes back). */

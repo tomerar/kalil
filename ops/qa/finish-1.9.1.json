@@ -3699,8 +3699,8 @@
   "id": "B23",
   "area": "bug",
   "what": "F1-23 (H3-3) Changing the meal mid-flow does not re-scope the tray.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F123TraySlotScopeTest red→green; AddFlow scoped to the picked meal"
  },
  {
   "id": "B24",

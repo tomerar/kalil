@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-057 Changing the meal mid-flow left the tray on the first meal — S3 — status: verified
+Flow: F63 Add food stays open, the meal tray (shapes: mixed, edge)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H3-3)
+Steps: Add food „לצהריים“ → "+" Apple → change the meal picker to „לארוחת ערב“ → "+" Rice.
+Expected (ux §13.1 „changing it re-scopes the flow“, §13.4): the tray speaks for dinner — „ערב: נוסף 1 · 130“, its
+items, its ✓/×N marks and „בערב עכשיו 130“; the lunch add stays saved and is back when lunch is picked again.
+Actual: the tray kept the lunch items and ✓ marks, then counted both meals under the newest one's name
+(„ערב: נוספו 2 · 182“).
+Fix: `AddFlow` takes the picked meal and shows only its entries (line, items, marks, total); line 2 for another meal's
+change waits for that meal. Regression test F123TraySlotScopeTest — red before, green after.
+
 ### BUG-056 The evening check's actions after 04:00 acted on the new day; „כמו אתמול“ copied the wrong day — S3 — status: verified
 Flow: F41 close the day notification, F35 repeat yesterday (shapes: edge, interruption)  ·  Build: 1.9.0
 (finish-1.9.1 hunt H2-7, H5-4)

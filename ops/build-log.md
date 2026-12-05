@@ -2900,3 +2900,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   closeday.*, notify.*, ui.add.*, T505, T511, F4* = 376 tests green, 1 failed: F47DoseCardTest F47_G1 (`condition
   still false after 30000 ms` under load; passes alone, med code untouched) → flake noted for B41. ktlint + detekt
   green.
+- F1-23 red: F123TraySlotScopeTest — after Apple for lunch and the picker set to dinner: `condition still false after
+  10000 ms: empty dinner tray TrayUi(items=[Item(… name=Apple …)], summary=Summary(count=1, kcal=52), times={…=1}`
+  (the tray kept the first meal).
+- F1-23 green: same test — `AddFlow(…, slot)` partitions the flow's live entries by the picked meal: the line, items,
+  ×N marks and the meal total are that meal's; line 2 of another meal's add/removal waits for it
+  (`TrayChange.Removed.slot`). ui.add.*, T609*, F37QuickSave, F113 = 68 tests green; ktlint + detekt green.
