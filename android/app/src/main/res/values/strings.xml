@@ -1333,6 +1333,7 @@
     <string name="error_item_name">Write what you ate — for example “omelette”</string>
     <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
     <string name="error_item_macros">Protein, carbs and fat: a number of grams, or leave empty</string>
+    <string name="error_item_macros_max">Protein, carbs and fat: up to %1$s g each</string>
     <string name="keys_prompt_both">Restore done ✓. For security, paste your GitHub key for Claude again.</string>
     <string name="claude_wiz_step1">1. Create a key on GitHub</string>
     <string name="claude_wiz_step1_how">The page opens filled in. Under “Repository access” choose only your kalil-data repository, then tap “Generate token” and copy it.</string>

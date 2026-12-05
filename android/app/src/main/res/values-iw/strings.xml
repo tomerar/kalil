@@ -1347,6 +1347,7 @@
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
     <string name="error_item_kcal">קלוריות למזון הזה, בין 0 ל-%1$s</string>
     <string name="error_item_macros">חלבון, פחמימות ושומן: מספר גרמים, או להשאיר ריק</string>
+    <string name="error_item_macros_max">חלבון, פחמימות ושומן: עד %1$s גרם כל אחד</string>
     <string name="keys_prompt_both">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח GitHub של Claude.</string>
     <string name="claude_wiz_step1">1. יצירת מפתח ב-GitHub</string>
     <string name="claude_wiz_step1_how">הדף נפתח כבר ממולא. תחת „Repository access“ בחר רק את המאגר kalil-data שלך, לחץ „Generate token“ והעתק.</string>

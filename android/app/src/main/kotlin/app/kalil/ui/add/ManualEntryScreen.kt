@@ -214,7 +214,14 @@ internal fun ManualItemCard(
         ItemProblem.NAME -> stringResource(R.string.error_item_name)
         ItemProblem.KCAL -> stringResource(R.string.error_item_kcal, maxKcal)
         ItemProblem.GRAMS -> stringResource(R.string.error_range_grams, maxGrams)
-        ItemProblem.MACROS -> stringResource(R.string.error_item_macros)
+        ItemProblem.MACROS -> if (macroAboveMax(item)) {
+            stringResource(
+                R.string.error_item_macros_max,
+                app.kalil.ui.components.formatNumber(app.kalil.core.food.NutritionValidator.MAX_MACRO_G.toInt()),
+            )
+        } else {
+            stringResource(R.string.error_item_macros)
+        }
         null -> null
     }
     app.kalil.ui.components.ItemEditor(

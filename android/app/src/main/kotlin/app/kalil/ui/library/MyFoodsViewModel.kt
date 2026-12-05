@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.food.FoodBasis
+import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.Nutrients
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
@@ -75,6 +76,8 @@ data class AmountStep(
     val previewGrams: Double?,
     /** T407: the usual amount it opened with (the ×½ / ×1 / ×2 chips scale it). */
     val usual: AmountDraft = draft,
+    /** F1-24 (FR-L53): [draft] is above the per-item caps — Log stays off and the field says the limit. */
+    val overCap: Boolean = false,
 )
 
 data class MyFoodsUiState(
@@ -237,7 +240,7 @@ class MyFoodsViewModel
 
         fun log() = viewModelScope.launch {
             val s = step.value ?: return@launch
-            val amount = s.draft.amount() ?: return@launch
+            val amount = s.draft.amount()?.takeUnless { s.overCap } ?: return@launch
             if (saving || logged.value) return@launch // a double tap logs once
             saving = true
             try {
@@ -305,7 +308,13 @@ fun amountStep(f: LibraryFoodEntity, draft: AmountDraft, usual: AmountDraft = dr
             MyFoods.item(def, a)?.let { i -> i.grams to Nutrients.of(i) }
         }
     }
-    return AmountStep(f, draft, units, item?.second, item?.first, usual)
+    // F1-24 (FR-L53): one logged item stays within the per-item caps (kcal, each macro).
+    val overCap = item?.second?.let { v ->
+        v.kcal > NutritionValidator.MAX_KCAL_PER_ITEM ||
+            maxOf(v.proteinG, v.carbsG, v.fatG) > NutritionValidator.MAX_MACRO_G
+    } == true
+    val shown = item.takeUnless { overCap }
+    return AmountStep(f, draft, units, shown?.second, shown?.first, usual, overCap)
 }
 
 /** The amount step opened at [usual] (the ×½ / ×1 / ×2 chips scale it). */

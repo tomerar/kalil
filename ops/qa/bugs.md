@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-058 One item could go far above the per-item caps (amount step, barcode, manual macros) — S3 — status: verified
+Flow: F04 manual, T407 amount step, F40 barcode (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-5)
+Steps: My foods / Add food › a 700 kcal food › 40 servings › Log; or a scanned product 500 kcal/100 g › 2000 g ›
+Log; or manual entry › protein 5000 › Save.
+Expected (FR-L53, NutritionValidator): one item ≤ 2,500 kcal and ≤ 1,000 g of each macro; the field says the limit.
+Actual: 28,000 kcal / 10,000 kcal items were logged; 5,000 g of protein was saved.
+Fix: the amount step and the barcode refuse an amount above the caps (Log off, „Calories for this food, between 0 and
+2,500“); manual macros are checked against 1,000 g („Protein, carbs and fat: up to 1,000 g each“). Regression test
+F124ItemCapTest — red before, green after.
+
 ### BUG-057 Changing the meal mid-flow left the tray on the first meal — S3 — status: verified
 Flow: F63 Add food stays open, the meal tray (shapes: mixed, edge)  ·  Build: 1.9.0
 (finish-1.9.1 hunt H3-3)

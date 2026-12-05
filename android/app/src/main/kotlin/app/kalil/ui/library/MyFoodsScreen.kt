@@ -467,6 +467,20 @@ fun AmountStepContent(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent)
                 },
                 label = { Text(stringResource(R.string.edit_amount_of, step.food.name)) },
                 suffix = { Text(unitLabel(draft.unit)) },
+                // F1-24 (FR-L53): above the per-item cap — say the limit (Log stays off).
+                isError = step.overCap,
+                supportingText = if (step.overCap) {
+                    {
+                        Text(
+                            stringResource(
+                                R.string.error_item_kcal,
+                                formatNumber(app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt()),
+                            ),
+                        )
+                    }
+                } else {
+                    null
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (step.preview != null) onEvent(MyFoodsEvent.Log) }),

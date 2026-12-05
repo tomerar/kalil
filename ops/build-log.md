@@ -2914,3 +2914,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `:app:testDebugUnitTest` 1978 tests, 0 failed (1 skipped = BackupFixtureTest "write current fixture", the opt-in
   fixture writer's assumption). Full-run-only flake seen while iterating, not in this run: F47DoseCardTest F47_G1
   (B41). Schema 6 (FROZEN_V6_SHA256), backup format 4 and goldens untouched.
+- F1-24 red: F124ItemCapTest (3) — manual `itemProblem` with protein 5000 g: `expected: MACROS but was: null`; the
+  amount step at 40 servings of a 700 kcal pizza: `expected: null but was: Nutrients(kcal=28000.0, …)` (Log on);
+  barcode 2000 g of a 500 kcal/100 g product: `expected to be false` (`done` — a 10,000 kcal item saved).
+- F1-24 green: same tests — `amountStep` marks `overCap` above 2,500 kcal or 1,000 g of a macro (preview null, Log
+  off, the field says „between 0 and 2,500“; Add food's and My foods' Log refuse it); the barcode refuses the eaten
+  amount above the caps (`overCap`, the kcal message instead of the grams one); manual macros ≤ 1,000 g with a new
+  `error_item_macros_max` (en + iw). F124, ui.add.*, ui.library.*, F28*, F40*, F04* = 183 tests green.

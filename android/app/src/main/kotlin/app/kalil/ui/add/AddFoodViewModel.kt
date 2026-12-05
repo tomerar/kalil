@@ -414,7 +414,7 @@ class AddFoodViewModel
         /** The amount step's Log (2nd tap; a bank food's 3rd from the meal header). */
         fun logStep() {
             val s = step.value ?: return
-            val amount = s.draft.amount() ?: return
+            val amount = s.draft.amount()?.takeUnless { s.overCap } ?: return // F1-24: within the caps
             val bank = stepBank.value
             once(bank?.link ?: s.food.id) {
                 if (bank != null) {

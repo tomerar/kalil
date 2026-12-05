@@ -462,9 +462,16 @@ private fun valueProblem(item: ItemForm): ItemProblem? {
     return when {
         kcal == null || kcal !in 0.0..app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM -> ItemProblem.KCAL
         item.grams.isNotBlank() && (grams == null || grams !in 0.0..maxGrams) -> ItemProblem.GRAMS
-        badNumber || macros.any { it < 0 } -> ItemProblem.MACROS
+        // F1-24 (FR-L53): each macro ≤ 1,000 g per item, as everywhere else.
+        badNumber || macros.any { it !in 0.0..app.kalil.core.food.NutritionValidator.MAX_MACRO_G } ->
+            ItemProblem.MACROS
         else -> null
     }
+}
+
+/** F1-24: a macro is a number above the per-item cap (the message says the limit). */
+fun macroAboveMax(item: ItemForm): Boolean = listOf(item.protein, item.carbs, item.fat).any {
+    (it.replace(',', '.').trim().toDoubleOrNull() ?: 0.0) > app.kalil.core.food.NutritionValidator.MAX_MACRO_G
 }
 
 /** An unnamed item: empty = kcal is what's missing; kcal alone is fine (quick); anything more needs a name. */
