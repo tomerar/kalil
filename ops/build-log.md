@@ -2926,3 +2926,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   saved; „שמור כחדש“ would make „Bar (2)“).
 - F1-25 green: same test — the label form keeps the saved row's id (`SAVED_ID`, saved state); a second Save updates
   that row and logs it, no clash question. ui.library.*, ui.daylock.* (F120 incl.), T413*, F112* = 54 tests green.
+- F1-26 red: F126DoubleTapNavTest (2) — two taps inside one frame on home's Water card and on ⚙: `copies(...)
+  expected: 1 but was: 2` (WaterDest / SettingsRoute twice on the stack; one Back left him on the same screen).
+- F1-26 green: same tests — home's area cards, ⚙, the section links, My foods, „נמחקו לאחרונה“ and the story open
+  only while home is in front (`NavBackStackEntry.ifFront`: RESUMED); request-driven navigation (capture, snap,
+  close day) is unchanged. ui.today/more/areas.*, AppShell*, ui.F1*, LoggingFlowTest, ui.deleted.*, F42*, T61* = 275
+  tests, 1 failed: TodayT419FixesTest FT-01 coffee (does not use KalilApp; passes alone) → flake noted for B41.

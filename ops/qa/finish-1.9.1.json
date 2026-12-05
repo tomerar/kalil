@@ -3720,8 +3720,8 @@
   "id": "B26",
   "area": "bug",
   "what": "F1-26 (H4-4) Two quick taps on an area card / ⚙ push the screen twice.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F126DoubleTapNavTest red→green; BUG-060; KalilApp ifFront (RESUMED)"
  },
  {
   "id": "B27",

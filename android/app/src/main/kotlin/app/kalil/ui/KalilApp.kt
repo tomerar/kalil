@@ -470,7 +470,7 @@ fun KalilApp(
                     popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
                     popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                 ) {
-                    composable<TodayRoute> {
+                    composable<TodayRoute> { home ->
                         ProvideNavScope {
                             androidx.compose.foundation.layout.Column {
                                 app.kalil.ui.claudemeal.ClaudeClipboardBanner(onImport = {
@@ -486,19 +486,21 @@ fun KalilApp(
                                             // T473 (A-10 rule 7, P-03): on his tap only
                                             claudeFood.record(app.kalil.core.claude.LoopEventType.CRAVING_OPEN)
                                         },
-                                        onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
+                                        onOpenStory = { story -> home.ifFront { navController.navigate(app.kalil.ui.navigation.StoryDest(story)) } },
                                         onAddToDay = {
                                             day,
                                             slot,
                                             ->
                                             navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
                                         },
-                                        onOpenSettings = { navController.navigate(SettingsRoute()) },
+                                        onOpenSettings = { home.ifFront { navController.navigate(SettingsRoute()) } },
                                         onOpenRecentlyDeleted = {
-                                            navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                                            }
                                         },
-                                        onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
-                                        onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
+                                        onOpenMyFoods = { home.ifFront { navController.navigate(MyFoodsDest()) } },
+                                        onOpenSection = { s -> home.ifFront { navController.navigate(SettingsRoute(s.name)) } },
                                         onOpenProgress = {
                                             navController.navigate(ProgressRoute) {
                                                 popUpToToday(save = true)
@@ -521,13 +523,16 @@ fun KalilApp(
                                         },
                                         onOpenReview = { id -> navController.navigate(ReviewDest(id)) },
                                         // 011 T611 (ux §2.2): the area cards open their areas.
-                                        onOpenFood = { navController.openFood() },
+                                        onOpenFood = { home.ifFront { navController.openFood() } },
+                                        // F1-26 (H4-4): a second quick tap during the transition opens nothing.
                                         onOpenWaterArea = {
-                                            navController.navigate(app.kalil.ui.navigation.WaterDest)
+                                            home.ifFront { navController.navigate(app.kalil.ui.navigation.WaterDest) }
                                         },
-                                        onOpenWeight = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
+                                        onOpenWeight = {
+                                            home.ifFront { navController.navigate(app.kalil.ui.navigation.WeightDest) }
+                                        },
                                         onOpenMovement = {
-                                            navController.navigate(app.kalil.ui.navigation.MovementDest)
+                                            home.ifFront { navController.navigate(app.kalil.ui.navigation.MovementDest) }
                                         },
                                     )
                                 }
@@ -854,6 +859,14 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
 }
 
 /** The Food tab (011 T608), as a tab switch keeps each tab's stack. */
+/**
+ * F1-26 (H4-4): a tap opens a screen only while this one is in front (RESUMED) — a second quick tap, landing while
+ * the first screen slides in, opens nothing (never the same screen twice on the stack).
+ */
+private inline fun androidx.navigation.NavBackStackEntry.ifFront(open: () -> Unit) {
+    if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) open()
+}
+
 private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.FoodRoute) {
     popUpToToday(save = true)
     launchSingleTop = true

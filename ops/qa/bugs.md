@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-060 Two quick taps on a home area card or ⚙ opened the screen twice — S3 — status: verified
+Flow: F60 home area cards, F65 navigation (shapes: interruption, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-4)
+Steps: home → tap the Water card (or ⚙) twice quickly.
+Expected: the area opens once; one Back returns home.
+Actual: the screen was pushed twice; the first Back showed the same screen again.
+Fix: home opens a screen only while it is in front (`ifFront`, RESUMED) — the second tap during the transition opens
+nothing. Regression test F126DoubleTapNavTest — red before, green after.
+
 ### BUG-059 Create from the label on a closed day: a second Save clashed with its own product — S3 — status: verified
 Flow: T413 create from the label × D-94 closed day (shapes: bad, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-9)
 Steps: close today → scan a miss → „צור מהתווית“ → fill → Save → „היום סגור. לפתוח ולהוסיף?“ › „לא עכשיו“ → open the
