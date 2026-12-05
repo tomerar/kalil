@@ -194,6 +194,9 @@ Android project lives in `android/`.
   Schema 6 (`MIGRATION_5_6`, CREATE only; `FROZEN_V6_SHA256` set), backup format 4. Fresh review (R1–R19) + EGM drift
   (D11-01…D11-25) fixed; QA 820/820 incl. F60–F65, SC-H3/SC-H4 tap tests. Local beta 1.9.0-beta.114 as a chat file;
   next run number 115. 1.9.1: item rows (D11-06), add-flow details (D11-10).
+- 2026-12-05: 012 specced (1.9.2, after the 1.9.1 finish): workouts + sleep from the watch via Health Connect (P15,
+  D-95…D-98; calories burned never), Food item rows (D11-06), add-flow details (D11-10), corrupt-DB protection (A-25).
+  No schema/backup change. R10/R18 stay as built (owner (a)); the day list already exists. Builder: `ops/watch-prompt.md`.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.
@@ -205,6 +208,3 @@ Android project lives in `android/`.
   Only exception: data loss, security or medication safety → take the safer option, then continue.
 - Claude messages in the app must be accurate, timely, well-structured and concise.
 - Product goals and the problems Kalil solves: `docs/product-brief.md`. Personal context stays out of the repo.
-- 2026-12-05: 012 specced (1.9.2, after the 1.9.1 finish): workouts + sleep from the watch via Health Connect (P15,
-  D-95…D-98; calories burned never), Food item rows (D11-06), add-flow details (D11-10), corrupt-DB protection (A-25).
-  No schema/backup change. R10/R18 stay as built (owner (a)); the day list already exists. Builder: `ops/watch-prompt.md`.
