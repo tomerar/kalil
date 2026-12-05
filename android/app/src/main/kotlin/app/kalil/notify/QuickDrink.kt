@@ -80,7 +80,7 @@ class QuickDrink
         }
 
         companion object {
-            /** NEW-13: the row id of a firing's drink (same as 1.4's water-only `addOnce`). */
+            /** NEW-13: the row id of a firing's drink (the 1.4 water-only rule: one row per firing). */
             fun idFor(actionId: String): String =
                 java.util.UUID.nameUUIDFromBytes("water-action:$actionId".toByteArray()).toString()
         }

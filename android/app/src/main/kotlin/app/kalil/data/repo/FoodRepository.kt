@@ -1247,14 +1247,6 @@ class FoodRepository
             }
         }
 
-        /** T414b: the same drink type was logged within a few minutes of now — "log again?" before doubling it. */
-        suspend fun possibleDuplicateDrink(drink: String): Boolean {
-            val now = clock.nowMillis()
-            val recent = db.waterEntryDao().liveSince(now - app.kalil.core.food.DrinkCups.DUPLICATE_WINDOW_MS)
-                .map { app.kalil.core.food.DrinkLogRef(it.drink, it.ml, it.loggedAt) }
-            return app.kalil.core.food.DrinkCups.isPossibleDuplicate(recent, drink, now)
-        }
-
         private suspend fun deleteLive(entryId: String): Boolean =
             entries.get(entryId)?.deletedAt == null && setDeleted(entryId, deleted = true)
 
@@ -1309,19 +1301,6 @@ class FoodRepository
                 revived,
             )
         }
-
-        /**
-         * SM-F-11 "Keep mine" on a meal deleted while the edit form was open: the tombstone comes back with his draft,
-         * on its own day and time (never re-logged today, now). Returns its Undo (delete again); null = no such meal.
-         */
-        suspend fun restoreWithDraft(entryId: String, slot: MealSlot?, draft: List<FoodItemEntity>): UndoEvent.Logged? =
-            write {
-                if (entries.get(entryId) == null) return@write null
-                setDeleted(entryId, deleted = false) // CR-04: its drinks come back with it
-                val entry = checkNotNull(entries.get(entryId))
-                saveRows(entry.copy(mealSlot = slot ?: entry.mealSlot), draft)
-                UndoEvent.Logged(entryId)
-            }
 
         private suspend fun withOffSchedule(before: FoodEntryEntity, after: FoodEntryEntity): FoodEntryEntity {
             if (before.mealSlot == after.mealSlot && before.loggedAt == after.loggedAt) return after

@@ -3101,3 +3101,26 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     confined to the title box in each, e.g. he 100 % (828,78)–(1162,134); the title read „Diary“/„יומן“, now „Past
     days“/„ימים קודמים“ — what the owner sees from Food's 📅). No other golden changed; ui.diary.*, T612Navigation,
     i18n.* green. No test removed.
+  - 40f: repository helpers without callers — `FoodRepository.possibleDuplicateDrink`, `FoodRepository.restoreWithDraft`
+    (wrote outside the journal; „Keep mine“ on a deleted meal is `restoreWithEdit`, journaled), `WaterRepository.addOnce`
+    (+ `WaterEntryDao.insertIfAbsent`, reached only from it — a DAO method, no schema change), `WeightRepository
+    .restoreWeight`, `LibraryRepository.revertSave`, `AlarmLedger.clearSnooze`, `BackupScheduler.runNow` + `NOW`,
+    `SettingsStore.setTheme`. Proof: `git grep` of each name in android/ after the change = none (QuickDrink's KDoc
+    reworded). Tests:
+    · DrinkLinkTest „T414b L11 the same drink within a few minutes is a possible duplicate“ — removed; it called only
+      `possibleDuplicateDrink`. The rule itself stays tested in :core `DrinkCupsTest` (`DrinkCups.isPossibleDuplicate`,
+      now without an app caller — a :core change, left for a test-first follow-up like 40i's TodayLayout).
+    · T419DrinkFixesTest „CR-04 Keep mine from the old form (restoreWithDraft) brings the drink back too“ — removed;
+      it called only `restoreWithDraft`. The live „Keep mine“ path keeps its drink test: the test above it
+      (`restoreWithEdit`, line 139, „…brings the drink back too“).
+    · WeighInsTest „A-05 remove then Undo brings it back, newer“ and „A-05 Undo after a new weigh-in that day keeps
+      one live row“ — removed; they undid through `restoreWeight` only. The live Undo (journal revert of
+      `deleteWeight`) is covered by T603ChangeWriterTest „R4 Undo of a weigh-in's delete on a day weighed again
+      refuses — one live weigh-in per day“ (both behaviours: refuses while a newer one lives, brings the old one back
+      once it's gone) and T606RecentlyDeletedRevertTest.
+    · F38SaveToMyFoodsTest F38_B4 and F38_R1 — kept, repointed from `revertSave` to the change bar's path (the save's
+      `library_food` journal group reverted through `ChangeJournalRepository.revert`, `undoInBar`); 20/20 green.
+    · SettingsStoreTest, BackupServiceTest „settings travel in the backup“ — kept, switched to `setAppearance(mode =
+      DARK)` (the setter Settings › Appearance uses; same `THEME` key).
+    DrinkLink, T419DrinkFixes, ui.progress.*, data.settings.*, backup.*, F38, data.journal.* (R61 architecture rule
+    green), notify.*, F03*, F06*, ui.deleted.* = 339 tests green after the F38 repoint.

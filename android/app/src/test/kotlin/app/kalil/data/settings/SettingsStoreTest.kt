@@ -20,7 +20,7 @@ class SettingsStoreTest {
         assertThat(defaults.theme).isEqualTo(ThemeMode.SYSTEM)
 
         store.setBackupFolder("content://tree/x")
-        store.setTheme(ThemeMode.DARK)
+        store.setAppearance(AppearanceSettings(mode = ThemeMode.DARK.name))
         store.recordBackupError("folder missing")
         store.recordBackupSuccess(BackupLayer.FOLDER, 123L)
         val s = store.current()

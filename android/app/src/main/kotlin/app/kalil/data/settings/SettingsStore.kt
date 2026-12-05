@@ -307,8 +307,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         if (uri == null) it.remove(BACKUP_FOLDER) else it[BACKUP_FOLDER] = uri
     }
 
-    suspend fun setTheme(theme: ThemeMode) = dataStore.edit { it[THEME] = theme.name }
-
     suspend fun setIncludePhotos(on: Boolean) = dataStore.edit { it[FOLDER_PHOTOS] = on }
 
     suspend fun recordBackupSuccess(layer: BackupLayer, at: Long) = dataStore.edit {

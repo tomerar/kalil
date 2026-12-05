@@ -9,7 +9,6 @@ import app.kalil.data.repo.DrinkOutcome
 import app.kalil.data.repo.DrinkRequest
 import app.kalil.data.repo.EntryEdit
 import app.kalil.data.repo.FoodRepository
-import app.kalil.food.UndoEvent
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -143,17 +142,5 @@ class T419DrinkFixesTest {
         assertThat(t.db.waterEntryDao().get(out.undo.entryId)!!.deletedAt).isNull()
         assertThat(food.undo(undo)).isTrue() // its Undo deletes both again
         assertThat(dayMl()).isEqualTo(0)
-    }
-
-    @Test
-    fun `CR-04 Keep mine from the old form (restoreWithDraft) brings the drink back too`() = runTest {
-        val out = food.logDrink(DrinkRequest("juice", 200, "Juice")) as DrinkOutcome.Logged
-        val entryId = out.foodEntryId!!
-        val meal = food.get(entryId)!!
-        food.softDelete(entryId)
-        val undo = food.restoreWithDraft(entryId, null, meal.items)!!
-        assertThat(undo).isEqualTo(UndoEvent.Logged(entryId))
-        assertThat(dayMl()).isEqualTo(200)
-        assertThat(dayKcal()).isEqualTo(90.0)
     }
 }

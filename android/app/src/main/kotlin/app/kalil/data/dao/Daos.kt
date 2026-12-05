@@ -335,10 +335,6 @@ interface WaterEntryDao : BaseDao<WaterEntryEntity> {
     @Query("SELECT * FROM water_entry WHERE id = :id")
     suspend fun get(id: String): WaterEntryEntity?
 
-    /** NEW-13: a row whose id already exists is left as it is (-1); one notification tap adds water once. */
-    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
-    suspend fun insertIfAbsent(row: WaterEntryEntity): Long
-
     @Query("SELECT * FROM water_entry WHERE logicalDay = :day AND deletedAt IS NULL ORDER BY loggedAt")
     fun observeDay(day: String): Flow<List<WaterEntryEntity>>
 
