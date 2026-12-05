@@ -21,6 +21,8 @@ import app.kalil.ui.add.AddFoodViewModel
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -43,7 +45,20 @@ class F39AddFoodListsTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** B41: the state collectors this test starts — cancelled before Main is reset, never left for the next test. */
+    private val watch = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    /** B41: each view model made here — stopped before Main is reset (see [close]). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    /**
+     * B41: the collectors and the view models' work used to outlive the test (an unscoped `CoroutineScope(Main)`):
+     * resumed on Main while the next test set it, they fail that test ("Dispatchers.Main is used concurrently with
+     * setting it", as in T508) — so they end here, before Main is reset and the database closes.
+     */
     @After fun close() {
+        watch.cancel()
+        app.kalil.ui.today.stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
@@ -57,7 +72,10 @@ class F39AddFoodListsTest {
             t,
             local = local,
         )
-            .also { v -> CoroutineScope(Dispatchers.Main).launch { v.state.collect {} } }
+            .also { v ->
+                made += v
+                watch.launch { v.state.collect {} }
+            }
 
     private fun AddFoodViewModel.await(check: (AddFoodUiState) -> Boolean): AddFoodUiState {
         val end = System.currentTimeMillis() + 10_000
@@ -131,7 +149,7 @@ class F39AddFoodListsTest {
     @Test
     fun `A-13 the filter is kept with the query across a process death`() {
         val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
-        testAddFood(handle, library, UndoEvents(), food, t).apply {
+        testAddFood(handle, library, UndoEvents(), food, t).also { made += it }.apply {
             onQuery("lentil")
             onFilter(AddFilter.BASICS)
         }
@@ -146,7 +164,7 @@ class F39AddFoodListsTest {
                 UndoEvents(),
                 food,
                 t,
-            )
+            ).also { made += it }
         assertThat(back.state.value.filter).isEqualTo(AddFilter.BASICS)
         assertThat(back.state.value.query).isEqualTo("lentil")
     }
@@ -179,7 +197,10 @@ class F39AddFoodListsTest {
     fun `F39_R1 change the meal, log, then Undo - nothing is left in either meal`() {
         val undo = UndoEvents()
         val v = testAddFood(SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name)), library, undo, food, t)
-            .also { x -> CoroutineScope(Dispatchers.Main).launch { x.state.collect {} } }
+            .also { x ->
+                made += x
+                watch.launch { x.state.collect {} }
+            }
         v.onSlot(MealSlot.DINNER) // the compact form's change (FR-M23)
         v.onQuery("350")
         v.await { it.quick == 350 }

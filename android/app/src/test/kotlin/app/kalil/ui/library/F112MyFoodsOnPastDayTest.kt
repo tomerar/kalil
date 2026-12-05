@@ -14,6 +14,7 @@ import app.kalil.food.UndoEvents
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,7 +41,17 @@ class F112MyFoodsOnPastDayTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** B41: the state collectors this test starts and its view models — ended before Main is reset (see [close]). */
+    private val watch = kotlinx.coroutines.CoroutineScope(Dispatchers.Main + kotlinx.coroutines.SupervisorJob())
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    /**
+     * B41: an unscoped `CoroutineScope(Main)` collector and the view model's work outlived the test; resumed on Main
+     * while the next test set it, they fail that test ("Dispatchers.Main is used concurrently with setting it").
+     */
     @After fun close() {
+        watch.cancel()
+        app.kalil.ui.today.stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
@@ -61,7 +72,8 @@ class F112MyFoodsOnPastDayTest {
     fun `F1-12 My foods from Add food on an earlier day logs onto that day`() {
         val r = runBlocking { library.saveFood(MyFoodDraft(rice))!! }
         val vm = MyFoodsViewModel(SavedStateHandle(mapOf("slot" to "LUNCH", "day" to past)), library, undo)
-        kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch { vm.state.collect {} }
+        made += vm
+        watch.launch { vm.state.collect {} }
         vm.open(r)
         settle({ vm.state.value.step }) { it != null }
         vm.log()

@@ -17,6 +17,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,7 +44,17 @@ class F113StepAddsReachTrayTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** B41: the state collectors this test starts and its view models — ended before Main is reset (see [close]). */
+    private val watch = CoroutineScope(Dispatchers.Main + kotlinx.coroutines.SupervisorJob())
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    /**
+     * B41: an unscoped `CoroutineScope(Main)` collector and the view model's work outlived the test; resumed on Main
+     * while the next test set it, they fail that test ("Dispatchers.Main is used concurrently with setting it").
+     */
     @After fun close() {
+        watch.cancel()
+        app.kalil.ui.today.stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
@@ -67,12 +78,16 @@ class F113StepAddsReachTrayTest {
             food,
             t,
             bank = emptyList(),
-        ).also { vm -> CoroutineScope(Dispatchers.Main).launch { vm.flow.tray.collect {} } }
+        ).also { vm ->
+            made += vm
+            watch.launch { vm.flow.tray.collect {} }
+        }
 
     /** My foods opened from Add food: open the food, Log (the amount step's default). */
     private fun logFromMyFoods(foodId: app.kalil.data.entity.LibraryFoodEntity) {
         val step = MyFoodsViewModel(SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name)), library, undo)
-        CoroutineScope(Dispatchers.Main).launch { step.state.collect {} }
+        made += step
+        watch.launch { step.state.collect {} }
         step.open(foodId)
         until({ step.state.value }) { step.state.value.step != null }
         step.log()

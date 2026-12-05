@@ -17,6 +17,7 @@ import app.kalil.food.UndoEvents
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -40,7 +41,17 @@ class MyFoodViewModelsTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** B41: the state collectors this test starts and its view models — ended before Main is reset (see [close]). */
+    private val watch = kotlinx.coroutines.CoroutineScope(Dispatchers.Main + kotlinx.coroutines.SupervisorJob())
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    /**
+     * B41: an unscoped `CoroutineScope(Main)` collector and the view model's work outlived the test; resumed on Main
+     * while the next test set it, they fail that test ("Dispatchers.Main is used concurrently with setting it").
+     */
     @After fun close() {
+        watch.cancel()
+        app.kalil.ui.today.stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
@@ -66,8 +77,9 @@ class MyFoodViewModelsTest {
     )
 
     private fun list(): MyFoodsViewModel = MyFoodsViewModel(SavedStateHandle(), library, undo).also { vm ->
+        made += vm
         // Keep the state flow subscribed (WhileSubscribed).
-        kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch { vm.state.collect {} }
+        watch.launch { vm.state.collect {} }
     }
 
     @Test

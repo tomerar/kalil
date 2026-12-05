@@ -172,7 +172,7 @@ class F135FoodEntryPolishTest {
         try {
             val rice = NewItem("Rice", 200.0, 260.0, 5.0, 56.0, 1.0, ItemOrigin.MANUAL)
             val id = real { food.log(FoodSource.MANUAL, listOf(rice)) }
-            val events = mutableListOf<UndoEvent>()
+            val events: MutableList<UndoEvent> = java.util.Collections.synchronizedList(mutableListOf())
             val edit = EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, undo, t.dayClock)
             real { edit.state.first { it.form != null } }
             val seen = undo.flow.replayCache.size
@@ -185,6 +185,12 @@ class F135FoodEntryPolishTest {
                 first.join()
                 second.join()
             }
+            // B41: the collector is Unconfined, but an emit from inside another unconfined resume is queued on that
+            // thread's event loop — it can land after join(). A marker emitted last, once seen, means every event
+            // the two deletes emitted has been collected (one collector sees a shared flow in order).
+            val end = UndoEvent.Copied(listOf("b41-end"))
+            undo.emit(end)
+            until { synchronized(events) { events.lastOrNull() == end } }
 
             assertThat(seen).isAtMost(1)
             assertThat(events.filterIsInstance<UndoEvent.Deleted>()).hasSize(1)

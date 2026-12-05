@@ -30,12 +30,20 @@ class ManualEntryViewModelTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** B41: each view model made here — stopped before Main is reset (see [close]). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    /**
+     * B41: a save's `finally` resumes on Main after `done` is seen; resetting Main under it failed the run with
+     * "Dispatchers.Main is used concurrently with setting it" (here or in the next test). Stop the view models first.
+     */
     @After fun close() {
+        app.kalil.ui.today.stopViewModels(made)
         Dispatchers.resetMain()
         t.close()
     }
 
-    private fun vm() = ManualEntryViewModel(SavedStateHandle(), food, library, undo)
+    private fun vm() = ManualEntryViewModel(SavedStateHandle(), food, library, undo).also { made += it }
 
     private suspend fun ManualEntryViewModel.awaitDone() =
         withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.done } } }
