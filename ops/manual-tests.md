@@ -729,3 +729,35 @@ Expected result in brackets.
   [2 taps; the day's micro count goes up by one; the bar says so with „בטל“]
 - **F65 G3 (device extra, weigh-in)** — From home tap „שקילה“, type a weight, „שמור“.
   [2 taps; the Weight card shows it; the bar says „משקל: …“ with „בטל“]
+
+## QA pass 1.9.1 finish — journeys (J1–J20, device parts)
+
+The automated parts are the `J##` tests (grep the test names). These are what only a phone can show.
+
+- **J1 [D]** — First run, he, notifications denied, no Claude app.
+  1. On a test phone without the Claude app: uninstall Kalil, install the beta, open it.
+  2. Welcome → „עברית“ → „להתחיל מחדש“ → pick a folder → type birth year, height, weight → goal → day → on the
+     notifications step tap „אפשר התראות“ and answer **Don't allow** in Android's dialog → „אחר כך“ → continue.
+  [home shows the hero with the target, the Food/Water/Weight cards and no "+"; a status line „דבר אחד לראות ›“ whose
+  sheet says reminders can't reach you with „לתקן“; More has no Claude row; RTL with the numbers LTR]
+- **J4 [D]** — The camera barcode in a lunch tray.
+  1. Food → lunch „+ הוסף“ → search and „+“ two foods → quick calories 150 → the barcode button → scan a real
+     product (e.g. cottage cheese).
+  2. Remove one line with ✕ → „סיום“ → open Food and edit one item's amount.
+  [the scanned product joins the tray with its name; the tray, home's Food card and Food's day total show the same
+  number (rounded the same way); after the edit the total moves by that item's change]
+- **J5 [D]** — The real share sheet.
+  1. In the Claude app send a meal photo with two foods; on its answer tap Share → Kalil.
+  2. „אישור“ → Food: open the meal, change one item's amount, „סיום“; open it again → „כל הארוחה“ ×2 → „שמור“.
+  [one row badged „מ-Claude“; both items double; „שינויים“ lists the import and two edits]
+- **J10 [D]** — TalkBack over a long day: see QA pass 1.9.0 F60 E5 (20 entries, explore by touch, nothing deleted).
+- **J16 [D]** — The real notification shade.
+  1. Let the water reminder ring (or wait for it); in the shade tap „+250“ (or the last amount).
+  2. Open Kalil → the bar / „שינויים“.
+  [one cup more; „שינויים“ lists it; its „בטל“ removes exactly that cup]
+- **J17 [D]** — see M-DOSE (a dose from the card and from the notification; off hides it).
+- **J18 [D]** — Reinstall and restore.
+  1. On a test phone with a few days of data and some changes in „שינויים“: Settings › גיבוי › „גבה עכשיו“.
+  2. Uninstall Kalil, install the beta again, open it → „לשחזר מגיבוי“ → the same folder → „החלף“.
+  [the same days, meals, water and weights as before; „שינויים“ is empty with the line „השחזור החליף את הנתונים…“;
+  home shows the „מה זז“ card once — after „הבנתי“ it never comes back]

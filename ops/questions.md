@@ -1610,3 +1610,10 @@ Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל 
    phone's copy is the only one. Data safety → the safer option: (a) exclude them from Auto Backup and device
    transfer (done: the 25 MB quota no longer fills) and keep every copy; he deletes them in Settings › Backups. (b) Also
    prune to the newest 3 (contract change). — status: assumed (a), to confirm.
+5. **A barcode's new product is its own change (J4).** Scanning a product Kalil doesn't know saves it to the food
+   library (one change, no row of the day) and then logs it (a second change). Assumed: (a) keep two changes — Undo
+   of the meal keeps the saved product for next time (FR-H07/P14: each change undone on its own). (b) One change —
+   undoing the log also forgets the product. — status: assumed (a), to confirm.
+6. **A copy to several days at once (J15).** Copy to Today + Tomorrow is one change; its sentence names only the
+   first day („Copied 4 items to today“). Assumed: (a) keep for now, a „to 2 days“ wording in 1.9.2 (new strings in
+   both languages). (b) Write it now. — status: assumed (a), to confirm.

@@ -2,11 +2,15 @@ package app.kalil.ui.changes
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.journal.JournalTables
+import app.kalil.core.journal.Kind
 import app.kalil.core.journal.RowKey
 import app.kalil.core.journal.Source
 import app.kalil.core.model.FoodSource
@@ -29,6 +33,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** 011 T606 accept: a "changed since" row in the sheet says so, writes nothing, and „פתח“ opens the row. */
 @RunWith(AndroidJUnit4::class)
@@ -74,4 +79,124 @@ class ChangesSheetUiTest {
         compose.onNodeWithText("Open").performClick()
         assertThat(opened).isEqualTo(RowKey(JournalTables.FOOD_ENTRY, id))
     }
+
+    /** On screen, without the bidi isolates around names and amounts (§11). */
+    private fun shows(text: String) = SemanticsMatcher("shows \"$text\"") { n ->
+        n.config.getOrElse(SemanticsProperties.Text) { emptyList() }
+            .any { it.text.filterNot { c -> c in "\u2066\u2067\u2068\u2069\u200E\u200F" }.contains(text) }
+    }
+
+    private fun log(name: String, kcal: Double, slot: MealSlot = MealSlot.LUNCH) = runBlocking {
+        food.log(
+            LogRequest(FoodSource.MANUAL, listOf(NewItem(name, 100.0, kcal, 5.0, 5.0, 5.0, ItemOrigin.MANUAL)), slot),
+        ).entryId
+    }
+
+    private class Words(
+        val edited: String,
+        val restoreValue: String,
+        val yesterday: String,
+        val today: String,
+        val moreDays: String,
+        /** „Deleted only“ and „All“. */
+        val filters: Pair<String, String>,
+        val restore: String,
+        val remove: String,
+        val yesterdayDay: String,
+    )
+
+    /**
+     * J9: yesterday a soup (made yesterday); today Toast and Rice, Rice changed 180 → 260 kcal, Toast deleted. The
+     * list shows today with each row's verb and the (was X) line; the day chips, More days and Deleted only filter it;
+     * Restore and Back-to write one REVERT each.
+     */
+    private fun j9(w: Words) {
+        t.advance(-24 * 60 * 60_000L) // Fri 2026-11-06 13:00
+        val soup = log("Old soup", 300.0)
+        t.advance(24 * 60 * 60_000L)
+        val toast = log("Toast", 160.0, MealSlot.BREAKFAST)
+        val rice = log("Rice", 180.0)
+        runBlocking {
+            val e = food.get(rice)!!
+            food.saveIfUnchanged(
+                rice,
+                e.entry.updatedAt,
+                app.kalil.data.repo.EntryEdit(MealSlot.LUNCH, listOf(e.items.single().copy(kcal = 260.0))),
+            )
+            food.softDeleteMany(listOf(toast))
+        }
+        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 } // scripted taps (R11 aside)
+        compose.setContent {
+            KalilTheme {
+                val ui by vm.state.collectAsState()
+                ui?.let { ChangesContent(it, vm, onOpenRecentlyDeleted = {}) }
+            }
+        }
+
+        fun visible(text: String) = compose.onAllNodes(shows(text)).fetchSemanticsNodes().isNotEmpty()
+        compose.eventually { visible(w.edited) }
+        compose.onNode(shows(w.restoreValue)).assertExists()
+        compose.onNodeWithText(w.restore).assertExists()
+        assertThat(compose.onAllNodes(hasText(w.remove)).fetchSemanticsNodes()).hasSize(2) // Toast's and Rice's adds
+        assertThat(visible("Old soup")).isFalse()
+        // Yesterday: only what was made yesterday
+        compose.onNodeWithText(w.yesterday).performClick()
+        compose.eventually { visible("Old soup") && !visible(w.edited) }
+        assertThat(compose.onAllNodes(hasText(w.remove)).fetchSemanticsNodes()).hasSize(1)
+        // More days: each day with its count; a day opens its list
+        compose.onNodeWithText(w.moreDays).performClick()
+        compose.eventually { visible(w.yesterdayDay) }
+        compose.onNode(shows(w.yesterdayDay)).performClick()
+        compose.eventually { visible("Old soup") && !visible(w.yesterdayDay) }
+        compose.onNodeWithText(w.today).performClick()
+        compose.eventually { visible(w.edited) }
+        // Deleted only: the Toast row alone; its Restore
+        compose.onNodeWithText(w.filters.first).performClick()
+        compose.eventually { !visible(w.edited) && visible("Toast") }
+        assertThat(compose.onAllNodes(hasText(w.remove)).fetchSemanticsNodes()).isEmpty()
+        val before = runBlocking { t.db.changeJournalDao().all() }.map { it.groupId }.toSet()
+        compose.onNodeWithText(w.restore).performClick()
+        compose.eventually { runBlocking { food.get(toast) }!!.entry.deletedAt == null }
+        // All again: the edit's Back to 180 kcal
+        compose.onNodeWithText(w.filters.second).performClick()
+        compose.eventually { visible(w.edited) }
+        compose.onNode(shows(w.restoreValue)).performClick()
+        compose.eventually { runBlocking { food.get(rice) }!!.items.single().kcal == 180.0 }
+        val reverts = runBlocking { t.db.changeJournalDao().all() }.filter { it.groupId !in before }
+            .groupBy { it.groupId }.values.map { it.first() }
+        assertThat(reverts.map { it.kind }).containsExactly(Kind.REVERT, Kind.REVERT)
+        assertThat(runBlocking { food.get(soup) }!!.entry.deletedAt).isNull()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `J9 the sheet - day chips, More days, Deleted only, Remove Restore Back-to and the (was) line`() = j9(
+        Words(
+            edited = "Changed: Rice · 260 kcal (was 180)",
+            restoreValue = "Back to 180 kcal",
+            yesterday = "Yesterday",
+            today = "Today",
+            moreDays = "More days",
+            filters = "Deleted only" to "All",
+            restore = "Restore",
+            remove = "Remove",
+            yesterdayDay = "6.11.2026 · Changes (1)",
+        ),
+    )
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `J9 Hebrew - the sheet's chips, filters and verbs, and the (היה) line`() = j9(
+        Words(
+            edited = "עודכן: Rice · 260 קק״ל (היה 180)",
+            restoreValue = "החזר ל-180 קק״ל",
+            yesterday = "אתמול",
+            today = "היום",
+            moreDays = "עוד ימים",
+            filters = "רק מחיקות" to "הכל",
+            restore = "החזר",
+            remove = "הסר",
+            yesterdayDay = "6.11.2026 · שינויים (1)",
+        ),
+    )
 }

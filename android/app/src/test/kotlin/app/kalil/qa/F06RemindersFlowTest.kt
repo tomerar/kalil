@@ -187,8 +187,9 @@ class F06ReminderReceiversTest {
     }
 
     /**
-     * J16 (notification half): the water reminder's „+250 ml“ (FR-021: the notification's fixed amounts; home's pill
-     * repeats the last drink, 011 Q2) is one journaled change with source NOTIFICATION, and its Undo reverts that group.
+     * J16 (notification half): the water reminder's „+250 ml“ (FR-021: the notification's fixed amounts; home's
+     * pill repeats the last drink, 011 Q2) is one journaled change with source NOTIFICATION, and its Undo reverts
+     * that group.
      */
     @Test
     fun `J16 F64_G1 the notification +250 is journaled with source NOTIFICATION - its Undo reverts that group`() {

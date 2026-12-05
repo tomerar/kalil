@@ -1,13 +1,24 @@
 package app.kalil.ui.changes
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.journal.Area
 import app.kalil.core.journal.BarAction
@@ -16,11 +27,18 @@ import app.kalil.core.journal.GroupMeta
 import app.kalil.core.journal.Kind
 import app.kalil.core.journal.Source
 import app.kalil.core.model.MealSlot
+import app.kalil.data.journal.ChangeJournalRepository
+import app.kalil.qa.journalGroups
+import app.kalil.ui.daylock.DayLockDialogHost
+import app.kalil.ui.daylock.DayLockViewModel
+import app.kalil.ui.edit.EditEntrySheet
+import app.kalil.ui.edit.EditEntryViewModel
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodayRig
 import app.kalil.ui.today.scrollTo
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -66,6 +84,130 @@ class ChangeBarUiTest {
         compose.eventually { hasText("Back in Breakfast: Toast") }
         with(rig) { compose.onNodeWithText("Delete again").tap() }
         compose.eventually { rig.live().isEmpty() }
+    }
+
+    // J8 / J13: Food (its row opens the edit sheet, its header „שינויים“ opens the list), the changes list, and the
+    // app's one day-lock dialog over both — as KalilApp hosts them.
+    private var inChanges by mutableStateOf(false)
+    private var editing by mutableStateOf<String?>(null)
+    private val changes by lazy {
+        // Scripted taps follow each other at once (R11's double-tap window has its own tests).
+        ChangesViewModel(ChangeJournalRepository(rig.t.db, rig.food.changes), rig.t.dayClock).also {
+            it.tapWindowMs = 0
+        }
+    }
+    private val lock by lazy { DayLockViewModel(rig.food.changes.dayLockAsks, rig.days) }
+
+    private fun host() = compose.setContent {
+        if (inChanges) {
+            KalilTheme {
+                val ui by changes.state.collectAsState()
+                ui?.let {
+                    ChangesContent(it, changes, onOpenRecentlyDeleted = {}, onOpenRow = { k ->
+                        inChanges = false
+                        editing = k.rowId
+                    })
+                }
+            }
+        } else {
+            rig.Food(onOpenEntry = { editing = it.id }, onOpenChanges = { inChanges = true })
+        }
+        editing?.takeIf { !inChanges }?.let { id ->
+            val vm = remember(id) {
+                EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), rig.food, rig.undo, rig.t.dayClock)
+            }
+            KalilTheme { EditEntrySheet(vm, onClose = { editing = null }) }
+        }
+        KalilTheme { DayLockDialogHost(lock) }
+    }
+
+    /** On screen, without the bidi isolates around names and amounts (§11). */
+    private fun shows(text: String) = androidx.compose.ui.test.SemanticsMatcher("shows \"$text\"") { n ->
+        n.config.getOrElse(SemanticsProperties.Text) { emptyList() }
+            .any { it.text.filterNot { c -> c in "\u2066\u2067\u2068\u2069\u200E\u200F" }.contains(text) }
+    }
+
+    private fun until(check: () -> Boolean) = compose.eventually { runCatching(check).getOrDefault(false) }
+
+    private fun groups() = rig.t.db.journalGroups()
+
+    /**
+     * J8 (F62_B1 on screen): the add of a meal later edited in its sheet can't be removed from „שינויים“ — the row says
+     * „<name> נערך אחרי זה“, nothing is written, and „פתח“ opens that meal's editor.
+     */
+    @Test
+    fun `J8 F62_B1 an add edited in its sheet - its Remove in Changes says edited after this, and Open opens it`() {
+        val id = rig.log("Bagel", 250.0, MealSlot.BREAKFAST)
+        host()
+        until { rig.screenLoaded() }
+        compose.scrollTo("Bagel")
+        with(rig) { compose.onNode(androidx.compose.ui.test.hasText("Bagel") and hasClickAction()).tap() }
+        val amount = compose.onNode(hasSetTextAction() and androidx.compose.ui.test.hasText("Amount of Bagel"))
+        until { amount.fetchSemanticsNode().config[SemanticsProperties.EditableText].text == "100" }
+        amount.performTextClearance()
+        with(rig) { amount.type("150") }
+        amount.performImeAction() // Done = Save
+        until { runBlocking { rig.food.get(id) }!!.items.single().grams == 150.0 }
+        until { editing == null }
+        val edited = runBlocking { rig.food.get(id) }!!
+        assertThat(groups().map { it.kind }).containsExactly(Kind.ADD, Kind.EDIT).inOrder()
+        with(rig) { compose.onNodeWithContentDescription("Changes").tap() }
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Remove"), 10_000)
+        val before = runBlocking { rig.t.db.changeJournalDao().count() }
+        with(rig) { compose.onNodeWithText("Remove").tap() } // the add's: the edit's verb is „Back to …“
+        compose.waitUntilAtLeastOneExists(shows("Bagel was edited after this, so it can’t be undone here"), 10_000)
+        assertThat(runBlocking { rig.t.db.changeJournalDao().count() }).isEqualTo(before)
+        assertThat(runBlocking { rig.food.get(id) }).isEqualTo(edited) // nothing changed
+        with(rig) { compose.onNodeWithText("Open").tap() }
+        until { !inChanges && editing == id }
+        val reopened = compose.onNode(hasSetTextAction() and androidx.compose.ui.test.hasText("Amount of Bagel"))
+        until { reopened.fetchSemanticsNode().config[SemanticsProperties.EditableText].text == "150" }
+    }
+
+    /**
+     * J13 (D11-03 on screen): after the day was closed, the Restore of an earlier delete asks „<day> סגור. לפתוח אותו
+     * ולהוסיף?“ — Cancel writes nothing; the Undo of the close itself never asks and reopens the day.
+     */
+    @Test
+    fun `J13 D11-03 Restore of a delete on a closed day asks - Cancel writes nothing, the close's Undo never asks`() {
+        val toast = rig.log("Toast", 160.0, MealSlot.BREAKFAST)
+        rig.log("Tea", 2.0, MealSlot.BREAKFAST)
+        host()
+        until { rig.screenLoaded() }
+        compose.scrollTo("Toast")
+        with(rig) {
+            compose.onNodeWithContentDescription("More options: Toast").tap()
+            compose.onNodeWithText("Delete").tap()
+        }
+        until { runBlocking { rig.food.get(toast) }!!.entry.deletedAt != null }
+        compose.eventually { hasText("Deleted: Toast") }
+        runBlocking { rig.days.setState("2026-11-07", app.kalil.core.day.DayStateKind.COMPLETE) } // a newer change
+        until { rig.vm.state.value.dayComplete }
+        with(rig) { compose.onNodeWithContentDescription("Changes").tap() }
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText("Restore"), 10_000)
+        val before = groups()
+        with(rig) { compose.onNodeWithText("Restore").tap() }
+        val ask = "Saturday · 7.11 is closed. Reopen it and add?"
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasText(ask), 10_000)
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitUntilDoesNotExist(androidx.compose.ui.test.hasText(ask), 10_000)
+        compose.waitForIdle()
+        assertThat(runBlocking { rig.food.get(toast) }!!.entry.deletedAt).isNotNull()
+        assertThat(groups()).isEqualTo(before)
+        assertThat(
+            runBlocking {
+                rig.days.get("2026-11-07")
+            }?.state,
+        ).isEqualTo(app.kalil.core.day.DayStateKind.COMPLETE)
+        // The close's own row: its Undo passes without a question
+        val close = changes.state.value!!.rows.single { it.row.group.kind == Kind.DAY }
+        with(rig) { compose.onNodeWithText("Undo").tap() } // the close's row: its verb is Undo
+        until { runBlocking { rig.days.get("2026-11-07") }?.state == null }
+        compose.onNode(androidx.compose.ui.test.hasText(ask)).assertDoesNotExist()
+        val g = groups().drop(before.size)
+        assertThat(g.map { it.kind }).containsExactly(Kind.REVERT)
+        assertThat(g.single().revertsGroupId).isEqualTo(close.row.group.groupId)
+        assertThat(runBlocking { rig.food.get(toast) }!!.entry.deletedAt).isNotNull() // still deleted: not asked for
     }
 
     @Test

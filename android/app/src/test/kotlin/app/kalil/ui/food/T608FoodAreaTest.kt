@@ -1,6 +1,7 @@
 package app.kalil.ui.food
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -17,14 +18,18 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.journal.Kind
+import app.kalil.core.journal.Source
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.SnapRequest
+import app.kalil.qa.journalGroups
 import app.kalil.ui.eventually
 import app.kalil.ui.today.EntryUi
 import app.kalil.ui.today.TodayRig
@@ -56,7 +61,15 @@ class T608FoodAreaTest {
 
     @After fun close() = rig.close()
 
-    private enum class Place { HOME, FOOD }
+    private enum class Place { HOME, FOOD, CHANGES }
+
+    /** J15: „שינויים“ from Food's top bar. */
+    private val changes by lazy {
+        app.kalil.ui.changes.ChangesViewModel(
+            app.kalil.data.journal.ChangeJournalRepository(rig.t.db, rig.food.changes),
+            rig.t.dayClock,
+        ).also { it.tapWindowMs = 0 } // scripted taps (R11's window has its own tests)
+    }
 
     /** The taps each job took on 1.8 Today (measured in T608 before the meals left home). */
     private object Pin18 {
@@ -91,7 +104,15 @@ class T608FoodAreaTest {
     @Composable
     private fun screen(place: Place) = when (place) {
         Place.HOME -> rig.Today(onOpenFood = { shown = Place.FOOD })
-        Place.FOOD -> rig.Food(onOpenEntry = { opened += it }, onCapture = { m, _ -> captured += m })
+        Place.FOOD -> rig.Food(
+            onOpenEntry = { opened += it },
+            onCapture = { m, _ -> captured += m },
+            onOpenChanges = { shown = Place.CHANGES },
+        )
+        Place.CHANGES -> app.kalil.ui.theme.KalilTheme {
+            val ui by changes.state.collectAsState()
+            ui?.let { app.kalil.ui.changes.ChangesContent(it, changes, onOpenRecentlyDeleted = {}) }
+        }
     }
 
     /** SC-H4 on the 1.9 path: home's Food card (one counted tap, as the Food tab) opens Food. */
@@ -373,6 +394,96 @@ class T608FoodAreaTest {
         compose.waitUntilAtLeastOneExists(hasText("Deleted 3 items", substring = true), 10_000)
         compose.onNodeWithText("Undo").performClick()
         until { rig.live().size == 3 }
+    }
+
+    /** The selection bar's own button (not the picker's). */
+    private fun bar(label: String) = compose.onNode(hasText(label) and !hasAnyAncestor(isDialog()))
+
+    /**
+     * A change row's verb in „שינויים“: the button level with its sentence. [reverts] = the Undos already in the
+     * sheet: each adds a row on top, so the rows are measured only once the sheet shows them all (B41).
+     */
+    private fun verbOf(sentence: String, verb: String, reverts: Int) {
+        until { changes.state.value?.rows?.count { it.row.group.kind == Kind.REVERT } == reverts }
+        compose.waitForIdle()
+        compose.waitUntilAtLeastOneExists(hasText(sentence, substring = true), 10_000)
+        val y = compose.onNode(hasText(sentence, substring = true)).fetchSemanticsNode().boundsInRoot.center.y
+        val button = compose.onAllNodesWithText(verb).fetchSemanticsNodes()
+            .minBy { kotlin.math.abs(it.boundsInRoot.center.y - y) }
+        with(rig) { compose.onNode(SemanticsMatcher("$verb of $sentence") { it.id == button.id }).tap() }
+    }
+
+    /**
+     * J15: selection mode — move two, copy two, delete one: one journal group each (MOVE, COPY, DELETE, source APP);
+     * then each undone from „שינויים“, newest first, and the day is as it was.
+     */
+    @Test
+    fun `J15 F24_G1 F61_M1 selection - move 2, copy 2, delete 1 - one group each, each undone from Changes`() {
+        val apple = rig.log("Apple", 52.0, MealSlot.LUNCH)
+        val bread = rig.log("Bread", 250.0, MealSlot.LUNCH)
+        val cake = rig.log("Cake", 400.0, MealSlot.DINNER)
+        show(Place.FOOD)
+        until { rig.screenLoaded() }
+        val before = rig.t.db.journalGroups().size
+        with(rig) {
+            compose.scrollTo("Apple")
+            compose.onNodeWithText("Apple").hold()
+            compose.onNodeWithText("Bread").tap()
+            compose.onNodeWithText("2 selected").assertExists()
+            bar("Move").tap()
+            inPicker("Dinner").tap()
+        }
+        until { rig.live().filter { it.entry.id in setOf(apple, bread) }.all { it.entry.mealSlot == MealSlot.DINNER } }
+        until { rig.vm.selection.value.isEmpty() }
+        with(rig) {
+            compose.scrollTo("Apple")
+            compose.onNodeWithText("Apple").hold()
+            compose.onNodeWithText("Bread").tap()
+            bar("Copy").tap()
+        }
+        compose.waitUntilAtLeastOneExists(hasText("Tomorrow · 8.11") and hasAnyAncestor(isDialog()), 10_000)
+        // A copy takes several days, the shown one picked first: tomorrow on, today off, then the same meal
+        with(rig) {
+            inPicker("Tomorrow · 8.11").tap()
+            inPicker("Today · 7.11").tap()
+            inPicker("Same meal").tap()
+        }
+        until { rig.live("2026-11-08").size == 2 }
+        assertThat(rig.live().map { it.entry.id }).containsExactly(apple, bread, cake) // nothing copied into today
+        until { rig.vm.selection.value.isEmpty() }
+        with(rig) {
+            compose.scrollTo("Cake")
+            compose.onNodeWithText("Cake").hold()
+            bar("Delete").tap()
+        }
+        until { rig.live().none { it.entry.id == cake } }
+        val g = rig.t.db.journalGroups().drop(before)
+        assertThat(g.map { it.kind }).containsExactly(Kind.MOVE, Kind.COPY, Kind.DELETE).inOrder()
+        assertThat(g.map { it.source }.toSet()).containsExactly(Source.APP)
+        assertThat(g[0].rowIds).containsAtLeast(apple, bread)
+        val copies = rig.live("2026-11-08").map { it.entry.id }
+        assertThat(g[1].rowIds).containsAtLeastElementsIn(copies)
+        assertThat(g[2].rowIds).contains(cake)
+        // „שינויים“ from Food's top bar (the list's first item: scrolled back up to it); each one undone, newest first
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(androidx.compose.ui.test.hasContentDescription("Changes"))
+        with(rig) { compose.onNodeWithContentDescription("Changes").tap() }
+        until { shown == Place.CHANGES }
+        verbOf("Deleted: \u2068Cake\u2069", "Restore", reverts = 0)
+        until { rig.live().any { it.entry.id == cake } }
+        verbOf("Copied 2 items", "Remove", reverts = 1)
+        until { rig.live("2026-11-08").isEmpty() }
+        verbOf("Moved 2 items to Dinner", "Undo", reverts = 2)
+        until { rig.live().filter { it.entry.id in setOf(apple, bread) }.all { it.entry.mealSlot == MealSlot.LUNCH } }
+        val reverts = rig.t.db.journalGroups().drop(before + 3)
+        assertThat(reverts.map { it.kind }).containsExactly(Kind.REVERT, Kind.REVERT, Kind.REVERT)
+        assertThat(reverts.map { it.revertsGroupId }).containsExactly(g[2].groupId, g[1].groupId, g[0].groupId)
+            .inOrder()
+        assertThat(rig.live().map { it.entry.id to it.entry.mealSlot }).containsExactly(
+            apple to MealSlot.LUNCH,
+            bread to MealSlot.LUNCH,
+            cake to MealSlot.DINNER,
+        )
     }
 
     @Test

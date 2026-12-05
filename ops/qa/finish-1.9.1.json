@@ -3090,8 +3090,8 @@
   "id": "J1",
   "area": "journey",
   "what": "First run on a fresh install (no Claude, no GitHub, notifications denied), he and en",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "F01OnboardingFlowTest: J1 F01_G1 F01_B3 first run, no Claude or GitHub, notifications denied - 1_9 home, one weigh-in journaled; J1 F01_G2 F01_B3 first run in Hebrew, no Claude, no GitHub, notifications denied - the 1_9 home. Device: ops/manual-tests.md QA pass 1.9.1 finish J1"
  },
  {
   "id": "J2",
@@ -3111,50 +3111,50 @@
   "id": "J4",
   "area": "journey",
   "what": "Lunch: home „+ הוסף“ → Add food → 3 items (search, quick calories, barcode) without leaving → tray ×2 → edit one in the tray → remove one → „סיום“ returns home; totals match",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "F65HomeBudgetTest.J4 F63_U1 BUG-075 lunch - search x2, quick kcal, a barcode, remove one, Done, edit in Food - totals match. Camera: ops/manual-tests.md QA pass 1.9.1 finish J4"
  },
  {
   "id": "J5",
   "area": "journey",
   "what": "Claude meal: share a kalil block → one entry grouped „מ-Claude“ → edit an item → „כל הארוחה“",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "T420bClaudeImportUiTest.J5 a shared two-item Claude meal - one Claude row, an item edit, then Whole meal x2 scales both. Share sheet: ops/manual-tests.md QA pass 1.9.1 finish J5"
  },
  {
   "id": "J6",
   "area": "journey",
   "what": "Snap later → photo waits → the Claude round completes it",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F42SnapNowTest.F42_G1 …; F42ClaudeRoundTest.F42_G4 three photos - refs, then one review per photo, each Confirm completes its entry, no new meals; F42_R4; F42SnapNowDataTest.F42_R3 (existing, green in the full run)"
  },
  {
   "id": "J7",
   "area": "journey",
   "what": "Delete a meal in Food → bar → switch tabs → the bar is still there → undo from another tab → redo",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T612NavigationTest.J7 F61_I2 a delete on Food keeps its bar on Progress and More - Undo there, then Delete again on Today"
  },
  {
   "id": "J8",
   "area": "journey",
   "what": "Edit an item, then try to undo the older add → „נערך אחרי זה“ + „פתח“, nothing changes",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "ChangeBarUiTest.J8 F62_B1 an add edited in its sheet - its Remove in Changes says edited after this, and Open opens it"
  },
  {
   "id": "J9",
   "area": "journey",
   "what": "Changes sheet: today / yesterday / more days, filters, row verbs, an edit with „(היה X)“",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "ChangesSheetUiTest.J9 the sheet - day chips, More days, Deleted only, Remove Restore Back-to and the (was) line; J9 Hebrew - the sheet's chips, filters and verbs, and the (היה) line"
  },
  {
   "id": "J10",
   "area": "journey",
   "what": "Fast scroll over a day with 20 entries: nothing deleted (SC-H1)",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F60NoSwipeDeleteTest.F60_G1 SC-H1 a day of 20 entries flung up and down - nothing deleted, nothing journaled, no Undo; F60_B1; F60_E1/E2; T608FoodAreaTest.F60_E3; NoSwipeDeleteTest.F60_E4 (existing). TalkBack: ops/manual-tests.md QA pass 1.9.0 F60 E5"
  },
  {
   "id": "J11",
@@ -3167,50 +3167,50 @@
   "id": "J12",
   "area": "journey",
   "what": "Close the day (all meals, partial, fasted); every food entry point asks „היום סגור. לפתוח ולהוסיף?“; cancel keeps the item; reopen → add → close again; undo close; undo reopen; water/weight/movement still work",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T612aDayLockUiTest.J12 F-D94 close partial - water and weight log, food asks, Cancel, Reopen and add, close, undo both; J12 F-D94 close fasted - Add food asks, Cancel writes nothing, the close's Undo from the bar never asks; F41CloseDaySheetTest (close all, existing)"
  },
  {
   "id": "J13",
   "area": "journey",
   "what": "Undo a delete after the day was closed → asks; undo the close itself → always works",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "ChangeBarUiTest.J13 D11-03 Restore of a delete on a closed day asks - Cancel writes nothing, the close's Undo never asks"
  },
  {
   "id": "J14",
   "area": "journey",
   "what": "Past day: „העתק להיום“ (also when today is closed → asks); ⋮ on a closed day shows only „פתח מחדש כדי לערוך“ + „העתק להיום“ (hidden when the closed day is today)",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "D1108ClosedDayRowMenuTest (3 tests); T608FoodAreaTest.ux 13_6 on a past day - Copy to today …; T612aOutsideFoodTest.F-D94 a snap-later photo, a same-as-yesterday copy and a copy to today wait for the reopen (existing)"
  },
  {
   "id": "J15",
   "area": "journey",
   "what": "Selection mode: move 2 items, copy, delete → one group each → undo each",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T608FoodAreaTest.J15 F24_G1 F61_M1 selection - move 2, copy 2, delete 1 - one group each, each undone from Changes (found BUG-076, BUG-077); SummaryOfTest.BUG-076; ChangeSentenceTest.BUG-077"
  },
  {
   "id": "J16",
   "area": "journey",
   "what": "Water „+330“ (last amount) from home and from a notification action; both journaled with their source",
-  "status": "pass",
-  "evidence": "F65HomeBudgetTest „J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP“; F06ReminderReceiversTest „J16 F64_G1 the notification +250 is journaled with source NOTIFICATION - its Undo reverts that group“ (real ReminderActionReceiver; ADD WATER NOTIFICATION, Undo = REVERT of it). The notification keeps +250/+500 (001 FR-021); +<last> is home's pill (011 Q2)."
+  "status": "device-only",
+  "evidence": "F65HomeBudgetTest.J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP; F06ReminderReceiversTest.J16 F64_G1 the notification +250 is journaled with source NOTIFICATION - its Undo reverts that group. Shade: ops/manual-tests.md QA pass 1.9.1 finish J16"
  },
  {
   "id": "J17",
   "area": "journey",
   "what": "Medication module on: dose from the card and from the notification; never in the repo export; module off hides it",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "D1104MedAreaCardTest.a tablet - one card, one Taken pill …; F47DoseCardTest.F47_G1; F47DoseReminderTest.F47_G1 F47_R1; F46PrivacyTest.F46_G2; F46BackupFormat4Test.F46_G2; F47DoseCardTest.F46_B1; T610AreasHiltTest.F65_M1; F46ModuleSwitchTest.F46_R3 (existing). Device: ops/manual-tests.md M-DOSE"
  },
  {
   "id": "J18",
   "area": "journey",
   "what": "Backup now → reinstall → restore → data identical, the journal starts empty with its info line, „מה זז“ once",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "F02RestoreFlowTest.J18 F02_M1 replace on a used phone - backup back, journal empty, Changes says why, What moved once. Reinstall: ops/manual-tests.md QA pass 1.9.1 finish J18"
  },
  {
   "id": "J19",
@@ -3223,8 +3223,8 @@
   "id": "J20",
   "area": "journey",
   "what": "Process death in the middle of the tray and of the close-day sheet: nothing lost, nothing written twice",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F41CloseDaySheetTest.J20 F41_I1 process death with the sheet open - the new view model closes the day once, nothing doubled; T609AddFlowTest.J20 F63_I2 process death mid-tray - rebuilt from the database, one more item, Done writes nothing twice"
  },
  {
   "id": "I01",
