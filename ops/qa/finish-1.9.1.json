@@ -3734,8 +3734,8 @@
   "id": "B28",
   "area": "bug",
   "what": "F1-28 (H5-2) Micro-workout Done/Skip from the notification is not once per firing.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F128MicroOncePerFiringTest red→green; BUG-062; EXTRA_FIRING + insertIfAbsent"
  },
  {
   "id": "B29",

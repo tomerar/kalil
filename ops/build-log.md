@@ -2938,3 +2938,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   uses: an open earlier day still opens manual entry for that day (re-audit E-10; F04_M3, T408 unchanged), a closed
   one asks first. The card itself stays (E-10 kept it; ux §2.3 hides the quick actions, not this card). ui.today.*,
   F04*, T408*, ui.daylock.*, ui.food.* = 246 tests green.
+- F1-28 red: F128MicroOncePerFiringTest — the posted micro prompt's Done broadcast twice, then its Skip: `expected
+  [DONE] but was [DONE, DONE, SKIPPED]` (the action lock only serialised the taps; each wrote a row).
+- F1-28 green: same test (the next firing still writes its own row) — each prompt carries `EXTRA_FIRING` (a UUID per
+  firing); `logMicro(…, firing)` derives the row id from it and inserts only when absent
+  (`MicroWorkoutLogDao.insertIfAbsent`, IGNORE — a DAO method, no schema change), as water's NEW-13 `addOnce`. The
+  in-app Done (no firing) is unchanged. movement.*, F10*, notify.*, *Journal* (R61 JournalArchitectureTest), F06* =
+  122 tests green.

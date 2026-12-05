@@ -475,6 +475,10 @@ interface MicroWorkoutLogDao : BaseDao<MicroWorkoutLogEntity> {
 
     @Query("DELETE FROM micro_workout_log")
     suspend fun clear()
+
+    /** F1-28: a row whose id already exists is left as it is (-1); one prompt's Done / Skip writes once. */
+    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(row: MicroWorkoutLogEntity): Long
 }
 
 @Dao

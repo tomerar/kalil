@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-062 A micro-workout's Done / Skip from the notification was not once per firing — S3 — status: verified
+Flow: F10 micro-workouts from the notification (shapes: interruption, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-2)
+Steps: a micro prompt → tap „בוצע“ twice quickly (or the system delivers the broadcast again; or „בוצע“ then „דלג“).
+Expected: one row for that prompt (as water's +250, NEW-13).
+Actual: each tap wrote a row — two „בוצע“, or a „בוצע“ and a „דלג“; the tally counted twice.
+Fix: each prompt carries its firing id; the row id is derived from it and written only when absent. Regression test
+F128MicroOncePerFiringTest — red before, green after.
+
 ### BUG-061 On a closed earlier day, home's „Add a meal to this day“ skipped the closed-day question — S3 — status: verified
 Flow: F04 past days × D-94 closed day (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-6)
 Steps: home ‹ to yesterday (closed) → „הוסף ארוחה ליום הזה“.
