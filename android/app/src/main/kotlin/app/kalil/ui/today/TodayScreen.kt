@@ -250,7 +250,8 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     // Back from the background → today again after 30 min (G18, review H2): SelectedDay, driven by MainActivity.
-    var pendingCapture by rememberSaveable(stateSaver = PendingCaptureSaver) { // F1-36a
+    // F1-36a
+    var pendingCapture by rememberSaveable(stateSaver = PendingCaptureSaver) {
         mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
     }
     val scope = rememberCoroutineScope()

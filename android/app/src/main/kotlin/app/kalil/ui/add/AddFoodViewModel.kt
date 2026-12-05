@@ -158,8 +158,8 @@ class AddFoodViewModel
         private val hebrew = MutableStateFlow(false)
 
         /**
-         * 011 T609: how many logs this flow made — the screen stays (FR-H30); each one clears the search. F1-35a (H3-4):
-         * kept with the query (process death) — the field's saved „cleared at“ mark compares against it.
+         * 011 T609: how many logs this flow made — the screen stays (FR-H30); each one clears the search.
+         * F1-35a (H3-4): kept with the query (process death) — the field's saved „cleared at“ mark compares against it.
          */
         private val _logged = MutableStateFlow(handle.get<Int>(LOGGED) ?: 0)
         val logged: StateFlow<Int> = _logged

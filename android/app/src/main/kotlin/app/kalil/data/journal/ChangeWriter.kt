@@ -165,7 +165,9 @@ class ChangeWriter
                             RevertResult.Changed(listOf(it))
                         } ?: run {
                             // One stamp for the whole revert, newer than every row it writes (B1; CR3-07).
-                            val stamp = stamps.stampAll(current.values.mapNotNull { it?.long(JournalTables.UPDATED_AT) })
+                            val stamp = stamps.stampAll(
+                                current.values.mapNotNull { it?.long(JournalTables.UPDATED_AT) },
+                            )
                             val byKey = group.associateBy { it.key }
                             plan.writes.forEach {
                                 apply(it, current[RowKey(it.table, it.rowId)], stamp, byKey[RowKey(it.table, it.rowId)])

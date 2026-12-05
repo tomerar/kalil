@@ -3059,3 +3059,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   DayLockAsks KDoc corrected (a write's ask runs the write again, not "only data"). Test note: F137b first captured
   line 2 before its name filled — it now waits for "Apple". ui.daylock.*, ui.F1*, ui.add.*, data.journal.*, i18n.*,
   ui.library.F1*, ui.today.F1* = 182 tests (180 green before the two expectation updates, then 24/24 for those).
+- Batch D1 gate (F1-33…F1-39, F1-24b): ktlintCheck + detekt (after a layout-only fix: four lines rewrapped in
+  ChangeWriter, AddFoodViewModel, FoodDayScreen, TodayScreen — no behaviour change), lintDebug green; :core:test
+  874/874; buildSrc 25/25; full :app:testDebugUnitTest 2008 tests, 0 failures, 1 skipped (BackupFixtureTest's
+  writer, `assumeTrue(KALIL_WRITE_FIXTURE)`, as before); no B41 timeouts this run. Schema 6 (FROZEN_V6_SHA256),
+  backup format 4, goldens and alpha-debug.keystore untouched.
