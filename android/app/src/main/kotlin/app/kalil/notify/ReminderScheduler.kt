@@ -526,6 +526,7 @@ class ReminderScheduler
         }
 
         /** F1-21 (D-94): a cup from the widget or the tile met a closed day — not saved; the tap opens Kalil. */
+        @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
         fun drinkNotSaved() {
             val nm = NotificationManagerCompat.from(context)
             val id = notificationId(ReminderType.WATER)

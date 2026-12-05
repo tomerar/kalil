@@ -2906,3 +2906,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-23 green: same test — `AddFlow(…, slot)` partitions the flow's live entries by the picked meal: the line, items,
   ×N marks and the meal total are that meal's; line 2 of another meal's add/removal waits for it
   (`TrayChange.Removed.slot`). ui.add.*, T609*, F37QuickSave, F113 = 68 tests green; ktlint + detekt green.
+- F1-21 follow-up: the gate's lintDebug found `MissingPermission` on `ReminderScheduler.drinkNotSaved`'s notify (the
+  permission is checked by `canNotify()` first, as in its neighbours) → the same `@SuppressLint("MissingPermission")
+  // checked by canNotify()`. lintDebug, ktlint, detekt, F121 green.
