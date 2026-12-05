@@ -34,9 +34,9 @@ object DayLock {
     ): String? = rows.asSequence()
         // F1-18 (H2-3): bookkeeping only (a Claude round's `claudeRef`, a stamp) is no food write (011 review R16).
         .filter { it.role != Role.TOUCH }
-        .flatMap { daysOf(it, entryDay) }.distinct().firstOrNull {
-        closedAtStart(it) && (!revert || closedAtEnd(it))
-    }
+        .flatMap { daysOf(it, entryDay) }
+        .distinct()
+        .firstOrNull { closedAtStart(it) && (!revert || closedAtEnd(it)) }
 
     private fun daysOf(row: RowChange, entryDay: (String) -> String?): Sequence<String> = when (row.table) {
         JournalTables.FOOD_ENTRY -> sequenceOf(row.before, row.after).mapNotNull { it?.str(LOGICAL_DAY) }
