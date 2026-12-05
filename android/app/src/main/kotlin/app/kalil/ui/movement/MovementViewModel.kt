@@ -49,12 +49,6 @@ data class MovementUi(
     val walk: app.kalil.movement.WalkWeek? = null,
 )
 
-sealed interface MovementUndo {
-    data class Workout(val id: String) : MovementUndo
-
-    data class Micro(val id: String) : MovementUndo
-}
-
 @HiltViewModel
 class MovementViewModel
     @Inject
@@ -114,12 +108,8 @@ class MovementViewModel
             viewModelScope.launch { steps.refresh() }
         }
 
-        /** Logged items offered for undo (review M4): workout or micro-workout id. */
-        val undo = kotlinx.coroutines.flow.MutableSharedFlow<MovementUndo>(extraBufferCapacity = 1)
-
         fun logWorkout(type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) = viewModelScope.launch {
             runCatching { movement.logWorkout(type, durationMin, distanceM, note) }
-                .onSuccess { undo.tryEmit(MovementUndo.Workout(it)) }
         }
 
         /** Today's "+1": the current suggestion, done. */
@@ -128,14 +118,6 @@ class MovementViewModel
             val minute = clock.stamp().let { LogicalDay.minuteOfDay(it.epochMillis, it.tzOffsetMin) }
             val index = MicroWorkouts.promptTimes(s.microPerDay, s.microStartMin, s.microEndMin).count { it <= minute }
             movement.suggestion(index)?.let { movement.logMicro(it.id, MicroStatus.DONE) }
-                ?.let { undo.tryEmit(MovementUndo.Micro(it)) }
-        }
-
-        fun undo(u: MovementUndo) = viewModelScope.launch {
-            when (u) {
-                is MovementUndo.Workout -> movement.deleteWorkout(u.id)
-                is MovementUndo.Micro -> movement.deleteMicro(u.id)
-            }
         }
 
         fun deleteWorkout(id: String) = viewModelScope.launch { movement.deleteWorkout(id) }

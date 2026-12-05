@@ -19,7 +19,6 @@ import app.kalil.core.today.NoteRef
 import app.kalil.core.today.SlotState
 import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.MealWindowDao
-import app.kalil.data.entity.MealWindowEntity
 import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.EntryWithItems
@@ -779,8 +778,8 @@ class TodayViewModel
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
         /**
-         * Yes moves the window (its reminder follows) — FT-09: with "Meal time moved · Undo" ([mealMoveUndo]); No isn't
-         * asked again for 14 days.
+         * Yes moves the window (its reminder follows) — FT-09: one journaled change, undone by the change bar (R3); No
+         * isn't asked again for 14 days.
          */
         fun answerMealMove(move: Boolean) = viewModelScope.launch {
             val s = mealMove.value ?: return@launch
@@ -789,17 +788,8 @@ class TodayViewModel
                 moves.decline(s.slot)
                 return@launch
             }
-            val before = mealWindows.all().firstOrNull { it.mealSlot == s.slot && it.deletedAt == null }
             moves.accept(s)
-            before?.let { mealMoveUndos.emit(it) }
         }
-
-        private val mealMoveUndos = kotlinx.coroutines.flow.MutableSharedFlow<MealWindowEntity>(extraBufferCapacity = 1)
-
-        /** FT-09: the window as it was before "Move" — Undo puts it back ([undoMealMove]). */
-        val mealMoveUndo: kotlinx.coroutines.flow.SharedFlow<MealWindowEntity> = mealMoveUndos
-
-        fun undoMealMove(before: MealWindowEntity) = viewModelScope.launch { habits.moveWindow(before) }
 
         /** DR-33: the running fast, as minutes of the day in the phone's zone. */
         private fun fastTimes(logs: List<app.kalil.data.entity.FastLogEntity>): FastTimesUi? {

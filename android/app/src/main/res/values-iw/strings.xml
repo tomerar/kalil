@@ -945,7 +945,6 @@
         <item quantity="two">נמחקה ארוחה · %1$d פריטים</item>
         <item quantity="other">נמחקה ארוחה · %1$d פריטים</item>
     </plurals>
-    <string name="snack_meal_time_moved">שעת הארוחה הוזזה</string>
     <string name="snack_moved_to">הועבר ל%1$s</string>
     <string name="claude_meal_open_it">פתח את הארוחה ששמרת</string>
     <string name="claude_update_which">הארוחה שמתעדכנת: %1$s · %2$s · %3$s</string>
@@ -1040,8 +1039,6 @@
     <string name="progress_micro_days_title">תרגילים קצרים ביום</string>
     <string name="progress_micro_days_none">עוד לא עשית תרגילים קצרים בימים האלה. כל תרגיל שתסיים יופיע כאן כעמודה.</string>
     <string name="progress_micro_days_cd">תרגילים קצרים ביום, %1$s הימים האחרונים: %2$s בוצעו.</string>
-    <string name="snack_workout_logged">האימון נרשם</string>
-    <string name="snack_micro_logged">התרגיל הקצר נרשם</string>
     <string name="exercise_edit">עריכת תרגיל</string>
     <string name="coach_open">שאל את Claude</string>
     <string name="channel_weekly">סיכום שבועי</string>

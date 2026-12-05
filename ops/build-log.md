@@ -3069,3 +3069,14 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   - 40a: F03_B1 repointed from `BackupStatusViewModel.broken` to the real banner `TodayUiState.backupBroken`
     (`todayViewModel(t, s)`, also counts a stale backup, R06) — green with the old class still present (7/7), then
     `ui/today/BackupStatusViewModel.kt` deleted (no injection site, no screen used it). No test removed.
+  - 40b: `MovementUndo` + `MovementViewModel.undo` (flow) / `undo()`, `TodayViewModel.mealMoveUndo` / `mealMoveUndos`
+    / `undoMealMove` (nobody collected them; R3: the change bar undoes a workout, a quick exercise and a meal move
+    through the journal) and strings `snack_workout_logged`, `snack_micro_logged`, `snack_meal_time_moved` (en + iw).
+    Trimmed, not removed: TodayT419FixesTest „FT-09 Move … offers Undo“ → „FT-09 Move … is one journaled change —
+    the bar's Undo puts the window back“ (repointed first and green with the old code present: the move's journal
+    group, `latestGroupOf(meal_window)`, reverted through `ChangeJournalRepository.revert` — the live path); „FT-09
+    FT2-05 Hebrew“ drops only its `snack_meal_time_moved` assert (the deleted string). Proof: `git grep` of the
+    symbols and keys in android/ = none left; the window move stays covered by T418MealMoveTest F27_G2 and the
+    journal by T603ChangeWriterTest. `MovementRepository.deleteMicro` now has only a test caller (MovementDriftTest)
+    — not on the list, kept. Note: TodayT419FixesTest „FT-01 the Water card …“ timed out once in a 68-test filtered
+    run and passed alone (19/19) — B41 candidate, not chased.

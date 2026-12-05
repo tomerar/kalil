@@ -371,27 +371,26 @@ class TodayT419FixesTest {
     // ---- FT-09: the meal-move card in plain words, and its Undo ---------------------------------------------------
 
     @Test
-    fun `FT-09 Move on the you-usually-eat card offers Undo, and Undo puts the window back`() {
+    fun `FT-09 Move on the you-usually-eat card is one journaled change - the bar's Undo puts the window back`() {
         rig.withMealMoves = true
         runBlocking { lunchesAt14() }
         val vm = rig.vm
         compose.setContent { rig.Today() }
 
         fun lunch() = runBlocking { rig.t.db.mealWindowDao().all().single { it.mealSlot == MealSlot.LUNCH } }
-        var offered: app.kalil.data.entity.MealWindowEntity? = null
         val bg = kotlinx.coroutines.CoroutineScope(Dispatchers.Default)
         bg.launch { vm.mealMove.collect {} }
-        bg.launch { offered = vm.mealMoveUndo.first() }
         try {
             until { vm.mealMove.value != null }
             val before = lunch()
             vm.answerMealMove(true)
-            until { offered != null }
-            val undoTo = checkNotNull(offered)
-            assertThat(undoTo.startMin).isEqualTo(before.startMin)
+            until { lunch().startMin == 14 * 60 }
             val moved = lunch()
-            assertThat(moved.startMin).isEqualTo(14 * 60)
-            vm.undoMealMove(undoTo)
+            // R3 one Undo surface: the move is a journal group, undone by the change bar (no own snackbar).
+            val group = runBlocking {
+                checkNotNull(rig.t.db.changeJournalDao().latestGroupOf(app.kalil.core.journal.JournalTables.MEAL_WINDOW, moved.id))
+            }
+            runBlocking { app.kalil.data.journal.ChangeJournalRepository(rig.t.db, rig.food.changes).revert(group) }
             until { lunch().startMin == before.startMin }
             val back = lunch()
             assertThat(back.startMin to back.endMin).isEqualTo(before.startMin to before.endMin)
@@ -403,7 +402,7 @@ class TodayT419FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `FT-09 FT2-05 Hebrew - the card says what moves, and the snackbar says שעת הארוחה הוזזה`() {
+    fun `FT-09 FT2-05 Hebrew - the card says what moves`() {
         val lunch = app.kalil.core.reminders.MealWindow(MealSlot.LUNCH, 12 * 60 + 30, 14 * 60)
         val s = app.kalil.core.reminders.MoveSuggestion(
             MealSlot.LUNCH,
@@ -418,7 +417,6 @@ class TodayT419FixesTest {
         compose.onNodeWithText("הקבועה ל-", substring = true).assertExists()
         compose.onNodeWithText("גם התזכורת תזוז.", substring = true).assertExists()
         compose.onNodeWithText("להשאיר את השעה").assertExists()
-        assertThat(res().getString(R.string.snack_meal_time_moved)).isEqualTo("שעת הארוחה הוזזה")
     }
 
     // ---- FT-11: the spotlight at large text -----------------------------------------------------------------------

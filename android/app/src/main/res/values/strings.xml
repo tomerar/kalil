@@ -567,8 +567,6 @@
     <string name="progress_micro_days_title">Quick exercises per day</string>
     <string name="progress_micro_days_none">No quick exercises done in these days yet. Each one you finish shows here as a bar.</string>
     <string name="progress_micro_days_cd">Quick exercises per day, last %1$s days: %2$s done.</string>
-    <string name="snack_workout_logged">Workout logged</string>
-    <string name="snack_micro_logged">Micro-workout logged</string>
     <string name="exercise_edit">Edit exercise</string>
     <string name="coach_open">Ask Claude</string>
     <string name="channel_weekly">Weekly review</string>
@@ -968,7 +966,6 @@
         <item quantity="one">Meal deleted · %1$d item</item>
         <item quantity="other">Meal deleted · %1$d items</item>
     </plurals>
-    <string name="snack_meal_time_moved">Meal time moved</string>
     <string name="snack_moved_to">Moved to %1$s</string>
     <string name="claude_meal_open_it">Open the meal you saved</string>
     <string name="claude_update_which">Meal being updated: %1$s · %2$s · %3$s</string>
