@@ -3091,3 +3091,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     days“ and „V1-11“ (kept) and is read live by HomeCards' Weight card. ShellScreenshotTest „T461 tile detail
     sheets“ → „T461 steps week“ (steps only); 18 goldens `tile_sheet_{weight,workouts,micro}_*` deleted (no
     producer left), no golden re-recorded. ~200 lines.
+  - 40d: `BentoGrid`, `WaterAnchorTile` (+ its private `GAP`) from `ui/components/Bento.kt`, string `cd_open_water`
+    (en + iw), `KalilLoadingIndicator` from `ui/components/ReviewV2.kt`; `SpotlightTile` / `STACK_FONT_SCALE` stay
+    (Today and NextActionCard use them). design-system.md §I "real names in code" updated. No test referenced them
+    (`git grep` = none); i18n.*, components.*, TodayT419FixesTest green. ~125 lines.

@@ -127,8 +127,10 @@ Bento hero number = displayMedium (45/52); greeting = headlineSmall (24/32); til
 (+ `FastingLiveUpdate` on API 36+), `KalilHaptics`.
 
 Real names in code (search for these):
-- `BentoGrid`, `SpotlightTile`, `WaterAnchorTile` → `ui/components/Bento.kt`.
-- `KalilFloatingToolbar`, `KalilLoadingIndicator`, `ConfidenceBadge` → `ui/components/ReviewV2.kt`.
+- `SpotlightTile` → `ui/components/Bento.kt`. `BentoGrid` and `WaterAnchorTile` left with the 1.8 tiles (011 T611;
+  removed in 1.9.1, F1-40d).
+- `KalilFloatingToolbar`, `ConfidenceBadge` → `ui/components/ReviewV2.kt`. `KalilLoadingIndicator` was never used
+  (removed in 1.9.1, F1-40d).
 - `ThemeSwatch` → the private `Swatch` in `ui/settings/AppearanceScreen.kt`.
 - `StoryPager` + `StoryCard` → `StoryScreen` / `StoryPage` in `ui/story/StoryScreen.kt`.
 - `FastingOngoingNotification` + `FastingLiveUpdate` → one class, `FastingOngoing`, in `habits/FastingOngoing.kt`.
