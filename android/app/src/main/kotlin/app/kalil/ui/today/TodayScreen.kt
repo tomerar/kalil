@@ -629,7 +629,9 @@ fun TodayScreen(
                         NextActionCard(
                             text = stringResource(R.string.past_day_text),
                             actionLabel = stringResource(R.string.past_day_add),
-                            onAction = { onAddToDay(state.day, null) },
+                            // F1-27 (D-94): manual entry for that day (re-audit E-10), behind the same closed-day
+                            // ask as the Food card's „+ הוסף“ (on an earlier day MANUAL opens manual entry there).
+                            onAction = { capture(CaptureMethod.MANUAL, null) },
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }

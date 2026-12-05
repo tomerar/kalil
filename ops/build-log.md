@@ -2932,3 +2932,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   only while home is in front (`NavBackStackEntry.ifFront`: RESUMED); request-driven navigation (capture, snap,
   close day) is unchanged. ui.today/more/areas.*, AppShell*, ui.F1*, LoggingFlowTest, ui.deleted.*, F42*, T61* = 275
   tests, 1 failed: TodayT419FixesTest FT-01 coffee (does not use KalilApp; passes alone) → flake noted for B41.
+- F1-27 red: F127PastDayCardAskTest — a closed earlier day, home's past-day card „Add a meal to this day“: `expected:
+  null but was: 2026-11-06` (manual entry opened for the closed day; no „היום סגור“ ask).
+- F1-27 green: same test — the card goes through home's `capture(MANUAL)`, the gated path the Food card's „+ הוסף“
+  uses: an open earlier day still opens manual entry for that day (re-audit E-10; F04_M3, T408 unchanged), a closed
+  one asks first. The card itself stays (E-10 kept it; ux §2.3 hides the quick actions, not this card). ui.today.*,
+  F04*, T408*, ui.daylock.*, ui.food.* = 246 tests green.

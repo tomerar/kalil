@@ -3727,8 +3727,8 @@
   "id": "B27",
   "area": "bug",
   "what": "F1-27 (H4-6) A past day on home has a second add button that opens Manual entry and skips the closed-day pre-ask (ux §2.3).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F127PastDayCardAskTest red→green; BUG-061; past-day card via gated capture(MANUAL)"
  },
  {
   "id": "B28",

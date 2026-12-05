@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-061 On a closed earlier day, home's „Add a meal to this day“ skipped the closed-day question — S3 — status: verified
+Flow: F04 past days × D-94 closed day (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-6)
+Steps: home ‹ to yesterday (closed) → „הוסף ארוחה ליום הזה“.
+Expected (ux §2.3, D-94): the same „היום סגור. לפתוח ולהוסיף?“ as the Food card's „+ הוסף“.
+Actual: manual entry opened straight away; its Save then met the lock.
+Fix: the past-day card opens manual entry for that day through home's gated capture (asks first on a closed day).
+Regression test F127PastDayCardAskTest — red before, green after.
+
 ### BUG-060 Two quick taps on a home area card or ⚙ opened the screen twice — S3 — status: verified
 Flow: F60 home area cards, F65 navigation (shapes: interruption, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-4)
 Steps: home → tap the Water card (or ⚙) twice quickly.
