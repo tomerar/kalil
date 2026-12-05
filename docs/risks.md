@@ -82,3 +82,8 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 | R69 | **A deleted watch workout comes back** on the next open | Medium · Major | Deterministic id + insert-if-absent over tombstones (FR-W04); F66 R1 |
 | R70 | **Sleep data leaks** into backups, the repo or Claude | Low · Major | Device-only (FR-W33); SC-W3 tests |
 | R71 | **The corruption handler loses the file** while moving it aside | Low · Critical | Copy + fsync + size check before delete; fixture test (F70 I1) |
+| R72 | **The bubble sits next to a number** and reads as a judgment | Medium · Major | P16 placement map (FR-B05); one per screen | SC-B3 semantics walk | F72 E1 |
+| R73 | **The safety check reads as medical advice**, or stores health data | Medium · Major | Offers only, always declinable; copy says "talk to a doctor"; answers held in memory only | SC-C4 grep of Room, DataStore, the backup and the crash log | F75 S1 |
+| R74 | **The app claims dietitian approval** before a review | Low · Major | „מבוסס על הנחיות מקצועיות“ wording; the Review section in `docs/nutrition-method.md` | CopyLintTest bans „מאושר ע״י“ until signed | F76 |
+| R75 | **The early-weeks rule changes an existing user's target** | Low · Major | `planStart` only when within 14 days; null means unchanged | SC-C1 golden replay | F74 G1 |
+| R76 | **Blurry art or APK bloat** from ChatGPT PNGs | Medium · Minor | One 480 px WebP per kind; icons per density; 1.5 MB budget in the export script | Icon screenshot tests at 48 dp / 24 px | F71 E1 |

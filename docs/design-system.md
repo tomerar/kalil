@@ -240,7 +240,7 @@ same bars are Progress › Insights' first card (one neutral colour, the number 
 "About" with "Light / Regular / Big" · "Snap" · "Needs details" · "Waiting photos" · "Send all to Claude" · "Days
 logged". `CopyLintTest` bans the retired badges („ממתין לניתוח“, „להזנה ידנית“) and the streak copy.
 
-### N. Brand mark (D-65)
+### N. Brand mark (D-65) — superseded by §Q in 1.9.3 (D-99)
 The aperture mark (six rounded cream/mint blades, coral centre, brand-green background) is the only brand symbol:
 launcher icon, themed (monochrome) icon, every notification's small icon and the quick-settings tile. No text inside it,
 no gradients or shadows. Alpha/benchmark builds use the same mark on slate `#3E4C47` and the label "קליל (אלפא)".
@@ -365,6 +365,13 @@ Spec, colours and the generator: `docs/brand/README.md`.
 | Find yesterday's lunch | ≤ 3 |
 | Restore an item deleted yesterday | ≤ 4 |
 | Delete one food (Food › row › „מחק“) | 2 |
+
+### Q. The Kalil bubble (P16, 013, D-99/D-100)
+- **P16 Calm brand, colourful data.** The brand colours are ink `#0F3B30`, cream `#F4EFE3` and mint `#9BE3C3`. Only the default „קליל“ theme takes them (dark: surface `#0B1714`, primary mint). Mint is never used for text on cream. Every other colour belongs to data and stays as in Part A.
+- **Mark:** the bubble, from the ChatGPT files in `docs/brand/bubble/chatgpt/`. It serves as the launcher icon (adaptive: foreground, ink-gradient background and monochrome), the notification glyph `ic_stat_kalil` (medication notifications use the plain glyph `ic_stat_plain`, without a face), and the splash (ink background, one blink in the first frame).
+- **Wordmark and tagline:** „קליל“ / "Kalil" in Rubik ExtraBold. The tagline „קליל. ושבע.“ appears only on the welcome, onboarding and About.
+- **`KalilBubble(kind, size)`:** sizes are SMALL 40 dp (area header, at the title's start), MEDIUM 72 dp (sheets, cards) and LARGE 160 dp (empty states, onboarding, recovery). The idle float is ±2 % over 3 s, with a soft pulse for GLOW. Nothing moves under reduce-motion, off-screen or in the background. It is decorative unless it carries a state.
+- **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; on Today's home cards; on medication screens or notifications; twice on one screen; with a sad or angry face.
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
@@ -596,3 +603,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
   `medication` channel.
 - **v2.4** (2026-12-03): §P P14 calm home and safe changes: AreaCard, ChangeBar, MealTray, ChangesSheet, no
   destructive gestures, 4-item bottom bar, 011 tap budgets (011, D-86…D-90).
+- **v2.5** (2026-12-05): §Q the Kalil bubble, P16 calm brand and colourful data, brand tokens for the „קליל“ theme; §N superseded (013, D-99/D-100).
