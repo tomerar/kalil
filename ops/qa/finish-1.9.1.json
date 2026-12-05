@@ -3748,8 +3748,8 @@
   "id": "B30",
   "area": "bug",
   "what": "F1-30 (H6-2) `scripts/publish_release.py` (retired by D-92) still works and would steal Latest.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F130PublishScriptRetiredTest red→green; BUG-064; script refuses (exit 3), no API call"
  },
  {
   "id": "B31",

@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-064 The retired `publish_release.py` still published a beta as Latest — S3 — status: verified
+Flow: release path D-92 (shapes: bad)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-2)
+Steps: `python3 android/scripts/publish_release.py --version … --run … --sha …` with a token.
+Expected (D-92): only Actions › release publishes `app.kalil`; the old local path refuses.
+Actual: the script called the API and would create `beta-…` with `make_latest: true`, taking Latest from the signed
+public app.
+Fix: the script refuses (exit 3, „retired (D-92)“), no network call. Regression test F130PublishScriptRetiredTest —
+red before, green after.
+
 ### BUG-063 Undoing a Health Connect weight update came back on the next sync — S3 — status: verified
 Flow: F09 Health Connect weights × F61 „שינויים“ undo (shapes: recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-3)
 Steps: the scale writes 80.0, then 79.5 the same day (Kalil's sync updates the day) → „שינויים“ › undo that sync.

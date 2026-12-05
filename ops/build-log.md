@@ -2953,3 +2953,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   last changed the record (`updatedAt > metadata.lastModifiedTime`; a revert stamps newer) is left as it is, as a
   delete after the record already was (review M2). health.*, *Weight*, *Health*, *Journal*, ui.changes.* = 56 tests
   green.
+- F1-30 red: F130PublishScriptRetiredTest (runs `python3 scripts/publish_release.py` with the network pointed at a
+  dead proxy) — `expected: 3 but was: 1`: the retired script still called the GitHub API (and with a token would
+  have made a beta the Latest release).
+- F1-30 green: same test (`--dry-run` and a full publish both exit 3 with the D-92 line, no API call) — the script is
+  a refusing stub; the publish code went (D-92: only Actions › release publishes). Kept as a file because
+  ops/local-release.md §5 and the kalil-release skill name it as retired.
