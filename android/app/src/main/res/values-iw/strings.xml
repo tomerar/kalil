@@ -1018,7 +1018,7 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>הליכה השבוע: דקות של הליכה נמרצת מהצעדים שלך (ומההליכות והריצות שרשמת), עם יעד שבועי שעולה בהדרגה. בהתקדמות › אימונים ובפרטי הצעדים ב„היום“.</item>
+        <item>הליכה השבוע: דקות של הליכה נמרצת מהצעדים שלך (ומההליכות והריצות שרשמת), עם יעד שבועי שעולה בהדרגה. בהתקדמות › אימונים ובאזור „תנועה“.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
     <string-array name="whats_new_items_med">

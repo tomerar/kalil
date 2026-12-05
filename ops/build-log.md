@@ -3153,3 +3153,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     · CopyLintTest close-day partial copy: `snack_day_partial` dropped from its key list (deleted string);
       `close_day_closed_partial` still checked, same words.
     ui.changes.*, ui.today.*, ui.food.*, ui.closeday.*, ui.add.*, i18n.*, D1105MyFoodsBar, F04* green (0 failures).
+  - 40i (nice): `whats_new_items` — „…and in the steps details on Today.“ → „…and in the Movement area.“ / iw
+    „…ובפרטי הצעדים ב„היום“.“ → „…ובאזור „תנועה“.“ (the steps details live in the Movement area since T611; no
+    golden shows the dialog; TodayRound2FixesTest FT2-07 + i18n.* green). The `formatDay` / `formatKg` merge was NOT
+    done: not a pure move — Today's `formatDay` gives "" for an unparsable day while RecentlyDeleted's gives the
+    raw day, and Today's `formatKg` keeps 1 decimal while Setup's keeps 2 (pace 0.25 kg); one shared helper would
+    change one of them. `TodayLayout.slots/columns` (core) left as planned.
