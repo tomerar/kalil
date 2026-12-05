@@ -222,14 +222,13 @@ fun FoodDayScreen(
     val ahead = state.dayOffset < 0
     val locked = state.dayComplete && !ahead // D-94
     // Water is not in Food: the sheet's „שתייה“ opens the Water area (T610; the app maps it).
-    val capture = dayCapture(
+    val capture = rememberDayCapture(
         state,
         onCapture,
         onCaptureOnDay,
         onAddToDay,
         onToday,
         { onCapture(CaptureMethod.WATER, null) },
-        app.kalil.ui.daylock.LocalDayLockAsk.current,
     )
     val sel = rememberMealSelection(state, selection, entryActions)
     val selecting = selection.isNotEmpty()

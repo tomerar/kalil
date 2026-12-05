@@ -152,11 +152,41 @@ fun dayCapture(
     askOpen: (String, () -> Unit) -> Unit = { _, then -> then() },
 ): (CaptureMethod, MealSlot?) -> Unit {
     val open = openCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday, onOpenWater)
-    if (!state.dayComplete || state.dayOffset < 0) return open
-    return { method, slot ->
-        if (method in UNLOCKED) open(method, slot) else askOpen(state.day) { open(method, slot) }
-    }
+    return gated(state, open) { method, slot -> askOpen(state.day) { open(method, slot) } }
 }
+
+/**
+ * F1-19 (H2-4): [dayCapture] as the app's screens use it — the closed-day ask is keyed by what was tapped, so after a
+ * rotation the screen showing then opens it (never a lambda of the screen that went away).
+ */
+@Composable
+fun rememberDayCapture(
+    state: TodayUiState,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit,
+    onAddToDay: (String, MealSlot?) -> Unit,
+    onToday: () -> Unit,
+    onOpenWater: () -> Unit,
+): (CaptureMethod, MealSlot?) -> Unit {
+    val open = openCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday, onOpenWater)
+    val ask = app.kalil.ui.daylock.rememberDayLockAsk(CAPTURE_ASK) { key ->
+        val method = CaptureMethod.entries.firstOrNull { it.name == key.substringBefore('|') }
+        val slot = MealSlot.entries.firstOrNull { it.name == key.substringAfter('|') }
+        method?.let { open(it, slot) }
+    }
+    return gated(state, open) { method, slot -> ask(state.day, "${method.name}|${slot?.name.orEmpty()}") }
+}
+
+private fun gated(
+    state: TodayUiState,
+    open: (CaptureMethod, MealSlot?) -> Unit,
+    ask: (CaptureMethod, MealSlot?) -> Unit,
+): (CaptureMethod, MealSlot?) -> Unit {
+    if (!state.dayComplete || state.dayOffset < 0) return open
+    return { method, slot -> if (method in UNLOCKED) open(method, slot) else ask(method, slot) }
+}
+
+private const val CAPTURE_ASK = "capture"
 
 /** Water, weight and movement stay open on a closed day (D-94). */
 private val UNLOCKED = setOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)

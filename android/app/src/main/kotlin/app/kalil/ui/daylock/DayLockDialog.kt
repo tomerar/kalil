@@ -4,7 +4,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,10 +24,30 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * D-94 (011 T612a): asks before food goes to a closed day — `(day, then)`: [then] runs once the day is open again.
- * The app provides [DayLockViewModel.ask]; without it (previews, screen tests) the action just runs.
+ * D-94 (011 T612a): the app's [DayLockViewModel], which asks before food goes to a closed day ([rememberDayLockAsk]);
+ * null in previews and screen tests, where the action just runs.
  */
-val LocalDayLockAsk = staticCompositionLocalOf<(String, () -> Unit) -> Unit> { { _, then -> then() } }
+val LocalDayLockHost = staticCompositionLocalOf<DayLockViewModel?> { null }
+
+/**
+ * F1-19 (H2-4): an in-app ask of [kind] that stays through a rotation — `(day, key)` asks; once the day is open,
+ * [run] of the screen showing *then* gets `key` (what was tapped). Without the app's host the action just runs.
+ */
+@Composable
+fun rememberDayLockAsk(kind: String, run: (String) -> Unit): (String, String) -> Unit {
+    val host = LocalDayLockHost.current
+    val current by rememberUpdatedState(run)
+    if (host != null) {
+        DisposableEffect(host, kind) {
+            val handler: (String) -> Unit = { current(it) }
+            host.bind(kind, handler)
+            onDispose { host.unbind(kind, handler) }
+        }
+    }
+    return remember(host, kind) {
+        if (host == null) { _, key -> current(key) } else { day, key -> host.ask(day, kind, key) }
+    }
+}
 
 @HiltViewModel
 class DayLockViewModel
@@ -35,11 +58,26 @@ class DayLockViewModel
     ) : ViewModel() {
         val ask = asks.ask
 
-        /** An in-app action (Add food, the camera) waiting for [day] to open. */
-        fun ask(day: String, then: () -> Unit) = asks.post(DayLockAsks.Ask(day, inApp = true) { then() })
-
         /** 011 review R13: the activity whose navigation the in-app asks hold went away. */
         fun screenGone() = asks.dropInApp()
+
+        private val bound = java.util.concurrent.ConcurrentHashMap<String, (String) -> Unit>()
+
+        /**
+         * An in-app action (Add food, the camera) waiting for [day] to open. F1-19: run, once answered, by the screen
+         * bound to [kind] then (never a lambda of a screen that went away).
+         */
+        fun ask(day: String, kind: String, key: String) =
+            asks.post(DayLockAsks.Ask(day, inApp = true, key = "$kind:$key") { bound[kind]?.invoke(key) })
+
+        /** F1-19: the screen showing runs [kind]'s asks ([rememberDayLockAsk]). */
+        fun bind(kind: String, handler: (String) -> Unit) {
+            bound[kind] = handler
+        }
+
+        fun unbind(kind: String, handler: (String) -> Unit) {
+            bound.remove(kind, handler)
+        }
 
         private val failures = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 

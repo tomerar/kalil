@@ -459,7 +459,7 @@ fun KalilApp(
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
                 app.kalil.ui.components.LocalPasteHint provides pasteHint,
                 app.kalil.ui.changes.LocalUndoAction provides undoAction,
-                app.kalil.ui.daylock.LocalDayLockAsk provides dayLock::ask,
+                app.kalil.ui.daylock.LocalDayLockHost provides dayLock,
             ) {
                 NavHost(
                     navController = navController,

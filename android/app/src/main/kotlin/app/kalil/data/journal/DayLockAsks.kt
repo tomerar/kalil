@@ -22,8 +22,12 @@ import javax.inject.Singleton
 class DayLockAsks
     @Inject
     constructor() {
-        /** A write waiting for [day] to open; [then] is the write itself (or, [inApp], the screen it was going to). */
-        class Ask(val day: String, val inApp: Boolean = false, val then: suspend () -> Unit)
+        /**
+         * A write waiting for [day] to open; [then] is the write itself (or, [inApp], the screen it was going to).
+         * F1-19: an in-app ask with a [key] is run by whichever screen shows when it is answered — it stays through a
+         * rotation.
+         */
+        class Ask(val day: String, val inApp: Boolean = false, val key: String? = null, val then: suspend () -> Unit)
 
         private val queue = ArrayDeque<Ask>()
         private val state = MutableStateFlow<Ask?>(null)
@@ -56,9 +60,12 @@ class DayLockAsks
             edit { queue.clear() }
         }
 
-        /** The screen that posted in-app asks went away (its activity was recreated): those can't navigate any more. */
+        /**
+         * The screen that posted in-app asks went away (its activity was recreated): those can't navigate any more —
+         * except a keyed one (F1-19), which the screen showing next runs.
+         */
         fun dropInApp() {
-            edit { queue.removeAll { it.inApp } }
+            edit { queue.removeAll { it.inApp && it.key == null } }
         }
 
         private fun <T> edit(block: () -> T): T = synchronized(this) {

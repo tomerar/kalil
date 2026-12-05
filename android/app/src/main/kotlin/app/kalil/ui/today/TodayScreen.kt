@@ -189,8 +189,11 @@ fun TodayRoute(
         }
     }
     var handledSnapNow by rememberSaveable { mutableStateOf(0) }
-    val askOpen = app.kalil.ui.daylock.LocalDayLockAsk.current
     val snapScope = androidx.compose.runtime.rememberCoroutineScope()
+    // F1-19: the closed-day ask stays through a rotation; the Today showing then opens the camera.
+    val askOpen = app.kalil.ui.daylock.rememberDayLockAsk("snap") {
+        snapScope.launch { snapNow.launch(viewModel.clockSlot()) }
+    }
     LaunchedEffect(snapNowRequest) {
         if (snapNowRequest > handledSnapNow) {
             handledSnapNow = snapNowRequest
@@ -200,7 +203,7 @@ fun TodayRoute(
             if (closed == null) {
                 snapNow.launch(slot)
             } else {
-                askOpen(closed) { snapScope.launch { snapNow.launch(viewModel.clockSlot()) } }
+                askOpen(closed, "")
             }
         }
     }
@@ -508,14 +511,13 @@ fun TodayScreen(
     val past = state.dayOffset > 0
     // CR-07: a day ahead shows its planned meals (open, ⋮, swipe); logging something new happens on today.
     val ahead = state.dayOffset < 0
-    val capture = app.kalil.ui.food.dayCapture(
+    val capture = app.kalil.ui.food.rememberDayCapture(
         state,
         onCapture,
         onCaptureOnDay,
         onAddToDay,
         onToday,
         onOpenWater,
-        app.kalil.ui.daylock.LocalDayLockAsk.current,
     )
     // FT3-03: an earlier day's tile logs onto that day (with Undo), as its "More drinks" does; a day ahead's goes to
     // today (its card says so).

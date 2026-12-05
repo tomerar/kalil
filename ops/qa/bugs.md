@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-053 A rotation dropped the „היום סגור“ question asked in the app — S3 — status: verified
+Flow: D-94 closed day × F42 „צלם ארוחה“ / Add food (shapes: interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-4)
+Steps: close today → „צלם ארוחה“ (or a food capture on the closed day) → „היום סגור. לפתוח ולהוסיף?“ → rotate.
+Expected: the question stays; „פתח והוסף“ reopens the day and opens the camera / the screen.
+Actual: the question vanished (the in-app ask held the old screen's navigation and was dropped with it); he had to
+tap again.
+Fix: in-app asks are keyed by what was tapped (`DayLockViewModel.ask(day, kind, key)`); the screen showing binds the
+kind (`rememberDayLockAsk`, `rememberDayCapture`) and runs it once answered; keyed asks survive `dropInApp`.
+Regression test F119DayLockAskRotationTest — red before, green after.
+
 ### BUG-052 The Claude round did not start on a day closed as partial — S3 — status: verified
 Flow: F42 Claude round × D-94 closed day (shapes: edge, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-3)
 Steps: „צלם לאחר כך“ at lunch → close the day („חלקי“) → yesterday card / close-day sheet › „שלח ל-Claude“.

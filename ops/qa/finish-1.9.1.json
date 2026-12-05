@@ -3671,8 +3671,8 @@
   "id": "B19",
   "area": "bug",
   "what": "F1-19 (H2-4) Rotation drops a pending in-app day-lock ask.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F119DayLockAskRotationTest red→green; keyed in-app day-lock asks re-bound by the screen showing"
  },
  {
   "id": "B20",

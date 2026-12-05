@@ -2865,3 +2865,12 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   (only `claudeRef` + stamp, a TOUCH) on a PARTIAL day was refused as a food write.
 - F1-18 green: same test — `DayLock.lockedDay` ignores TOUCH rows (bookkeeping, R16); item and entry content changes
   still lock. `:core:test` 874/874 incl. DayLockTest; F118, *DayLock*, T612*, D1103, F42, F10*, closeday.*, T603 = 162 tests green.
+- F1-19 red: F119DayLockAskRotationTest — `ComposeTimeoutException` waiting for „This day is closed. Reopen it and
+  add?“ after `scenario.recreate()`: the snap-shortcut ask on a closed day was dropped with the activity
+  (`DayLockAsks.dropInApp`), as was every in-app capture ask.
+- F1-19 green: same test (the ask is back after the recreate; „Reopen and add“ reopens the day and launches the
+  camera) — `DayLockAsks.Ask.key`; `DayLockViewModel.ask(day, kind, key)` + `bind/unbind`; `rememberDayLockAsk`
+  (DayLockDialog.kt, host `LocalDayLockHost`) and `rememberDayCapture` (FoodSelection.kt) on Today and Food; the
+  snap shortcut uses kind "snap". `dropInApp` keeps keyed asks. `LocalDayLockAsk` and the lambda `ask(day, then)`
+  had no caller left and went. F119, daylock.*, T612*, F109, ui.food.*, closeday.*, ui.today.*, Snap*, F01*, F6*,
+  Shell = 512 tests green; ktlint + detekt green.
