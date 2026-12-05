@@ -157,7 +157,8 @@ class BarcodeViewModel
 
         fun retry() = viewModelScope.launch { _state.value.barcode?.let { lookup(it) } }
 
-        fun edit(block: BarcodeUiState.() -> BarcodeUiState) = _state.update { it.block().copy(invalid = false, overCap = false) }
+        fun edit(block: BarcodeUiState.() -> BarcodeUiState) =
+            _state.update { it.block().copy(invalid = false, overCap = false) }
 
         /** Saves the product (per 100 g, with barcode) to the library and logs the eaten amount. */
         fun log() = viewModelScope.launch {
@@ -222,8 +223,11 @@ class BarcodeViewModel
                 grams <= NutritionValidator.MAX_GRAMS_PER_ITEM
             // F1-24 (FR-L53): the eaten amount stays within the per-item caps (kcal, each macro).
             val share = (grams ?: 0.0) / LibraryRepository.PER_100
-            val overCap = ok && (kcal!! * share > NutritionValidator.MAX_KCAL_PER_ITEM ||
-                macros.any { it * share > NutritionValidator.MAX_MACRO_G })
+            val overCap = ok &&
+                (
+                    kcal * share > NutritionValidator.MAX_KCAL_PER_ITEM ||
+                        macros.any { it * share > NutritionValidator.MAX_MACRO_G }
+                )
             if (!ok || overCap) {
                 _state.update { it.copy(invalid = true, overCap = overCap) }
                 return null
@@ -231,12 +235,12 @@ class BarcodeViewModel
             return LibraryComponent(
                 s.name.trim(),
                 LibraryRepository.PER_100,
-                kcal!!,
+                kcal,
                 macros[0],
                 macros[1],
                 macros[2],
             ) to
-                grams!!
+                grams
         }
 
         private fun String.num() = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }

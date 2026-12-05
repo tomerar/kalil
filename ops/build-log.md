@@ -2973,3 +2973,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-32 green: same tests — `AddFoodViewModel.logOnce`: an AlreadySaved "+" gets a fresh id and writes once more (in
   the same NonCancellable write); Add food's „סיום“ / Back leave only while Add food is the current entry. F132*,
   ui.add.*, ui.more.*, ui.food.*, T609*, F113*, AppShell* = 97 tests green.
+- Batch C2 gate (2026-12-05, F1-24…F1-32, one run `--continue`): `:app:testDebugUnitTest` 1991 tests, 0 failed (1
+  skipped = BackupFixtureTest "write current fixture", the opt-in fixture writer); `:core:test` 874/874 (up to date,
+  :core untouched); lintDebug green. ktlint + detekt found layout/line-length issues in the new code (KalilApp `ifFront`
+  lambdas, a KDoc placed between openFood's KDoc and the function, BarcodeScreen/ViewModel lines, an import order,
+  F129's DataStore line) → reformatted, no behaviour change; then ktlintCheck + detekt + lintDebug green and F124, F126,
+  F129, F132, F40*, F28* = 78 tests green. Full-run-only flake seen while iterating, not in the gate run:
+  TodayT419FixesTest FT-01 coffee (passes alone; B41). Schema 6 (FROZEN_V6_SHA256), backup format 4 and goldens
+  untouched (no schemas/ or golden file changed; the micro log's `insertIfAbsent` is a DAO method).

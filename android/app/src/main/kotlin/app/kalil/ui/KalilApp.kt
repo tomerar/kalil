@@ -486,7 +486,11 @@ fun KalilApp(
                                             // T473 (A-10 rule 7, P-03): on his tap only
                                             claudeFood.record(app.kalil.core.claude.LoopEventType.CRAVING_OPEN)
                                         },
-                                        onOpenStory = { story -> home.ifFront { navController.navigate(app.kalil.ui.navigation.StoryDest(story)) } },
+                                        onOpenStory = { story ->
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.StoryDest(story))
+                                            }
+                                        },
                                         onAddToDay = {
                                             day,
                                             slot,
@@ -500,7 +504,9 @@ fun KalilApp(
                                             }
                                         },
                                         onOpenMyFoods = { home.ifFront { navController.navigate(MyFoodsDest()) } },
-                                        onOpenSection = { s -> home.ifFront { navController.navigate(SettingsRoute(s.name)) } },
+                                        onOpenSection = { s ->
+                                            home.ifFront { navController.navigate(SettingsRoute(s.name)) }
+                                        },
                                         onOpenProgress = {
                                             navController.navigate(ProgressRoute) {
                                                 popUpToToday(save = true)
@@ -532,7 +538,9 @@ fun KalilApp(
                                             home.ifFront { navController.navigate(app.kalil.ui.navigation.WeightDest) }
                                         },
                                         onOpenMovement = {
-                                            home.ifFront { navController.navigate(app.kalil.ui.navigation.MovementDest) }
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.MovementDest)
+                                            }
                                         },
                                     )
                                 }
@@ -862,7 +870,6 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
     }
 }
 
-/** The Food tab (011 T608), as a tab switch keeps each tab's stack. */
 /**
  * F1-26 (H4-4): a tap opens a screen only while this one is in front (RESUMED) — a second quick tap, landing while
  * the first screen slides in, opens nothing (never the same screen twice on the stack).
@@ -871,6 +878,7 @@ private inline fun androidx.navigation.NavBackStackEntry.ifFront(open: () -> Uni
     if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) open()
 }
 
+/** The Food tab (011 T608), as a tab switch keeps each tab's stack. */
 private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.FoodRoute) {
     popUpToToday(save = true)
     launchSingleTop = true

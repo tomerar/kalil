@@ -268,12 +268,16 @@ private fun ProductForm(
             if (state.overCap) {
                 stringResource(
                     R.string.error_item_kcal,
-                    app.kalil.ui.components.formatNumber(app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt()),
+                    app.kalil.ui.components.formatNumber(
+                        app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt(),
+                    ),
                 )
             } else {
                 stringResource(
                     R.string.error_range_grams,
-                    app.kalil.ui.components.formatNumber(app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM.toInt()),
+                    app.kalil.ui.components.formatNumber(
+                        app.kalil.core.food.NutritionValidator.MAX_GRAMS_PER_ITEM.toInt(),
+                    ),
                 )
             },
             color = MaterialTheme.colorScheme.error,

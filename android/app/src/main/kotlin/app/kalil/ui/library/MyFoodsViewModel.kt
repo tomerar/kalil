@@ -4,8 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.food.FoodBasis
-import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.Nutrients
+import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.data.repo.DayClock

@@ -45,7 +45,9 @@ class F129HealthUpdateUndoTest {
     @Test
     fun `F129 an undone scale update is not imported again - a newer weigh-in still is`() = runTest {
         val settings = SettingsStore(
-            PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("s.preferences_pb").also { it.delete() } },
+            PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                tmp.newFile("s.preferences_pb").also { it.delete() }
+            },
         )
         val hc = HealthConnectWeights(app, t.db, weights, settings, t.dayClock)
         val day = t.dayClock.today()
