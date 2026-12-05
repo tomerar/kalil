@@ -1,12 +1,15 @@
 package app.kalil.ui.today
 
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -15,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,7 +42,6 @@ import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
-import android.os.Looper
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +67,16 @@ class F65HomeBudgetTest {
 
     @After fun close() = rig.close()
 
-    private enum class At { HOME, FOOD, ADD, CHANGES, WEIGH, WORKOUT, DELETED }
+    private enum class At { HOME, FOOD, ADD, CHANGES, WEIGH, WORKOUT, DELETED, BARCODE }
+
+    /** J4: the barcode step of the same Add food flow (`onMethod(BARCODE)`), back to Add food when it logged. */
+    private var barcodeVm: app.kalil.ui.add.BarcodeViewModel? = null
+
+    /** J4: Add food's view model lives across its steps (the app keeps it on its back stack entry). */
+    private var addVm: app.kalil.ui.add.AddFoodViewModel? = null
+
+    /** J4: the edit sheet opened from a Food row (as `FoodDayRoute` does). */
+    private var editing by mutableStateOf<String?>(null)
 
     private var at by mutableStateOf(At.HOME)
     private var addSlot: MealSlot? = null
@@ -99,7 +111,25 @@ class F65HomeBudgetTest {
                     onOpenChanges = { at = At.CHANGES },
                 )
             }
-            At.FOOD -> rig.Food()
+            At.FOOD -> {
+                rig.Food(onOpenEntry = { editing = it.id })
+                editing?.let { id ->
+                    val vm = remember(id) {
+                        app.kalil.ui.edit.EditEntryViewModel(
+                            SavedStateHandle(mapOf("entryId" to id)),
+                            rig.food,
+                            rig.undo,
+                            rig.t.dayClock,
+                        )
+                    }
+                    KalilTheme { app.kalil.ui.edit.EditEntrySheet(vm, onClose = { editing = null }) }
+                }
+            }
+            At.BARCODE -> KalilTheme {
+                val vm = barcodeVm!!
+                val st by vm.state.collectAsState()
+                app.kalil.ui.add.BarcodeScreen(st, { at = At.ADD }, {}, vm::edit, vm::retry, vm::log, { at = At.ADD })
+            }
             // As `TodayRoute` answers CaptureMethod.WEIGHT: the weight dialog over home.
             At.WEIGH -> {
                 rig.Today()
@@ -111,18 +141,22 @@ class F65HomeBudgetTest {
                 }
             }
             At.ADD -> {
-                val vm = remember {
-                    app.kalil.data.testAddFood(
-                        SavedStateHandle(mapOf("slot" to (addSlot ?: MealSlot.LUNCH).name)),
-                        rig.library,
-                        rig.undo,
-                        rig.food,
-                        rig.t,
-                        bank = emptyList(),
-                    )
-                }
+                val vm = addVm ?: app.kalil.data.testAddFood(
+                    SavedStateHandle(mapOf("slot" to (addSlot ?: MealSlot.LUNCH).name)),
+                    rig.library,
+                    rig.undo,
+                    rig.food,
+                    rig.t,
+                    bank = emptyList(),
+                ).also { addVm = it }
                 KalilTheme {
-                    AddFoodRoute(onBack = { at = At.HOME }, onLogged = {}, onMethod = { _, _ -> }, viewModel = vm) {
+                    AddFoodRoute(onBack = { at = At.HOME }, onLogged = {}, onMethod = { m, slot ->
+                        if (m == CaptureMethod.BARCODE && barcodeVm != null) {
+                            barcodeVm = newBarcode(slot)
+                            at = At.BARCODE
+                        }
+                    }, viewModel = vm) {
+                        addVm = null // „סיום“ ends the flow: its entry leaves the back stack
                         at = At.HOME
                     }
                 }
@@ -133,6 +167,25 @@ class F65HomeBudgetTest {
             }
             At.WORKOUT, At.DELETED -> {}
         }
+    }
+
+    /** J4: Open Food Facts answers with its recorded product (no network: an interceptor serves the fixture). */
+    private fun newBarcode(slot: MealSlot?): app.kalil.ui.add.BarcodeViewModel {
+        val body = java.io.File("src/test/resources/fixtures/off/found.json").readText()
+        val http = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200)
+                .message("OK").body(okhttp3.ResponseBody.create(null, body)).build()
+        }.build()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        return app.kalil.ui.add.BarcodeViewModel(
+            SavedStateHandle(mapOf("slot" to (slot ?: MealSlot.LUNCH).name)),
+            app.kalil.food.PhotoStore(ctx, rig.t.dayClock),
+            app.kalil.food.barcode.BarcodeScanner(ctx),
+            app.kalil.food.barcode.OpenFoodFacts(http, "https://off.test/"),
+            rig.library,
+            rig.t.db.profileDao(),
+            rig.undo,
+        )
     }
 
     private fun saveFoods(vararg names: Pair<String, Double>) = runBlocking {
@@ -227,6 +280,7 @@ class F65HomeBudgetTest {
         compose.waitUntilAtLeastOneExists(hasText("Save"), 10_000)
         compose.onNodeWithText("Weight").let { f -> "81.4".forEach { f.performTextInput(it.toString()) } }
         with(rig) { compose.onNodeWithText("Save").tap() }
+
         fun weights() = runBlocking { rig.t.db.weightEntryDao().all() }.filter { it.kg == 81.4 }
         until { weights().any { it.deletedAt == null } }
         val id = weights().single().id
@@ -286,6 +340,7 @@ class F65HomeBudgetTest {
         until { rig.screenLoaded() }
         val before = rig.t.db.journalGroups().size
         with(rig) { compose.onNode(pill).tap() }
+
         fun cups() = runBlocking { rig.t.db.waterEntryDao().all() }.filter { it.deletedAt == null }
         until { cups().size == 2 }
         assertThat(cups().map { it.ml }).containsExactly(330, 330)
@@ -357,6 +412,86 @@ class F65HomeBudgetTest {
         assertThat(rig.t.db.journalGroups()).hasSize(groups)
         assertThat(rig.live("2026-11-08")).isEmpty()
         assertThat(rig.live("2026-11-07")).hasSize(1)
+    }
+
+    /**
+     * J4: lunch from home — „+ הוסף“, Rice ×2 by search, quick calories, a barcode on its own step back into the same
+     * tray, ✕ on one, „סיום“ home; one Rice edited from Food (the tray has no edit: questions.md v1.9.1 #3). The tray,
+     * home's Food card and the database agree, and each action is one journaled group.
+     */
+    @Test
+    fun `J4 F63_U1 BUG-075 lunch - search x2, quick kcal, a barcode, remove one, Done, edit in Food - totals match`() {
+        saveFoods("Rice" to 130.0)
+        barcodeVm = newBarcode(MealSlot.LUNCH) // a placeholder: the Barcode method makes the step's own
+        app()
+        val before = rig.t.db.journalGroups().size
+        with(rig) { compose.onNodeWithContentDescription("Add food").tap() }
+        addBySearch("Rice")
+        addBySearch("Rice")
+        until { named("Rice").size == 2 }
+        compose.onNode(hasSetTextAction()).let { f -> "350".forEach { f.performTextInput(it.toString()) } }
+        compose.waitUntilAtLeastOneExists(hasTestTag("add-quick"), 10_000)
+        with(rig) { compose.onNode(hasTestTag("add-quick")).tap() }
+        until { rig.live().size == 3 }
+        compose.waitUntilAtLeastOneExists(hasText("Logged 350 kcal"), 10_000)
+        // The barcode step (the scan itself is the camera: device-only, ops/manual-tests.md J4)
+        compose.scrollTo("Barcode")
+        with(rig) { compose.onNodeWithText("Barcode").tap() }
+        until { at == At.BARCODE }
+        barcodeVm!!.codeScanned("7290000066318")
+        compose.waitUntilAtLeastOneExists(hasText("Log it"), 10_000)
+        with(rig) { compose.onNodeWithText("Log it").tap() }
+        until { at == At.ADD && rig.live().size == 4 }
+        // F1-13: the barcode's item is in the same tray
+        compose.waitUntilAtLeastOneExists(hasText("Lunch: 4 added", substring = true), 10_000)
+        with(rig) { compose.onNode(hasText("Lunch: 4 added", substring = true)).tap() } // expands
+        val quick = rig.live().single { e -> e.items.none { it.name == "Rice" } && e.kcal == 350.0 }
+        with(rig) { compose.onNodeWithContentDescription("Remove ${quick.items.single().name}").tap() }
+        until { rig.live().size == 3 }
+        // The totals agree (BUG-075): the tray, home's Food card, Food and the database (130 + 130 + 47.5 kcal)
+        val sum = rig.live().sumOf { it.kcal }
+        assertThat(sum).isEqualTo(307.5)
+        compose.waitUntilAtLeastOneExists(hasText("Lunch: 3 added · 308 kcal"), 10_000)
+        compose.onNodeWithText("Lunch now 308 kcal", useUnmergedTree = true).assertExists()
+        with(rig) { compose.onNodeWithText("Done").tap() }
+        until { at == At.HOME }
+        foodCard().assert(hasContentDescription("Lunch 308", substring = true))
+        // Edit one Rice from Food (questions.md v1.9.1 #3): 100 g → 150 g
+        with(rig) { foodCard().tap() }
+        until { at == At.FOOD }
+        compose.waitUntilAtLeastOneExists(hasText("Today · 308 kcal"), 10_000)
+        with(rig) { compose.onAllNodes(hasText("Rice", substring = true) and hasClickAction())[0].tap() }
+        val amount = compose.onNode(hasSetTextAction() and hasText("Amount of Rice"))
+        compose.waitUntilAtLeastOneExists(hasSetTextAction() and hasText("Amount of Rice"), 10_000)
+        until { amount.fetchSemanticsNode().config[SemanticsProperties.EditableText].text == "100" } // form loaded
+        val edited = editing!!
+        amount.performTextClearance()
+        with(rig) { amount.type("150") }
+        with(rig) { compose.onNodeWithText("Save").tap() }
+        until { editing == null }
+        until { runBlocking { rig.food.get(edited) }!!.items.single().grams == 150.0 }
+        assertThat(runBlocking { rig.food.get(edited) }!!.items.single().kcal).isEqualTo(195.0)
+        compose.waitUntilAtLeastOneExists(hasText("Today · 373 kcal"), 10_000)
+        assertThat(rig.live()).hasSize(3)
+        // One group per change, all his own (APP), nothing reverted: Rice, Rice, quick calories, the new product
+        // saved to My foods (FR-007; its own change — questions.md v1.9.1 #5), its log, the ✕, the edit.
+        val g = rig.t.db.journalGroups().drop(before).filter { it.area == Area.FOOD }
+        assertThat(g.map { it.kind }).containsExactly(
+            Kind.ADD,
+            Kind.ADD,
+            Kind.ADD,
+            Kind.ADD,
+            Kind.ADD,
+            Kind.DELETE,
+            Kind.EDIT,
+        ).inOrder()
+        assertThat(g.map { it.source }.toSet()).containsExactly(Source.APP)
+        val product = runBlocking { rig.library.byBarcode("7290000066318") }!!
+        assertThat(g[3].rowIds).containsExactly(product.id)
+        val cottage = rig.live().single { e -> e.items.any { it.name == product.name } }
+        assertThat(g[4].rowIds).contains(cottage.entry.id)
+        assertThat(g[5].rowIds).contains(quick.entry.id)
+        assertThat(g[6].rowIds).contains(edited)
     }
 
     @Test

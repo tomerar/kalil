@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.day.DayStateKind
 import app.kalil.core.day.SkippedSlots
+import app.kalil.core.journal.Kind
+import app.kalil.core.journal.Source
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
@@ -27,6 +29,7 @@ import app.kalil.data.repo.SnapRequest
 import app.kalil.food.UndoEvent
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
+import app.kalil.qa.journalGroups
 import app.kalil.ui.eventually
 import app.kalil.ui.today.TodayRig
 import app.kalil.ui.today.scrollTo
@@ -303,6 +306,39 @@ class F41CloseDaySheetTest {
         // Process death: a new view model on the same saved state reads the same day.
         val again = rig.newCloseVm()
         until { again.state.value.data?.day == today }
+    }
+
+    /**
+     * J20 (close-day half): a process death with the sheet open after one row was logged — the restored sheet on a
+     * new view model finishes the job: Close the day writes one DAY group, the estimate is not written twice, and the
+     * process death itself journaled nothing.
+     */
+    @Test
+    fun `J20 F41_I1 process death with the sheet open - the new view model closes the day once, nothing doubled`() {
+        profile()
+        val tester = StateRestorationTester(compose)
+        tester.setContent { rig.TodayWithCloseDay() }
+        until { !rig.vm.state.value.loading }
+        openSheet()
+        tap(cd("Regular meal, 700 calories, log"))
+        until { live().size == 1 }
+        val groups = rig.t.db.journalGroups()
+        tester.emulateSavedInstanceStateRestore()
+        rig.restartClose() // the process came back: a new view model over the same saved state
+        until { rig.closeRestarted?.state?.value?.data?.day == today }
+        node(text("Close the day") and heading)
+        node(text("Missing: Breakfast"))
+        assertThat(rig.t.db.journalGroups()).isEqualTo(groups) // nothing written by the restore
+        tap(cd("Regular meal, 500 calories, log"))
+        until { live().size == 2 }
+        node(text("All logged"))
+        tap(closeButton)
+        until { state()?.state == DayStateKind.COMPLETE }
+        assertThat(live().map { it.entry.mealSlot }).containsExactly(MealSlot.LUNCH, MealSlot.BREAKFAST)
+        assertThat(live().map { it.kcal }).containsExactly(700.0, 500.0)
+        val added = rig.t.db.journalGroups().drop(groups.size)
+        assertThat(added.map { it.kind }).containsExactly(Kind.ADD, Kind.DAY).inOrder()
+        assertThat(added.map { it.source }.toSet()).containsExactly(Source.APP)
     }
 
     @Test

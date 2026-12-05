@@ -1,12 +1,20 @@
 package app.kalil.qa
 
 import android.net.Uri
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.R
 import app.kalil.backup.BackupFolder
 import app.kalil.backup.BackupSeed
 import app.kalil.backup.BackupSerializer
@@ -23,6 +31,10 @@ import app.kalil.data.TestDb
 import app.kalil.data.entity.FoodEntryEntity
 import app.kalil.data.entity.FoodItemEntity
 import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.data.journal.ChangeJournalRepository
+import app.kalil.data.journal.ChangeWriter
+import app.kalil.data.local.DeviceLocalStore
+import app.kalil.data.repo.WriteClock
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.testLocal
 import app.kalil.sync.DataRepoExporter
@@ -30,6 +42,8 @@ import app.kalil.sync.FakeGitHub
 import app.kalil.sync.GitHubClient
 import app.kalil.sync.GitHubClientFactory
 import app.kalil.sync.GitHubRestore
+import app.kalil.ui.changes.ChangesContent
+import app.kalil.ui.changes.ChangesViewModel
 import app.kalil.ui.onboarding.FailReason
 import app.kalil.ui.onboarding.RestoreEvent
 import app.kalil.ui.onboarding.RestorePhase
@@ -37,6 +51,7 @@ import app.kalil.ui.onboarding.RestoreScreen
 import app.kalil.ui.onboarding.RestoreUiState
 import app.kalil.ui.onboarding.RestoreViewModel
 import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.today.WhatMovedSource
 import com.google.common.truth.Truth.assertThat
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeysetHandle
@@ -96,12 +111,16 @@ class F02RestoreFlowTest : FlowTest() {
     }
 
     /** The new phone: real backup + restore services; folder URIs map to directories. */
-    private inner class Phone(scope: CoroutineScope, private val folders: Map<String, File> = emptyMap()) {
+    private inner class Phone(
+        scope: CoroutineScope,
+        private val folders: Map<String, File> = emptyMap(),
+        local: DeviceLocalStore? = null,
+    ) {
         private fun open(uri: String): BackupFolder = FileBackupFolder(folders.getValue(uri))
 
         val settings = settings(scope)
         val backup = BackupService(ctx, t.db, t.clock, t.dayClock, settings, testLocal()) { open(it) }
-        val restore = RestoreService(t.db, backup, settings, { open(it) }, t.clock)
+        val restore = RestoreService(t.db, backup, settings, { open(it) }, t.clock, deviceLocal = local)
         private val secrets = SecretStore(
             PreferenceDataStoreFactory.create(scope = scope) { File(tmp.newFolder(), "k.preferences_pb") },
             aead(),
@@ -273,6 +292,56 @@ class F02RestoreFlowTest : FlowTest() {
                 assertThat(s.snapshot()).isEqualTo(local)
                 close()
             }
+        }
+    }
+
+    @Test
+    fun `J18 F02_M1 replace on a used phone - backup back, journal empty, Changes says why, What moved once`() {
+        runTest {
+            val root = tmp.newFolder("Kalil")
+            BackupSeed.seed(oldPhone.db)
+            oldPhoneBacksUp(root)
+            logMeal("Local toast", kcal = 310.0) // journaled on this phone
+            assertThat(t.db.journalGroups()).isNotEmpty()
+            val local = DeviceLocalStore(tmp.newFolder())
+            val vm = Phone(backgroundScope, mapOf("content://k" to root), local).screen()
+            withContext(Dispatchers.Default) { withTimeout(WAIT_MS) { vm.state.first { it.hasLocalData } } }
+            vm.onEvent(RestoreEvent.FolderPicked(Uri.parse("content://k")))
+            vm.await { it is RestorePhase.Found }
+            vm.onEvent(RestoreEvent.Restore(RestoreMode.REPLACE))
+            vm.awaitExit()
+            assertThat(snapshotOf(t.db)).isEqualTo(oldSerializer().snapshot())
+            assertThat(t.db.journalGroups()).isEmpty()
+            // Changes: no rows from before, and one line saying the restore is why.
+            val store = ViewModelStore()
+            try {
+                val changes = ChangeWriter(t.db, t.dayClock, WriteClock.forDatabase(t.dayClock, t.db))
+                val sheet = ViewModelProvider.create(
+                    store,
+                    viewModelFactory {
+                        initializer { ChangesViewModel(ChangeJournalRepository(t.db, changes), t.dayClock, local) }
+                    },
+                )[ChangesViewModel::class]
+                compose.setContent {
+                    KalilTheme {
+                        val ui by sheet.state.collectAsState()
+                        ui?.let { ChangesContent(it, sheet, onOpenRecentlyDeleted = {}) }
+                    }
+                }
+                compose.waitUntil(WAIT_MS) {
+                    compose.onAllNodesWithText(
+                        ctx.getString(R.string.changes_after_restore),
+                    ).fetchSemanticsNodes().isNotEmpty()
+                }
+                assertThat(sheet.state.value!!.rows).isEmpty()
+            } finally {
+                store.clear()
+            }
+            // „מה זז“ shows once for the restored (older, unjournaled) data, never after Got it.
+            val moved = WhatMovedSource(t.db, local, t.dayClock)
+            assertThat(moved.shouldShow()).isTrue()
+            moved.done()
+            assertThat(WhatMovedSource(t.db, local, t.dayClock).shouldShow()).isFalse()
         }
     }
 

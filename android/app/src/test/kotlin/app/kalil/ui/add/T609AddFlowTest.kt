@@ -17,12 +17,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.food.FoodBasis
 import app.kalil.core.food.FoodDefinition
 import app.kalil.core.food.Nutrients
+import app.kalil.core.journal.Kind
 import app.kalil.core.model.MealSlot
 import app.kalil.data.TestDb
 import app.kalil.data.repo.FoodRepository
 import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodDraft
 import app.kalil.food.UndoEvents
+import app.kalil.qa.journalGroups
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -180,6 +182,43 @@ class T609AddFlowTest {
         compose.runOnIdle { current = vm(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })) }
         compose.waitUntilAtLeastOneExists(hasText("Lunch: 2 added · 182 kcal"), 10_000)
         assertThat(live()).hasSize(2)
+    }
+
+    /**
+     * J20 (tray half): a process death mid-flow loses nothing and journals nothing; the rebuilt tray goes on — one more
+     * "+" is one more group — and „סיום“ on it writes nothing new.
+     */
+    @Test
+    fun `J20 F63_I2 process death mid-tray - rebuilt from the database, one more item, Done writes nothing twice`() {
+        saveFoods("Apple" to 52.0, "Rice" to 130.0, "Bread" to 250.0)
+        val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
+        var current by mutableStateOf(vm(handle))
+        compose.setContent {
+            KalilTheme {
+                AddFoodRoute(onBack = {}, onLogged = {}, onMethod = { _, _ -> }, viewModel = current, onDone = {
+                    done++
+                })
+            }
+        }
+        addBySearch("Apple")
+        until { live().size == 1 }
+        addBySearch("Rice")
+        until { live().size == 2 }
+        val groups = t.db.journalGroups()
+        compose.runOnIdle { current = vm(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })) }
+        compose.waitUntilAtLeastOneExists(hasText("Lunch: 2 added · 182 kcal"), 10_000)
+        assertThat(t.db.journalGroups()).isEqualTo(groups) // the restore wrote nothing
+        addBySearch("Bread")
+        until { live().size == 3 }
+        compose.waitUntilAtLeastOneExists(hasText("Lunch: 3 added · 432 kcal"), 10_000)
+        val after = t.db.journalGroups()
+        assertThat(after.drop(groups.size).map { it.kind }).containsExactly(Kind.ADD)
+        compose.onNodeWithText("Done").tap()
+        assertThat(done).isEqualTo(1)
+        compose.waitForIdle()
+        assertThat(live()).hasSize(3)
+        assertThat(live().map { it.mealSlot }.toSet()).containsExactly(MealSlot.LUNCH)
+        assertThat(t.db.journalGroups()).isEqualTo(after)
     }
 
     @Test

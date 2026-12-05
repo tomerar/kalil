@@ -240,6 +240,15 @@ class TodayRig(dir: File) {
 
     private val made = mutableListOf<androidx.lifecycle.ViewModel>()
 
+    /** J20: the close-day sheet's view model after a process death ([restartClose]); null = [closeVm]. */
+    var closeRestarted by androidx.compose.runtime.mutableStateOf<app.kalil.ui.closeday.CloseDayViewModel?>(null)
+        private set
+
+    /** A process death under the open sheet: a new close-day view model on the same saved state. */
+    fun restartClose() {
+        closeRestarted = newCloseVm()
+    }
+
     /** 009 T568: the medication module on the same data; [Today] shows its card when [withMed] is set. */
     val med = app.kalil.med.MedicationRepository(t.db, t.dayClock)
     val symptoms = app.kalil.med.SideEffectWrites(med, local, t.dayClock)
@@ -304,7 +313,7 @@ class TodayRig(dir: File) {
                     onDismiss = { sheet = null },
                     onDetails = { slot, on -> details += slot to on },
                     onOpenPhoto = {},
-                    viewModel = closeVm,
+                    viewModel = closeRestarted ?: closeVm,
                     header = header,
                 )
             }

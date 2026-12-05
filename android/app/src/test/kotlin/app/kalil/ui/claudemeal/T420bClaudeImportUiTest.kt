@@ -22,12 +22,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.claude.ClaudeMealInbox
+import app.kalil.core.journal.Kind
+import app.kalil.core.journal.Source
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.MealSlot
 import app.kalil.data.SkillFixtures
 import app.kalil.data.repo.LogOutcome
 import app.kalil.data.repo.LogRequest
+import app.kalil.qa.journalGroups
 import app.kalil.ui.components.EntryBadge
 import app.kalil.ui.edit.EditEntrySheet
 import app.kalil.ui.edit.EditEntryViewModel
@@ -231,6 +234,105 @@ class T420bClaudeImportUiTest {
         assertThat(item.kcal).isEqualTo(285.0)
         assertThat(item.grams).isEqualTo(540.0)
         assertThat(rig.taps).isAtMost(3) // P10: change an item's amount ≤ 3
+    }
+
+    /**
+     * J5: a shared two-item Claude meal (the skill's shakshuka) → one Claude row in Food („מ-Claude“) → an item's
+     * amount edited in its sheet → „כל הארוחה“ ×2 scales both. One entry throughout; its Claude identity (source, ref,
+     * fingerprint) kept; journal: the import (APP, D11-14), then one EDIT per save.
+     */
+    @Test
+    fun `J5 a shared two-item Claude meal - one Claude row, an item edit, then Whole meal x2 scales both`() {
+        val review = vm(SkillFixtures.answer(SkillFixtures.shakshuka, "shak-k7q2xz"))
+        var inFood by mutableStateOf(false)
+        var open by mutableStateOf<String?>(null)
+        compose.setContent {
+            if (!inFood) {
+                KalilTheme {
+                    val s = review.state.collectAsStateWithLifecycle().value
+                    ClaudeMealScreen(
+                        s,
+                        ClaudeMealActions(onConfirm = {
+                            review.confirm("Oil")
+                            inFood = true // the review closes; he opens Food
+                        }, onChoose = review::choose, onLinkDrinks = review::linkDrinks),
+                    )
+                }
+            } else {
+                rig.Food(onOpenEntry = { open = it.id })
+                open?.let { entry ->
+                    val vm = remember(entry) {
+                        EditEntryViewModel(
+                            SavedStateHandle(mapOf("entryId" to entry)),
+                            rig.food,
+                            rig.undo,
+                            rig.t.dayClock,
+                        )
+                    }
+                    KalilTheme { EditEntrySheet(vm, onClose = { open = null }) }
+                }
+            }
+        }
+        val confirm = androidx.compose.ui.test.hasText("Confirm · ", substring = true)
+        compose.waitUntilAtLeastOneExists(confirm, 10_000)
+        compose.onNode(confirm).tap()
+        until { assertThat(entries()).hasSize(1) }
+        val id = entries().single().id
+        val imported = runBlocking { rig.food.get(id) }!!
+        assertThat(imported.entry.source).isEqualTo(FoodSource.CLAUDE)
+        assertThat(imported.entry.claudeRef).isEqualTo("shak-k7q2xz")
+        assertThat(imported.items.map { it.name }).containsExactly("שקשוקה", "לחם")
+        val baseKcal = imported.items.associate { it.name to it.kcal }
+        // One row in Food, badged „מ-Claude“
+        until { assertThat(rig.screenLoaded()).isTrue() }
+        until {
+            val row = rig.vm.state.value.meals.flatMap { it.entries }.single()
+            assertThat(row.id).isEqualTo(id)
+            assertThat(row.badge).isEqualTo(EntryBadge.CLAUDE)
+        }
+        // An item's amount: the shakshuka (a serving Claude weighed, 300 g) → 600 g, typed one character at a time;
+        // Done saves. A weighed item is edited in grams (EditEntryViewModel.toEditItem).
+        compose.scrollTo("שקשוקה", substring = true)
+        compose.onNode(
+            androidx.compose.ui.test.hasText("שקשוקה", substring = true) and
+                androidx.compose.ui.test.hasClickAction(),
+        ).tap()
+        val amount = compose.onNode(hasSetTextAction() and shows("Amount of שקשוקה"))
+        until { amount.assertExists() }
+        until { assertThat(amount.fetchSemanticsNode().config[SemanticsProperties.EditableText].text).isEqualTo("300") }
+        amount.performTextClearance()
+        "600".forEach { amount.performTextInput(it.toString()) }
+        amount.performImeAction()
+        until {
+            assertThat(runBlocking { rig.food.get(id) }!!.items.first { it.name == "שקשוקה" }.grams).isEqualTo(600.0)
+        }
+        until { assertThat(open).isNull() }
+        // „כל הארוחה“ ×2: both items double, one save
+        compose.onNode(
+            androidx.compose.ui.test.hasText("שקשוקה", substring = true) and
+                androidx.compose.ui.test.hasClickAction(),
+        ).tap()
+        val double = androidx.compose.ui.test.hasContentDescription("Double everything in this meal")
+        compose.waitUntilAtLeastOneExists(double, 10_000)
+        compose.onNodeWithText("Whole meal:").assertExists()
+        compose.onNode(double).tap()
+        compose.onNodeWithText("Save").tap()
+        until { assertThat(runBlocking { rig.food.get(id) }!!.items.first { it.name == "לחם" }.qty).isEqualTo(4.0) }
+        val after = runBlocking { rig.food.get(id) }!!
+        val shak = after.items.single { it.name == "שקשוקה" }
+        val bread = after.items.single { it.name == "לחם" }
+        assertThat(shak.grams).isEqualTo(1200.0)
+        assertThat(shak.kcal).isEqualTo(baseKcal.getValue("שקשוקה") * 4)
+        assertThat(bread.kcal).isEqualTo(baseKcal.getValue("לחם") * 2)
+        // Still one Claude meal
+        assertThat(entries()).hasSize(1)
+        assertThat(after.entry.source).isEqualTo(FoodSource.CLAUDE)
+        assertThat(after.entry.claudeRef).isEqualTo(imported.entry.claudeRef)
+        assertThat(after.entry.claudeFingerprint).isEqualTo(imported.entry.claudeFingerprint)
+        val g = rig.t.db.journalGroups()
+        assertThat(g.map { it.kind }).containsExactly(Kind.ADD, Kind.EDIT, Kind.EDIT).inOrder()
+        assertThat(g.map { it.source }.toSet()).containsExactly(Source.APP)
+        assertThat(g.all { id in it.rowIds }).isTrue()
     }
 
     @Test

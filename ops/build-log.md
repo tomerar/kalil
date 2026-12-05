@@ -3234,3 +3234,4 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-44 red: ChangeSentenceTest „BUG-077 a copy into another day names it once …“ — „Copied 2 items to 5.12 · from
   5.12“.
 - F1-44 green: `ChangeSentence.of` adds no day words to a copy whose day is its target; ui.changes green.
+- QA-J batch 2 (J1 J4 J5 J18 J20): F01 J1 en/he (typed per character, denied at Android's dialog, DB + journal), F65 J4 (found BUG-075), T420b J5, F02 J18 (journal reset line, What moved once), F41/T609 J20 green.
