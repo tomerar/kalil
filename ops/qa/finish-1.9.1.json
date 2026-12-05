@@ -3769,8 +3769,8 @@
   "id": "B33",
   "area": "bug",
   "what": "F1-33 (H1-6) Revert of a created `day_status` writes TEXT 'false' into `markedComplete`.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F133DayStatusRevertTypeTest red→green; BUG-067; ChangeWriter.sqlValue writes JSON booleans as 1/0 (A17 expectation corrected to markedComplete=0, schema INTEGER)"
  },
  {
   "id": "B34",

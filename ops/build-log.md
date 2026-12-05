@@ -2981,3 +2981,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   F129, F132, F40*, F28* = 78 tests green. Full-run-only flake seen while iterating, not in the gate run:
   TodayT419FixesTest FT-01 coffee (passes alone; B41). Schema 6 (FROZEN_V6_SHA256), backup format 4 and goldens
   untouched (no schemas/ or golden file changed; the micro log's `insertIfAbsent` is a DAO method).
+- F1-33 red: F133DayStatusRevertTypeTest — close a day that had no `day_status` row, undo it: `typeof(markedComplete)
+  expected: integer but was: text` (the field-wise default „no state“ is a JSON boolean; `sqlValue` wrote it as 'false').
+- F1-33 green: same test — `ChangeWriter.sqlValue` writes a JSON boolean as INTEGER 1/0. A17RevertPropertyRoomTest's
+  "cleared day row" check expected the bug (`markedComplete=false`); corrected to `markedComplete=0` (schema 6: the
+  column's affinity is INTEGER). data.journal.*, ui.changes.*, closeday.*, daylock.*, *Day* = 267 tests green.

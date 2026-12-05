@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import java.util.UUID
@@ -351,6 +352,8 @@ class ChangeWriter
             private fun kotlinx.serialization.json.JsonElement.sqlValue(): Any? {
                 if (this == JsonNull || this !is JsonPrimitive) return null
                 if (isString) return content
+                // F1-33 (H1-6): a JSON boolean (the field-wise default „no state“) is SQLite's INTEGER 0/1, never TEXT.
+                booleanOrNull?.let { return if (it) 1L else 0L }
                 return longOrNull ?: doubleOrNull ?: content
             }
         }

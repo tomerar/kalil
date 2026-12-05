@@ -2,6 +2,13 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-067 Undoing the close of a day with no earlier row wrote TEXT 'false' into `markedComplete` — S4 — status: verified
+Flow: F61 „שינויים“ undo × F41 close the day (shapes: recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-6)
+Steps: a day with no day row → close it → „שינויים“ › undo.
+Expected: the day row back to „no state“, `markedComplete` the INTEGER 0 (schema 6).
+Actual: the column held the TEXT 'false' (Room read it as false; SQL `markedComplete = 0` would miss it).
+Fix: the revert writes a JSON boolean as 1/0. Regression test F133DayStatusRevertTypeTest — red before, green after.
+
 ### BUG-066 After a process death the next "+" in Add food was dropped; a double „סיום“ landed on Today — S3 — status: verified
 Flow: F63 Add food stays open (shapes: interruption, recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunts H3-7, H3-8)
 Steps: Add food → "+" Apple → the process is killed before the next id was saved → back in → "+" Rice. Or: Add food
