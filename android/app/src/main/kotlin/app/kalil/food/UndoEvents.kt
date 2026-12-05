@@ -233,6 +233,15 @@ class UndoEvents
             synchronized(this) { if (events.replayCache.lastOrNull() == event) events.resetReplayCache() }
         }
 
+        /** F1-08: a restore replaced the data these Undos were for — none is offered after it. */
+        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+        fun clear() {
+            synchronized(this) {
+                offers.clear()
+                events.resetReplayCache()
+            }
+        }
+
         private companion object {
             /** The replay (1) plus the buffer (4): every event a collector can still receive. */
             const val RECENT_OFFERS = 5

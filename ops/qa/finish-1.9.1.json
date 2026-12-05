@@ -3587,8 +3587,8 @@
   "id": "B07",
   "area": "bug",
   "what": "F1-07 (H2-5b) `DayLockViewModel` re-run: an exception other than `DayClosedException` from the re-run crashes the app.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F107DayLockRerunFailsTest; 2d3a10c"
  },
  {
   "id": "B08",

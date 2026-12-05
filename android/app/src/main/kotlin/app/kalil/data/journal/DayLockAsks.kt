@@ -51,6 +51,11 @@ class DayLockAsks
             edit { queue.removeFirstOrNull() }
         }
 
+        /** F1-08: a restore replaced the data these writes were for — every waiting question goes. */
+        fun clear() {
+            edit { queue.clear() }
+        }
+
         /** The screen that posted in-app asks went away (its activity was recreated): those can't navigate any more. */
         fun dropInApp() {
             edit { queue.removeAll { it.inApp } }

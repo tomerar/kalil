@@ -71,6 +71,10 @@ class RestoreService
         private val writeClock: app.kalil.data.repo.WriteClock? = null,
         /** 011 A-23: after the commit, the changes sheet learns that a restore emptied the history. */
         private val deviceLocal: app.kalil.data.local.DeviceLocalStore? = null,
+        /** F1-08: the questions waiting for a closed day point at the data before the restore — dropped after it. */
+        private val dayLockAsks: app.kalil.data.journal.DayLockAsks? = null,
+        /** F1-08: so do the Undo offers. */
+        private val undoEvents: app.kalil.food.UndoEvents? = null,
     ) {
         /** True when the DB already holds the owner's data (e.g. Auto Backup restored it) → ask Replace/Merge. */
         suspend fun hasLocalData(): Boolean =
@@ -222,8 +226,15 @@ class RestoreService
             val report = backup.dataMutex.withLock("restore-module") {
                 backup.serializer().restore(parsed, RestoreMode.MERGE, onlyModule = true)
             }
+            dropSessionState()
             restoredEvents.tryEmit(Unit)
             report
+        }
+
+        /** F1-08 (H1-5): the waiting closed-day questions and Undo offers pointed at the data before the restore. */
+        private fun dropSessionState() {
+            dayLockAsks?.clear()
+            undoEvents?.clear()
         }
 
         /**
@@ -435,6 +446,7 @@ class RestoreService
                 runCatching { RestoreMarker.clear(db, job.id) } // `applied` is saved: the marker is not needed (R3-02)
                 runCatching { deviceLocal?.markJournalReset(clock.millis()) } // A-23: after the commit
                 clearPending(job.id)
+                dropSessionState()
                 mutableHeld.value = false
                 // The data is restored: the app re-arms every alarm from it, even if a later step failed (QA C2-1).
                 restoredEvents.tryEmit(Unit)

@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-042 An Undo racing a restore wrote old rows over the restored data — S3 — status: verified
+Flow: F02 restore × F62 Undo (shapes: interruption, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-5)
+Steps: tap Undo (bar or notification) while a Replace restore is committing.
+Expected: the restore wins — data as in the backup, the journal empty; no question or Undo from before it stays.
+Actual: the revert read its group before the restore and applied it after (stale rows over the restored data, a REVERT
+journaled for a group the restore removed); pending „היום סגור“ asks and the app-wide Undo offer survived the restore.
+Fix: `ChangeWriter.revert` reads the group inside its transaction (missing → nothing written); `RestoreService` clears
+`DayLockAsks` and `UndoEvents` when a restore completes. Regression test F108RevertDuringRestoreTest — red before,
+green after.
+
 ### BUG-041 „פתח והוסף“ could crash the app when the waiting write failed — S2 — status: verified
 Flow: D-94 closed day ask (shapes: bad, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-5b)
 Steps: a write waits for a closed day → meanwhile its row is gone (or the save is refused) → „פתח והוסף“.

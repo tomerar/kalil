@@ -2782,3 +2782,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-07 green: same test — `DayLockViewModel.openAndAdd` catches it (the writer already rolled back; a closed day again
   is re-asked by the writer), the day stays open, the queue moves on, and the app snackbar says
   `day_locked_not_saved` (en + iw). T612a*, string/i18n tests, lint green.
+- F1-08 red: F108RevertDuringRestoreTest — `expected not to be Reverted but was: Reverted(…)`: an Undo that had read its
+  group before a restore committed applied the old rows over the restored data and journaled a REVERT of a group the
+  restore had removed. (TestDb's single connection blocks reads during a transaction, so the race is reproduced with
+  the revert paused between its read and its transaction, by a revert hook, while the restore commits.)
+- F1-08 green: same test — `ChangeWriter.revert` re-reads the group inside its transaction (gone/different → nothing
+  written, Missing); `RestoreService` drops the waiting closed-day asks (`DayLockAsks.clear`) and the Undo offers
+  (`UndoEvents.clear`) when a restore completes (full restore and module-only). Journal/Revert/A17/T603/T606/Undo/
+  Restore/Backup/DayLock/T612a/F10x suites green (395 tests, 1 skipped as before).

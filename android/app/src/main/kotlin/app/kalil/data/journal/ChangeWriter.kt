@@ -143,7 +143,11 @@ class ChangeWriter
             val recompute = revertHooks.values.mapNotNull { it.prepare(rows.first().area) }
             var outcome: RevertResult = RevertResult.Missing
             change(ChangeHint(summary = SummaryOf.revertOf(original), revertsGroupId = groupId)) {
-                val group = rows.map { it.toRowChange() }
+                // F1-08 (H1-5): the group as it is inside this transaction — a restore that landed since the read
+                // above emptied the journal: nothing is written (never the old rows over the restored data).
+                val fresh = db.changeJournalDao().group(groupId)
+                if (fresh.map { it.id }.toSet() != rows.map { it.id }.toSet()) return@change
+                val group = fresh.map { it.toRowChange() }
                 val sql = db.openHelper.writableDatabase
                 val current = group.groupBy { it.table }.flatMap { (table, changes) ->
                     val found = JournalRecorder.read(sql, table, changes.map { it.rowId })
