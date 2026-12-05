@@ -10,6 +10,7 @@ import app.kalil.food.UndoEvent
 import app.kalil.ui.edit.EditEntryViewModel
 import app.kalil.ui.today.TodayRig
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -131,5 +132,77 @@ class R3OneUndoSurfaceTest {
         assertThat(revert.first().kind).isEqualTo(app.kalil.core.journal.Kind.REVERT)
         assertThat(revert.first().revertsGroupId).isEqualTo(closed.groupId)
         watch.cancel()
+    }
+
+    /**
+     * F1-40h: every kind of Undo event the food repository hands a screen is built inside its change — so the host
+     * sends each one to the change bar, and only a quick-calories log keeps a snackbar (with its own words).
+     */
+    @Test
+    fun `R3 F1-40h every Undo event kind carries the group of the change that made it`() = runBlocking<Unit> {
+        val food = rig.food
+        val day = rig.t.dayClock.today()
+        val kinds = mutableSetOf<String>()
+
+        fun check(event: UndoEvent?) {
+            val kind = checkNotNull(event)::class.simpleName!!
+            kinds += kind
+            assertWithMessage(kind).that(event.groupId).isNotNull()
+            assertWithMessage("$kind: its group is in the journal").that(groups()).contains(event.groupId)
+        }
+
+        suspend fun log() =
+            (food.log(app.kalil.data.repo.LogRequest(FoodSource.MANUAL, listOf(rice), MealSlot.LUNCH))
+                as app.kalil.data.repo.LogOutcome.Logged).undo
+        val logged = log()
+        check(logged)
+        val target = app.kalil.core.food.CopyPlan.Target(java.time.LocalDate.parse(day), MealSlot.DINNER)
+        check(food.move(listOf(logged.entryId), target))
+        check(food.copy(listOf(logged.entryId), target))
+        val entry = checkNotNull(food.get(logged.entryId))
+        val edit = app.kalil.data.repo.EntryEdit(MealSlot.LUNCH, entry.items.map { it.copy(grams = 250.0) })
+        val saved = food.saveIfUnchanged(logged.entryId, entry.entry.updatedAt, edit)
+        check((saved as app.kalil.data.repo.EditOutcome.Saved).undo)
+        check(food.deleteWithUndo(logged.entryId))
+        check(food.softDeleteMany(listOf(log().entryId)))
+
+        val drink = food.logDrink(app.kalil.data.repo.DrinkRequest("coffee", 200, "Coffee"))
+        val water = (drink as app.kalil.data.repo.DrinkOutcome.Logged).undo
+        check(water)
+        check(food.editDrink(water.entryId, app.kalil.data.repo.DrinkEdit("coffee", 300, "Coffee")))
+        check(food.deleteDrink(water.entryId))
+
+        val claude = (
+            food.log(
+                app.kalil.data.repo.LogRequest(
+                    FoodSource.CLAUDE,
+                    listOf(rice),
+                    MealSlot.LUNCH,
+                    aiStatus = app.kalil.core.model.AiStatus.CONFIRMED,
+                    fingerprint = "fp-40h",
+                ),
+            ) as app.kalil.data.repo.LogOutcome.Logged
+            ).undo
+        val replace = app.kalil.data.repo.ClaudeReplace(
+            claude.entryId,
+            checkNotNull(food.get(claude.entryId)).entry.updatedAt,
+            listOf(rice.copy(grams = 300.0, kcal = 390.0)),
+            "fp-40h",
+        )
+        check((food.replaceClaude(replace) as app.kalil.data.repo.ReplaceOutcome.Replaced).undo)
+
+        // DayChanged: Today's and the close-day sheet's (the tests above); the rest, every repository kind.
+        assertThat(kinds).containsAtLeast(
+            "Logged",
+            "Moved",
+            "Copied",
+            "Edited",
+            "Deleted",
+            "DeletedMany",
+            "WaterLogged",
+            "DrinkEdited",
+            "WaterDeleted",
+            "Replaced",
+        )
     }
 }

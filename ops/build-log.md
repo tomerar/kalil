@@ -3133,3 +3133,23 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     water_sheet_title. Proof: re-run of the strings scan after 40b–40g lists no unreferenced key (en 1875, iw 1872;
     the 3 en-only are the language names and whats_new_version, as before); no test named any of them.
     StringParityTest, CopyLintTest, NoGeminiCopyTest green.
+  - 40h: first R3OneUndoSurfaceTest „R3 F1-40h every Undo event kind carries the group of the change that made it“
+    (new; green before any change, 4/4): Logged, Moved, Copied, Edited, Deleted, DeletedMany, WaterLogged,
+    DrinkEdited, WaterDeleted, Replaced from the real FoodRepository each carry a group that is in the journal
+    (DayChanged: the class's existing Today and close-day-sheet tests). Then `EntryEvents` (ui/food/FoodHosts.kt)
+    shrank to: every event → the change bar; a quick-calories log → its snackbar with `snack_logged` and „שמור
+    לאוכל שלי“ (its text was always `snack_logged`). Gone with the per-kind texts, each now without a main caller:
+    `dayChangedText`, `movedDay` (TodayScreen.kt), `TodayViewModel.movedTo` / `deletedItemCount` (+
+    `DELETED_LOOKBACK_MS`), strings snack_claude_updated, snack_close_unskipped, snack_copied, snack_day_closed,
+    snack_day_fasted, snack_day_partial, snack_drink_removed, snack_drink_saved, snack_edited, snack_moved,
+    snap_saved, snap_saved_other and plurals snack_deleted_meal, snack_deleted_many (en + iw; the strings scan lists
+    none unreferenced after). Tests trimmed:
+    · TodayRound2FixesTest „FT2-15 the moved snackbar names the day in words“ — removed; it called only `movedDay`.
+      The bar names a moved meal's day from the journal summary (T605/T613 tests, unchanged).
+    · TodayT419FixesTest „FT-03 CR-13 D4-06 delete copy counts items …“ → „FT-03 D4-06 delete copy - one item“ and
+      the Hebrew twin → „FT-03 FT-13 Hebrew - הפריט נמחק, מחק פריט אחד“: the asserts of the deleted plurals and of
+      `deletedItemCount` (dead) dropped; `snack_deleted` (close-day sheet) and `select_delete_n` (selection bar)
+      asserts kept.
+    · CopyLintTest close-day partial copy: `snack_day_partial` dropped from its key list (deleted string);
+      `close_day_closed_partial` still checked, same words.
+    ui.changes.*, ui.today.*, ui.food.*, ui.closeday.*, ui.add.*, i18n.*, D1105MyFoodsBar, F04* green (0 failures).

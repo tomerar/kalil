@@ -290,51 +290,21 @@ class TodayT419FixesTest {
         assertThat(rig.taps).isAtMost(4)
     }
 
-    // ---- FT-03 / FT-13 / CR-13 / D4-06: delete copy counts items ------------------------------------------------
+    // ---- FT-03 / FT-13 / D4-06: delete copy names items -------------------------------------------------------
+    // (F1-40h: the per-count delete snackbars left — a delete's Undo is the change bar's, which says what went.)
 
     @Test
-    fun `FT-03 CR-13 D4-06 delete copy counts items - one item, a meal of 3 items, several meals`() {
+    fun `FT-03 D4-06 delete copy - one item`() {
         val r = res()
         assertThat(r.getString(R.string.snack_deleted)).isEqualTo("Item deleted")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_meal, 3, 3)).isEqualTo("Meal deleted · 3 items")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_many, 4, 4)).isEqualTo("4 items deleted")
         assertThat(r.getQuantityString(R.plurals.select_delete_n, 1, 1)).isEqualTo("Delete one item")
-        val meal = runBlocking {
-            rig.food.log(
-                app.kalil.data.repo.LogRequest(
-                    app.kalil.core.model.FoodSource.MANUAL,
-                    listOf("Rice", "Chicken", "Salad").map {
-                        app.kalil.data.repo.NewItem(
-                            it,
-                            100.0,
-                            100.0,
-                            5.0,
-                            5.0,
-                            5.0,
-                            app.kalil.core.model.ItemOrigin.MANUAL,
-                        )
-                    },
-                    MealSlot.LUNCH,
-                ),
-            ).entryId
-        }
-        val single = rig.log("Apple", 80.0, MealSlot.SNACK)
-        runBlocking {
-            rig.food.softDelete(meal)
-            rig.food.softDelete(single)
-            assertThat(rig.vm.deletedItemCount(listOf(meal))).isEqualTo(3) // "Meal deleted · 3 items"
-            assertThat(rig.vm.deletedItemCount(listOf(single))).isEqualTo(1) // "Item deleted"
-            assertThat(rig.vm.deletedItemCount(listOf(meal, single))).isEqualTo(4) // "4 items deleted"
-        }
     }
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `FT-03 FT-13 Hebrew - הפריט נמחק, נמחקה ארוחה · 3 פריטים, נמחקו N פריטים, מחק פריט אחד`() {
+    fun `FT-03 FT-13 Hebrew - הפריט נמחק, מחק פריט אחד`() {
         val r = res()
         assertThat(r.getString(R.string.snack_deleted)).isEqualTo("הפריט נמחק")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_meal, 3, 3)).isEqualTo("נמחקה ארוחה · 3 פריטים")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_many, 2, 2)).isEqualTo("נמחקו 2 פריטים")
         assertThat(r.getQuantityString(R.plurals.select_delete_n, 1, 1)).isEqualTo("מחק פריט אחד")
     }
 

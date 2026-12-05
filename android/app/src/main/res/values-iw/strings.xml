@@ -630,14 +630,6 @@
     <!-- T449 fixes 2 -->
     <string name="restore_held_gone">השחזור הזה כבר הופסק. הנתונים שלך נשארו כמו שהיו.</string>
     <!-- Phase 21 edit -->
-    <string name="snack_edited">הארוחה עודכנה</string>
-    <string name="snack_moved">הועבר</string>
-    <string name="snack_copied">נוסף עותק</string>
-    <plurals name="snack_deleted_many">
-        <item quantity="one">פריט אחד נמחק</item>
-        <item quantity="two">נמחקו %1$d פריטים</item>
-        <item quantity="other">נמחקו %1$d פריטים</item>
-    </plurals>
     <string name="edit_sheet_title">עריכת ארוחה · %1$d קק״ל</string>
     <string name="edit_amount_of">כמות של %1$s</string>
     <string name="edit_unit_g">גרם</string>
@@ -860,8 +852,6 @@
     <string name="drinks_week_cd">שתייה ב-7 הימים האחרונים, מהישן לחדש: %1$s מ״ל</string>
     <string name="drinks_on_day">ביום %1$s</string>
     <string name="drinks_empty">עוד לא נרשמה שתייה ביום הזה</string>
-    <string name="snack_drink_saved">נשמר · %1$s</string>
-    <string name="snack_drink_removed">המשקה הוסר</string>
     <string name="fluid_goal_title">יעד שתייה יומי</string>
     <string name="fluid_goal_value">%1$s מ״ל ביום</string>
     <string name="fluid_goal_less_cd">הורד את היעד ב-%1$s מ״ל</string>
@@ -888,7 +878,6 @@
     <string name="history_empty_title">הימים שלך יופיעו כאן</string>
     <string name="history_empty_body">כל יום שתרשום יופיע כאן, החדש ביותר למעלה. הקש על יום כדי לראות אותו או להוסיף ארוחה ששכחת.</string>
     <!-- Phase 22 claude meals -->
-    <string name="snack_claude_updated">הארוחה עודכנה</string>
     <string name="claude_update_diff">היה %1$s ← עכשיו %2$s קק״ל</string>
     <string name="claude_update_diff_day">ב-%1$s: היה %2$s ← עכשיו %3$s קק״ל</string>
     <string name="claude_update_replace">עדכן את הארוחה</string>
@@ -919,11 +908,6 @@
     <string name="edit_whole_meal">כל הארוחה:</string>
     <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה. „כמו היום“ מעתיק לכאן את הארוחה של היום; כל דבר אחר שתוסיף יירשם להיום.</string>
     <string name="ahead_day_today">חזרה להיום</string>
-    <plurals name="snack_deleted_meal">
-        <item quantity="one">נמחקה ארוחה · פריט אחד</item>
-        <item quantity="two">נמחקה ארוחה · %1$d פריטים</item>
-        <item quantity="other">נמחקה ארוחה · %1$d פריטים</item>
-    </plurals>
     <string name="snack_moved_to">הועבר ל%1$s</string>
     <string name="claude_meal_open_it">פתח את הארוחה ששמרת</string>
     <string name="claude_update_which">הארוחה שמתעדכנת: %1$s · %2$s · %3$s</string>
@@ -1542,8 +1526,6 @@
     <string name="photo_missing">התמונה לא נמצאה</string>
     <string name="snap_later">צלם לאחר כך</string>
     <string name="snap_later_cd">צלם את %1$s עכשיו, פרטים אחר כך</string>
-    <string name="snap_saved">נשמרה תמונה ל%1$s</string>
-    <string name="snap_saved_other">נשמרה תמונה</string>
     <string name="snap_failed">לא הצלחנו לשמור את התמונה. אפשר לנסות שוב, או לרשום בלי תמונה.</string>
     <string name="snap_shortcut">צלם ארוחה</string>
     <string name="pending_photo_name">תמונה · %1$s</string>
@@ -1599,7 +1581,6 @@
     <string name="snack_close_logged">נרשם: %1$s</string>
     <string name="snack_close_logged_size">נרשם: %1$s · %2$s</string>
     <string name="snack_close_skipped">סומן: לא אכלתי %1$s</string>
-    <string name="snack_close_unskipped">הוחזר: %1$s</string>
     <string name="close_day_notification_title">לסגור את היום?</string>
     <string name="close_day_action_regular">בערך: רגילה</string>
     <string name="close_day_action_skip_rest">לא אכלתי יותר</string>
@@ -1614,9 +1595,6 @@
     <string name="claude_complete_pending">זו התמונה מ-%1$s — השלם אותה</string>
     <string name="round_multi_share">שליחה מרובה (ניסיוני)</string>
     <string name="round_multi_share_note">„שלח הכל ל-Claude“ שולח את כל התמונות בבת אחת. כבוי: תמונה אחת בכל פעם.</string>
-    <string name="snack_day_closed">היום סגור ✓</string>
-    <string name="snack_day_partial">נסגר כחלקי — לא נכנס לחישוב היעד</string>
-    <string name="snack_day_fasted">סומן: לא אכלתי היום</string>
     <string name="snack_day_reopened">היום נפתח מחדש</string>
     <string name="badge_estimate">בערך</string>
     <!-- 008 T551: the yesterday card and the kind lines (FR-E50, FR-E71, A-13) -->

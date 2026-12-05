@@ -148,7 +148,7 @@ class CopyLintTest {
         val en = byName("values")
         assertWithMessage("en close_day_didnt_eat").that(en["close_day_didnt_eat"]).isEqualTo("I didn't eat")
         assertWithMessage("en close_day_close").that(en["close_day_close"]).isEqualTo("Close the day")
-        listOf("snack_day_partial", "close_day_closed_partial").forEach { key ->
+        listOf("close_day_closed_partial").forEach { key ->
             assertWithMessage("he $key").that(he[key]).isEqualTo("נסגר כחלקי — לא נכנס לחישוב היעד")
             assertWithMessage("en $key").that(en[key]).isEqualTo("Closed as partial — it won't be used for your target")
         }

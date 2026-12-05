@@ -1416,18 +1416,6 @@ private fun Spotlight(
     }
 }
 
-internal fun dayChangedText(res: android.content.res.Resources, e: UndoEvent.DayChanged): String {
-    val meals = e.slots.joinToString(", ") { res.getString(slotName(it)) }
-    return when (e.change) {
-        app.kalil.food.DayChange.CLOSED -> res.getString(R.string.snack_day_closed)
-        app.kalil.food.DayChange.PARTIAL -> res.getString(R.string.snack_day_partial)
-        app.kalil.food.DayChange.FASTED -> res.getString(R.string.snack_day_fasted)
-        app.kalil.food.DayChange.REOPENED -> res.getString(R.string.snack_day_reopened)
-        app.kalil.food.DayChange.SKIPPED -> res.getString(R.string.snack_close_skipped, meals)
-        app.kalil.food.DayChange.UNSKIPPED -> res.getString(R.string.snack_close_unskipped, meals)
-    }
-}
-
 fun slotName(slot: MealSlot) = when (slot) {
     MealSlot.BREAKFAST -> R.string.slot_breakfast
     MealSlot.LUNCH -> R.string.slot_lunch
@@ -1508,15 +1496,6 @@ internal fun MealMoveCard(move: app.kalil.core.reminders.MoveSuggestion, onAnswe
         }
     }
 }
-
-/**
- * FT-21 / FT2-15: a moved meal's day, short and in his language ("Nov 8" / "8 בנוב׳") — never an ambiguous "8.11"
- * (the snackbar names the meal and, for another day, its date).
- */
-internal fun movedDay(day: String, locale: java.util.Locale): String = runCatching {
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
-    LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
-}.getOrDefault(day)
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable

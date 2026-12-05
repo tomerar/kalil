@@ -555,21 +555,6 @@ class TodayViewModel
         private fun takeSelection(): List<String> =
             (picked.value.ids intersect dayIds()).toList().also { clearSelection() }
 
-        /**
-         * CR-13 / D4-06 (G11): the food items deleted with [ids] just now — the snackbar says "Meal deleted · 3
-         * items". 0 = not known (then the copy counts the meals).
-         */
-        suspend fun deletedItemCount(ids: List<String>): Int = runCatching {
-            food.deletedSince(clock.nowMillis() - DELETED_LOOKBACK_MS).filter {
-                it.entry.id in ids
-            }.sumOf { it.items.size }
-        }.getOrDefault(0)
-
-        /** FT-21: where a move put the meal — its meal and day now; null = gone meanwhile. */
-        suspend fun movedTo(event: UndoEvent.Moved): Pair<MealSlot, String>? =
-            runCatching { food.get(event.entryId)?.entry?.takeIf { it.deletedAt == null } }.getOrNull()
-                ?.let { it.mealSlot to it.logicalDay }
-
         /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
         fun deleteSelected() = viewModelScope.launch {
             val ids = takeSelection().ifEmpty { return@launch }
@@ -1155,7 +1140,6 @@ class TodayViewModel
             const val USUAL_CHIPS = 3
 
             private const val TICK_MILLIS = 60_000L
-            private const val DELETED_LOOKBACK_MS = 60 * 60_000L
 
             /**
              * How far back ‹ and History's calendar reach (T416, L9: was a week). Ten years = any day he has logged;
