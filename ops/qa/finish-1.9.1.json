@@ -3692,8 +3692,8 @@
   "id": "B22",
   "area": "bug",
   "what": "F1-22 (H2-7, H5-4) Close-day notification actions use the tap-time day; `repeatYesterday` uses the load-time day.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F122CloseDayActionDayTest + F122RepeatYesterdayDayTest red→green; actions carry the notification's day, repeat re-read at tap"
  },
  {
   "id": "B23",

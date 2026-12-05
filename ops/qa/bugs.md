@@ -2,6 +2,18 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-056 The evening check's actions after 04:00 acted on the new day; „כמו אתמול“ copied the wrong day — S3 — status: verified
+Flow: F41 close the day notification, F35 repeat yesterday (shapes: edge, interruption)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H2-7, H5-4)
+Steps: 21:00 „לסגור את היום?“ → tap „לא אכלתי“ / „בערך: רגילה“ / the known meal the next morning. Or: Add food open
+over 04:00 → „כמו אתמול“.
+Expected: the evening's question answers the evening's day; „כמו אתמול“ copies what it showed onto the day it showed.
+Actual: the actions read the day at the tap — the new day (nothing open yet, so nothing happened, or the wrong day was
+marked); „כמו אתמול“ copied the day before yesterday onto yesterday.
+Fix: each close-day action carries `EXTRA_DAY` (the notification's day; `CloseDayPlanner.handle`); „כמו אתמול“ reads
+the row again at the tap and copies nothing when the day changed. Regression tests F122CloseDayActionDayTest,
+F122RepeatYesterdayDayTest — red before, green after.
+
 ### BUG-055 Claude's Accept from the notification / a calorie cup from the widget on a closed day left only an in-memory question — S3 — status: verified
 Flow: F07 Claude notification, T414e widget/tile cup × D-94 closed day (shapes: interruption, recovery)  ·  Build: 1.9.0
 (finish-1.9.1 hunt H2-6)

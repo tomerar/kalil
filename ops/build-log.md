@@ -2890,3 +2890,13 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   message stays open); `cupFromOutside` posts `drink_not_saved_day_closed` (en + iw) on the water channel, tap opens
   Kalil (`ReminderScheduler.drinkNotSaved`). The in-memory ask still shows while the process lives. notify.*,
   widget.*, *Claude*, T419*, String/I18n/Copy = 382 tests green; ktlint + detekt green.
+- F1-22 red: F122CloseDayActionDayTest (2; the receiver's close-day dispatch first moved, unchanged, into
+  `CloseDayPlanner.handle`) — „I didn't eat“ / „About: regular“ tapped at 06:00 the next day: `expected [DINNER] but
+  was []` and `expected to contain DINNER but was [BREAKFAST, LUNCH]` (they acted on the new day); F122RepeatYesterday
+  DayTest — timeout waiting for the row to be read again: „כמו אתמול“ copied the 6th's lunch onto the 7th after 04:00.
+- F1-22 green: same tests — close-day actions carry `EXTRA_DAY` = the notification's day; `known/regular/skip` take
+  it (`quickLog(day=)`, `EstimateRequest(day=)`; none = today for a question posted before); the answer opens that
+  day's sheet. `AddFoodViewModel.repeatYesterday` re-reads the row at the tap and copies nothing when its day changed.
+  closeday.*, notify.*, ui.add.*, T505, T511, F4* = 376 tests green, 1 failed: F47DoseCardTest F47_G1 (`condition
+  still false after 30000 ms` under load; passes alone, med code untouched) → flake noted for B41. ktlint + detekt
+  green.

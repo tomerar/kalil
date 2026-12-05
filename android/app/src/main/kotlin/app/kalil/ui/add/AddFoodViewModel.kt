@@ -433,6 +433,13 @@ class AddFoodViewModel
         fun repeatYesterday() {
             val r = repeat.value ?: return
             once(REPEAT_KEY) {
+                // F1-22 (H2-7): read when the sheet opened — on a new day since (04:00) the row is read again and
+                // nothing is copied (never the day before yesterday onto yesterday).
+                val now = usualSource.repeatYesterday(r.slot)
+                if (now?.today != r.today) {
+                    repeat.value = now
+                    return@once null
+                }
                 val action = "usual-repeat:$entryId:${r.slot}"
                 val target = app.kalil.core.food.CopyPlan.Target(java.time.LocalDate.parse(r.today), r.slot)
                 food.copyOnce(action, r.entryIds, target)?.also { undo.emit(it) }?.also { _leave.value = true }
