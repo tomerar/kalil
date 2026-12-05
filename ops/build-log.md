@@ -2986,3 +2986,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-33 green: same test — `ChangeWriter.sqlValue` writes a JSON boolean as INTEGER 1/0. A17RevertPropertyRoomTest's
   "cleared day row" check expected the bug (`markedComplete=false`); corrected to `markedComplete=0` (schema 6: the
   column's affinity is INTEGER). data.journal.*, ui.changes.*, closeday.*, daylock.*, *Day* = 267 tests green.
+- F1-34 red: F134NoOpUndoTest — skip lunch, unskip it by hand, then undo the skip (A-2's set arithmetic leaves the
+  day as it is): `expected instance of: RevertResult.Changed but was: Reverted(groupId=…)` (a group with no journal
+  rows; the row stamped; the skip stayed in „שינויים“ with a „בטל“ that did nothing again).
+- F1-34 green: same test (no new journal row, the row's `updatedAt` unchanged) — a revert whose writes leave every row
+  of the group as it was (bookkeeping aside) rolls back and returns `Changed` (FR-H41: the rows no longer match
+  `after`). data.journal.*, ui.changes.*, closeday.*, daylock.*, *Day* = 267 tests green (A17 incl.).

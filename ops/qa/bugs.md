@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-068 An undo that changed nothing reported „undone“ — S4 — status: verified
+Flow: F61 „שינויים“ undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-8)
+Steps: close-the-day › skip lunch → unskip lunch → „שינויים“ › undo the skip.
+Expected (FR-H41): the change is no longer as it left it → „נערך אחרי זה“, nothing written.
+Actual: the undo „succeeded“ with nothing journaled (only a new stamp); the skip kept its „בטל“, which did the same
+again.
+Fix: a revert that leaves every row as it was rolls back and answers „changed since“. Regression test
+F134NoOpUndoTest — red before, green after.
+
 ### BUG-067 Undoing the close of a day with no earlier row wrote TEXT 'false' into `markedComplete` — S4 — status: verified
 Flow: F61 „שינויים“ undo × F41 close the day (shapes: recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-6)
 Steps: a day with no day row → close it → „שינויים“ › undo.

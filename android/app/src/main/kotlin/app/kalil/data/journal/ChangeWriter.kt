@@ -143,39 +143,65 @@ class ChangeWriter
             val original = ChangeSummary.decode(rows.first().summaryJson)
             val recompute = revertHooks.values.mapNotNull { it.prepare(rows.first().area) }
             var outcome: RevertResult = RevertResult.Missing
-            change(ChangeHint(summary = SummaryOf.revertOf(original), revertsGroupId = groupId)) {
-                // F1-08 (H1-5): the group as it is inside this transaction — a restore that landed since the read
-                // above emptied the journal: nothing is written (never the old rows over the restored data).
-                val fresh = db.changeJournalDao().group(groupId)
-                if (fresh.map { it.id }.toSet() != rows.map { it.id }.toSet()) return@change
-                val group = fresh.map { it.toRowChange() }
-                val sql = db.openHelper.writableDatabase
-                val current = group.groupBy { it.table }.flatMap { (table, changes) ->
-                    val found = JournalRecorder.read(sql, table, changes.map { it.rowId })
-                    changes.map { it.key to found[it.rowId] }
-                }.toMap()
-                // F1-05: a row this group wrote that a later change (still in effect) TOUCHed is changed since.
-                val later = db.changeJournalDao().after(groupId).groupBy { it.groupId }.map { (id, rs) ->
-                    LaterGroup(id, rs.first().revertsGroupId, rs.map { RowKey(it.tableName, it.rowId) to it.role })
-                }
-                outcome = when (val plan = Revert.plan(group, current, later)) {
-                    is RevertPlan.Changed -> RevertResult.Changed(plan.rows)
-                    is RevertPlan.Ready -> liveClash(sql, plan, current)?.let {
-                        RevertResult.Changed(listOf(it))
-                    } ?: run {
-                        // One stamp for the whole revert, newer than every row it writes (B1; CR3-07).
-                        val stamp = stamps.stampAll(current.values.mapNotNull { it?.long(JournalTables.UPDATED_AT) })
-                        val byKey = group.associateBy { it.key }
-                        plan.writes.forEach {
-                            apply(it, current[RowKey(it.table, it.rowId)], stamp, byKey[RowKey(it.table, it.rowId)])
+            try {
+                change(ChangeHint(summary = SummaryOf.revertOf(original), revertsGroupId = groupId)) {
+                    // F1-08 (H1-5): the group as it is inside this transaction — a restore that landed since the read
+                    // above emptied the journal: nothing is written (never the old rows over the restored data).
+                    val fresh = db.changeJournalDao().group(groupId)
+                    if (fresh.map { it.id }.toSet() != rows.map { it.id }.toSet()) return@change
+                    val group = fresh.map { it.toRowChange() }
+                    val sql = db.openHelper.writableDatabase
+                    val current = group.groupBy { it.table }.flatMap { (table, changes) ->
+                        val found = JournalRecorder.read(sql, table, changes.map { it.rowId })
+                        changes.map { it.key to found[it.rowId] }
+                    }.toMap()
+                    // F1-05: a row this group wrote that a later change (still in effect) TOUCHed is changed since.
+                    val later = db.changeJournalDao().after(groupId).groupBy { it.groupId }.map { (id, rs) ->
+                        LaterGroup(id, rs.first().revertsGroupId, rs.map { RowKey(it.tableName, it.rowId) to it.role })
+                    }
+                    outcome = when (val plan = Revert.plan(group, current, later)) {
+                        is RevertPlan.Changed -> RevertResult.Changed(plan.rows)
+                        is RevertPlan.Ready -> liveClash(sql, plan, current)?.let {
+                            RevertResult.Changed(listOf(it))
+                        } ?: run {
+                            // One stamp for the whole revert, newer than every row it writes (B1; CR3-07).
+                            val stamp = stamps.stampAll(current.values.mapNotNull { it?.long(JournalTables.UPDATED_AT) })
+                            val byKey = group.associateBy { it.key }
+                            plan.writes.forEach {
+                                apply(it, current[RowKey(it.table, it.rowId)], stamp, byKey[RowKey(it.table, it.rowId)])
+                            }
+                            if (unchangedBy(sql, current)) {
+                                throw NothingToRevert(
+                                    group.filter { it.role != app.kalil.core.journal.Role.TOUCH }.map { it.key },
+                                )
+                            }
+                            recompute.forEach { it() }
+                            RevertResult.Reverted(currentGroupId()!!)
                         }
-                        recompute.forEach { it() }
-                        RevertResult.Reverted(currentGroupId()!!)
                     }
                 }
+            } catch (e: NothingToRevert) {
+                // F1-34 (H1-8): the group's rows are already as it found them (a later change put them back): no
+                // phantom REVERT and no stamp (rolled back) — changed since (FR-H41: they no longer match `after`).
+                outcome = RevertResult.Changed(e.rows)
             }
             return outcome
         }
+
+        /** F1-34: every row of [before] reads as it did, bookkeeping aside — the revert's writes changed nothing. */
+        private fun unchangedBy(
+            sql: androidx.sqlite.db.SupportSQLiteDatabase,
+            before: Map<RowKey, JsonObject?>,
+        ): Boolean =
+            before.keys.groupBy { it.table }.all { (table, keys) ->
+                val now = JournalRecorder.read(sql, table, keys.map { it.rowId })
+                keys.all { key -> now[key.rowId]?.content() == before[key]?.content() }
+            }
+
+        private fun JsonObject.content() = JsonObject(filterKeys { it !in JournalTables.BOOKKEEPING })
+
+        /** F1-34: thrown inside a revert's transaction to roll back a revert that changed nothing. */
+        private class NothingToRevert(val rows: List<RowKey>) : RuntimeException()
 
         /**
          * 011 review R4, R9: a revert that would bring a row back to life while another live row holds its key (a

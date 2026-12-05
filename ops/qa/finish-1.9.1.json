@@ -3776,8 +3776,8 @@
   "id": "B34",
   "area": "bug",
   "what": "F1-34 (H1-8) A no-op undo returns `Reverted`.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F134NoOpUndoTest red→green; BUG-068; ChangeWriter.revert rolls back a revert that changes nothing and returns Changed (FR-H41)"
  },
  {
   "id": "B35",
