@@ -93,6 +93,29 @@ class SummaryOfTest {
         assertThat(s.toSlot).isEqualTo(MealSlot.DINNER)
     }
 
+    /**
+     * BUG-076 (J15): a move from ⋮ or selection writes the meals as ROW and their items as TOUCH (only `updatedAt`
+     * moves). The sentence still names what moved: „הועברו 2 פריטים לארוחת ערב“, not „הועבר  לארוחת ערב“.
+     */
+    @Test
+    fun `BUG-076 a move of two meals names their items - items touched, not changed`() {
+        fun touch(before: JsonObject, after: JsonObject) =
+            RowChange("food_item", (after["id"] as JsonPrimitive).content, Role.TOUCH, before, after)
+        val s = SummaryOf.rows(
+            listOf(
+                c("food_entry", entry("e1", "LUNCH"), entry("e1", "DINNER")),
+                touch(item("i1", "e1", "Apple", 52.0), item("i1", "e1", "Apple", 52.0)),
+                c("food_entry", entry("e2", "LUNCH"), entry("e2", "DINNER")),
+                touch(item("i2", "e2", "Bread", 250.0), item("i2", "e2", "Bread", 250.0)),
+            ),
+        )
+        assertThat(s.kind).isEqualTo(Kind.MOVE)
+        assertThat(s.names).containsExactly("Apple", "Bread").inOrder()
+        assertThat(s.count).isEqualTo(2)
+        assertThat(s.kcal).isEqualTo(302)
+        assertThat(s.toSlot).isEqualTo(MealSlot.DINNER)
+    }
+
     @Test
     fun `T601 copy yesterday's meal`() {
         val s = SummaryOf.rows(

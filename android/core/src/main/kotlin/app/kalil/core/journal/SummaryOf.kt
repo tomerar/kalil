@@ -18,7 +18,7 @@ object SummaryOf {
         val primary = rows.filter { it.role == Role.ROW }.ifEmpty { rows.filter { it.role == Role.DELTA } }
         val area = hint ?: areaOf(primary)
         val base = when (area) {
-            Area.FOOD -> food(primary)
+            Area.FOOD -> food(primary, rows)
             Area.WATER -> water(primary)
             Area.WEIGHT -> weight(primary)
             Area.MOVEMENT -> movement(primary)
@@ -77,12 +77,16 @@ object SummaryOf {
         }
     }
 
-    private fun food(rows: List<RowChange>): ChangeSummary {
+    private fun food(rows: List<RowChange>, all: List<RowChange> = rows): ChangeSummary {
         val entries = rows.filter { it.table == JournalTables.FOOD_ENTRY }
         val items = rows.filter { it.table == JournalTables.FOOD_ITEM }
         val kind = foodKind(rows, entries, items)
         val deleted = kind == Kind.DELETE
-        val shown = items.filter { (if (deleted) it.before else it.after) != null }
+        // BUG-076: a meal moved from ⋮ or selection only touches its items (their `updatedAt`) — still what moved.
+        val moved = all.filter { it.table == JournalTables.FOOD_ITEM && it.role == Role.TOUCH }
+            .takeIf { kind == Kind.MOVE && items.isEmpty() }
+            .orEmpty()
+        val shown = items.ifEmpty { moved }.filter { (if (deleted) it.before else it.after) != null }
         // A My foods change alone (no meal): the food's own name.
         val named = shown.ifEmpty { rows.filter { it.table == JournalTables.LIBRARY_FOOD } }
         val names = named.mapNotNull { (if (deleted) it.before else it.after)?.str("name") }
