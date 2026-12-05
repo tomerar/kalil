@@ -14,6 +14,7 @@ import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodFilter
 import app.kalil.food.MyFoods
 import app.kalil.food.UndoEvents
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,7 +45,7 @@ sealed interface AmountUnit {
 /** The amount step's input: [text] as typed (grams / count), or [share] for a recipe. */
 data class AmountDraft(val unit: AmountUnit, val text: String, val share: Double = MyFoods.DEFAULT_RECIPE_SHARE) {
     fun amount(): FoodAmount? {
-        val n = text.replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+        val n = typedDecimal(text).toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
         return when (unit) {
             AmountUnit.Grams -> n?.let(FoodAmount::Grams)
             AmountUnit.Servings -> n?.let(FoodAmount::Servings)
@@ -332,5 +333,5 @@ private fun mealPreview(f: LibraryFoodEntity, amount: FoodAmount): Pair<Double?,
 fun AmountDraft.times(k: Double): AmountDraft = if (unit == AmountUnit.Share) {
     copy(share = share * k)
 } else {
-    text.replace(',', '.').toDoubleOrNull()?.let { copy(text = AmountDraft.fmt(it * k)) } ?: this
+    typedDecimal(text).toDoubleOrNull()?.let { copy(text = AmountDraft.fmt(it * k)) } ?: this
 }

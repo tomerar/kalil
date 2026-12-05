@@ -21,6 +21,7 @@ import app.kalil.data.repo.FoodRepository
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.ItemForm
 import app.kalil.ui.add.itemProblem
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -566,12 +567,20 @@ class EditEntryViewModel
             saveNow()
         }
 
+        /** F1-35d (H3-10): a double tap deletes and offers its Undo once (as [duplicate], CR-02). */
         fun delete() = viewModelScope.launch {
             val form = _state.value.form ?: return@launch
-            if (_state.value.done) return@launch
-            food.deleteWithUndo(form.entryId)?.let { undo.emit(it) }
-            _state.update { it.copy(done = true) }
+            if (_state.value.done || deleting) return@launch
+            deleting = true
+            try {
+                food.deleteWithUndo(form.entryId)?.let { undo.emit(it) }
+                _state.update { it.copy(done = true) }
+            } finally {
+                deleting = false
+            }
         }
+
+        private var deleting = false
 
         /** Duplicate the meal as he sees it: a pending edit is saved first. CR-02: a double tap duplicates once. */
         fun duplicate() {
@@ -756,12 +765,12 @@ private const val MAX_COUNT = 1000.0
 
 /** T407: the item's count and grams at the typed amount ("2 slices · 60 g" scales together as he types). */
 fun EditItem.shownPortion(): Portion =
-    amount.replace(',', '.').trim().toDoubleOrNull()?.let { PortionMath.rescale(base, unit, it) } ?: base
+    typedDecimal(amount).toDoubleOrNull()?.let { PortionMath.rescale(base, unit, it) } ?: base
 
 private fun ItemValues.withNumbers(p: Portion) =
     copy(kcal = p.kcal.fmt(), protein = p.proteinG.fmt(), carbs = p.carbsG.fmt(), fat = p.fatG.fmt())
 
-internal fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+internal fun String.num(): Double? = typedDecimal(this).takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 
 /** Nothing typed in the new-item form yet (Save ignores it unless the meal has no items). */
 private fun ItemForm.isEmpty() = listOf(name, grams, kcal, protein, carbs, fat).all { it.isBlank() }

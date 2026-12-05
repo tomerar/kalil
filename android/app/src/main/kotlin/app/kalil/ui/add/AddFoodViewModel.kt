@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -156,8 +157,11 @@ class AddFoodViewModel
         /** 006 A-16: the app's language now (the route sets it): bank names, and the name a promoted food keeps. */
         private val hebrew = MutableStateFlow(false)
 
-        /** 011 T609: how many logs this flow made — the screen stays (FR-H30); each one clears the search. */
-        private val _logged = MutableStateFlow(0)
+        /**
+         * 011 T609: how many logs this flow made — the screen stays (FR-H30); each one clears the search. F1-35a (H3-4):
+         * kept with the query (process death) — the field's saved „cleared at“ mark compares against it.
+         */
+        private val _logged = MutableStateFlow(handle.get<Int>(LOGGED) ?: 0)
         val logged: StateFlow<Int> = _logged
 
         /** FR-H33: „כמו אתמול“ logs a whole meal and leaves, as 1.8 did. */
@@ -546,13 +550,14 @@ class AddFoodViewModel
                 // 011 T609: the next item gets its own id; the search clears for it (ux §13.2)
                 entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
                 onQuery("")
-                _logged.update { it + 1 }
+                handle[LOGGED] = _logged.updateAndGet { it + 1 }
             }
         }
 
         companion object {
             private const val ENTRY_ID = "new_entry_id"
             private const val QUERY = "add_query"
+            private const val LOGGED = "add_logged"
             private const val FILTER = "add_filter"
 
             /** FR-M20: section „שלך“ shows at most this many rows. */

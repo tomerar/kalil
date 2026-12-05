@@ -83,6 +83,8 @@ fun AddFoodRoute(
     quickSave?.let { kcal ->
         app.kalil.ui.today.QuickSaveDialog(onSave = { name ->
             quickSave = null
+            // F1-35b (H3-6): line 2 (its Undo) goes once the food is saved — a cancelled dialog leaves it as it was.
+            viewModel.flow.clearLast()
             viewModel.saves.quick(name, kcal)
         }, onDismiss = { quickSave = null })
     }
@@ -133,10 +135,7 @@ fun AddFoodRoute(
             onDone = onDone,
             onRemove = viewModel.flow::remove,
             onUndo = viewModel.flow::undoLast,
-            onSaveQuick = {
-                viewModel.flow.clearLast()
-                quickSave = it
-            },
+            onSaveQuick = { quickSave = it },
         ),
         clearKey = logged,
     )

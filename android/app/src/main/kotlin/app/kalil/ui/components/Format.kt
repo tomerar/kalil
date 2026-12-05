@@ -40,6 +40,18 @@ fun animatedCount(target: Int, label: String = "count"): Int {
 }
 
 /**
+ * F1-35c (H3-10): a number as typed in a food field, ready for `toDoubleOrNull`. "," is a decimal separator ("12,5")
+ * except where it groups thousands as English and Hebrew write them ("1,200", "12,500": a lead of 1–3 digits that is
+ * not 0, then groups of exactly three) — that is 1,200, never 1.2.
+ */
+fun typedDecimal(text: String): String {
+    val t = text.trim()
+    return if (THOUSANDS.matches(t)) t.replace(",", "") else t.replace(',', '.')
+}
+
+private val THOUSANDS = Regex("""[1-9][0-9]{0,2}(,[0-9]{3})+""")
+
+/**
  * 003 U-D-17: a number with its unit ("92.4 kg", "1,250 ml") as one bidi-isolated run (FSI…PDI) — in Hebrew it
  * always reads "92.4 ק״ג" and never trades places with the words around it.
  */

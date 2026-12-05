@@ -3017,3 +3017,17 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   release` with the debug cert is refused, override or not. Gradle runs: release + override → refused (D-92 line);
   release with the debug keystore as the secrets → refused; release with another key → ok; `KALIL_CHANNEL=beta` (alpha
   key, D-44) → ok; local + override (ci.yml's smoke release) → ok; local without secrets/override → refused as before.
+- F1-35 red: F135FoodEntryPolishTest (4) — (a) Add food: "+" Apple, "Ric" typed, a process death (a new view model
+  from the saved state, the field's saved state restored): `fieldText() expected: Ric but was an empty string` (the
+  log counter restarted at 0, so the field's saved „cleared at 1“ mark cleared it; the results stayed on "Ric");
+  (b) the tray's „שמור לאוכל שלי“: `line 2 expected: Added(… quickKcal=350.0 …) but was: null` while the dialog is
+  open, before any save (a Cancel lost the Undo line); (c) manual entry kcal "1,200": `expected: 1200.0 but was: 1.2`;
+  (d) the edit sheet's „מחק“ twice: `[Deleted(…), Deleted(…)]` (two Undo offers).
+- F1-35 green: same tests — (a) `AddFoodViewModel`'s log counter is kept in the saved state (`add_logged`); (b) line 2
+  is cleared in the dialog's Save, not when it opens; (c) `typedDecimal` (ui/components/Format.kt): a comma in the en/he
+  thousands shape ("1,200", "12,500": lead 1–9, groups of three) groups thousands, any other is a decimal comma
+  ("12,5", "0,500", "1,20") — used by every food-entry number field (manual, edit sheet, My foods, barcode, review,
+  item pick, Claude feed; weights and workouts untouched); (d) `EditEntryViewModel.delete` runs once at a time (as
+  `duplicate`, CR-02). Test note: under Robolectric the quick-save dialog over the focused search never lets Compose
+  idle (other dialogs do), so (b) drives the clock by hand and reads line 2 from the tray state. F135, ui.add.*,
+  ui.edit.*, ui.library.*, ui.claude.*, F04*, F37*, F40*, F124*, T419* = 391 tests green.

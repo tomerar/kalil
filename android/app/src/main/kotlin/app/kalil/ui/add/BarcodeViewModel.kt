@@ -15,6 +15,7 @@ import app.kalil.food.UndoEvents
 import app.kalil.food.barcode.BarcodeScanner
 import app.kalil.food.barcode.LookupResult
 import app.kalil.food.barcode.OpenFoodFacts
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -243,7 +244,7 @@ class BarcodeViewModel
                 grams
         }
 
-        private fun String.num() = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+        private fun String.num() = typedDecimal(this).toDoubleOrNull()?.takeIf { it.isFinite() }
 
         private fun Double.fmt(): String = if (this % 1.0 ==
             0.0

@@ -3783,8 +3783,8 @@
   "id": "B35",
   "area": "bug",
   "what": "F1-35 (H3-4, H3-6, H3-10) Search field vs results after process death; „שמור לאוכל שלי“ clears line 2 before the dialog; en \"1,200\" → 1.2; double „מחק“ emits twice.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F135FoodEntryPolishTest (4) red→green; BUG-071; log counter in saved state; quick-save clears line 2 on Save; typedDecimal thousands shape; edit delete once"
  },
  {
   "id": "B36",

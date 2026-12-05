@@ -22,6 +22,7 @@ import app.kalil.food.SaveShape
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.AddFoodViewModel
 import app.kalil.ui.add.macrosAboveMax
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -562,7 +563,7 @@ class MyFoodEditViewModel
             )
         }
 
-        private fun String.num(): Double? = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+        private fun String.num(): Double? = typedDecimal(this).toDoubleOrNull()?.takeIf { it.isFinite() }
 
         private fun fmt(x: Double): String = AmountDraft.fmt(x)
 

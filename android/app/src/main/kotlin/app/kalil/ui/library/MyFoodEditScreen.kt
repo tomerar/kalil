@@ -53,6 +53,7 @@ import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.shakeOn
+import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.theme.KalilTheme
 import kotlin.math.roundToInt
 
@@ -472,7 +473,7 @@ private const val MAX_CHARS = 7
 
 /** A macro as typed: empty, or a number of grams ≥ 0 ("," is a decimal separator) — the form's own rule. */
 private fun macroOk(v: String) =
-    v.isBlank() || v.replace(',', '.').trim().toDoubleOrNull()?.let { it.isFinite() && it >= 0 } == true
+    v.isBlank() || typedDecimal(v).toDoubleOrNull()?.let { it.isFinite() && it >= 0 } == true
 
 @KalilPreviews
 @Composable

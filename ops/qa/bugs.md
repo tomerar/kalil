@@ -2,6 +2,19 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-071 Food entry polish: field vs results after a process death, a lost Undo line, "1,200" as 1.2, a double „מחק“ — S4 — status: verified
+Flow: F63 Add food, F04 manual, F05 edit sheet (shapes: interruption, recovery, bad, edge)  ·  Build: 1.9.0 (finish-1.9.1
+hunts H3-4, H3-6, H3-10)
+Steps: (a) Add food → "+" a food → type "Ric" → the phone kills Kalil → back; (b) quick calories → tray „שמור לאוכל
+שלי“ → Cancel; (c) English, manual entry, calories "1,200"; (d) edit a meal → tap „מחק“ twice quickly.
+Expected: (a) the field shows what the results are for; (b) line 2 and its Undo stay until the food is saved;
+(c) 1,200 kcal; (d) one delete, one Undo.
+Actual: (a) an empty field over "Ric" results; (b) line 2 was gone as the dialog opened; (c) 1.2 kcal was saved;
+(d) two Undo offers for one delete.
+Fix: the log counter survives with the query; line 2 clears on Save; a comma in the thousands shape groups thousands
+in every food field ("12,5" is still 12.5); the delete runs once. Regression test F135FoodEntryPolishTest — red before,
+green after.
+
 ### BUG-070 Gradle built the public app signed with the debug key when asked — S4 — status: verified
 Flow: release path D-92 (shapes: bad)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-3)
 Steps: `KALIL_CHANNEL=release ./gradlew :app:assembleRelease -Pkalil.allowDebugSignedRelease=true`, or the signing

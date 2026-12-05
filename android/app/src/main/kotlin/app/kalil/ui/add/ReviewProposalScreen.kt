@@ -56,6 +56,7 @@ import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
@@ -445,7 +446,7 @@ internal fun ItemEditFields(
         }
     }
 
-    fun num(t: String) = t.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    fun num(t: String) = typedDecimal(t).toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
     val k = num(kcal)
     val g = grams.takeIf { it.isNotBlank() }?.let(::num)
     val valid = name.isNotBlank() &&
