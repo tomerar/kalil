@@ -525,6 +525,22 @@ class ReminderScheduler
             nm.notify(id, b.build())
         }
 
+        /** F1-21 (D-94): a cup from the widget or the tile met a closed day — not saved; the tap opens Kalil. */
+        fun drinkNotSaved() {
+            val nm = NotificationManagerCompat.from(context)
+            val id = notificationId(ReminderType.WATER)
+            if (!canNotify(context)) return
+            val text = context.getString(R.string.drink_not_saved_day_closed)
+            val b = NotificationCompat.Builder(context, CHANNEL_WATER)
+                .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setColor(context.getColor(R.color.data_water))
+                .setContentTitle(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open())
+                .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
+            nm.notify(id, b.build())
+        }
+
         private fun kg(value: Double): String =
             java.text.NumberFormat.getNumberInstance(java.util.Locale.ROOT).apply {
                 maximumFractionDigits = 1

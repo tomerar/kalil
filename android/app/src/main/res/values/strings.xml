@@ -2161,6 +2161,7 @@
     <string name="day_locked_cancel">Cancel</string>
     <string name="day_locked_cd">Day closed. Reopen to change food</string>
     <string name="day_locked_not_saved">The day is open again, but this didn’t save. You can add it again.</string>
+    <string name="drink_not_saved_day_closed">The day is closed, so the drink wasn’t saved. Tap to open the day and add it.</string>
     <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
     <string name="locked_reopen_to_edit">Reopen to edit</string>
     <!-- 011 T613 (A-19): change sentences for the other areas -->

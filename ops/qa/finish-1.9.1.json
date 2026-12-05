@@ -3685,8 +3685,8 @@
   "id": "B21",
   "area": "bug",
   "what": "F1-21 (H2-6) Claude accept from the notification / widget caloric cup on a closed day: the ask lives only in memory.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F121OutsideOnClosedDayTest red→green; Accept keeps the notification, widget/tile cup posts a not-saved notification"
  },
  {
   "id": "B22",

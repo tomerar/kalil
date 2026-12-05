@@ -2882,3 +2882,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   (`logLabel`) and `TodayViewModel.moveCopy` catch DayClosedException, `instead(e) { the same save }` and rethrow (the
   screen still ends its save as before). ui.edit/add/library/today/daylock.*, T612*, *Edit* = 387 tests green;
   ktlint + detekt green.
+- F1-21 red: F121OutsideOnClosedDayTest (2; the receiver's Accept and the widget/tile cup first moved, unchanged, into
+  `acceptFromNotification` / `cupFromOutside`) — `expected size 1 but was 0` (Accept on a closed day cancelled the
+  notification before the write was refused) and `expected [The day is closed, so the drink wasn’t saved…] but was
+  []` (the widget cup said nothing): both questions lived only in memory.
+- F1-21 green: same tests — Accept cancels the notification only after a write (DayClosedException → it stays; the
+  message stays open); `cupFromOutside` posts `drink_not_saved_day_closed` (en + iw) on the water channel, tap opens
+  Kalil (`ReminderScheduler.drinkNotSaved`). The in-memory ask still shows while the process lives. notify.*,
+  widget.*, *Claude*, T419*, String/I18n/Copy = 382 tests green; ktlint + detekt green.

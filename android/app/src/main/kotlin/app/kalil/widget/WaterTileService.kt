@@ -33,7 +33,7 @@ class WaterTileService : TileService() {
                 val cup = graph.quickDrink().usual().firstOrNull()
                 val drink = cup?.drink ?: app.kalil.core.food.DrinkCatalog.WATER
                 val ml = cup?.ml ?: ReminderScheduler.SMALL_ML
-                graph.quickDrink().log(drink, ml, null)?.let { graph.scheduler().answerWater(ml, it, drink) }
+                cupFromOutside(graph.quickDrink(), graph.scheduler(), drink, ml)
             }
             refresh()
             runCatching { Widgets.updateAll(applicationContext) }

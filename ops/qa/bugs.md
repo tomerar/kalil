@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-055 Claude's Accept from the notification / a calorie cup from the widget on a closed day left only an in-memory question — S3 — status: verified
+Flow: F07 Claude notification, T414e widget/tile cup × D-94 closed day (shapes: interruption, recovery)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H2-6)
+Steps: close the day → a Claude correction's „אשר“ on the notification; or a „קפה עם חלב“ cup on the widget / tile.
+Expected: nothing written, and a question that outlives the process (the notification keeps its question, D-94).
+Actual: Accept cancelled the notification before the write was refused — the question lived only in memory (gone
+with the process); the widget/tile cup showed nothing at all.
+Fix: Accept keeps the notification when the day is closed (`acceptFromNotification`); the widget/tile cup posts
+„היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את היום ולהוסיף אותו.“ (opens Kalil, `ReminderScheduler.drinkNotSaved`).
+Regression test F121OutsideOnClosedDayTest — red before, green after.
+
 ### BUG-054 After „פתח והוסף“ the edit sheet, manual form, label form and move/copy never learned the save — S3 — status: verified
 Flow: D-94 closed day × F05 edit, F04 manual, T413 label form, T404 move/copy (shapes: bad, recovery)  ·  Build: 1.9.0
 (finish-1.9.1 hunt H2-5)
