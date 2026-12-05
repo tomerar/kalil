@@ -3825,7 +3825,7 @@
   "id": "B41",
   "area": "bug",
   "what": "Full-run-only flakes (no flaky test allowed): F49ProteinLowIntakeTest F49_G2 (baseline), F48_M2, F39_G3, F37_B1, ChangeBarUiTest F61_G1, EditEntrySheetTest F23_U1, TodayT419FixesTest FT-01, T416 L9, T473 F33_G1 — all pass alone; cross-test leak (Compose main dispatcher / view models outliving their DB). Find the leak, fix it without weakening assertions.",
-  "status": "todo",
-  "evidence": "baseline gate0-a: 1939 tests, 1 failed (F49_G2), 1 skipped"
+  "status": "fixed",
+  "evidence": "Root cause: tests acted before off-main-thread data/events had arrived or left work on Main past resetMain (lost taps on a moving screen, stale change bar, the bar's Undo vs the sheet's, forms not loaded, Unconfined events queued behind their sender, collectors/view models outliving the test). Test-only fixes, no assertion changed: e703c06, ba7bd35, b556b3d, 0bf692d (shared clickOnScreen, TodayRig.screenLoaded/barOnNewest, stopViewModels before resetMain). Proof on 0bf692d: full :app:testDebugUnitTest --rerun-tasks 2003 tests 0 failed x3 in a row (prove5 no load 10m59s, prove6 2 yes hogs 11m38s, prove7 no load 10m58s); earlier prove1/prove2 2003/0 too. Red runs and details: build-log v1.9.1 B41."
  }
 ]

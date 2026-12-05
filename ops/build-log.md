@@ -3170,3 +3170,46 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     and in the full run). Roborazzi verify: every screenshot test green — goldens changed only as listed (40c: 18
     `tile_sheet_{weight,workouts,micro}_*` deleted; 40e: 8 `history_diary_*` re-recorded). Schema 6
     (FROZEN_V6_SHA256), backup format 4, backup goldens and alpha-debug.keystore untouched; no migration.
+- B41 flaky tests (2026-12-05; commits e703c06, ba7bd35, b556b3d, 0bf692d; test code only — no production change,
+  no assertion changed, nothing skipped). Machine: 4 CPUs, cgroup 14.3 GB, one Gradle build at a time,
+  `--max-workers=2`, one test JVM (maxParallelForks 1, 3 GB; GC log ≤ 440 MB live — no GC pressure).
+  - Red evidence (full runs unless noted): run0 (no load) 2003 tests, 2 failed — T508 F36_B2 + T508 „a manual entry
+    is remembered“ (`IllegalStateException` at the @After `resetMain`, caused at TestMainDispatcher: Main used
+    concurrently with setting it); load2 (4 `yes` hogs) 1 failed — F135 F1-35d (Truth at :190, an Undo event
+    missing); load1 (targeted, 4 hogs) T473 F33_G1 (`eventually` 10 s at :124); gate1 (whole gate, 16 min) F41
+    FR-E08 (`eventually` at the helper); prove3 (2 hogs) EditRound3 FT3-01 („missing (1): MEAL_CHANGED, but was []“)
+    + F135 F1-35b (line 2 `name=""` vs „Quick calories“); prove4 (no load) T414 F26_G1 (second cup, 10 s). A chaos
+    run (a temporary TestDb query/transaction executor sleeping 0–N ms per query, `-Dkalil.b41.slowIoMs`, removed
+    again) reproduced the rest deterministically: EditEntrySheetTest T403 P10 G11 / T403 L14 / F23_U1, F23 G2/G4,
+    F47 G1/B3/I2, F48 M2/B2, D1104 injection, F41 F43_M1, and in the chaos full run (old tree) F39 F37_B1 + F39_G3
+    (Main reset under a live collector, :47). Environment: the Gradle daemon was OOM-killed 3× (dmesg „Memory
+    cgroup out of memory“, 4.0–6.7 GB anon RSS; lint + Kotlin daemon ~3.5 GB + test JVM 3 GB); each time its test
+    worker survived as an orphan (PPID 1, ~2.6 GB, still running tests) and loaded the next runs — the earlier
+    „only in full runs whose daemon was killed“ notes.
+  - Root causes (one mechanism, three shapes): Room/DataStore data reaches the screen off the main thread in several
+    emissions, and a test acted on a state that was not yet the one it meant. (1) Work left on Main after the test:
+    a view model's save `finally` or an unscoped `CoroutineScope(Main)` collector resumed while @After reset Main
+    (T508, ManualEntryViewModelTest, F39, MyFoodViewModelsTest, F112, F113) → each test cancels its collectors and
+    `stopViewModels` before `resetMain`. (2) An event read before it is delivered: an Unconfined collector's resume
+    queues behind its sender (F135 F1-35d end marker; EditRound2/3 join the dismiss and wait for the expected
+    Not-saved answers; F1-35b waits for line 2's name). (3) A tap or Undo aimed at a screen still changing: late
+    header/banner/area cards moved the scrolled-to node off screen (touch outside the window, or LazyColumn
+    disposing the item and its open sheet) → shared `clickOnScreen` (clicks only while the node is visible, else
+    scrolls back; still one click) used by `TodayRig.tap`, plus `TodayRig.screenLoaded()` before tapping (F47,
+    D1104, F48, T416 L9, T419 FT-01, T414); the change bar still on an earlier group → `TodayRig.barOnNewest()`
+    before `bar.act()` (F47_G1, D1104); F41's `onAllNodes(Undo)[0]` could be the bar's Undo of an earlier change →
+    the sheet's own Undo (FR-E08, F43_M1); the edit sheet used before its form loaded (EditEntrySheetTest, F23);
+    T473 steps before the app saw the handoff flag (read on IO); F47_B3 waited for words both days share → waits
+    for the refreshed clock; F47_I2 formatted before the restored view model's first state; T414 tapped the pill
+    while the card redrew with the first cup. No timeout raised; no JVM change.
+  - Proof (`:app:testDebugUnitTest --rerun-tasks`, full): prove1 (no load) 2003 tests, 0 failed, 1 skipped, 11m43s;
+    prove2 (no load) 2003/0/1, 11m01s; prove3 (2 hogs) 2 failed → fixed (b556b3d); prove4 (no load) 1 failed → fixed
+    (0bf692d); then on 0bf692d: prove5 (no load) 2003/0/1, 10m59s; prove6 (2 `yes` hogs) 2003/0/1, 11m38s;
+    prove7 (no load) 2003/0/1, 10m58s — three green full runs in a row on the final tree, one under a CPU hog.
+    ktlintCheck + detekt green. Schema 6 (FROZEN_V6_SHA256), backup format 4, goldens and alpha-debug.keystore
+    untouched.
+  - Still to watch: F49_G2 and ChangeBarUiTest F61_G1 never failed in these 10+ full runs (both now tap through
+    `clickOnScreen`/loaded screens); T606 and other Unconfined collectors that assert „no such event“ right after a
+    join have the same queued-resume shape (no failure seen); the test task's 15-min timeout fired once under chaos
+    (slowed IO, 1988/2003 run) — real full runs take 11–12 min here; the orphan test worker from an OOM-killed daemon
+    (PID 4892) was not killed (not allowed) and stayed through all runs.
