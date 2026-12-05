@@ -1585,3 +1585,10 @@ fix. Safer option taken: 1.9.0 keeps entry rows (all its QA, tap counts and scre
 (b) Build item rows before 1.9.0 ships (delays the release; new screenshots to approve first).
 (c) Keep entry rows for good and drop item rows from ux §13.5.
 — status: answered 2026-12-05 by the owner: (a) entry rows in 1.9.0; item rows in 1.9.1.
+
+## 2026-12-05 — v1.9.1 is a finish pass; deferred items move to 1.9.2 (owner brief)
+The owner's v1.9.1 brief is fixes, dead code, tests and docs only. Everything earlier deferred "to 1.9.1" moves to
+**1.9.2** and is not built now: Claude item rows (D11-06), the Add-food details (D11-10: edit inside the tray, barcode
+in the field, „סרוק עוד“, highlight on return), the day list under the calendar (the 1.8 list already opens from
+Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל תציע“ in the bar (R18 keeps its snackbar).
+— status: recorded (owner, 2026-12-05).
