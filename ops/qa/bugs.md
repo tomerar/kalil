@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-039 Undo of a meal add went through after an item was added to the meal — S2 — status: verified
+Flow: F62 change journal Undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-2)
+Steps: log a meal (E + I1) → add I2 to it → „שינויים“ › undo the meal add.
+Expected: „נערך אחרי זה“ (the meal changed since) — nothing written. Actual: E and I1 tombstoned, I2 left live under a
+deleted meal; the revert compared only the rows the group itself touched (E's content had not changed, only its stamp).
+Fix (:core, test-first): `Revert.plan(group, current, later)` — a row the group wrote that a later group still in effect
+TOUCHed (with a real change of its own) counts as changed since; a later group that was undone, a bookkeeping-only one
+(R16) and the newest group never block. Regression tests F105RevertTouchedSinceTest (core),
+F105UndoAfterItemAddedTest (app) — red before, green after.
+
 ### BUG-038 „נמחקו לאחרונה“ restore reverted a group that only touched the meal — S2 — status: verified
 Flow: F61 recently deleted / F64 notification Undo (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-1)
 Steps: log a meal (E + I1) → add I2 to it → „הסר“ the meal add in „שינויים“ → „נמחקו לאחרונה“ › restore E.

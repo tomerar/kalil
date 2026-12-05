@@ -41,6 +41,12 @@ data class RowWrite(
     }
 }
 
+/**
+ * F1-05: a group journaled after the one being reverted — its id, the group it reverts (a REVERT; null otherwise) and
+ * the rows it touched with their roles.
+ */
+data class LaterGroup(val groupId: String, val revertsGroupId: String?, val rows: List<Pair<RowKey, Role>>)
+
 sealed interface RevertPlan {
     data class Ready(val writes: List<RowWrite>) : RevertPlan
 
@@ -50,19 +56,51 @@ sealed interface RevertPlan {
 
 /** FR-H41, A-2, data-model §5: whether a group can be reversed, and the writes that reverse it. */
 object Revert {
-    /** [current] = each touched row as it is now (absent key or null = no such row). */
-    fun plan(group: List<RowChange>, current: Map<RowKey, JsonObject?>): RevertPlan {
+    /**
+     * [current] = each touched row as it is now (absent key or null = no such row). F1-05: [later] = the groups
+     * journaled after this one; a row it would write that a later change (still in effect) TOUCHed is changed since.
+     */
+    fun plan(
+        group: List<RowChange>,
+        current: Map<RowKey, JsonObject?>,
+        later: List<LaterGroup> = emptyList(),
+    ): RevertPlan {
+        val touchedSince = touchedSince(group, later)
         val changed = mutableListOf<RowKey>()
         val writes = mutableListOf<RowWrite>()
         group.filter { it.role != Role.TOUCH }.forEach { c ->
             val now = current[c.key]
             when {
                 c.role == Role.DELTA -> delta(c, now)?.let { writes += it }
+                c.key in touchedSince -> changed.add(c.key)
                 else -> (if (c.table in JournalTables.FIELD_WISE) fieldWise(c, now) else row(c, now))
                     ?.let { writes += it } ?: changed.add(c.key)
             }
         }
         return if (changed.isEmpty()) RevertPlan.Ready(writes) else RevertPlan.Changed(changed)
+    }
+
+    /**
+     * F1-05 (H1-2): the rows this group changed (ROW) that a later change TOUCHed — an item added to the meal moves
+     * only the meal's stamp, so its content still matches. Counted only for a later group still in effect (not
+     * undone, or redone again) that made a real change (a row of its own; a bookkeeping-only group such as a Claude
+     * round's ref never blocks, R16). A later ROW change is caught by the content comparison itself.
+     */
+    private fun touchedSince(group: List<RowChange>, later: List<LaterGroup>): Set<RowKey> {
+        val mine = group.filter { it.role == Role.ROW && it.table !in JournalTables.FIELD_WISE }
+            .map { it.key }
+            .toSet()
+        if (mine.isEmpty() || later.isEmpty()) return emptySet()
+        val revertsOf = later.filter { it.revertsGroupId != null }.groupBy { it.revertsGroupId }
+        val inEffect = mutableMapOf<String, Boolean>()
+
+        fun effective(g: LaterGroup): Boolean = inEffect.getOrPut(g.groupId) {
+            revertsOf[g.groupId].orEmpty().none { effective(it) }
+        }
+        return later.asSequence()
+            .filter { it.revertsGroupId == null && effective(it) && it.rows.any { (_, role) -> role != Role.TOUCH } }
+            .flatMap { g -> g.rows.filter { (key, role) -> role == Role.TOUCH && key in mine }.map { it.first } }
+            .toSet()
     }
 
     /**

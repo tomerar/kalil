@@ -84,6 +84,13 @@ interface ChangeJournalDao {
     )
     suspend fun createdBy(table: String, rowId: String): String?
 
+    /** F1-05: every journal row written after [groupId]'s rows (the groups that came later), oldest first. */
+    @Query(
+        "SELECT * FROM change_journal WHERE _rowid_ > " +
+            "(SELECT MAX(_rowid_) FROM change_journal WHERE groupId = :groupId) ORDER BY _rowid_",
+    )
+    suspend fun after(groupId: String): List<ChangeJournalEntity>
+
     @Query("SELECT COUNT(*) FROM change_journal")
     suspend fun count(): Int
 

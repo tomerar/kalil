@@ -3566,8 +3566,8 @@
   "id": "B04",
   "area": "bug",
   "what": "F1-04 (H1-1) `ChangeJournalDao.latestGroupOf` picks a TOUCH group → „נמחקו לאחרונה“ restore reverts the wrong group. Only ROW-role groups.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F104LatestRowGroupTest; 0d3d3b7"
  },
  {
   "id": "B05",

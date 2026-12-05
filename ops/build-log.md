@@ -2765,3 +2765,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-04 green: same test — `ChangeJournalDao.latestGroupOf` takes only groups where the row's role is ROW; T606, T603,
   Journal, Revert, F64 suites green. (The hunter's full scenario needs „הסר“ on the meal add after an item was added,
   which F1-05 now refuses; the test pins the query and `revertWrites` instead.)
+- F1-05 red: F105RevertTouchedSinceTest (:core) — `expected: Changed([food_entry e1]) but was: Ready(tombstone e1, i1)`:
+  undo of a meal add was planned although a later group added an item to that meal (e1 only TOUCHed).
+- F1-05 green: same test (4 cases: refused; allowed once the item add is undone; refused again after its redo; a
+  bookkeeping-only Claude round never blocks, R16; the newest group still undoes) + app F105UndoAfterItemAddedTest —
+  `Revert.plan(…, later)`: a ROW of the group TOUCHed by a later group still in effect with a real change = changed
+  since; `ChangeWriter.revert` passes the later groups (`ChangeJournalDao.after`). :core:test, RevertPropertyTest,
+  A17RevertPropertyRoomTest, Journal/Revert/T603/T606/Undo/ChangeBar/F6x suites green (285 tests).

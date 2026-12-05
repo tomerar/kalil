@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import app.kalil.core.journal.Area
 import app.kalil.core.journal.ChangeSummary
 import app.kalil.core.journal.JournalTables
+import app.kalil.core.journal.LaterGroup
 import app.kalil.core.journal.Revert
 import app.kalil.core.journal.RevertPlan
 import app.kalil.core.journal.RowChange
@@ -148,7 +149,11 @@ class ChangeWriter
                     val found = JournalRecorder.read(sql, table, changes.map { it.rowId })
                     changes.map { it.key to found[it.rowId] }
                 }.toMap()
-                outcome = when (val plan = Revert.plan(group, current)) {
+                // F1-05: a row this group wrote that a later change (still in effect) TOUCHed is changed since.
+                val later = db.changeJournalDao().after(groupId).groupBy { it.groupId }.map { (id, rs) ->
+                    LaterGroup(id, rs.first().revertsGroupId, rs.map { RowKey(it.tableName, it.rowId) to it.role })
+                }
+                outcome = when (val plan = Revert.plan(group, current, later)) {
                     is RevertPlan.Changed -> RevertResult.Changed(plan.rows)
                     is RevertPlan.Ready -> liveClash(sql, plan, current)?.let {
                         RevertResult.Changed(listOf(it))
