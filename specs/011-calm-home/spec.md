@@ -391,3 +391,15 @@ Goes into design-system §P with D-86.
   Food and in Add food. A-10's „אל תציע“ → bar entry is amended.
 - **R4 A weigh-in Undo on a re-weighed day is refused:** an Undo that would bring back a weigh-in while the day already
   has a newer one shows „נערך אחרי זה“ with „פתח“ and writes nothing (`ONE_LIVE_PER`).
+
+### 2026-12-05 (owner, multiple choice, binding)
+- D11-06 Food rows: **(a)** one row per meal entry in 1.9.0; one row per item in 1.9.1 (its own task, screenshots to
+  approve).
+- D11-10 T609 add-flow details (edit inside the tray, barcode in the field, „סרוק עוד“, highlight on return):
+  **(a)** in 1.9.1.
+- T611 backup-broken banner: **(a)** at the top of home while backups are broken.
+- T612 the 1.8 day list: **now, in 1.9.0** — Food's 📅 „ימים קודמים“ opens the existing day list (full screen, no
+  new design; it keeps its calendar icon; a tapped day opens on Food). No 1.8 job may be lost (SC-H4).
+- More row name: **(a)** „האוכל שלי“ everywhere.
+- Process rule: builders never wait for an answer — take the recommended option, log it, ask all in one round at the
+  end (CLAUDE.md, owner 2026-12-05).

@@ -1501,7 +1501,7 @@ and the 2 s highlight of the new rows when „סיום“ returns to Food. Owner
 (a) Build them in 1.9.1 (polish, after the home and navigation are in).
 (b) Build them now, before T611 (delays the new home).
 (c) Drop them — the tray as built is enough.
-— status: open (builder continues with (a) as the safer default)
+— status: answered 2026-12-05 by the owner: (a) build them in 1.9.1 (drift D11-10).
 
 ## 2026-12-04 — T611: where the backup-broken banner sits on home (builder, safer option chosen)
 ux §2.1 lists the backup banner 6th on home (after the cards). In the app-level tests at phone size it landed below
@@ -1510,7 +1510,7 @@ the banner is the first thing under the header, inline (never in the status shee
 (a) Keep it at the top of home while backups are broken (current build).
 (b) Move it back under the cards, as ux §2.1 drew it.
 (c) Top of home, and also a row in the status sheet.
-— status: open (builder continues with (a) as the safer default)
+— status: answered 2026-12-05 by the owner: (a) top of home (current build).
 
 ## 2026-12-04 — T612: the 1.8 Diary day list (builder, safer option chosen)
 The Diary tab is gone (D-87); Food's 📅 opens the month calendar. The 1.8 Diary also had a **day list** (each day with
@@ -1519,14 +1519,16 @@ list's code and tests stay (no function deleted), but nothing opens it in 1.9.0.
 (a) Add the day list under the calendar in Food's „ימים קודמים“ sheet (1.9.1).
 (b) Drop it — the calendar's marks are enough.
 (c) Open it from More as „ימים קודמים“.
-— status: open (builder continues with (a) as the planned default; nothing removed now)
+— status: answered 2026-12-05 by the owner: **now, in 1.9.0** — Food's 📅 „ימים קודמים“ opens the existing day list
+  as it was (full screen, no new design; the list keeps its calendar icon). No 1.8 job may be lost (SC-H4). Built:
+  `PastDaysRoute`, test `T416HistoryTest` „owner 2026-12-05 SC-H4 …“.
 
 ## 2026-12-04 — T612: More › „המזונות שלי“ vs the screen „האוכל שלי“ (builder, safer option chosen)
 copy.md names the More row „המזונות שלי“ (My foods), but the screen it opens (and every other place) says
 „האוכל שלי“. Safer option taken: the row uses the screen's own name, so the row and the screen it opens match.
 (a) Keep „האוכל שלי“ everywhere (current build).
 (b) Rename everything to „המזונות שלי“.
-— status: open (builder continues with (a))
+— status: answered 2026-12-05 by the owner: (a) „האוכל שלי“ everywhere.
 
 ## 2026-12-04 — T612a: a drink with calories on a closed day (builder, safer option chosen)
 D-94 locks food and keeps water open. A drink with calories (juice, milk, a latte) is logged in the Water area and
@@ -1582,4 +1584,4 @@ fix. Safer option taken: 1.9.0 keeps entry rows (all its QA, tap counts and scre
 (a) Keep entry rows in 1.9.0; item rows in 1.9.1 as their own task with new screenshots to approve (current build).
 (b) Build item rows before 1.9.0 ships (delays the release; new screenshots to approve first).
 (c) Keep entry rows for good and drop item rows from ux §13.5.
-— status: open (owner).
+— status: answered 2026-12-05 by the owner: (a) entry rows in 1.9.0; item rows in 1.9.1.

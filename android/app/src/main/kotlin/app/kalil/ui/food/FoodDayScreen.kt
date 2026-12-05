@@ -150,12 +150,7 @@ fun FoodDayRoute(
         highlightEntryId = focus.highlight,
         snackbar = snackbar,
     )
-    if (calendarSheet) {
-        HistoryCalendarRoute(
-            shown = runCatching { LocalDate.parse(state.day) }.getOrNull(),
-            onDismiss = { calendarSheet = false },
-        )
-    }
+    if (calendarSheet) app.kalil.ui.diary.PastDaysRoute(onDismiss = { calendarSheet = false })
     if (snackSheet) {
         CravingSheet(
             viewModel,

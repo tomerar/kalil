@@ -179,3 +179,4 @@ their own tests run on 1.9.
 | Settings, My foods (avatar menu) | 2 | ⚙ 1 / More, row 2 | `T612MoreTest` (every row one tap), `T612NavigationTest` ux 8 |
 | Micro-exercise „done“ | 1 | Movement card, done → 2 | device: `ops/manual-tests.md` › QA pass 1.9.0, SC-H4 micro (the Movement area's tile is the 1.8 one) |
 | Craving before 14:00 | +, „בא לי לנשנש“ → 2 | Food card, +, „בא לי לנשנש“ → 3 | `T608FoodAreaTest` F65_G4 craving |
+| Past days list (1.8 Diary tab) | Diary tab → 1, a day → 2 | Food card, 📅, a day → 3 | `T416HistoryTest` owner 2026-12-05 SC-H4; `T608FoodAreaTest` ux 3_1 |

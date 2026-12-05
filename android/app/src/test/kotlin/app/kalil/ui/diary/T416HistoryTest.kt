@@ -182,6 +182,22 @@ class T416HistoryTest {
     }
 
     @Test
+    fun `owner 2026-12-05 SC-H4 Food's Past days shows the 1_8 day list under its own title, a tap opens the day`() {
+        profile(2000)
+        rig.log("Toast", 500.0, MealSlot.BREAKFAST, day = "2026-11-05")
+        var opened: LocalDate? = null
+        compose.setContent {
+            val s by rig.history.state.collectAsStateWithLifecycle()
+            KalilTheme { DiaryScreen(s, title = "Past days", onOpen = { opened = it }) }
+        }
+        until { rig.history.state.value.rows.size == 1 }
+        compose.onNodeWithText("Past days").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Calendar: go to any day").assertExists() // the list keeps its calendar icon
+        dayNode(LocalDate.of(2026, 11, 5)).performClick() // 1.8: Diary tab, day = 2; 1.9: Food, 📅, day = 3
+        until { opened == LocalDate.of(2026, 11, 5) }
+    }
+
+    @Test
     fun `T416 L9 the day list starts empty with a supportive hint`() {
         compose.setContent { KalilTheme { DiaryScreen(HistoryUiState(false, today, today), onOpen = {}) } }
         compose.onNodeWithText("Your days show up here").assertIsDisplayed()
