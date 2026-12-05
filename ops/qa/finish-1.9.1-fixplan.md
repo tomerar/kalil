@@ -70,3 +70,31 @@ Commit id = `F1-xx`. Bug entries go to `ops/qa/bugs.md` (BUG-035 onward).
 ## Assumed, to confirm (ops/questions.md)
 - H4-5 the selected day is shared by home, Food and the areas (FR-H20); areas show the day in their header — kept.
 - H4-7 the avatar menu stays on home (life mode has no other entry) and home's 📅 keeps the calendar (P8) — kept.
+
+## F1-40 ponytail (Phase 1) — removal list, each with proof (grep in src/main → declaration only)
+Verdict: ship; no Must fix. Do in this order:
+- 40a **F03_B1 checks a dead banner rule**: repoint `F03BackupFlowTest` F03_B1 to `TodayUiState.backupBroken`
+  (the real banner, counts a stale backup R06), then delete `ui/today/BackupStatusViewModel.kt`. Test kept.
+- 40b Undo flows nobody collects: `MovementUndo`, `MovementViewModel.undo/undo()`, `TodayViewModel.mealMoveUndo/
+  undoMealMove/mealMoveUndos` + strings `snack_workout_logged`, `snack_micro_logged`, `snack_meal_time_moved`
+  (the bar undoes both through the journal; R3 "one Undo surface"). Trim `TodayT419FixesTest` 384–421 accordingly.
+- 40c `TileDetailSheet`, `TileSheetActions`, the WEIGHT/WORKOUTS/MICRO branches of `DetailSheets.kt` (only STEPS is
+  used, from `AreaScreens.kt`) + strings `weight_open_chart`, `weight_week_cd`, `workouts_week_cd`, `micro_week_cd`,
+  `tile_workouts`; trim `T461DetailSheetsTest`, `ShellScreenshotTest` to steps.
+- 40d `BentoGrid`, `WaterAnchorTile`, `cd_open_water`; `KalilLoadingIndicator` (ReviewV2.kt).
+- 40e `DiaryRoute`; `DiaryScreen` title defaults to `food_calendar`; delete `nav_diary` (re-record its screenshots).
+- 40f Repository helpers without callers: `FoodRepository.possibleDuplicateDrink`, `restoreWithDraft` (bypasses the
+  journal), `WaterRepository.addOnce`, `WeightRepository.restoreWeight`, `LibraryRepository.revertSave`,
+  `AlarmLedger.clearSnooze`, `BackupScheduler.runNow`+`NOW`, `SettingsStore.setTheme` (switch tests to the appearance
+  setter); drop only the tests that test these helpers directly.
+- 40g 29 unreferenced strings (both languages together): add_food_favorites, add_food_recents, add_food_search_all,
+  add_row_added, close_day_round_failed, coming_soon, day_complete, day_complete_hint, drinks_add_last_short,
+  drinks_more, edit_entry_title, med_card_due_cd, med_card_due_day_cd, med_form_suggestions, my_recipe_pick,
+  my_recipe_search, quick_kcal, ring_water, snack_meal_time_moved, snack_micro_logged, snack_water_added,
+  snack_water_removed, snack_workout_logged, sum_no_doses, tile_open_week, water_custom, water_empty, water_remove,
+  water_sheet_title.
+- 40h `EntryEvents` per-kind texts: first assert in `R3OneUndoSurfaceTest` that every emitted event has a groupId,
+  then shrink to the quick-calories text.
+- 40i (nice) one `formatDay`/`formatKg` in `ui/components/Format.kt`; `whats_new_items` "steps details on Today" →
+  the Movement area. `TodayLayout.slots/columns` (core) left as is (test-first core change, low value).
+Scan scripts: scratchpad tools/strings.py, members.py, unused.py.
