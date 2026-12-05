@@ -3664,8 +3664,8 @@
   "id": "B18",
   "area": "bug",
   "what": "F1-18 (H2-3) Claude round blocked on a PARTIAL day by a bookkeeping (`claudeRef`) stamp.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F118RoundOnClosedDayTest red→green; DayLock.lockedDay skips TOUCH rows"
  },
  {
   "id": "B19",

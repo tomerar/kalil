@@ -2861,3 +2861,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   every write that returns an Undo); `undoNow` writes nothing when a row's stamp changed since (returns true: no
   „stayed ended“ line). The switch's settings are not compared. app.kalil.med.*, ui.med.*, F46–F52, T58*, *Med* =
   143 tests green.
+- F1-18 red: F118RoundOnClosedDayTest — `DayClosedException: day 2026-11-07 is closed`: `FoodRepository.roundRefs`
+  (only `claudeRef` + stamp, a TOUCH) on a PARTIAL day was refused as a food write.
+- F1-18 green: same test — `DayLock.lockedDay` ignores TOUCH rows (bookkeeping, R16); item and entry content changes
+  still lock. `:core:test` 874/874 incl. DayLockTest; F118, *DayLock*, T612*, D1103, F42, F10*, closeday.*, T603 = 162 tests green.

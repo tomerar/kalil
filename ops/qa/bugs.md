@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-052 The Claude round did not start on a day closed as partial — S3 — status: verified
+Flow: F42 Claude round × D-94 closed day (shapes: edge, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-3)
+Steps: „צלם לאחר כך“ at lunch → close the day („חלקי“) → yesterday card / close-day sheet › „שלח ל-Claude“.
+Expected: the round starts (its refs are bookkeeping, 011 review R16); only Claude's answer, when confirmed, asks
+„היום סגור“. Actual: writing the round's `claudeRef` stamps counted as food on a closed day — the round failed and a
+„היום סגור. לפתוח ולהוסיף?“ question appeared for a stamp.
+Fix: `DayLock.lockedDay` skips TOUCH rows (bookkeeping only). Regression test F118RoundOnClosedDayTest — red before,
+green after.
+
 ### BUG-051 The medication snackbar's „בטל“ erased a later edit — S3 — status: verified
 Flow: F47 dose log, F46 medication edit (shapes: mixed, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-9)
 Steps: Today's medication card › „נלקח“ (snackbar with „בטל“) → edit the dose (a note, the time) → „בטל“ on the
