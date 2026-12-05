@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-075 Home and Food showed one calorie less than the meal tray (307 vs 308) — S4 — status: verified
+Flow: F63 meal tray, F65 home budget, J4 lunch from three sources (shapes: mixed)  ·  Build: 1.9.1 finish (Phase 3a
+journey J4)
+Steps: Add food for lunch → two searched foods + quick calories + a barcode product whose kcal ends in .5 (307.5 in all)
+→ „סיום“ → look at home's Food card and Food's day total.
+Expected: one number everywhere — the tray, the edit sheet and History round (308).
+Actual: the tray said „308 kcal“, home and Food „307“: Today cut the fraction (`toInt`) while the tray rounded.
+Fix: TodayViewModel rounds (`roundToInt`) the day's eaten total, the meal totals and each row, like `MealTray.summary`.
+Regression test F65HomeBudgetTest „J4 F63_U1 BUG-075 lunch - search x2, quick calories and a barcode …“ — red before
+(home 307), green after; screenshot goldens unchanged.
+
 ### BUG-074 The change bar kept yesterday's sentence on screen with Kalil left open across 04:00 — S4 — status: verified
 Flow: F61 change bar, J19 day rollover (shapes: edge, interruption)  ·  Build: 1.9.1 finish (Phase 3a journey J19)
 Steps: home open in the evening → log a snack (the bar: „נוסף: …“) → leave the screen on, Kalil in front, past 04:00.

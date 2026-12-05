@@ -3223,3 +3223,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   while resumed calls `refreshDay()`. F65HomeBudgetTest + ui.changes.* green.
 - QA-J batch 1 (J2 J3 J11 J16 J19): F65HomeBudgetTest J2/J3/J11/J16/J19 + F06ReminderReceiversTest J16 green; shared
   `journalGroups()` (QaKit) and TodayRig `Today(onCraving)`; F65HomeBudgetTest + ui.changes.* + F06* green.
+- F1-42 red: F65HomeBudgetTest „J4 F63_U1 BUG-075 lunch …“ — the tray said „Lunch: 3 added · 308 kcal“, home's Food
+  card and Food's day „307“ for 307.5 kcal (Today cut the fraction, the tray rounds).
+- F1-42 green: same test — TodayViewModel rounds (`roundToInt`) the day's total, meal totals and rows. Full
+  :app:testDebugUnitTest 2010 tests, 1 failure (T473 F33_G1, B41 load flake, green alone); screenshots unchanged.

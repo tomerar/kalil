@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 data class EntryUi(
     val id: String,
@@ -848,7 +849,8 @@ class TodayViewModel
         ): TodayUiState {
             val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
-            val eaten = counted.sumOf { it.kcal }.toInt()
+            // BUG-075: rounded like the meal tray, the edit sheet and History — never cut (307.5 → 308, not 307).
+            val eaten = counted.sumOf { it.kcal }.roundToInt()
             val bySlot = d.entries.groupBy { it.entry.mealSlot }
             // CR-09: a caloric drink's own food (from the drinks diary) counts its calories, but it isn't a meal — it
             // never marks a meal logged (meal states, the log ring, the next action). CR2-02: only while it is just the
@@ -1097,7 +1099,7 @@ class TodayViewModel
 
         private fun Double.roundToIntSafe(): Int = if (isFinite()) kotlin.math.round(this).toInt() else 0
 
-        private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.toInt()
+        private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.roundToInt()
 
         private fun List<EntryWithItems>.ui(portions: Map<String, Set<String>>) =
             sortedBy { it.entry.loggedAt }.map { e ->
@@ -1113,7 +1115,7 @@ class TodayViewModel
                     id = e.entry.id,
                     name = e.items.joinToString(" + ") { it.name }.ifBlank { e.entry.note.orEmpty() },
                     needsReview = !e.counts,
-                    kcal = e.kcal.toInt(),
+                    kcal = e.kcal.roundToInt(),
                     proteinG = e.proteinG.toInt(),
                     carbsG = e.carbsG.toInt(),
                     fatG = e.fatG.toInt(),
