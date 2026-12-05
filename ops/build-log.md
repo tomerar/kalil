@@ -2909,3 +2909,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-21 follow-up: the gate's lintDebug found `MissingPermission` on `ReminderScheduler.drinkNotSaved`'s notify (the
   permission is checked by `canNotify()` first, as in its neighbours) → the same `@SuppressLint("MissingPermission")
   // checked by canNotify()`. lintDebug, ktlint, detekt, F121 green.
+- Batch C1 gate (2026-12-05, F1-15…F1-23, one run `--continue`): ktlintCheck + detekt + lintDebug green (lint's one
+  error — `MissingPermission` on the new not-saved notice — fixed in a4e59e7); `:core:test` 874/874;
+  `:app:testDebugUnitTest` 1978 tests, 0 failed (1 skipped = BackupFixtureTest "write current fixture", the opt-in
+  fixture writer's assumption). Full-run-only flake seen while iterating, not in this run: F47DoseCardTest F47_G1
+  (B41). Schema 6 (FROZEN_V6_SHA256), backup format 4 and goldens untouched.
