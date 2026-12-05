@@ -2842,3 +2842,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Batch B gate (2026-12-05, one run `--continue`): ktlintCheck + detekt + lintDebug green; `:core:test` 869/869;
   `:app:testDebugUnitTest` 1960 tests, 1 skipped (as before), 1 failed: T414DrinksTodayTest F26_G1 (`condition still
   false after 10000 ms` under full-run load; passes alone, code untouched by Batch B) → flake noted for B41.
+- F1-15 red: F115DeltaPreconditionTest (:core, 3 of 5) — `expected: Changed([library_food f1]) but was:
+  Ready(writes=[RowWrite(library_food f1, values={})])`; F115MyFoodsUndoTest — `expected Changed but was Reverted`:
+  a My foods rename undone after a second rename wrote only a stamp and journaled a REVERT (DELTA never refused).
+- F1-15 green: same tests — `Revert.plan`: in a group of library rows only (a My foods edit) a DELTA row whose
+  definition fields (all but `JournalTables.USE_FIELDS` and bookkeeping) changed since, or that is gone, is changed
+  since; a log's side-effect delta stays an inverse (T601 DELTA tests unchanged). `:core:test` 874/874; Revert/Journal/
+  T603/T606/Library/MyFood/F105 = 142 tests green.

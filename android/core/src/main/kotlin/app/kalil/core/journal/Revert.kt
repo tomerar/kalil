@@ -66,11 +66,14 @@ object Revert {
         later: List<LaterGroup> = emptyList(),
     ): RevertPlan {
         val touchedSince = touchedSince(group, later)
+        // F1-15 (H1-4): library rows only = a My foods edit — his definition is content, checked like a row.
+        val ownEdit = group.none { it.role == Role.ROW }
         val changed = mutableListOf<RowKey>()
         val writes = mutableListOf<RowWrite>()
         group.filter { it.role != Role.TOUCH }.forEach { c ->
             val now = current[c.key]
             when {
+                c.role == Role.DELTA && ownEdit && !definitionUnchanged(c, now) -> changed.add(c.key)
                 c.role == Role.DELTA -> delta(c, now)?.let { writes += it }
                 c.key in touchedSince -> changed.add(c.key)
                 else -> (if (c.table in JournalTables.FIELD_WISE) fieldWise(c, now) else row(c, now))
@@ -141,6 +144,18 @@ object Revert {
             }
         }
         return RowWrite(c.table, c.rowId, JsonObject(out))
+    }
+
+    /**
+     * F1-15: a My foods edit (a group of library rows only) — every definition field it changed (all but the use
+     * fields and bookkeeping) still as it left it, and the row still there; else changed since.
+     */
+    private fun definitionUnchanged(c: RowChange, now: JsonObject?): Boolean {
+        val after = c.after ?: return false
+        now ?: return false
+        return changedFields(c.before ?: JsonObject(emptyMap()), after)
+            .filter { it !in JournalTables.USE_FIELDS && it !in JournalTables.BOOKKEEPING }
+            .all { (now[it] ?: JsonNull) == (after[it] ?: JsonNull) }
     }
 
     /** DELTA: counters get the inverse (clamped ≥ 0); other fields go back only while unchanged since. */

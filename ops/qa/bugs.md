@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-049 Undo of a My foods edit edited again since „worked“ but changed nothing — S3 — status: verified
+Flow: F25 My foods × F64 „שינויים“ (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-4)
+Steps: My foods › rename „אורז“ → „אורז מלא“ → rename again → „שינויים“ › the first rename › „בטל“.
+Expected: „נערך אחרי זה“ (FR-H41: reversed only while unchanged since); nothing written.
+Actual: library rows (DELTA) were never refused: the revert wrote only a new stamp, was journaled as a REVERT and the
+sheet showed the first rename as undone while the name stayed.
+Fix: `Revert.plan` — a group of library rows only (a My foods edit) needs every definition field it changed to be
+as it left it (use counts and the remembered amount stay an inverse, a log's side effect unchanged). Regression tests
+F115DeltaPreconditionTest (:core), F115MyFoodsUndoTest — red before, green after.
+
 ### BUG-048 The hourly :50 state push cancelled itself — S2 — status: verified
 Flow: F07 Claude companion sync (shapes: good, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-1)
 Steps: Claude sync set up → wait for :50.

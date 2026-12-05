@@ -3643,8 +3643,8 @@
   "id": "B15",
   "area": "bug",
   "what": "F1-15 (H1-4) DELTA (library) groups never refused; a no-op revert is journaled as done.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F115DeltaPreconditionTest + F115MyFoodsUndoTest red→green; Revert.plan refuses a My foods edit changed since"
  },
  {
   "id": "B16",

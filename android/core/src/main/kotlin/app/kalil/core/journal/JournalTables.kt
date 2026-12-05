@@ -61,6 +61,9 @@ object JournalTables {
     /** DELTA counters: reverted as an inverse, clamped at 0. */
     val COUNTERS = setOf("useCount")
 
+    /** A library food's use (F1-15): a log changes these; later uses are kept on a revert, never compared. */
+    val USE_FIELDS = setOf("useCount", "lastUsedAt", "lastQty", "lastGrams")
+
     /** Bookkeeping columns: a change of only these is a TOUCH (A-2). */
     val BOOKKEEPING = setOf(UPDATED_AT, "importedAt", "claudeRef")
 
