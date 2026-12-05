@@ -3811,8 +3811,8 @@
   "id": "B39",
   "area": "bug",
   "what": "F1-39 (H6-3) Gradle refuses the debug cert for a non-beta release (defense in depth).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F139SigningGuardTest (buildSrc) red→green; BUG-070; preReleaseBuild refuses the debug cert for KALIL_CHANNEL=release (override or secrets); beta + local smoke unchanged (Gradle runs)"
  },
  {
   "id": "B40",

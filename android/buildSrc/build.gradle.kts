@@ -9,6 +9,7 @@ dependencies {
 val skillMd = rootDir.resolve("../../skills/kalil-meal/SKILL.md")
 val foodBank = rootDir.resolve("../../data/food-bank")
 val opsDir = rootDir.resolve("../../ops")
+val appDir = rootDir.resolve("../app")
 
 tasks.test {
     // The golden test reads the real skill (the single source, D-60) next to the reviewed golden file.
@@ -21,4 +22,8 @@ tasks.test {
     systemProperty("kalil.opsDir", opsDir.canonicalPath)
     inputs.file(opsDir.resolve("claude-scheduled-task.md"))
     inputs.file(opsDir.resolve("claude-review-prompt.md"))
+    // F1-39: the signing guard's test reads the committed alpha key and the app build script.
+    systemProperty("kalil.appDir", appDir.canonicalPath)
+    inputs.file(appDir.resolve("alpha-debug.keystore"))
+    inputs.file(appDir.resolve("build.gradle.kts"))
 }

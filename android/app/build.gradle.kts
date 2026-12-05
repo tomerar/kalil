@@ -212,16 +212,19 @@ androidComponents {
 // would force an uninstall (data loss) before the next properly signed update (review finding).
 val allowDebugSignedRelease = providers.gradleProperty("kalil.allowDebugSignedRelease").orNull == "true"
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
-    val missingKey = !hasReleaseKey
-    // Beta (D-44) is app.kalil.beta, deliberately signed with the fixed alpha key — never app.kalil.
-    val allowed = allowDebugSignedRelease || channel == "beta"
+    // F1-39 (D-92): the cert the release variant is signed with (the signingConfig above), checked by SigningGuard —
+    // KALIL_CHANNEL=release is refused with the debug cert even when the secrets hold the debug key or the override
+    // is set. Beta (D-44) is app.kalil.beta, deliberately signed with the fixed alpha key — never app.kalil.
+    val withReleaseKey = hasReleaseKey && channel != "beta"
+    val keystore = if (withReleaseKey) releaseKeystoreFile else file("alpha-debug.keystore")
+    val storePassword = if (withReleaseKey) keystorePassword.orEmpty() else "android"
+    val alias = if (withReleaseKey) keyAliasEnv.orEmpty() else "androiddebugkey"
+    val buildChannel = channel
+    val releaseKey = hasReleaseKey
+    val override = allowDebugSignedRelease
     doFirst {
-        if (missingKey && !allowed) {
-            throw GradleException(
-                "Release signing secrets are missing. Refusing to build a debug-signed release APK. " +
-                    "(Override for experiments only: -Pkalil.allowDebugSignedRelease=true)",
-            )
-        }
+        val cert = SigningGuard.certSha256(keystore, storePassword, alias)
+        SigningGuard.refusal(buildChannel, releaseKey, override, cert)?.let { throw GradleException(it) }
     }
 }
 

@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-070 Gradle built the public app signed with the debug key when asked — S4 — status: verified
+Flow: release path D-92 (shapes: bad)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-3)
+Steps: `KALIL_CHANNEL=release ./gradlew :app:assembleRelease -Pkalil.allowDebugSignedRelease=true`, or the signing
+secrets set to the committed alpha keystore.
+Expected (D-92, defense in depth): app.kalil is never built with the public debug key (release.yml's apksigner step
+is the last line; Gradle is the first).
+Actual: the build went ahead; only release.yml's check would have stopped the publish.
+Fix: `preReleaseBuild` reads the cert it will sign with and refuses the debug cert for `KALIL_CHANNEL=release`; beta
+and the local smoke release are unchanged. Regression test F139SigningGuardTest (buildSrc) — red before, green after.
+
 ### BUG-069 A clock set far ahead let the daily prune wipe the change journal; a clock set back misordered it — S4 — status: verified
 Flow: F62 „שינויים“ retention (shapes: edge, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunts H5-5, H1-11)
 Steps: a few changes → the phone's clock jumps a year ahead (or is set back two hours, then a change).

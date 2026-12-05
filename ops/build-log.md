@@ -3008,3 +3008,12 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   the edit sheet's `ItemValues.ok` and My foods' `part`; the sheet says `error_item_macros_max` for that item, My foods
   `FormProblem.MACROS_MAX` (same string) and marks the part's macro field. F124*, ui.edit.*, ui.library.*,
   ui.add.Manual*, F40*, T419*, F120* = 201 tests green.
+- F1-39 red: `KALIL_CHANNEL=release ./gradlew :app:preReleaseBuild -Pkalil.allowDebugSignedRelease=true` (no secrets)
+  → BUILD SUCCESSFUL: the public app.kalil could be built signed with the committed debug key (the guard checked only
+  missing secrets; secrets holding the debug keystore passed too). F139SigningGuardTest (buildSrc): `Unresolved
+  reference 'SigningGuard'` (no cert check exists).
+- F1-39 green: F139SigningGuardTest (4; buildSrc 25/25) — buildSrc `SigningGuard`: the release variant's signing cert
+  (SHA-256, the same digest release.yml's apksigner step refuses) is checked in `preReleaseBuild`; `KALIL_CHANNEL=
+  release` with the debug cert is refused, override or not. Gradle runs: release + override → refused (D-92 line);
+  release with the debug keystore as the secrets → refused; release with another key → ok; `KALIL_CHANNEL=beta` (alpha
+  key, D-44) → ok; local + override (ci.yml's smoke release) → ok; local without secrets/override → refused as before.
