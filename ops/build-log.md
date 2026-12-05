@@ -2874,3 +2874,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   snap shortcut uses kind "snap". `dropInApp` keeps keyed asks. `LocalDayLockAsk` and the lambda `ask(day, then)`
   had no caller left and went. F119, daylock.*, T612*, F109, ui.food.*, closeday.*, ui.today.*, Snap*, F01*, F6*,
   Shell = 512 tests green; ktlint + detekt green.
+- F1-20 red: F120RerunResultTest (4) — `TimeoutCancellationException` waiting for `done` (edit sheet, manual form,
+  label form) and for the copy's Undo: the writer's plain re-run saved after „פתח והוסף“ but the screen never learned
+  it. (The test then joins the screen's save before answering: taking the ask in the µs between the writer's post and
+  the screen's `instead` raced the replacement.)
+- F1-20 green: same tests — `EditEntryViewModel.persist`, `ManualEntryViewModel.persist`, `MyFoodEditViewModel`
+  (`logLabel`) and `TodayViewModel.moveCopy` catch DayClosedException, `instead(e) { the same save }` and rethrow (the
+  screen still ends its save as before). ui.edit/add/library/today/daylock.*, T612*, *Edit* = 387 tests green;
+  ktlint + detekt green.

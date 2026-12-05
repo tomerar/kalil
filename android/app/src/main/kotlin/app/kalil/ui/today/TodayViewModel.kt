@@ -415,12 +415,21 @@ class TodayViewModel
             viewModelScope.launch {
                 clearSelection()
                 val targets = days.distinct().map { app.kalil.core.food.CopyPlan.Target(it, slot) }
-                val event = when {
-                    targets.isEmpty() -> null
-                    copy -> food.copy(ids, targets)
-                    else -> food.move(ids, targets.first())
+                val write: suspend () -> Unit = {
+                    val event = when {
+                        targets.isEmpty() -> null
+                        copy -> food.copy(ids, targets)
+                        else -> food.move(ids, targets.first())
+                    }
+                    event?.let(undoEvents::emit)
                 }
-                event?.let(undoEvents::emit)
+                try {
+                    write()
+                } catch (e: app.kalil.data.journal.DayClosedException) {
+                    // F1-20 (D-94): once reopened, this same move/copy runs here and offers its Undo.
+                    food.changes.dayLockAsks.instead(e, write)
+                    throw e
+                }
             }
 
         /**

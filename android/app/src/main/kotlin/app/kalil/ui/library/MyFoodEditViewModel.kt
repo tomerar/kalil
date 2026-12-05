@@ -366,13 +366,26 @@ class MyFoodEditViewModel
             handle.remove<String>(FORM)
             // T413: a food made from the label is what he is eating now — log it.
             val logged = if (f.barcode != null) {
-                val day = handle.get<String>("day") // F1-12: the scan's day (an earlier day from Add food)
-                library.logMyFood(saved.id, FoodAmount.Grams(f.eatenGrams.num()!!), s.slot, entryId, day = day)
-                    ?.also(undo::emit) != null
+                try {
+                    logLabel(saved.id, f, s)
+                } catch (e: app.kalil.data.journal.DayClosedException) {
+                    // F1-20 (D-94): once reopened, this same log runs here and the form closes.
+                    library.dayLockAsks.instead(e) {
+                        val again = logLabel(saved.id, f, s)
+                        _state.update { it.copy(done = true, logged = again) }
+                    }
+                    throw e
+                }
             } else {
                 false
             }
             _state.update { it.copy(done = true, logged = logged) }
+        }
+
+        private suspend fun logLabel(foodId: String, f: MyFoodForm, s: MyFoodEditUiState): Boolean {
+            val day = handle.get<String>("day") // F1-12: the scan's day (an earlier day from Add food)
+            return library.logMyFood(foodId, FoodAmount.Grams(f.eatenGrams.num()!!), s.slot, entryId, day = day)
+                ?.also(undo::emit) != null
         }
 
         /** Name, values, weights, portions / parts; the first problem plus the bad rows. */

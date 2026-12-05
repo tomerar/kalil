@@ -377,7 +377,13 @@ class ManualEntryViewModel
                 save = save,
                 promote = promotions(s.items),
             )
-            val outcome = food.log(request)
+            val outcome = try {
+                food.log(request)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // F1-20 (D-94): once reopened, this same log runs here — the form closes with its Undo.
+                food.changes.dayLockAsks.instead(e) { persist(s, items, save) }
+                throw e
+            }
             if (outcome is app.kalil.data.repo.LogOutcome.SaveRefused) {
                 // R7: the save couldn't happen, so nothing was logged — the form stays, he can try again
                 _state.update { it.copy(failed = true, saving = false) }

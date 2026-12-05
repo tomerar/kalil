@@ -3678,8 +3678,8 @@
   "id": "B20",
   "area": "bug",
   "what": "F1-20 (H2-5) Screens without `instead` never learn the re-run result (edit sheet conflict, manual form, MyFoodEdit, moveCopy).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F120RerunResultTest red→green; edit sheet, manual, label form, moveCopy ask with instead"
  },
  {
   "id": "B21",

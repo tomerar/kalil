@@ -508,7 +508,15 @@ class EditEntryViewModel
                 if (close) _state.update { it.copy(done = true) }
                 return true
             }
-            return when (val out = food.saveIfUnchanged(form.entryId, form.expectedUpdatedAt, entryEdit(form))) {
+            val out = try {
+                food.saveIfUnchanged(form.entryId, form.expectedUpdatedAt, entryEdit(form))
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // F1-20 (D-94): once reopened, this same save runs here — the sheet closes with its Undo (or shows
+                // the meal changed meanwhile), never a save it doesn't know about.
+                food.changes.dayLockAsks.instead(e) { persist(form, close) }
+                throw e
+            }
+            return when (out) {
                 is EditOutcome.Saved -> {
                     undo.emit(out.undo)
                     if (close) _state.update { it.copy(done = true) }

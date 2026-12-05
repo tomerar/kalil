@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-054 After „פתח והוסף“ the edit sheet, manual form, label form and move/copy never learned the save — S3 — status: verified
+Flow: D-94 closed day × F05 edit, F04 manual, T413 label form, T404 move/copy (shapes: bad, recovery)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H2-5)
+Steps: a closed day → edit a meal and Save (or manual entry › Save, create from the label › Save, copy a meal onto it)
+→ „היום סגור. לפתוח ולהוסיף?“ › „פתח והוסף“.
+Expected: the save lands and the screen closes with its Undo (or shows „the meal changed“).
+Actual: the writer's plain re-run saved, but the screen never knew — it stayed open as if nothing was saved, no Undo
+was offered, and a second Save met its own write („the meal changed“, a second entry or a name clash).
+Fix: each catches DayClosedException and asks with its own continuation (`DayLockAsks.instead`), as Add food and the
+review do. Regression test F120RerunResultTest — red before, green after.
+
 ### BUG-053 A rotation dropped the „היום סגור“ question asked in the app — S3 — status: verified
 Flow: D-94 closed day × F42 „צלם ארוחה“ / Add food (shapes: interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-4)
 Steps: close today → „צלם ארוחה“ (or a food capture on the closed day) → „היום סגור. לפתוח ולהוסיף?“ → rotate.
