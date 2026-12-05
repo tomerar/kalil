@@ -2810,3 +2810,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-10 green: same tests — `ChangeBarViewModel` reads the clock's day on each update (the stored day is only a
   trigger) and `act` hides (refreshDay) instead of reverting a group made on another day. ChangeBar*, changes.*, T60*,
   F6*, Undo* = 281 tests green; ktlint + detekt green.
+- F1-11 red: F111TabsAfterOnboardingTest — `expected [TODAY, PROGRESS] but was [TODAY, FOOD, PROGRESS]`: right after
+  onboarding the graph's start is still the onboarding route (not on the stack), so a tab's
+  `popUpTo(findStartDestination)` popped nothing and every tab stacked on the last one.
+- F1-11 green: same test — every tab switch / jump to Today pops up to `TodayRoute` (`popUpToToday`), the stack's real
+  root on a normal start and after onboarding alike; `findStartDestination` is no longer used. F01*, Shell, T608/T609/
+  T612, F6*, Nav*, F109 = 141 tests green; ktlint + detekt green.

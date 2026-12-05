@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-045 Right after onboarding the tabs stacked on each other — S2 — status: verified
+Flow: F01 first launch → F60 tabs (shapes: first-time, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-3)
+Steps: finish onboarding → Today → tap Food → Progress → Back.
+Expected: one tab over Today; Back from any tab → Today. Actual: Food, Progress… piled up (Back walked through every
+tab), because the tabs popped up to the graph's start — the onboarding route, no longer on the stack.
+Fix: tab switches and jumps to Today pop up to Today itself (`popUpToToday`). Regression test
+F111TabsAfterOnboardingTest — red before, green after.
+
 ### BUG-044 The change bar showed and undid yesterday's change after 04:00 — S2 — status: verified
 Flow: F61 change bar (shapes: edge, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-2)
 Steps: log a meal in the evening → keep Kalil open past the day start (04:00) → tap „בטל“; or log something new.

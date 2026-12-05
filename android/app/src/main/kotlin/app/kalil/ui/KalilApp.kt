@@ -15,7 +15,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -95,7 +94,7 @@ fun KalilApp(
     androidx.compose.runtime.LaunchedEffect(openProgressRequest, inOnboarding) {
         if (openProgressRequest > 0 && !inOnboarding) {
             navController.navigate(ProgressRoute) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                popUpToToday(save = true)
                 launchSingleTop = true
             }
         }
@@ -110,7 +109,7 @@ fun KalilApp(
     val toToday: () -> Unit = {
         if (navController.currentDestination?.hasRoute(TodayRoute::class) != true) {
             navController.navigate(TodayRoute) {
-                popUpTo(navController.graph.findStartDestination().id)
+                popUpToToday()
                 launchSingleTop = true
             }
         }
@@ -410,9 +409,7 @@ fun KalilApp(
                                 selected = selected,
                                 onClick = {
                                     navController.navigate(top.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
+                                        popUpToToday(save = true)
                                         launchSingleTop = true
                                         restoreState = true
                                     }
@@ -504,10 +501,7 @@ fun KalilApp(
                                         onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
                                         onOpenProgress = {
                                             navController.navigate(ProgressRoute) {
-                                                popUpTo(navController.graph.findStartDestination().id) {
-                                                    saveState =
-                                                        true
-                                                }
+                                                popUpToToday(save = true)
                                                 launchSingleTop = true
                                                 restoreState = true
                                             }
@@ -834,7 +828,7 @@ private fun NavHostController.openClaudeMeal() = navigate(ClaudeMealDest) {
 /** 011 T612 (ux §10): OPEN_FEED → the More tab, then Claude on top of it (Back returns to More). */
 private fun NavHostController.openClaude() {
     navigate(app.kalil.ui.navigation.MoreRoute) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpToToday(save = true)
         launchSingleTop = true
         restoreState = true
     }
@@ -861,7 +855,7 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
 
 /** The Food tab (011 T608), as a tab switch keeps each tab's stack. */
 private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.FoodRoute) {
-    popUpTo(graph.findStartDestination().id) { saveState = true }
+    popUpToToday(save = true)
     launchSingleTop = true
     restoreState = true
 }
@@ -888,6 +882,14 @@ internal fun NavHostController.backToOrigin() {
 internal fun NavHostController.backToAdd() {
     if (!popBackStack<AddFoodDest>(inclusive = false)) backToOrigin()
 }
+
+/**
+ * F1-11: the tabs' root. Today is the bottom of the stack on every start — also right after onboarding, whose graph
+ * still starts at the onboarding route (not on the stack then, so popping up to the graph's start did nothing and
+ * the tabs stacked).
+ */
+private fun androidx.navigation.NavOptionsBuilder.popUpToToday(save: Boolean = false) =
+    popUpTo<TodayRoute> { saveState = save }
 
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {

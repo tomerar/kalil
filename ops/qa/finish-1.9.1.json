@@ -3609,14 +3609,14 @@
   "area": "bug",
   "what": "F1-10 (H4-2) Change bar `today` stale across 04:00 → shows and reverts yesterday's change.",
   "status": "fixed",
-  "evidence": "F110ChangeBarDayBoundaryTest; F1-10 commit"
+  "evidence": "F110ChangeBarDayBoundaryTest; 2da295d"
  },
  {
   "id": "B11",
   "area": "bug",
   "what": "F1-11 (H4-3) After onboarding the graph start is the onboarding route → tab `popUpTo` ignored → tabs stack, old requests re-fire.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F111TabsAfterOnboardingTest; F1-11 commit"
  },
  {
   "id": "B12",
