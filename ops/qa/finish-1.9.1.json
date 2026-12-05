@@ -3601,8 +3601,8 @@
   "id": "B09",
   "area": "bug",
   "what": "F1-09 (H4-1) `MainActivity` request counters reset on recreate → the next weight / snap-shortcut / close-day intent is ignored.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F109RequestCountersTest; F1-09 commit"
  },
  {
   "id": "B10",

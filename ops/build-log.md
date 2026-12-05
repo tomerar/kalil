@@ -2794,3 +2794,13 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   Architecture/Journal/Revert/DayLock/Backup/Restore/Undo/T60x/T61x/F10x/F4x/F0x/Sync/DataRepo/GitHub/Today/
   ReviewProposal/F30/Snap/Claude/String = 1134 tests, 1 skipped (as before), 1 failed: T416HistoryTest L9 (calendar →
   a past day; `eventually` 10 s timeout under load; passes alone, code untouched by Batch A) → flake noted for B41.
+- F1-09 red: F109RequestCountersTest (both) — `ComposeTimeoutException` waiting for the close-day heading after
+  `scenario.recreate()`: MainActivity's request counters restarted at 0 while Today's saved `handled…` stayed at 1, so
+  the next evening-check tap (and weight / „צלם ארוחה“) read as handled. The weight case was red earlier still: a tap
+  while Today was showing never showed the dialog (KalilApp's navigate(Today){launchSingleTop} replaced Today's entry
+  and the `remember`ed dialog flag was dropped).
+- F1-09 green: same tests — MainActivity saves/restores the weight, snap-now and close-day counters
+  (`onSaveInstanceState`); KalilApp acts on them through `OnNewRequest` (last handled value saved, so a restored
+  counter never re-navigates on recreate) and does not navigate when Today is already showing. The test runs without
+  the w411dp qualifier (a dialog with a text field never idles under it, T604 note). AppShell/MainShell, closeday.*,
+  F01*, ui.today.* = 286 tests green; ktlint green.

@@ -105,22 +105,19 @@ fun KalilApp(
             navController.openClaude() // 011 T612 (ux §10): More › Claude
         }
     }
-    androidx.compose.runtime.LaunchedEffect(snapNowRequest, closeDayRequest.first, inOnboarding) {
-        if ((snapNowRequest > 0 || closeDayRequest.first > 0) && !inOnboarding) {
+    // F1-09: these counters survive a recreate (MainActivity saves them), so each opens Today once per new value.
+    // Already on Today: no navigate — launchSingleTop would replace Today's entry and drop what the tap just opened.
+    val toToday: () -> Unit = {
+        if (navController.currentDestination?.hasRoute(TodayRoute::class) != true) {
             navController.navigate(TodayRoute) {
                 popUpTo(navController.graph.findStartDestination().id)
                 launchSingleTop = true
             }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(weightRequest, inOnboarding) {
-        if (weightRequest > 0 && !inOnboarding) {
-            navController.navigate(TodayRoute) {
-                popUpTo(navController.graph.findStartDestination().id)
-                launchSingleTop = true
-            }
-        }
-    }
+    OnNewRequest(snapNowRequest, !inOnboarding, toToday)
+    OnNewRequest(closeDayRequest.first, !inOnboarding, toToday)
+    OnNewRequest(weightRequest, !inOnboarding, toToday)
     val claudeFood: app.kalil.ui.claudemeal.ClaudeFoodViewModel = hiltViewModel()
     val claudeVisible by claudeFood.claudeConnected.collectAsStateWithLifecycle()
     val moreVm: app.kalil.ui.more.MoreViewModel = hiltViewModel()
@@ -952,4 +949,16 @@ private class SnapJobs {
     var opening: kotlinx.coroutines.Job? = null
 
     fun busy() = finding?.isActive == true || opening?.isActive == true
+}
+
+/** F1-09: runs [action] once for each new [request] counter value; the last handled one is saved (recreate-safe). */
+@Composable
+private fun OnNewRequest(request: Int, enabled: Boolean, action: () -> Unit) {
+    var handled by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(request, enabled) {
+        if (enabled && request > handled) {
+            handled = request
+            action()
+        }
+    }
 }

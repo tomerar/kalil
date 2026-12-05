@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-043 A widget / shortcut / evening-check tap was ignored after a rotation (and the weight tap on Today) — S2 — status: verified
+Flow: F08 weigh-in widget, F41 evening check, F42 „צלם ארוחה“ shortcut (shapes: interruption, edge)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H4-1)
+Steps: tap the evening check (sheet opens) → close it → rotate the phone (or switch language/theme) → tap it again.
+Also: Today showing → tap the weight widget.
+Expected: each tap opens its sheet/dialog/camera once. Actual: after the recreate nothing opened (MainActivity's counters
+restarted at 0, Today's saved "handled" value was higher); the weight tap on Today showed nothing (the navigate to
+Today replaced its entry and the dialog flag was lost).
+Fix: MainActivity saves the three counters; KalilApp handles each new value once (`OnNewRequest`, saved) and does not
+navigate when Today is already showing. Regression test F109RequestCountersTest — red before, green after.
+
 ### BUG-042 An Undo racing a restore wrote old rows over the restored data — S3 — status: verified
 Flow: F02 restore × F62 Undo (shapes: interruption, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-5)
 Steps: tap Undo (bar or notification) while a Replace restore is committing.

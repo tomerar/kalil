@@ -112,6 +112,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * F1-09: Today (and KalilApp) compare these counters with the last one they handled, which is saved — so the
+     * counters are saved too. Started again from 0 after a recreate, the next tap would read as already handled.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_WEIGHT, weight.intValue)
+        outState.putInt(KEY_SNAP_NOW, snapNow.intValue)
+        outState.putInt(KEY_CLOSE_DAY, closeDay.value.first)
+        outState.putString(KEY_CLOSE_DAY_DAY, closeDay.value.second)
+    }
+
+    private fun restoreRequests(saved: Bundle) {
+        weight.intValue = saved.getInt(KEY_WEIGHT)
+        snapNow.intValue = saved.getInt(KEY_SNAP_NOW)
+        closeDay.value = saved.getInt(KEY_CLOSE_DAY) to saved.getString(KEY_CLOSE_DAY_DAY)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         handle(intent)
@@ -137,7 +155,7 @@ class MainActivity : AppCompatActivity() {
             setContent { KalilTheme { app.kalil.ui.NewerDataScreen() } }
             return
         }
-        if (savedInstanceState == null) handle(intent)
+        if (savedInstanceState == null) handle(intent) else restoreRequests(savedInstanceState)
         setContent {
             val appearance by settings.appearanceFlow.collectAsState(initial = null)
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
@@ -218,5 +236,9 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val ACTION_OPEN_PROGRESS = "app.kalil.OPEN_PROGRESS"
+        private const val KEY_WEIGHT = "request_weight"
+        private const val KEY_SNAP_NOW = "request_snap_now"
+        private const val KEY_CLOSE_DAY = "request_close_day"
+        private const val KEY_CLOSE_DAY_DAY = "request_close_day_day"
     }
 }
