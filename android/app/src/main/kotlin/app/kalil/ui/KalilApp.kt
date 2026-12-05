@@ -544,7 +544,7 @@ fun KalilApp(
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
-                            onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
+                            onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name, day = day)) },
                             // 007 FR-M05 / A-14: „לא מצאת…“ → manual entry with the name (or the kcal) and the meal.
                             onManual = { slot, name, kcal ->
                                 navController.navigate(
@@ -592,7 +592,7 @@ fun KalilApp(
                             onBack = { navController.popBackStack() },
                             // T413 (G30): a miss → the My food form with the barcode only; Save logs it.
                             onCreateFromLabel = { code ->
-                                navController.navigate(MyFoodEditDest(barcode = code, slot = slot))
+                                navController.navigate(MyFoodEditDest(barcode = code, slot = slot, day = barcodeDay))
                             },
                             // 007 FR-M25 / A-2: manual entry carries the barcode; Claude only gets the meal and day.
                             onManual = { code ->

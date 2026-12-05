@@ -366,7 +366,8 @@ class MyFoodEditViewModel
             handle.remove<String>(FORM)
             // T413: a food made from the label is what he is eating now — log it.
             val logged = if (f.barcode != null) {
-                library.logMyFood(saved.id, FoodAmount.Grams(f.eatenGrams.num()!!), s.slot, entryId)
+                val day = handle.get<String>("day") // F1-12: the scan's day (an earlier day from Add food)
+                library.logMyFood(saved.id, FoodAmount.Grams(f.eatenGrams.num()!!), s.slot, entryId, day = day)
                     ?.also(undo::emit) != null
             } else {
                 false

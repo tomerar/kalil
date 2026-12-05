@@ -3616,14 +3616,14 @@
   "area": "bug",
   "what": "F1-11 (H4-3) After onboarding the graph start is the onboarding route → tab `popUpTo` ignored → tabs stack, old requests re-fire.",
   "status": "fixed",
-  "evidence": "F111TabsAfterOnboardingTest; F1-11 commit"
+  "evidence": "F111TabsAfterOnboardingTest; d6fa7d9"
  },
  {
   "id": "B12",
   "area": "bug",
   "what": "F1-12 (H3-1) My foods / create-from-label in Add food opened on a past day log onto today (no `day` in the route).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F112MyFoodsOnPastDayTest; F1-12 commit"
  },
  {
   "id": "B13",

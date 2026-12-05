@@ -2816,3 +2816,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-11 green: same test — every tab switch / jump to Today pops up to `TodayRoute` (`popUpToToday`), the stack's real
   root on a normal start and after onboarding alike; `findStartDestination` is no longer used. F01*, Shell, T608/T609/
   T612, F6*, Nav*, F109 = 141 tests green; ktlint + detekt green.
+- F1-12 red: F112MyFoodsOnPastDayTest (3) — `logicalDay expected 2026-11-05 but was 2026-11-07`: My foods and the
+  label form (a barcode miss) opened from Add food on an earlier day logged onto today; `MyFoodsDest` /
+  `MyFoodEditDest` had no day and KalilApp did not pass one.
+- F1-12 green: same tests — both routes carry `day`; Add food passes its day to My foods, the barcode miss passes the
+  scan's day to the label form; `MyFoodsViewModel.log` and the label log in `MyFoodEditViewModel.save` hand it to
+  `LibraryRepository.logMyFood(day = …)`. ui.library.*, F25/F38/F40, T408/T413/T511, Barcode* = 113 tests green;
+  ktlint + detekt green. (Disk full mid-run: the VM volume had 194 MB left; pruned Gradle build-cache entries older
+  than 3 h, 15 G → 2.5 G — cache only.)

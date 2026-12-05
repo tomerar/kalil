@@ -242,7 +242,7 @@ class MyFoodsViewModel
             saving = true
             try {
                 val outcome = withContext(NonCancellable) {
-                    library.logMyFood(s.food.id, amount, slot.value, entryId)
+                    library.logMyFood(s.food.id, amount, slot.value, entryId, day = handle.get<String>("day"))
                 }
                 outcome?.let(undo::emit)
                 if (outcome != null) {

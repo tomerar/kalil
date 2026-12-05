@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-046 My foods and „צור מהתווית“ logged onto today from an earlier day's Add food — S2 — status: verified
+Flow: F25 My foods, F06 barcode miss, T408 earlier day (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-1)
+Steps: Today › ‹ (an earlier day) › Add food › My foods › a food › Log; or › barcode › not found › create from the label
+› Save.
+Expected: the food lands on the earlier day (T408: every way of logging keeps the day). Actual: it landed on today.
+Fix: `MyFoodsDest` and `MyFoodEditDest` carry `day`; Add food / the barcode miss pass it; both view models log with it.
+Regression test F112MyFoodsOnPastDayTest — red before, green after.
+
 ### BUG-045 Right after onboarding the tabs stacked on each other — S2 — status: verified
 Flow: F01 first launch → F60 tabs (shapes: first-time, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-3)
 Steps: finish onboarding → Today → tap Food → Progress → Back.
