@@ -2804,3 +2804,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   counter never re-navigates on recreate) and does not navigate when Today is already showing. The test runs without
   the w411dp qualifier (a dialog with a text field never idles under it, T604 note). AppShell/MainShell, closeday.*,
   F01*, ui.today.* = 286 tests green; ktlint green.
+- F1-10 red: F110ChangeBarDayBoundaryTest (both) — with Kalil open across 04:00 (no resume): the bar's Undo deleted
+  yesterday's meal (`expected: null but was: 1794085260000` deletedAt), and today's first change never showed — the
+  bar still showed yesterday's (its `today` was read only at init and on resume).
+- F1-10 green: same tests — `ChangeBarViewModel` reads the clock's day on each update (the stored day is only a
+  trigger) and `act` hides (refreshDay) instead of reverting a group made on another day. ChangeBar*, changes.*, T60*,
+  F6*, Undo* = 281 tests green; ktlint + detekt green.

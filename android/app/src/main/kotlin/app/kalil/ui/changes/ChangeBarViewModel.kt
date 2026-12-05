@@ -42,17 +42,20 @@ class ChangeBarViewModel
         private val journal: ChangeJournalRepository,
         private val clock: DayClock,
     ) : ViewModel() {
+        /** Re-reads the bar when the day may have moved on; the day itself is read from the clock on each update. */
         private val today = MutableStateFlow<String?>(null)
         private val blocked = MutableStateFlow<Pair<String, List<RowKey>>?>(null)
 
         val state: StateFlow<BarUi?> = combine(journal.groups(), journal.medOn, today, blocked) {
             groups,
             medOn,
-            day,
+            _,
             b,
             ->
+            // F1-10: the clock's day, not the one read at the last resume — Kalil may stay open across 04:00.
+            val day = clock.today()
             val metas = groups.map { it.meta }
-            val shown = day?.let { ChangeGroups.bar(metas, it, medOn) }
+            val shown = ChangeGroups.bar(metas, day, medOn)
             shown?.let { g ->
                 val action = ChangeGroups.barAction(g, metas)
                 BarUi(
@@ -92,6 +95,11 @@ class ChangeBarViewModel
             if (!taps.start()) return
             viewModelScope.launch {
                 try {
+                    // F1-10: a bar left on screen across the day start never reverts yesterday's change; it hides.
+                    if (g.madeDay != clock.today()) {
+                        refreshDay()
+                        return@launch
+                    }
                     val result = journal.revert(g.groupId)
                     blocked.value = (result as? RevertResult.Changed)?.let { g.groupId to it.rows }
                 } finally {

@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-044 The change bar showed and undid yesterday's change after 04:00 — S2 — status: verified
+Flow: F61 change bar (shapes: edge, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-2)
+Steps: log a meal in the evening → keep Kalil open past the day start (04:00) → tap „בטל“; or log something new.
+Expected: a new logical day hides the bar (ux §6.3); today's first change shows; yesterday is never undone from it.
+Actual: the bar's day was read only when the app came back to the foreground — „בטל“ deleted yesterday's meal, and the
+new change stayed hidden behind yesterday's.
+Fix: `ChangeBarViewModel` reads the day from the clock on each update; `act` hides a group made on another day
+instead of reverting it. Regression test F110ChangeBarDayBoundaryTest — red before, green after.
+
 ### BUG-043 A widget / shortcut / evening-check tap was ignored after a rotation (and the weight tap on Today) — S2 — status: verified
 Flow: F08 weigh-in widget, F41 evening check, F42 „צלם ארוחה“ shortcut (shapes: interruption, edge)  ·  Build: 1.9.0
 (finish-1.9.1 hunt H4-1)

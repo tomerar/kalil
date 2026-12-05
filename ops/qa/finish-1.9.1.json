@@ -3602,14 +3602,14 @@
   "area": "bug",
   "what": "F1-09 (H4-1) `MainActivity` request counters reset on recreate → the next weight / snap-shortcut / close-day intent is ignored.",
   "status": "fixed",
-  "evidence": "F109RequestCountersTest; F1-09 commit"
+  "evidence": "F109RequestCountersTest; 9f69552"
  },
  {
   "id": "B10",
   "area": "bug",
   "what": "F1-10 (H4-2) Change bar `today` stale across 04:00 → shows and reverts yesterday's change.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F110ChangeBarDayBoundaryTest; F1-10 commit"
  },
  {
   "id": "B11",
