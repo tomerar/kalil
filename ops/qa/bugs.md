@@ -31,7 +31,7 @@ Steps: Add food for lunch → two searched foods + quick calories + a barcode pr
 Expected: one number everywhere — the tray, the edit sheet and History round (308).
 Actual: the tray said „308 kcal“, home and Food „307“: Today cut the fraction (`toInt`) while the tray rounded.
 Fix: TodayViewModel rounds (`roundToInt`) the day's eaten total, the meal totals and each row, like `MealTray.summary`.
-Regression test F65HomeBudgetTest „J4 F63_U1 BUG-075 lunch - search x2, quick calories and a barcode …“ — red before
+Regression test F65HomeBudgetTest „J4 F63_U1 BUG-075 lunch - search x2, quick kcal, a barcode …“ — red before
 (home 307), green after; screenshot goldens unchanged.
 
 ### BUG-074 The change bar kept yesterday's sentence on screen with Kalil left open across 04:00 — S4 — status: verified
