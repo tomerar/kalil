@@ -3064,3 +3064,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   874/874; buildSrc 25/25; full :app:testDebugUnitTest 2008 tests, 0 failures, 1 skipped (BackupFixtureTest's
   writer, `assumeTrue(KALIL_WRITE_FIXTURE)`, as before); no B41 timeouts this run. Schema 6 (FROZEN_V6_SHA256),
   backup format 4, goldens and alpha-debug.keystore untouched.
+- F1-40 ponytail removals (B40; each removal re-proved by grep over src/main + src/test of every module just before
+  it — only the declaration and its own tests remained):
+  - 40a: F03_B1 repointed from `BackupStatusViewModel.broken` to the real banner `TodayUiState.backupBroken`
+    (`todayViewModel(t, s)`, also counts a stale backup, R06) — green with the old class still present (7/7), then
+    `ui/today/BackupStatusViewModel.kt` deleted (no injection site, no screen used it). No test removed.

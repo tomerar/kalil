@@ -25,7 +25,9 @@ import app.kalil.backup.RestoreService
 import app.kalil.data.settings.SettingsStore
 import app.kalil.data.testLocal
 import app.kalil.ui.settings.BackupSettingsViewModel
-import app.kalil.ui.today.BackupStatusViewModel
+import app.kalil.ui.today.TodayViewModel
+import app.kalil.ui.today.stopViewModels
+import app.kalil.ui.today.todayViewModel
 import app.kalil.work.BackupScheduler
 import app.kalil.work.BackupWorker
 import com.google.common.truth.Truth.assertThat
@@ -63,7 +65,12 @@ class F03BackupFlowTest : FlowTest() {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
-    @After fun reset() = Dispatchers.resetMain()
+    private val made = mutableListOf<TodayViewModel>()
+
+    @After fun reset() {
+        stopViewModels(made)
+        Dispatchers.resetMain()
+    }
 
     /** A folder whose disk can fill up (partial write, then ENOSPC) or silently corrupt what it stores. */
     private class FlakyFolder(private val real: BackupFolder) : BackupFolder by real {
@@ -155,10 +162,11 @@ class F03BackupFlowTest : FlowTest() {
             if (revoked || uri != "content://re-picked") throw SecurityException("Permission Denial")
             FileBackupFolder(root)
         }
-        val banner = BackupStatusViewModel(s)
+        // The real banner: Today's `backupBroken` (no folder, a failed write, or a stale backup — R06).
+        val banner = todayViewModel(t, s).also { made += it }
         logMeal("Before")
         assertThat(service.backUpToFolder()).isEqualTo(BackupOutcome.Failed(BackupErrorCode.FOLDER_UNAVAILABLE))
-        assertThat(realTime { banner.broken.first { it } }).isTrue()
+        assertThat(realTime { banner.state.first { it.backupBroken }.backupBroken }).isTrue()
 
         logMeal("While broken") // logging is never blocked by a broken backup
         assertThat(t.db.foodEntryDao().all()).hasSize(2)
@@ -174,7 +182,7 @@ class F03BackupFlowTest : FlowTest() {
             t.db,
         )
         settingsVm.folderPicked(Uri.parse("content://re-picked"))
-        assertThat(realTime { banner.broken.first { !it } }).isFalse()
+        assertThat(realTime { banner.state.first { !it.backupBroken }.backupBroken }).isFalse()
         val parsed = service.serializer().parse(latest().readText())
         assertThat(parsed.data.foodEntries).hasSize(2)
     }
