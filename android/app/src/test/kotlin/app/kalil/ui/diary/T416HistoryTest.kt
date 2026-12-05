@@ -138,6 +138,7 @@ class T416HistoryTest {
         profile()
         rig.log("Soup", 300.0, MealSlot.LUNCH, day = "2026-10-17")
         compose.setContent { rig.TodayWithCalendar() }
+        until { rig.screenLoaded() } // B41: tap once the screen is in
         with(rig) {
             compose.onNodeWithContentDescription("Calendar: go to any day").tap()
             until { compose.onNodeWithText("Go to a day").assertExists().let { true } }
@@ -147,7 +148,10 @@ class T416HistoryTest {
             val day = LocalDate.of(2026, 10, 17)
             until { dayNode(day).assertExists().let { true } }
             dayNode(day).assertExists()
-            compose.onNode(hasContentDescription("${fullDate(day)}, some logging")).tap()
+            // B41: the month's dots come from History's read — the day reads „some logging“ once that read is in.
+            val logged = hasContentDescription("${fullDate(day)}, some logging")
+            until { compose.onAllNodes(logged).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(logged).tap()
         }
         until { rig.vm.state.value.day == "2026-10-17" }
         assertThat(rig.taps).isEqualTo(3) // P10: not in the spec's table → at most 3 (T416)

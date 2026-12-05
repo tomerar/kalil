@@ -101,6 +101,15 @@ class F41CloseDaySheetTest {
 
     private fun text(t: String) = hasText(t)
 
+    /**
+     * B41: the sheet's own snackbar Undo. The change bar under Today says „Undo“ too; until the journal's flow
+     * re-emits it can still be on an earlier change (the profile, the snapped photo), so `onAllNodes(Undo)[0]` could
+     * revert that one instead — gate run 1 failed FR-E08 at „the row comes back“ this way.
+     */
+    private val sheetUndo = hasText("Undo") and !androidx.compose.ui.test.hasAnyAncestor(
+        androidx.compose.ui.test.hasTestTag(app.kalil.ui.changes.CHANGE_BAR_TAG),
+    )
+
     private fun cd(t: String) = hasContentDescription(t)
 
     /** A TalkBack text with its number's bidi marks removed (Hebrew wraps digits, §11). */
@@ -207,7 +216,7 @@ class F41CloseDaySheetTest {
         node(text("Marked: didn't eat Breakfast"))
         node(text("Missing: Lunch"))
         // Undo from the sheet's snackbar brings the row back.
-        tap(text("Undo"))
+        tap(sheetUndo)
         until { state()?.skippedSlots == "" }
         node(text("Missing: Breakfast, Lunch"))
         // Skip lunch: Today's lunch card shows the quiet line; no hero, no snap chip, no reminder, ticked widget row.
@@ -259,7 +268,7 @@ class F41CloseDaySheetTest {
         val e = runBlocking { rig.food.get(id) }!!
         assertThat(e.entry.source).isEqualTo(FoodSource.ESTIMATE)
         assertThat(e.entry.photoPath).isEqualTo("photos/missing.jpg")
-        tap(text("Undo"))
+        tap(sheetUndo)
         until { runBlocking { rig.food.get(id) }?.entry?.aiStatus == AiStatus.PENDING }
     }
 

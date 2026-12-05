@@ -66,6 +66,7 @@ class F48SideEffectTest {
         }
         rig.withMed = true
         compose.setContent { rig.Today() }
+        until { rig.screenLoaded() } // B41: tap once the screen is in
         until {
             runCatching {
                 compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())

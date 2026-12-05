@@ -1,7 +1,11 @@
 package app.kalil.ui
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 
 /**
  * T453 (flaky F12_G1 root cause): `waitUntil { runBlocking { db… } }` blocks the Robolectric main looper during
@@ -30,4 +34,27 @@ fun ComposeTestRule.toFoodTab() {
     waitUntilAtLeastOneExists(tab, 10_000)
     onNode(tab).performClick()
     waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Log something"), 10_000)
+}
+
+/**
+ * B41 (lost taps in full runs): a screen whose data arrives in several emissions (Room and DataStore reads off the
+ * main thread — a banner, a hint, the med card's lines) can move a node the test has just scrolled to off the
+ * screen. `performClick()` then injects the touch at a point outside the window: the tap is lost and the test waits
+ * 10–30 s for an effect that never comes. This clicks only while some of the node is on screen — the check and the
+ * click see the same layout — and otherwise scrolls it back into view and tries again. Still exactly one click.
+ */
+fun SemanticsNodeInteraction.clickOnScreen(timeoutMs: Long = 10_000) {
+    val end = System.currentTimeMillis() + timeoutMs
+    while (true) {
+        var clicked = false
+        performTouchInput {
+            if (visibleSize.width > 0 && visibleSize.height > 0) {
+                click()
+                clicked = true
+            }
+        }
+        if (clicked) return
+        check(System.currentTimeMillis() < end) { "the node was never on screen to click in $timeoutMs ms" }
+        runCatching { performScrollTo() }
+    }
 }

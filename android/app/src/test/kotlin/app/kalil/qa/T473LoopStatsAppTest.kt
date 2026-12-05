@@ -121,6 +121,18 @@ class T473LoopStatsAppTest {
 
     private fun snap() = compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
 
+    /**
+     * B41: the app reads the handoff flag on Dispatchers.IO (`ClaudeFoodViewModel.handoffEnabled`); waitForIdle does
+     * not wait for that read. A Snap before the app has the flag goes down the other route (or, while it is still
+     * null, is ignored by design — R1-06), so the test waited 10 s for a route that never came under full-run load.
+     */
+    private fun appSees(handoff: Boolean) {
+        val claude = androidx.lifecycle.ViewModelProvider(compose.activity)[
+            app.kalil.ui.claudemeal.ClaudeFoodViewModel::class.java,
+        ]
+        compose.eventually { claude.handoffEnabled.value == handoff }
+    }
+
     private fun waitClock(done: () -> Boolean) = compose.eventually {
         compose.mainClock.advanceTimeBy(500)
         done()
@@ -157,13 +169,14 @@ class T473LoopStatsAppTest {
         val request = androidx.compose.runtime.mutableIntStateOf(0)
         runBlocking { local.setHandoffEnabled(true) }
         app(request)
+        appSees(handoff = true)
         snap()
         tap("Take a photo")
         tap("Send to Claude")
         waitClock { sent.size == 1 }
         importAndConfirm(request, "T473 on", 380)
         runBlocking { local.setHandoffEnabled(false) }
-        compose.waitForIdle()
+        appSees(handoff = false)
         snap()
         waitClock { opened.size == 1 }
         importAndConfirm(request, "T473 off", 300)
@@ -220,6 +233,7 @@ class T473LoopStatsAppTest {
             ) { KalilTheme { KalilApp(startInOnboarding = false) } }
         }
         compose.toFoodTab()
+        appSees(handoff = true)
         snap()
         tap("Take a photo")
         waitFor("Only this photo")

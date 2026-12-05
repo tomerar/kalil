@@ -7,7 +7,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -28,6 +27,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
+import app.kalil.ui.clickOnScreen
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +70,24 @@ class TodayRig(dir: File) {
             t.dayClock,
         ).also { it.tapWindowMs = 0 } // scripted taps follow each other at once (R11's window: its own tests)
     }
+
+    /**
+     * B41: Today's first full state is in. Before its view model has loaded, the list holds only part of the screen
+     * (the med card can be there already); the header, a banner and the area cards arrive with the load and push what
+     * the test scrolled to off screen — and out of composition, taking an open dose sheet with it. Tap after this.
+     */
+    fun screenLoaded(): Boolean = !(restarted ?: vm).state.value.loading
+
+    /**
+     * B41: the bar shows the newest change in the journal — the one the test just made. Until the journal's flow
+     * re-emits, the bar can still show an earlier group (the medication saved in the set-up), and [bar]'s `act()`
+     * would revert that one (F47_G1 waited 30 s for a dose Undo that never came, full run only).
+     */
+    fun barOnNewest(): Boolean {
+        val newest = runBlocking { t.db.changeJournalDao().all().lastOrNull()?.groupId } ?: return false
+        return bar.state.value?.group?.groupId == newest
+    }
+
     val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
     val selected = SelectedDay(t.dayClock)
     var taps = 0
@@ -408,10 +426,10 @@ class TodayRig(dir: File) {
     /** How often the card opened the module's place. */
     var medOpened = 0
 
-    /** One performed action (P10). */
+    /** One performed action (P10) — on screen (B41: [app.kalil.ui.clickOnScreen]). */
     fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction = also {
         taps++
-        performClick()
+        clickOnScreen()
     }
 
     /** One long-press (≈ 500 ms, FR-L04) — one action. */

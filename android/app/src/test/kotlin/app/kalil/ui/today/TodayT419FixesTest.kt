@@ -92,6 +92,7 @@ class TodayT419FixesTest {
     }
 
     private fun openWaterArea() = with(rig) {
+        until { screenLoaded() } // B41: tap once the screen is in
         val water = res().getString(R.string.area_water) + ", "
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
             .performScrollToNode(hasContentDescription(water, substring = true))

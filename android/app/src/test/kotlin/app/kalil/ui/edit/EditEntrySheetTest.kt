@@ -98,13 +98,19 @@ class EditEntrySheetTest {
                     val vm = remember(id) {
                         EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), food, UndoEvents(), t.dayClock)
                     }
+                    sheet = vm
                     EditEntrySheet(vm, onClose = { open = null })
                 }
             }
         }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Shakshuka + 2 slices bread"))
         compose.onNodeWithText("Shakshuka + 2 slices bread").tap()
+        // B41: the sheet reads the entry off the main thread — its fields exist once the form is loaded (a slow read
+        // in a full run left performScrollTo() with no node to find).
+        compose.eventually { sheet?.state?.value?.form != null }
     }
+
+    private var sheet: EditEntryViewModel? = null
 
     private fun item(name: String) = runBlocking { food.get("e1")!!.items.single { it.name == name } }
 
