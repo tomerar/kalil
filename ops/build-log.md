@@ -2730,3 +2730,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   covers the data path.
 - Local beta: `app.kalil.beta` 1.9.0-beta.114 (10900114), fixed key 3F:24:7B…, smoke OK, 20.1 MB, sha256 4c674638…;
   sent as a chat file. Next run number 115.
+
+## v1.9.1 (finish)
+- Phase 0 (2026-12-05): branch `finish-1.9.1` from main 189214c. Checklist `ops/qa/finish-1.9.1.json` (506 items: 63
+  flows × 7 shapes, J1–J20, I01–I10, D01–D23 owner decisions, Q01–Q12 quality). 27 flow-shapes have no catalog case
+  yet (to design in Phase 3). No emulator/device and no ponytail/EGM plugin in this container (noted per item).
