@@ -128,6 +128,9 @@ class F135FoodEntryPolishTest {
         compose.waitUntilAtLeastOneExists(hasTestTag("add-quick"), 10_000)
         compose.onNode(hasTestTag("add-quick")).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Logged 350 kcal"), 10_000)
+        // B41: line 2's name comes from the tray's read of the saved entry, a moment after the log (run 3 under a CPU
+        // hog read it before: name "" then „Quick calories“) — keep line 2 as the bar draws it, then compare.
+        until { (add.flow.tray.value.last as? app.kalil.ui.add.TrayChange.Added)?.name?.isNotEmpty() == true }
 
         val line2 = add.flow.tray.value.last
         assertThat(line2).isNotNull()

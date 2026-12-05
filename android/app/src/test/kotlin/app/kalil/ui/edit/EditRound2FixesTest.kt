@@ -28,6 +28,8 @@ import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -78,9 +80,18 @@ class EditRound2FixesTest {
 
     /** The "Changes not saved" events of [vm], collected while the test runs. */
     private fun unsaved(vm: EditEntryViewModel): MutableList<NotSaved> {
-        val seen = mutableListOf<NotSaved>()
+        val seen = java.util.Collections.synchronizedList(mutableListOf<NotSaved>())
         CoroutineScope(Dispatchers.Unconfined).launch { vm.closedUnsaved.collect { seen += it } }
         return seen
+    }
+
+    /**
+     * B41: [closing] (a dismiss) has run and [events] holds [n] answers. The sheet's state flips before its event is
+     * sent, and an Unconfined collector's resume can be queued behind the sender: under a CPU hog FT3-01 read [] here.
+     */
+    private suspend fun settled(closing: Job, events: List<NotSaved>, n: Int) = real {
+        closing.join()
+        while (synchronized(events) { events.size } < n) delay(5)
     }
 
     /** Typed one character at a time, as a finger does (1.0.1 lesson). */
@@ -102,8 +113,9 @@ class EditRound2FixesTest {
         val vm = sheet(id)
         val events = unsaved(vm)
         assertThat(vm.state.value.newItem).isNotNull() // the blank form he never touched
-        vm.dismiss()
+        val closing = vm.dismiss()
         real { vm.state.first { it.done } }
+        settled(closing, events, 0)
         assertThat(events).isEmpty() // nothing to restore: no snackbar
         assertThat(food.get(id)!!.entry.updatedAt).isEqualTo(before)
         assertThat(undo.flow.replayCache).isEmpty()
@@ -117,8 +129,9 @@ class EditRound2FixesTest {
             val vm = sheet(id)
             val events = unsaved(vm)
             vm.typeName("Ome") // no calories yet: it can't be added as typed
-            vm.dismiss()
+            val closing = vm.dismiss()
             real { vm.state.first { it.newItemInvalid } }
+            settled(closing, events, 1)
             assertThat(events).hasSize(1) // the sheet closes; Today offers Restore
             assertThat(vm.state.value.done).isFalse() // the draft stays for Restore
             assertThat(vm.state.value.newItem!!.name).isEqualTo("Ome")
@@ -133,13 +146,15 @@ class EditRound2FixesTest {
         val vm = sheet(id)
         val events = unsaved(vm)
         vm.typeAmount(0, "") // he cleared it
-        vm.dismiss()
+        val closing = vm.dismiss()
         real { vm.state.first { it.invalid.isNotEmpty() } }
+        settled(closing, events, 1)
         assertThat(events).hasSize(1)
         assertThat(food.get(id)!!.items.single().grams).isEqualTo(200.0)
         // A second dismiss of the same draft (he closed it again after Restore) is the same answer, never a trap.
-        vm.dismiss()
+        val again = vm.dismiss()
         real { vm.state.first { it.rejects >= 2 } }
+        settled(again, events, 2)
         assertThat(events).hasSize(2)
     }
 
@@ -208,8 +223,9 @@ class EditRound2FixesTest {
         val events = unsaved(vm)
         vm.typeAmount(0, "150")
         vm.save()
-        vm.dismiss() // the swipe right after the tap
+        val closing = vm.dismiss() // the swipe right after the tap
         real { vm.state.first { it.done } }
+        settled(closing, events, 0)
         assertThat(events).isEmpty() // no "not saved", no bounce
         assertThat(food.get(id)!!.items.single().grams).isEqualTo(150.0)
         assertThat(undo.flow.replayCache.filterIsInstance<UndoEvent.Edited>()).hasSize(1)
