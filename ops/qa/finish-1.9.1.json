@@ -3630,14 +3630,14 @@
   "area": "bug",
   "what": "F1-13 (H3-2) Items saved on a step (manual, barcode, My foods, label, review) never reach the tray.",
   "status": "fixed",
-  "evidence": "F113StepAddsReachTrayTest; F1-13 commit"
+  "evidence": "F113StepAddsReachTrayTest; e0be5cc"
  },
  {
   "id": "B14",
   "area": "bug",
   "what": "F1-14 (H5-1) `SyncWorker` STATE run re-arms with REPLACE on its own unique name → cancels itself.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F114StatePushChainTest; F1-14 commit"
  },
  {
   "id": "B15",

@@ -2832,3 +2832,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   takes each `UndoEvent.Logged` the steps offer while the flow is open into the tray (`AddFlow.fromStep`, never an
   entry twice; ×N key `step`), and its own logs enter the tray before their Undo is offered. ui.add.*, ui.library.*,
   F37–F39, F63, T612a, Undo* = 354 tests green; ktlint + detekt green.
+- F1-14 red: F114StatePushChainTest — `expected SUCCEEDED but was null`: the :50 STATE run re-armed itself first with
+  `scheduleStatePush()` (REPLACE) on its own unique name `sync-state`, which cancelled and deleted the running run —
+  `state/now.json` was never pushed.
+- F1-14 green: same test — `SyncWorker` re-arms the next :50 run in a `finally` (NonCancellable) with
+  APPEND_OR_REPLACE, chained after the running run (the next delay is computed when this one ends); a STATE run that
+  used up its retries ends SUCCEEDED so the chained next run is not failed with it. F114, *Sync*, F07, work.*,
+  ClaudeFeed* = 62 tests green; ktlint + detekt green.

@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-048 The hourly :50 state push cancelled itself — S2 — status: verified
+Flow: F07 Claude companion sync (shapes: good, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-1)
+Steps: Claude sync set up → wait for :50.
+Expected: `state/now.json` is pushed (and pulled after) every hour at :50; the next :50 run waits.
+Actual: the run re-armed the next one first with REPLACE on its own unique name, which cancelled and deleted the
+running run — the hourly state never reached the data repo (Claude's hourly review read a stale state).
+Fix: the next :50 run is chained after this one (APPEND_OR_REPLACE, in a `finally`); a STATE run out of retries
+ends SUCCEEDED so the chain lives. Regression test F114StatePushChainTest — red before, green after.
+
 ### BUG-047 Items saved on a step of Add food never reached the meal tray — S2 — status: verified
 Flow: F63 add flow + meal tray (shapes: good, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-2)
 Steps: Add food › My foods (or manual entry, barcode, create from the label, a review) › save → back in Add food.
