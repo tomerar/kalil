@@ -1604,3 +1604,9 @@ Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל 
 3. **J4 "edit one in the tray" (v1.9.1 brief).** The tray has no edit (finish, ✕ with Undo, quick-calories save); edit
    inside the tray is D11-10, deferred to 1.9.2. Assumed: (a) J4 is tested with the item edited from Food after
    „סיום“, and tray edit stays in 1.9.2. (b) Build tray edit now. — status: assumed (a), to confirm.
+4. **Pruning the safety copies to the newest 3 (F1-31, 010 A-25).** A-25 asks to exclude `restore-safety/` from Auto
+   Backup *and* keep the newest 3; the backup contract (`contracts/backup-format.md` › Folder safety rules) says they
+   are never pruned automatically („trying copies one by one must not lose the oldest“), and with no backup folder the
+   phone's copy is the only one. Data safety → the safer option: (a) exclude them from Auto Backup and device
+   transfer (done: the 25 MB quota no longer fills) and keep every copy; he deletes them in Settings › Backups. (b) Also
+   prune to the newest 3 (contract change). — status: assumed (a), to confirm.

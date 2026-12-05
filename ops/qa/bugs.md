@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-065 The restore safety copies counted toward the Auto Backup quota — S3 — status: verified
+Flow: F03 backup / restore × Android Auto Backup (shapes: edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-4)
+Steps: a few Replace restores (each keeps `files/restore-safety/kalil-before-restore-….json`, a full backup).
+Expected (010 A-25, S-3): the copies stay on the phone and in the backup folder, outside Auto Backup.
+Actual: they were in the cloud backup and device transfer; past 25 MB Android stops the app's cloud backup silently.
+Fix: `restore-safety/` excluded in both rule files. (Pruning to the newest 3: not done — the contract keeps every
+copy; ops/questions.md.) Regression test F131RestoreSafetyAutoBackupTest — red before, green after.
+
 ### BUG-064 The retired `publish_release.py` still published a beta as Latest — S3 — status: verified
 Flow: release path D-92 (shapes: bad)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-2)
 Steps: `python3 android/scripts/publish_release.py --version … --run … --sha …` with a token.

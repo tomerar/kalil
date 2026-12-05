@@ -2959,3 +2959,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-30 green: same test (`--dry-run` and a full publish both exit 3 with the D-92 line, no API call) — the script is
   a refusing stub; the publish code went (D-92: only Actions › release publishes). Kept as a file because
   ops/local-release.md §5 and the kalil-release skill name it as retired.
+- F1-31 red: F131RestoreSafetyAutoBackupTest — `backup_rules.xml expected to contain: file:restore-safety/ but was:
+  [… file:crash/, file:restore-pending/]` (each Replace restore's full safety copy counted toward the 25 MB Auto
+  Backup quota; above it the cloud backup stops silently, S-3).
+- F1-31 green: same test — `restore-safety/` excluded in backup_rules.xml and in data_extraction_rules.xml (cloud +
+  device transfer); AutoBackupRulesTest green. „Keep the newest 3“ not done: the backup contract says safety copies
+  are never pruned automatically and the phone's copy can be the only one (no folder) — data safety, the safer
+  option; logged in ops/questions.md (v1.9.1 finish, item 4, assumed, to confirm).
