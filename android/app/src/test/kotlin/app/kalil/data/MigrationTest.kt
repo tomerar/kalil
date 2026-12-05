@@ -568,6 +568,15 @@ class MigrationTest {
         assertThat(hash).isEqualTo(FROZEN_V5_SHA256)
     }
 
+    @Test
+    fun v6_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
+        // D-58 / T614: v1.9.0 releases schema 6; any later change is a 6 → 7 migration, never an edit of 6.json.
+        val json = File("schemas/${KalilDatabase::class.java.name}/6.json").readText()
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        assertThat(hash).isEqualTo(FROZEN_V6_SHA256)
+    }
+
     private companion object {
         val MED_TABLES = listOf("med_settings", "medication", "med_dose", "med_side_effect", "med_task")
 
@@ -579,5 +588,8 @@ class MigrationTest {
 
         /** Set at T575, v1.8.0 (D-58, D-81): schema 5 left the branch; any change is a 5→6 migration, never an edit. */
         const val FROZEN_V5_SHA256 = "9e9af5405693bb8ce4e945a815ccf89443fe4892c3beb8dc45e5c4d5797d5159"
+
+        /** Set at T614, v1.9.0 (D-58, D-88): schema 6 left the branch; any change is a 6→7 migration, never an edit. */
+        const val FROZEN_V6_SHA256 = "88460a1b68b7161f467388d312eae99977ae64911b25a915e44293c4de2f90bc"
     }
 }

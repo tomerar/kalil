@@ -83,7 +83,11 @@ fun DiaryRoute(onOpenDay: () -> Unit, viewModel: HistoryViewModel = hiltViewMode
  * mark; the calendar icon opens the month view (P8: two ways to any day, with Today's calendar icon).
  */
 @Composable
-fun DiaryScreen(state: HistoryUiState, onOpen: (LocalDate) -> Unit, title: String = stringResource(R.string.nav_diary)) {
+fun DiaryScreen(
+    state: HistoryUiState,
+    onOpen: (LocalDate) -> Unit,
+    title: String = stringResource(R.string.nav_diary),
+) {
     var calendar by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Row(
