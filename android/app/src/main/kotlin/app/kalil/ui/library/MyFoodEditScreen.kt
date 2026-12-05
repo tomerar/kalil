@@ -399,6 +399,8 @@ private fun PartEditor(
         modifier = Modifier.padding(horizontal = 16.dp),
         problem = when {
             bad && part.name.isBlank() -> app.kalil.ui.components.EditorField.NAME
+            bad && app.kalil.ui.add.macrosAboveMax(part.protein, part.carbs, part.fat) ->
+                app.kalil.ui.components.EditorField.MACROS
             bad -> app.kalil.ui.components.EditorField.KCAL
             else -> null
         },
@@ -414,6 +416,10 @@ private fun Problem(problem: FormProblem?) {
         FormProblem.NAME -> stringResource(R.string.error_item_name)
         FormProblem.KCAL -> stringResource(R.string.my_food_err_kcal)
         FormProblem.MACROS -> stringResource(R.string.error_item_macros)
+        FormProblem.MACROS_MAX -> stringResource(
+            R.string.error_item_macros_max,
+            formatNumber(NutritionValidator.MAX_MACRO_G.toInt()),
+        )
         FormProblem.WEIGHT, FormProblem.EATEN -> stringResource(R.string.error_range_grams, maxGrams)
         FormProblem.BARCODE_WEIGHT -> stringResource(R.string.my_food_err_barcode_weight)
         FormProblem.PORTIONS -> stringResource(R.string.my_food_err_portions)

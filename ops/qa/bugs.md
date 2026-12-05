@@ -104,6 +104,8 @@ Actual: 28,000 kcal / 10,000 kcal items were logged; 5,000 g of protein was save
 Fix: the amount step and the barcode refuse an amount above the caps (Log off, „Calories for this food, between 0 and
 2,500“); manual macros are checked against 1,000 g („Protein, carbs and fat: up to 1,000 g each“). Regression test
 F124ItemCapTest — red before, green after.
+F1-24b (Batch D): the meal's edit sheet and My foods' parts (meal / recipe) follow the same 1,000 g rule and message.
+Regression test F124bMacroCapTest — red before, green after.
 
 ### BUG-057 Changing the meal mid-flow left the tray on the first meal — S3 — status: verified
 Flow: F63 Add food stays open, the meal tray (shapes: mixed, edge)  ·  Build: 1.9.0

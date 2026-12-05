@@ -3707,7 +3707,7 @@
   "area": "bug",
   "what": "F1-24 (H3-5) Amount step / barcode allow kcal far above the per-item cap; manual macros not checked (FR-L53).",
   "status": "fixed",
-  "evidence": "F124ItemCapTest red→green; BUG-058; amount step/barcode overCap, manual macros ≤ 1000 g"
+  "evidence": "F124ItemCapTest red→green; BUG-058; amount step/barcode overCap, manual macros ≤ 1000 g; F1-24b: F124bMacroCapTest red→green — edit sheet ItemValues.ok and My foods parts capped at 1000 g (error_item_macros_max)"
  },
  {
   "id": "B25",

@@ -21,6 +21,7 @@ import app.kalil.food.MyFoods
 import app.kalil.food.SaveShape
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.AddFoodViewModel
+import app.kalil.ui.add.macrosAboveMax
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -81,7 +82,21 @@ data class MyFoodForm(
 )
 
 /** The first thing wrong with the form, for the one message under it (re-audit R-03 style). */
-enum class FormProblem { NAME, KCAL, MACROS, WEIGHT, BARCODE_WEIGHT, PORTIONS, PARTS, COOKED, EATEN, GONE }
+enum class FormProblem {
+    NAME,
+    KCAL,
+    MACROS,
+
+    /** F1-24b: a part's protein, carbs or fat above [NutritionValidator.MAX_MACRO_G]. */
+    MACROS_MAX,
+    WEIGHT,
+    BARCODE_WEIGHT,
+    PORTIONS,
+    PARTS,
+    COOKED,
+    EATEN,
+    GONE,
+}
 
 data class MyFoodEditUiState(
     val form: MyFoodForm = MyFoodForm(),
@@ -447,6 +462,8 @@ class MyFoodEditViewModel
             val bad = f.parts.indices.filter { part(f.parts[it]) == null }.toSet()
             val cooked = f.cookedGrams.num()
             val problem = when {
+                bad.any { i -> f.parts[i].let { macrosAboveMax(it.protein, it.carbs, it.fat) } } ->
+                    FormProblem.MACROS_MAX
                 f.parts.isEmpty() || bad.isNotEmpty() -> FormProblem.PARTS
                 f.kind == MyFoodKind.RECIPE && (cooked == null || cooked <= 0 || cooked > MAX_POT_GRAMS) ->
                     FormProblem.COOKED
@@ -488,7 +505,7 @@ class MyFoodEditViewModel
             val macros = listOf(p.protein, p.carbs, p.fat).map { if (it.isBlank()) 0.0 else it.num() ?: return null }
             val ok = p.name.isNotBlank() &&
                 kcal in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM &&
-                macros.all { it >= 0 } &&
+                macros.all { it in 0.0..NutritionValidator.MAX_MACRO_G } &&
                 (grams == null || grams in 0.0..NutritionValidator.MAX_GRAMS_PER_ITEM)
             return if (ok) LibraryComponent(p.name.trim(), grams, kcal, macros[0], macros[1], macros[2]) else null
         }

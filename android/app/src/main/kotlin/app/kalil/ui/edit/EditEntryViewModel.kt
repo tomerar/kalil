@@ -715,7 +715,8 @@ class EditEntryViewModel
 
         private fun ItemValues.ok(): Boolean = name.isNotBlank() &&
             kcal.num()?.let { it in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM } == true &&
-            listOf(protein, carbs, fat).all { v -> v.isBlank() || (v.num() ?: -1.0) >= 0 }
+            listOf(protein, carbs, fat).all { v -> v.isBlank() || (v.num() ?: -1.0) >= 0 } &&
+            !app.kalil.ui.add.macrosAboveMax(protein, carbs, fat) // F1-24b (FR-L53)
 
         private fun EditItem.countLabel(): String? = if (keptUnit) storedUnit else changedLabel()
 

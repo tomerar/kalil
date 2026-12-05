@@ -3001,3 +3001,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   change — a jump or a long break; the next change gives the window its reference again (F62_E2/E3 unchanged: 31 days
   go, 30 days and a bit go). A jump followed by a new change is indistinguishable from a real absence and prunes as
   the spec says (FR-H45). data.journal.*, ui.changes.*, *Journal*, *DailyChecks*, F62* = 93 tests green.
+- F1-24b red: F124bMacroCapTest (2) — the meal's edit sheet with protein typed "5000" one character at a time, Save:
+  `invalid expected: [0] but was: []` (saved); a My foods meal part with fat 1500: `problem expected: MACROS_MAX but
+  was: null` (the meal was saved).
+- F1-24b green: same tests — `macrosAboveMax(protein, carbs, fat)` (manual's `macroAboveMax` now delegates to it) in
+  the edit sheet's `ItemValues.ok` and My foods' `part`; the sheet says `error_item_macros_max` for that item, My foods
+  `FormProblem.MACROS_MAX` (same string) and marks the part's macro field. F124*, ui.edit.*, ui.library.*,
+  ui.add.Manual*, F40*, T419*, F120* = 201 tests green.

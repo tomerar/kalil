@@ -470,7 +470,10 @@ private fun valueProblem(item: ItemForm): ItemProblem? {
 }
 
 /** F1-24: a macro is a number above the per-item cap (the message says the limit). */
-fun macroAboveMax(item: ItemForm): Boolean = listOf(item.protein, item.carbs, item.fat).any {
+fun macroAboveMax(item: ItemForm): Boolean = macrosAboveMax(item.protein, item.carbs, item.fat)
+
+/** F1-24b: one of the typed [grams] (protein, carbs, fat) above the per-item cap — every item editor's rule. */
+fun macrosAboveMax(vararg grams: String): Boolean = grams.any {
     (it.replace(',', '.').trim().toDoubleOrNull() ?: 0.0) > app.kalil.core.food.NutritionValidator.MAX_MACRO_G
 }
 
