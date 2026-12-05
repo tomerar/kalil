@@ -304,6 +304,13 @@ class AddFoodViewModel
             refreshUsual()
             // A-31: the hint shows once per install, the first time Add food opens.
             viewModelScope.launch { hint.value = runCatching { local.takeAddFoodHint() }.getOrDefault(false) }
+            // F1-13 (ux §9): a log saved on a step of this flow (manual, barcode, My foods, the label, review) returns
+            // to the tray. The step's Undo offer says what it wrote; the one already offered before this flow is not
+            // the flow's, and this screen's own logs are in the tray already.
+            viewModelScope.launch {
+                val before = undo.flow.replayCache.lastOrNull()
+                undo.flow.collect { e -> if (e !== before && e is app.kalil.food.UndoEvent.Logged) flow.fromStep(e) }
+            }
         }
 
         /** FR-M21: a filter chip while typing (A-13). */
@@ -514,12 +521,13 @@ class AddFoodViewModel
                 food.changes.dayLockAsks.instead(e) { writes.withLock { logOnce(key, quickKcal, write) } }
                 return
             }
+            // F1-13: into the tray before its Undo is offered (the tray also takes offered logs from the flow's steps)
+            if (outcome != null) flow.added(key, outcome, quickKcal)
             (outcome as? LogOutcome)?.let(undo::emit)
             if (outcome != null) {
                 step.value = null
                 stepBank.value = null
                 stepSource.value = null
-                flow.added(key, outcome, quickKcal)
                 // 011 T609: the next item gets its own id; the search clears for it (ux §13.2)
                 entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
                 onQuery("")

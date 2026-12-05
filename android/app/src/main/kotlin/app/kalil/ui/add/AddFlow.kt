@@ -110,6 +110,11 @@ class AddFlow(
         last.value = TrayChange.Added(group, ids, quickKcal)
     }
 
+    /** F1-13: a log saved on a step of the flow (manual, barcode, My foods, the label, review); never one twice. */
+    fun fromStep(event: UndoEvent.Logged) {
+        if (adds.value.none { it.entryId == event.entryId }) added(STEP_KEY, LogOutcome.Logged(event))
+    }
+
     /** Tray ✕: a journaled delete; line 2 becomes „הוסר: <name> · בטל“. */
     fun remove(entryId: String) = scope.launch {
         val name = tray.value.items.firstOrNull { it.entryId == entryId }?.name ?: return@launch
@@ -135,6 +140,9 @@ class AddFlow(
 
     private companion object {
         const val ADDS = "add_flow_adds"
+
+        /** The ×N key of a step's log: no list row carries it, so no row gets a mark for it. */
+        const val STEP_KEY = "step"
         const val STOP_MS = 5_000L
     }
 }

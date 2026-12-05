@@ -3623,14 +3623,14 @@
   "area": "bug",
   "what": "F1-12 (H3-1) My foods / create-from-label in Add food opened on a past day log onto today (no `day` in the route).",
   "status": "fixed",
-  "evidence": "F112MyFoodsOnPastDayTest; F1-12 commit"
+  "evidence": "F112MyFoodsOnPastDayTest; 5dcaddf"
  },
  {
   "id": "B13",
   "area": "bug",
   "what": "F1-13 (H3-2) Items saved on a step (manual, barcode, My foods, label, review) never reach the tray.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F113StepAddsReachTrayTest; F1-13 commit"
  },
  {
   "id": "B14",

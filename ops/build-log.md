@@ -2824,3 +2824,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `LibraryRepository.logMyFood(day = …)`. ui.library.*, F25/F38/F40, T408/T413/T511, Barcode* = 113 tests green;
   ktlint + detekt green. (Disk full mid-run: the VM volume had 194 MB left; pruned Gradle build-cache entries older
   than 3 h, 15 G → 2.5 G — cache only.)
+- F1-13 red: F113StepAddsReachTrayTest › `a food logged in My foods from Add food is in the tray…` —
+  `TrayUi(items=[], …)`: a log saved on a step of the add flow (My foods here; manual, barcode, the label form and
+  review the same way) never reached the tray — `AddFlow` only knew Add food's own "+" logs (ux §9: "Save returns here;
+  the tray updates").
+- F1-13 green: same tests (+ a guard: a log offered before the flow opened is not the flow's) — `AddFoodViewModel`
+  takes each `UndoEvent.Logged` the steps offer while the flow is open into the tray (`AddFlow.fromStep`, never an
+  entry twice; ×N key `step`), and its own logs enter the tray before their Undo is offered. ui.add.*, ui.library.*,
+  F37–F39, F63, T612a, Undo* = 354 tests green; ktlint + detekt green.

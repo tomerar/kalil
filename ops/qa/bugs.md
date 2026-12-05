@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-047 Items saved on a step of Add food never reached the meal tray — S2 — status: verified
+Flow: F63 add flow + meal tray (shapes: good, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-2)
+Steps: Add food › My foods (or manual entry, barcode, create from the label, a review) › save → back in Add food.
+Expected: the item is in the tray („צהריים: 1 פריט · …“ with „בטל“) — ux §9. Actual: saved, but the tray did not
+show it (only the search's own "+" logs were counted), so the tray's count and total were short.
+Fix: Add food takes the logs its steps offer while the flow is open into the tray (`AddFlow.fromStep`, never twice).
+Regression test F113StepAddsReachTrayTest — red before, green after.
+
 ### BUG-046 My foods and „צור מהתווית“ logged onto today from an earlier day's Add food — S2 — status: verified
 Flow: F25 My foods, F06 barcode miss, T408 earlier day (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-1)
 Steps: Today › ‹ (an earlier day) › Add food › My foods › a food › Log; or › barcode › not found › create from the label
