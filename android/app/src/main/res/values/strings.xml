@@ -8,7 +8,6 @@
     <string name="nav_claude">Claude</string>
     <string name="settings_title">Settings</string>
     <string name="cd_back">Back</string>
-    <string name="coming_soon">Coming in a next version.</string>
 
     <!-- Settings › Language -->
     <string name="settings_language">Language</string>
@@ -23,7 +22,6 @@
 
     <!-- Components (design-system §8) -->
     <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
-    <string name="ring_water">Water</string>
     <string name="metric_of_goal">of %1$s</string>
     <!-- Accessibility sentence parts (translators may reorder) -->
     <string name="a11y_pair">%1$s, %2$s</string>
@@ -212,13 +210,9 @@
     <!-- Add food / manual entry (T037–T038) -->
     <string name="add_food_title">Add food</string>
     <string name="add_food_search">Search your foods</string>
-    <string name="add_food_search_all">Search foods</string>
-    <string name="add_food_favorites">Favorites</string>
-    <string name="add_food_recents">Recent</string>
     <string name="add_food_results">Results</string>
     <string name="add_food_no_favorites">A meal you mark as a favorite shows up here</string>
     <string name="manual_title">Manual entry</string>
-    <string name="edit_entry_title">Edit entry</string>
     <string name="manual_name">Food</string>
     <string name="manual_kcal">Calories</string>
     <string name="manual_grams">Amount</string>
@@ -325,13 +319,7 @@
     <string name="sync_replace_github">Replace GitHub with this phone\'s data</string>
     <string name="sync_error_public">The data folder on GitHub is public, so Kalil sent nothing. Make it private on GitHub (the repo › Settings › Change visibility) or choose another one in Settings › Claude.</string>
     <string name="sync_error_repo">We couldn\'t find Claude\'s folder on GitHub. Check its name in Settings › Claude.</string>
-    <string name="water_sheet_title">Water today</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
-    <string name="water_custom">Other amount (%1$s)</string>
-    <string name="water_empty">No water logged yet today</string>
-    <string name="water_remove">Remove %1$s ml from %2$s</string>
-    <string name="snack_water_added">Water added</string>
-    <string name="snack_water_removed">Water removed</string>
     <string name="channel_water">Drinks</string>
     <string name="channel_meals">Meals</string>
     <string name="channel_weigh">Weigh-in</string>
@@ -378,8 +366,6 @@
     <string name="reminder_shorter_interval">Remind more often (shorter interval)</string>
     <string name="reminder_longer_interval">Remind less often (longer interval)</string>
     <string name="reminder_in_quiet">This time is inside quiet hours, so it won\'t show — pick a time outside them.</string>
-    <string name="day_complete">I logged everything I ate today</string>
-    <string name="day_complete_hint">Everything you ate today is logged. Days you log fully make your weekly target more accurate.</string>
     <string name="channel_target">Weekly target</string>
     <string name="weekly_title">Your target this week: %1$s kcal</string>
     <string name="weekly_title_same">Your target stays %1$s kcal</string>
@@ -770,8 +756,6 @@
     <string name="my_recipe_ingredients">Ingredients</string>
     <string name="my_meal_items">What’s in it</string>
     <string name="my_recipe_add_ingredient">+ Type an item</string>
-    <string name="my_recipe_search">Add from My foods</string>
-    <string name="my_recipe_pick">Add %1$s</string>
     <string name="my_recipe_cooked">Total weight after cooking</string>
     <string name="my_recipe_cooked_hint">Weigh all of it once it’s cooked (without the pot). Then log by grams or by part.</string>
     <string name="my_recipe_total">All of it: %1$s kcal</string>
@@ -827,7 +811,6 @@
     <string name="add_to_meal_cd">Add to %1$s</string>
     <string name="relog_amount_label">Choose the amount</string>
     <string name="relog_quick_cd">Log %1$s, the usual amount</string>
-    <string name="quick_kcal">Quick calories</string>
     <string name="quick_kcal_item">Quick calories</string>
     <string name="amount_times_one">×1</string>
     <string name="amount_half_cd">Half the usual amount</string>
@@ -871,7 +854,6 @@
     <string name="drink_other">Other drink</string>
     <string name="drinks_amount">%1$s · %2$s</string>
     <string name="drinks_add_last">+ last · %1$s</string>
-    <string name="drinks_add_last_short">+ last</string>
     <string name="drinks_add_again_cd">Log again: %1$s</string>
     <string name="drinks_add_cup_cd">Log %1$s</string>
     <string name="drinks_other">Other…</string>
@@ -956,7 +938,6 @@
     <string name="meal_move_yes">Move to %1$s</string>
     <string name="meal_move_no">Keep the time</string>
     <!-- T419 fixes B -->
-    <string name="drinks_more">More drinks</string>
     <string name="edit_whole_meal">Whole meal:</string>
     <string name="ahead_day_text">This day hasn\'t come yet. Meals you copied here are planned — tap one to change or delete it. “Same as today” copies today\'s meal here; anything else you add goes to today.</string>
     <string name="ahead_day_today">Back to today</string>
@@ -972,7 +953,6 @@
     <string name="claude_drink_same_no">No, another %1$s</string>
     <string name="claude_drink_word">drink</string>
     <!-- v1.4.1 sheets -->
-    <string name="tile_open_week">Show the last 7 days</string>
     <string name="tile_sheet_now">Now</string>
     <string name="week_none">none</string>
     <string name="steps_week_cd">Steps in the last 7 days, oldest first: %1$s</string>
@@ -1604,7 +1584,6 @@
     <string name="close_day_round_next">Send photo %1$d of %2$d</string>
     <string name="close_day_round_missing">Photos whose file is gone stay out</string>
     <string name="close_day_round_ask">Answer with a separate kalil block for each photo, with its ref</string>
-    <string name="close_day_round_failed">Couldn\'t open Claude. The text is copied; send the photos from Claude.</string>
     <string name="claude_round_progress">Photo %1$d of %2$d</string>
     <string name="claude_complete_pending">This is the photo from %1$s — complete it</string>
     <string name="round_multi_share">Send several photos at once (experiment)</string>
@@ -1727,7 +1706,6 @@
     <string name="med_form_title_edit">Edit medication</string>
     <string name="med_form_name">Name</string>
     <string name="med_form_name_hint">As on the box</string>
-    <string name="med_form_suggestions">Names you can pick</string>
     <string name="med_form_form">Form</string>
     <string name="med_form_INJECTION">Injection</string>
     <string name="med_form_PILL">Pill</string>
@@ -1787,9 +1765,7 @@
     <!-- 009 T568: the Today card and dose answers -->
     <string name="med_card_title">My medication</string>
     <string name="med_card_due">Today · %1$s · %2$s</string>
-    <string name="med_card_due_cd">My medication: %1$s, today at %2$s, not marked yet.</string>
     <string name="med_card_due_day">%1$s · %2$s · %3$s</string>
-    <string name="med_card_due_day_cd">My medication: %1$s, %2$s at %3$s, not marked yet.</string>
     <string name="med_card_taken_line">Taken %1$s</string>
     <string name="med_card_skipped_line">Marked: not taken</string>
     <string name="med_card_next">Next: %1$s</string>
@@ -1948,7 +1924,6 @@
     <string name="sum_dose_unmarked">not marked</string>
     <string name="sum_dose_unknown">unknown</string>
     <string name="sum_dose_extra">extra dose</string>
-    <string name="sum_no_doses">No doses logged in this period</string>
     <string name="sum_off_from">Medication support was off from %1$s</string>
     <string name="sum_off_range">Medication support was off %1$s–%2$s</string>
     <string name="sum_weight">Trend %1$s → %2$s kg (%3$s kg, %4$s%%)</string>
@@ -2099,7 +2074,6 @@
     <string name="tray_quick">Logged %1$s kcal</string>
     <string name="tray_expand_cd">Show the items added</string>
     <string name="tray_collapse_cd">Hide the items added</string>
-    <string name="add_row_added">Added</string>
     <string name="add_close">Done</string>
     <string name="area_water">Water</string>
     <string name="area_weight">Weight</string>

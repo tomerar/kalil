@@ -7,7 +7,6 @@
     <string name="nav_claude">Claude</string>
     <string name="settings_title">הגדרות</string>
     <string name="cd_back">חזרה</string>
-    <string name="coming_soon">יגיע בגרסה הבאה.</string>
 
     <string name="settings_language">שפה</string>
 
@@ -17,7 +16,6 @@
     <string name="unit_kg">ק״ג</string>
 
     <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
-    <string name="ring_water">מים</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
@@ -205,13 +203,9 @@
 
     <string name="add_food_title">הוספת מזון</string>
     <string name="add_food_search">חפש במזונות שלך</string>
-    <string name="add_food_search_all">חפש מזון</string>
-    <string name="add_food_favorites">מועדפים</string>
-    <string name="add_food_recents">אחרונים</string>
     <string name="add_food_results">תוצאות</string>
     <string name="add_food_no_favorites">ארוחה שתסמן כמועדפת תופיע כאן</string>
     <string name="manual_title">הזנה ידנית</string>
-    <string name="edit_entry_title">עריכת רישום</string>
     <string name="manual_name">מזון</string>
     <string name="manual_kcal">קלוריות</string>
     <string name="manual_grams">כמות</string>
@@ -317,13 +311,7 @@
     <string name="sync_replace_github">החלף את GitHub בנתונים של הטלפון הזה</string>
     <string name="sync_error_public">התיקייה ב-GitHub ציבורית, ולכן קליל לא שלח אליה כלום. הפוך אותה לפרטית ב-GitHub (בתיקייה: Settings, ואז Change visibility) או בחר תיקייה אחרת בהגדרות ‹ Claude.</string>
     <string name="sync_error_repo">לא מצאנו את התיקייה של Claude ב-GitHub. בדוק את השם שלה בהגדרות ‹ Claude.</string>
-    <string name="water_sheet_title">מים היום</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
-    <string name="water_custom">כמות אחרת (%1$s)</string>
-    <string name="water_empty">עדיין לא נרשמו מים היום</string>
-    <string name="water_remove">הסר %1$s מ״ל מ-%2$s</string>
-    <string name="snack_water_added">מים נוספו</string>
-    <string name="snack_water_removed">המים הוסרו</string>
     <string name="channel_water">שתייה</string>
     <string name="channel_meals">ארוחות</string>
     <string name="channel_weigh">שקילה</string>
@@ -370,8 +358,6 @@
     <string name="reminder_shorter_interval">להזכיר יותר (מרווח קצר יותר)</string>
     <string name="reminder_longer_interval">להזכיר פחות (מרווח ארוך יותר)</string>
     <string name="reminder_in_quiet">השעה הזו בתוך שעות השקט ולכן לא תוצג — בחר שעה מחוץ להן.</string>
-    <string name="day_complete">רשמתי את כל מה שאכלתי היום</string>
-    <string name="day_complete_hint">כל מה שאכלת היום רשום. ימים שרשמת בהם הכל הופכים את היעד השבועי למדויק יותר.</string>
     <string name="channel_target">יעד שבועי</string>
     <string name="weekly_title">היעד שלך השבוע: %1$s קק״ל</string>
     <string name="weekly_title_same">היעד שלך נשאר %1$s קק״ל</string>
@@ -740,8 +726,6 @@
     <string name="my_recipe_ingredients">מרכיבים</string>
     <string name="my_meal_items">מה יש בה</string>
     <string name="my_recipe_add_ingredient">+ הקלד פריט</string>
-    <string name="my_recipe_search">הוסף מהאוכל שלי</string>
-    <string name="my_recipe_pick">הוסף את %1$s</string>
     <string name="my_recipe_cooked">משקל כולל אחרי הבישול</string>
     <string name="my_recipe_cooked_hint">שקול את כל התבשיל אחרי הבישול (בלי הסיר). אחר כך רושמים לפי גרמים או לפי חלק.</string>
     <string name="my_recipe_total">הכל: %1$s קק״ל</string>
@@ -800,7 +784,6 @@
     <string name="add_to_meal_cd">הוסף ל%1$s</string>
     <string name="relog_amount_label">בחר כמות</string>
     <string name="relog_quick_cd">רשום %1$s, בכמות הרגילה</string>
-    <string name="quick_kcal">קלוריות מהירות</string>
     <string name="quick_kcal_item">קלוריות מהירות</string>
     <string name="amount_times_one">×1</string>
     <string name="amount_half_cd">חצי מהכמות הרגילה</string>
@@ -849,7 +832,6 @@
     <string name="drink_other">משקה אחר</string>
     <string name="drinks_amount">%1$s · %2$s</string>
     <string name="drinks_add_last">+ אחרון · %1$s</string>
-    <string name="drinks_add_last_short">+ אחרון</string>
     <string name="drinks_add_again_cd">רשום שוב: %1$s</string>
     <string name="drinks_add_cup_cd">רשום %1$s</string>
     <string name="drinks_other">אחר…</string>
@@ -934,7 +916,6 @@
     <string name="meal_move_yes">להזיז ל-%1$s</string>
     <string name="meal_move_no">להשאיר את השעה</string>
     <!-- T419 fixes B -->
-    <string name="drinks_more">עוד משקאות</string>
     <string name="edit_whole_meal">כל הארוחה:</string>
     <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה. „כמו היום“ מעתיק לכאן את הארוחה של היום; כל דבר אחר שתוסיף יירשם להיום.</string>
     <string name="ahead_day_today">חזרה להיום</string>
@@ -951,7 +932,6 @@
     <string name="claude_drink_same_no">לא, %1$s נוסף</string>
     <string name="claude_drink_word">משקה</string>
     <!-- v1.4.1 sheets -->
-    <string name="tile_open_week">הצג את 7 הימים האחרונים</string>
     <string name="tile_sheet_now">עכשיו</string>
     <string name="week_none">אין</string>
     <string name="steps_week_cd">צעדים ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
@@ -1630,7 +1610,6 @@
     <string name="close_day_round_next">שלח תמונה %1$d מתוך %2$d</string>
     <string name="close_day_round_missing">תמונות שהקובץ שלהן חסר לא נשלחות</string>
     <string name="close_day_round_ask">ענה בבלוק kalil נפרד לכל תמונה, עם ה-ref שלה</string>
-    <string name="close_day_round_failed">לא הצלחנו לפתוח את Claude. הטקסט הועתק; שלח את התמונות מתוך Claude.</string>
     <string name="claude_round_progress">תמונה %1$d מתוך %2$d</string>
     <string name="claude_complete_pending">זו התמונה מ-%1$s — השלם אותה</string>
     <string name="round_multi_share">שליחה מרובה (ניסיוני)</string>
@@ -1759,7 +1738,6 @@
     <string name="med_form_title_edit">עריכת תרופה</string>
     <string name="med_form_name">שם</string>
     <string name="med_form_name_hint">כפי שכתוב על האריזה</string>
-    <string name="med_form_suggestions">שמות שאפשר לבחור</string>
     <string name="med_form_form">צורה</string>
     <string name="med_form_INJECTION">זריקה</string>
     <string name="med_form_PILL">כדור</string>
@@ -1819,9 +1797,7 @@
     <!-- 009 T568: the Today card and dose answers -->
     <string name="med_card_title">התרופה שלי</string>
     <string name="med_card_due">היום · %1$s · %2$s</string>
-    <string name="med_card_due_cd">התרופה שלי: %1$s, היום ב-%2$s, לא סומן.</string>
     <string name="med_card_due_day">%1$s · %2$s · %3$s</string>
-    <string name="med_card_due_day_cd">התרופה שלי: %1$s, %2$s ב-%3$s, לא סומן.</string>
     <string name="med_card_taken_line">נלקח %1$s</string>
     <string name="med_card_skipped_line">סומן: לא נלקח</string>
     <string name="med_card_next">הבא: %1$s</string>
@@ -1985,7 +1961,6 @@
     <string name="sum_dose_unmarked">לא סומנה</string>
     <string name="sum_dose_unknown">לא ידוע</string>
     <string name="sum_dose_extra">מנה נוספת</string>
-    <string name="sum_no_doses">לא נרשמו מנות בתקופה</string>
     <string name="sum_off_from">הליווי היה כבוי מ-%1$s</string>
     <string name="sum_off_range">הליווי היה כבוי %1$s–%2$s</string>
     <string name="sum_weight">מגמה %1$s ← %2$s ק״ג (%3$s ק״ג, %4$s%%)</string>
@@ -2144,7 +2119,6 @@
     <string name="tray_quick">נרשם %1$s קק״ל</string>
     <string name="tray_expand_cd">הצג את הפריטים שנוספו</string>
     <string name="tray_collapse_cd">הסתר את הפריטים שנוספו</string>
-    <string name="add_row_added">נוסף</string>
     <string name="add_close">סיום</string>
     <string name="area_water">שתייה</string>
     <string name="area_weight">משקל</string>

@@ -3124,3 +3124,12 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
       DARK)` (the setter Settings › Appearance uses; same `THEME` key).
     DrinkLink, T419DrinkFixes, ui.progress.*, data.settings.*, backup.*, F38, data.journal.* (R61 architecture rule
     green), notify.*, F03*, F06*, ui.deleted.* = 339 tests green after the F38 repoint.
+  - 40g: 26 unreferenced strings removed from values/ and values-iw/ together (the other 3 of the 29 —
+    `snack_meal_time_moved`, `snack_micro_logged`, `snack_workout_logged` — went with their code in 40b):
+    add_food_favorites, add_food_recents, add_food_search_all, add_row_added, close_day_round_failed, coming_soon,
+    day_complete, day_complete_hint, drinks_add_last_short, drinks_more, edit_entry_title, med_card_due_cd,
+    med_card_due_day_cd, med_form_suggestions, my_recipe_pick, my_recipe_search, quick_kcal, ring_water,
+    snack_water_added, snack_water_removed, sum_no_doses, tile_open_week, water_custom, water_empty, water_remove,
+    water_sheet_title. Proof: re-run of the strings scan after 40b–40g lists no unreferenced key (en 1875, iw 1872;
+    the 3 en-only are the language names and whats_new_version, as before); no test named any of them.
+    StringParityTest, CopyLintTest, NoGeminiCopyTest green.
