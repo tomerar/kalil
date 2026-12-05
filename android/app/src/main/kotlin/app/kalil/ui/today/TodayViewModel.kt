@@ -34,6 +34,7 @@ import app.kalil.domain.CurrentTarget
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import app.kalil.food.offer
+import app.kalil.food.snapPhoto
 import app.kalil.ui.components.EntryBadge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -507,14 +508,16 @@ class TodayViewModel
             }
             viewModelScope.launch {
                 if (food.get(shot.entryId) != null) return@launch
-                val path = photos?.let { store -> runCatching { store.keep(shot.raw) }.getOrNull() }
-                if (path == null) {
+                // F1-02: the shot leaves cache/capture only once its entry is written (a closed day asks first).
+                val out = photos?.let { store ->
+                    food.snapPhoto(store, shot.raw, { app.kalil.data.repo.SnapRequest(shot.entryId, it, shot.slot) }) {
+                        undoEvents.emit(it.undo.with(snapSlot = shot.slot))
+                    }
+                }
+                if (out == null) {
                     shot.raw.delete()
                     _notices.tryEmit(TodayNotice.SNAP_FAILED)
-                    return@launch
                 }
-                val out = food.snap(app.kalil.data.repo.SnapRequest(shot.entryId, path, shot.slot))
-                if (out is app.kalil.data.repo.LogOutcome.Logged) undoEvents.emit(out.undo.with(snapSlot = shot.slot))
             }
         }
 

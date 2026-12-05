@@ -3552,8 +3552,8 @@
   "id": "B02",
   "area": "bug",
   "what": "F1-02 (H2-1) „שמור לאחר כך“ / snap-now on a closed day: the photo is moved before the write; cancel orphans it. Keep the photo reachable (move after the write, or keep it pending).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F102SnapClosedDayTest; 995aeec"
  },
  {
   "id": "B03",

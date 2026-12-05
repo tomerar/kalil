@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-036 „שמור לאחר כך“ / „צלם לאחר כך“ on a closed day lost the photo on „ביטול“ — S1 — status: verified
+Flow: F42 snap later + D-94 closed day (shapes: interruption, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-1)
+Steps: close today → Snap › preview › „שמור לאחר כך“ (or a „צלם לאחר כך“ shot landing on the closed day) → „ביטול“.
+Expected: nothing written and the photo stays where it came from; „פתח והוסף“ saves it once.
+Actual: the photo was moved into files/photos (and the capture copy deleted) before the write; the write met the closed
+day, the preview had already closed, and „ביטול“ left an unreachable photo for retention to delete.
+Fix: `FoodRepository.snapPhoto` — copy in, write, only then delete the capture file; on a closed day the copy goes and the
+ask re-runs from the capture file; the preview closes only once saved. Regression test F102SnapClosedDayTest — red
+before, green after.
+
 ### BUG-035 A crafted backup's photo path could read or write any app file — S1 — status: verified
 Flow: F02 restore / F07 sync (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-1)
 Steps: restore a backup / GitHub snapshot with an entry `photoPath = "../databases/<db>"`, photo sharing on, next push.

@@ -2750,3 +2750,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   parse (the meal stays, photo null), `PhotoStore.resolve` (canonical path inside files/photos) guards every read/write
   (export, GitHub/folder photo restore, Claude round, notification, display); a malformed day is skipped in the photo
   restore and the repo export. The code part landed early in e2b90e2 (swept by an unrelated docs commit).
+- F1-02 red: F102SnapClosedDayTest (both tests) — `value of: isFile() expected to be true`: after „ביטול“ on a closed
+  day the preview photo / the snap-later shot was already moved out of cache/capture (orphaned in files/photos).
+- F1-02 green: same tests — `FoodRepository.snapPhoto` (food/SnapPhoto.kt) copies the photo in (`PhotoStore.copyIn`),
+  deletes the capture file only once the entry is written; on a closed day it drops its copy and replaces the writer's
+  ask with a re-run from the capture file. „שמור לאחר כך“ keeps the preview open until saved (Cancel = the photo and
+  the preview stay; „פתח והוסף“ = one entry, preview closes). F42*, T612a*, F30* green.

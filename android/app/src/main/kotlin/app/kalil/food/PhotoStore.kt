@@ -38,12 +38,17 @@ class PhotoStore
         }
 
         /** Compresses [source] into the photo store; returns the path relative to filesDir. Deletes [source]. */
-        suspend fun keep(source: File): String = withContext(Dispatchers.IO) {
+        suspend fun keep(source: File): String = copyIn(source).also { source.delete() }
+
+        /**
+         * F1-02: compresses [source] into the photo store and leaves [source] where it is — the caller deletes it once
+         * the entry that uses the copy is written (on a closed day „ביטול“ leaves the photo where it came from).
+         */
+        suspend fun copyIn(source: File): String = withContext(Dispatchers.IO) {
             val date = Instant.ofEpochMilli(clock.nowMillis()).atZone(clock.zone() as ZoneId)
             val relative = "photos/%04d/%02d/%s.jpg".format(date.year, date.monthValue, DayClock.newId())
             val target = File(context.filesDir, relative).apply { parentFile?.mkdirs() }
             target.writeBytes(compress(source))
-            source.delete()
             relative
         }
 
