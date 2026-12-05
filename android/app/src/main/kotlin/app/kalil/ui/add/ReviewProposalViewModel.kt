@@ -195,6 +195,18 @@ class ReviewProposalViewModel
             // Owner tapped Confirm: final items replace the proposal, all remembered (FR-005) — one transaction,
             // NonCancellable (SM-F-09); its Undo puts the proposal back.
             val version = shownVersion ?: return@launch _state.update { it.copy(saving = false) }
+            try {
+                save(version, s, items)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // F1-06 (D-94): the day is closed — this screen's own ask; once reopened, the same Confirm finishes
+                // the review. „ביטול“ leaves the review as it is.
+                food.changes.dayLockAsks.instead(e) { save(version, s, items) }
+            } finally {
+                _state.update { it.copy(saving = false) }
+            }
+        }
+
+        private suspend fun save(version: Long, s: ReviewUiState, items: List<app.kalil.data.repo.NewItem>) {
             when (val r = food.confirmProposal(entryId, version, s.slot, items)) {
                 is ConfirmOutcome.Confirmed -> {
                     undo.emit(r.undo)

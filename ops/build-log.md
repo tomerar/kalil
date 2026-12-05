@@ -2772,3 +2772,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `Revert.plan(…, later)`: a ROW of the group TOUCHed by a later group still in effect with a real change = changed
   since; `ChangeWriter.revert` passes the later groups (`ChangeJournalDao.after`). :core:test, RevertPropertyTest,
   A17RevertPropertyRoomTest, Journal/Revert/T603/T606/Undo/ChangeBar/F6x suites green (285 tests).
+- F1-06 red: F106ReviewClosedDayTest — TimeoutCancellationException waiting for `!saving`: Confirm on a closed day left
+  the photo review stuck in "saving" (no finally), the writer's plain re-run never finished the screen.
+- F1-06 green: same test — `ReviewProposalViewModel.confirm` catches DayClosedException, asks with its own
+  continuation (`instead`: the same Confirm → done) and leaves "saving" in `finally`. ReviewProposal*, F05*, F42PendingReview,
+  T612a* green.

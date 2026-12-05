@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-040 The photo review froze after Confirm on a closed day — S2 — status: verified
+Flow: F42 pending review + D-94 closed day (shapes: bad, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-2)
+Steps: a photo waiting for details on today → close the day → the review › Confirm → „ביטול“ (or „פתח והוסף“).
+Expected: „ביטול“ → the review works again; „פתח והוסף“ → saved and the review closes.
+Actual: `saving` stayed true (no finally) — the screen was dead after „ביטול“, and after „פתח והוסף“ the writer's plain
+re-run saved the meal but the review never reached `done`.
+Fix: `confirm` asks with this screen's own continuation (`DayLockAsks.instead`) and resets `saving` in `finally`.
+Regression test F106ReviewClosedDayTest — red before, green after.
+
 ### BUG-039 Undo of a meal add went through after an item was added to the meal — S2 — status: verified
 Flow: F62 change journal Undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-2)
 Steps: log a meal (E + I1) → add I2 to it → „שינויים“ › undo the meal add.

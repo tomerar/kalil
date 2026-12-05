@@ -3573,8 +3573,8 @@
   "id": "B05",
   "area": "bug",
   "what": "F1-05 (H1-2) Undo of a meal add is not refused after a later item was added to that meal (parent TOUCH not compared).",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F105RevertTouchedSinceTest, F105UndoAfterItemAddedTest; 458aaa9"
  },
  {
   "id": "B06",
