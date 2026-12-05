@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-059 Create from the label on a closed day: a second Save clashed with its own product — S3 — status: verified
+Flow: T413 create from the label × D-94 closed day (shapes: bad, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-9)
+Steps: close today → scan a miss → „צור מהתווית“ → fill → Save → „היום סגור. לפתוח ולהוסיף?“ › „לא עכשיו“ → open the
+day → Save again.
+Expected: the product he just saved is logged once; no second row.
+Actual: „השם כבר קיים“ for the product this form had saved; „שמור כחדש“ made „Bar (2)“.
+Fix: the form keeps the saved row's id (saved state); a second Save updates and logs that row. Regression test
+F125LabelClosedDayTest — red before, green after.
+
 ### BUG-058 One item could go far above the per-item caps (amount step, barcode, manual macros) — S3 — status: verified
 Flow: F04 manual, T407 amount step, F40 barcode (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-5)
 Steps: My foods / Add food › a 700 kcal food › 40 servings › Log; or a scanned product 500 kcal/100 g › 2000 g ›

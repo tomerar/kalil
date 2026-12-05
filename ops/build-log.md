@@ -2921,3 +2921,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   off, the field says „between 0 and 2,500“; Add food's and My foods' Log refuse it); the barcode refuses the eaten
   amount above the caps (`overCap`, the kcal message instead of the grams one); manual macros ≤ 1,000 g with a new
   `error_item_macros_max` (en + iw). F124, ui.add.*, ui.library.*, F28*, F40*, F04* = 183 tests green.
+- F1-25 red: F125LabelClosedDayTest — after the label form's log met a closed day, „לא עכשיו“, the day reopened and
+  a second Save: `expected: null but was: ClashPrompt(name=Bar, …)` (the form clashed with the product it had just
+  saved; „שמור כחדש“ would make „Bar (2)“).
+- F1-25 green: same test — the label form keeps the saved row's id (`SAVED_ID`, saved state); a second Save updates
+  that row and logs it, no clash question. ui.library.*, ui.daylock.* (F120 incl.), T413*, F112* = 54 tests green.

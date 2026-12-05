@@ -336,7 +336,12 @@ class MyFoodEditViewModel
                 return@launch
             }
             // FR-M11/M12 (A-9): My foods „חדש“ meets a taken name like every other save — it asks first
-            val clash = if (id == null || copy) library.clash(s.form.name, SaveShape.ITEM) else null
+            // F1-25: the row this form already saved (its log met a closed day) is his own — never a clash with it
+            val clash = if ((id == null || copy) && savedId() == null) {
+                library.clash(s.form.name, SaveShape.ITEM)
+            } else {
+                null
+            }
             if (clash != null && !asNew) {
                 setClash(ClashPrompt(clash.row.name, canUpdate = false, rowId = clash.row.id))
                 return@launch
@@ -351,7 +356,7 @@ class MyFoodEditViewModel
 
         private suspend fun persist(s: MyFoodEditUiState, asNew: Boolean) {
             val f = s.form
-            val target = id.takeUnless { copy }
+            val target = savedId() ?: id.takeUnless { copy }
             val saved = when (f.kind) {
                 MyFoodKind.FOOD ->
                     library.saveFood(MyFoodDraft(definition(f)!!, target, f.barcode, f.favorite), asNew)
@@ -364,6 +369,8 @@ class MyFoodEditViewModel
                 return
             }
             handle.remove<String>(FORM)
+            // F1-25 (H3-9): saved once — a second Save (its log met a closed day) updates and logs this row.
+            if (f.barcode != null) handle[SAVED_ID] = saved.id
             // T413: a food made from the label is what he is eating now — log it.
             val logged = if (f.barcode != null) {
                 try {
@@ -381,6 +388,8 @@ class MyFoodEditViewModel
             }
             _state.update { it.copy(done = true, logged = logged) }
         }
+
+        private fun savedId(): String? = handle.get<String>(SAVED_ID)
 
         private suspend fun logLabel(foodId: String, f: MyFoodForm, s: MyFoodEditUiState): Boolean {
             val day = handle.get<String>("day") // F1-12: the scan's day (an earlier day from Add food)
@@ -543,6 +552,7 @@ class MyFoodEditViewModel
         private companion object {
             const val FORM = "my_food_form"
             const val CLASH = "my_food_clash"
+            const val SAVED_ID = "my_food_saved_id"
             const val ENTRY_ID = "new_entry_id"
             const val HUNDRED = 100.0
             const val SUGGESTIONS = 5
