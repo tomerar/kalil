@@ -1128,9 +1128,13 @@ class FoodRepository
         suspend fun undo(event: UndoEvent): Boolean {
             // 011 T603: an event that knows its change group reverts exactly that group; the per-event inverse below
             // stays for an event built outside a change, or a group pruned/changed since (removed at T605).
-            val group = event.groupId
-            if (group != null && revertGroup(group) is app.kalil.data.journal.RevertResult.Reverted) return true
-            return legacyUndo(event)
+            // F1-03 (H1-3): a group the journal refuses (edited since, a clash) is never forced through the old path.
+            val group = event.groupId ?: return legacyUndo(event)
+            return when (revertGroup(group)) {
+                is app.kalil.data.journal.RevertResult.Reverted -> true
+                is app.kalil.data.journal.RevertResult.Changed -> false
+                app.kalil.data.journal.RevertResult.Missing -> legacyUndo(event)
+            }
         }
 
         private suspend fun legacyUndo(event: UndoEvent): Boolean = when (event) {

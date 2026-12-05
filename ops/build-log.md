@@ -2756,3 +2756,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   deletes the capture file only once the entry is written; on a closed day it drops its copy and replaces the writer's
   ask with a re-run from the capture file. „שמור לאחר כך“ keeps the preview open until saved (Cancel = the photo and
   the preview stay; „פתח והוסף“ = one entry, preview closes). F42*, T612a*, F30* green.
+- F1-03 red: F103UndoRefusedTest (both) — `expected to be false`: `undo` of a log edited since returned true (the legacy
+  inverse deleted the edited meal), and of a Claude meal's delete after its re-import revived a second live copy.
+- F1-03 green: same tests — `FoodRepository.undo` falls back to the legacy inverse only for an event without a group or
+  a `Missing` group; `Changed` returns false and writes nothing. Journal/Revert/Undo/T603 suites green.

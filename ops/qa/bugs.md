@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-037 Undo forced through after the journal refused it (edited since / fingerprint clash) — S2 — status: verified
+Flow: F62 change journal Undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-3)
+Steps: log a meal → edit it → Undo the log; or delete a Claude meal → share the same answer again → Undo the delete.
+Expected: „נערך אחרי זה“ — nothing written. Actual: the refused revert (`Changed`) fell back to the 1.8 per-event inverse,
+which deleted the edited meal / revived the old Claude meal beside its re-import (double calories).
+Fix: `FoodRepository.undo` — legacy only when the event has no group or the group is `Missing`; `Changed` → false.
+Regression test F103UndoRefusedTest — red before, green after.
+
 ### BUG-036 „שמור לאחר כך“ / „צלם לאחר כך“ on a closed day lost the photo on „ביטול“ — S1 — status: verified
 Flow: F42 snap later + D-94 closed day (shapes: interruption, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-1)
 Steps: close today → Snap › preview › „שמור לאחר כך“ (or a „צלם לאחר כך“ shot landing on the closed day) → „ביטול“.

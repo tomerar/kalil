@@ -3546,14 +3546,14 @@
   "area": "bug",
   "what": "F1-01 (H6-1) `photoPath` from a restored backup/GitHub snapshot is not validated → path traversal (read+upload any app file; write anywhere under app data). Reject on restore, ignore at use: `^photos/\\d{4}/\\d{2}/[A-Za-z0-9-]+\\.jpg$` + canonical path under `files/photos`. Also `GitHubRestore` `day.substring` crash on a malformed `logicalDay`.",
   "status": "fixed",
-  "evidence": "F101PhotoPathTraversalTest; code in e2b90e2 + F1-01 commit"
+  "evidence": "F101PhotoPathTraversalTest; e2b90e2 + 0ad6b2c"
  },
  {
   "id": "B02",
   "area": "bug",
   "what": "F1-02 (H2-1) „שמור לאחר כך“ / snap-now on a closed day: the photo is moved before the write; cancel orphans it. Keep the photo reachable (move after the write, or keep it pending).",
   "status": "fixed",
-  "evidence": "F102SnapClosedDayTest; 995aeec"
+  "evidence": "F102SnapClosedDayTest; 2d23a83"
  },
  {
   "id": "B03",
