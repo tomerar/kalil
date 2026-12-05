@@ -3637,7 +3637,7 @@
   "area": "bug",
   "what": "F1-14 (H5-1) `SyncWorker` STATE run re-arms with REPLACE on its own unique name → cancels itself.",
   "status": "fixed",
-  "evidence": "F114StatePushChainTest; F1-14 commit"
+  "evidence": "F114StatePushChainTest; 03721b4"
  },
  {
   "id": "B15",

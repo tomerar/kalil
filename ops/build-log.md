@@ -2839,3 +2839,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   APPEND_OR_REPLACE, chained after the running run (the next delay is computed when this one ends); a STATE run that
   used up its retries ends SUCCEEDED so the chained next run is not failed with it. F114, *Sync*, F07, work.*,
   ClaudeFeed* = 62 tests green; ktlint + detekt green.
+- Batch B gate (2026-12-05, one run `--continue`): ktlintCheck + detekt + lintDebug green; `:core:test` 869/869;
+  `:app:testDebugUnitTest` 1960 tests, 1 skipped (as before), 1 failed: T414DrinksTodayTest F26_G1 (`condition still
+  false after 10000 ms` under full-run load; passes alone, code untouched by Batch B) → flake noted for B41.
