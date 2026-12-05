@@ -3818,8 +3818,8 @@
   "id": "B40",
   "area": "bug",
   "what": "F1-40 (ponytail) Dead 1.8 code with proof (DiaryRoute, …) — from the ponytail review.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "d761ff5 40a, 0153118 40b, 81e164c 40c, 17498ce 40d, 1ad901d 40e, 18ad7c2 40f, 0c57ae0 40g, c1b8f12 40h, 6831879 40i (copy only; formatDay/formatKg not a pure move, kept), 71c1721 gate layout; ~800 lines removed (main+res+tests, excl. 18 deleted goldens); 6 tests removed + 1 added (2008→2003), each with grep proof in ops/build-log.md v1.9.1 F1-40; F41/FT-01 full-run timeouts pass alone (B41)"
  },
  {
   "id": "B41",

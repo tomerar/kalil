@@ -3159,3 +3159,14 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     done: not a pure move — Today's `formatDay` gives "" for an unparsable day while RecentlyDeleted's gives the
     raw day, and Today's `formatKg` keeps 1 decimal while Setup's keeps 2 (pace 0.25 kg); one shared helper would
     change one of them. `TodayLayout.slots/columns` (core) left as planned.
+  - Batch D2 gate (F1-40a…i): ktlintCheck + detekt (after a layout-only fix, 71c1721: an unused import left by 40h
+    in TodayScreen, three test lines rewrapped), lintDebug, :core:test 874/874, :app:assembleDebug green;
+    :app:testDebugUnitTest 2003 tests (2008 before: −6 removed with proof above — T461 weight sheet, T414b L11,
+    CR-04 restoreWithDraft, two A-05 restoreWeight, FT2-15 movedDay — +1 new R3 F1-40h), 1 skipped (BackupFixtureTest
+    writer, as before), 1 failure that passes alone (B41): F41CloseDaySheetTest „F43_M1 F42_G3 a pending photo …“
+    (10 s `eventually` on its last Undo, 11.2 s in the full run; 12/12 alone). Earlier runs of this batch showed the
+    same kind once each: F41 „FR-E08 A-4 Didn't eat …“ (full run whose Gradle daemon was OOM-killed) and
+    TodayT419FixesTest „FT-01 the Water card is the visible way …“ (first Compose test of a fork, 12.5 s; green alone
+    and in the full run). Roborazzi verify: every screenshot test green — goldens changed only as listed (40c: 18
+    `tile_sheet_{weight,workouts,micro}_*` deleted; 40e: 8 `history_diary_*` re-recorded). Schema 6
+    (FROZEN_V6_SHA256), backup format 4, backup goldens and alpha-debug.keystore untouched; no migration.
