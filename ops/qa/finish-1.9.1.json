@@ -3741,8 +3741,8 @@
   "id": "B29",
   "area": "bug",
   "what": "F1-29 (H5-3) Undoing a Health Connect weight *update* is re-imported on the next sync.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F129HealthUpdateUndoTest red→green; BUG-063; toImport skips rows changed after the record's lastModified"
  },
  {
   "id": "B30",

@@ -2945,3 +2945,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   (`MicroWorkoutLogDao.insertIfAbsent`, IGNORE — a DAO method, no schema change), as water's NEW-13 `addOnce`. The
   in-app Done (no firing) is unchanged. movement.*, F10*, notify.*, *Journal* (R61 JournalArchitectureTest), F06* =
   122 tests green.
+- F1-29 red: F129HealthUpdateUndoTest (the sync's choice of days first moved, unchanged, into
+  `HealthConnectWeights.toImport(Reading…)`, the HC client stays outside) — a scale update 80 → 79.5, its change
+  undone, the next sync with the same record: `expected to be empty but was: {2026-11-07=79.5}` (the Undo was
+  re-imported).
+- F1-29 green: same test (a newer weigh-in still comes in) — a day whose row changed in Kalil after Health Connect
+  last changed the record (`updatedAt > metadata.lastModifiedTime`; a revert stamps newer) is left as it is, as a
+  delete after the record already was (review M2). health.*, *Weight*, *Health*, *Journal*, ui.changes.* = 56 tests
+  green.

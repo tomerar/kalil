@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-063 Undoing a Health Connect weight update came back on the next sync — S3 — status: verified
+Flow: F09 Health Connect weights × F61 „שינויים“ undo (shapes: recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-3)
+Steps: the scale writes 80.0, then 79.5 the same day (Kalil's sync updates the day) → „שינויים“ › undo that sync.
+Expected (P14): the day stays 80.0; only a newer weigh-in changes it again.
+Actual: the next sync read the same 79.5 record and wrote it again; the Undo did not hold.
+Fix: a day whose row changed in Kalil after Health Connect last changed the record is left as it is. Regression test
+F129HealthUpdateUndoTest — red before, green after.
+
 ### BUG-062 A micro-workout's Done / Skip from the notification was not once per firing — S3 — status: verified
 Flow: F10 micro-workouts from the notification (shapes: interruption, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-2)
 Steps: a micro prompt → tap „בוצע“ twice quickly (or the system delivers the broadcast again; or „בוצע“ then „דלג“).

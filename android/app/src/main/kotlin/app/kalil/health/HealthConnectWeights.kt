@@ -58,25 +58,43 @@ class HealthConnectWeights
                     ReadRecordsRequest(WeightRecord::class, TimeRangeFilter.after(now.minus(days, ChronoUnit.DAYS))),
                 ).records
                 // The last weigh-in of each logical day (same day rule as manual entries).
-                val byDay = records.map { clock.stamp(it.time.toEpochMilli()).logicalDay to it }
-                    .groupBy({ it.first }, { it.second }).mapValues { (_, rs) -> rs.maxBy { it.time } }
-                val deleted = db.weightEntryDao().all().filter { it.deletedAt != null }
-                    .groupBy { it.logicalDay }.mapValues { (_, rows) -> rows.maxOf { it.deletedAt!! } }
-                val take = byDay.filter { (day, r) ->
-                    val kg = r.weight.inKilograms
-                    val existing = db.weightEntryDao().forDay(day)?.takeIf { it.deletedAt == null }
-                    // A weigh-in the owner deleted after the scale wrote it stays deleted (review M2).
-                    val deletedLater = deleted[day]?.let { it >= r.time.toEpochMilli() } == true
-                    // In range, never over a weight the owner typed, and only when it actually differs.
-                    kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG &&
-                        !deletedLater &&
-                        existing?.source != MeasureSource.MANUAL &&
-                        existing?.kg != kg
-                }.mapValues { (_, r) -> r.weight.inKilograms }
+                val byDay = records.map {
+                    Reading(
+                        clock.stamp(it.time.toEpochMilli()).logicalDay,
+                        it.weight.inKilograms,
+                        it.time.toEpochMilli(),
+                        it.metadata.lastModifiedTime.toEpochMilli(),
+                    )
+                }.groupBy { it.day }.mapValues { (_, rs) -> rs.maxBy { it.time } }
+                val take = toImport(byDay)
                 // 011 A-20: one change group per sync run, shown with its source (A-12).
                 withContext(ChangeSource(Source.HEALTH_CONNECT)) { weights.logDays(take, MeasureSource.HEALTH_CONNECT) }
                 take.size
             }.onFailure { app.kalil.util.KLog.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
+        }
+
+        /** A weigh-in read from Health Connect: its logical day, kg, when measured and when HC last changed it. */
+        internal data class Reading(val day: String, val kg: Double, val time: Long, val modified: Long)
+
+        /** Which days [byDay] (the last weigh-in of each day) writes, and the kg. */
+        internal suspend fun toImport(byDay: Map<String, Reading>): Map<String, Double> {
+            val deleted = db.weightEntryDao().all().filter { it.deletedAt != null }
+                .groupBy { it.logicalDay }.mapValues { (_, rows) -> rows.maxOf { it.deletedAt!! } }
+            return byDay.filter { (day, r) ->
+                val kg = r.kg
+                val existing = db.weightEntryDao().forDay(day)?.takeIf { it.deletedAt == null }
+                // A weigh-in the owner deleted after the scale wrote it stays deleted (review M2).
+                val deletedLater = deleted[day]?.let { it >= r.time } == true
+                // F1-29 (H5-3, P14): the day's row changed in Kalil after Health Connect last changed this record
+                // (his Undo of the scale's update) — the same record never overwrites it again.
+                val changedLater = existing != null && existing.updatedAt > r.modified
+                // In range, never over a weight the owner typed, and only when it actually differs.
+                kg in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG &&
+                    !deletedLater &&
+                    !changedLater &&
+                    existing?.source != MeasureSource.MANUAL &&
+                    existing?.kg != kg
+            }.mapValues { (_, r) -> r.kg }
         }
 
         companion object {
