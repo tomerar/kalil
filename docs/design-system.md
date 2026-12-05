@@ -291,6 +291,10 @@ Spec, colours and the generator: `docs/brand/README.md`.
 - **No destructive gestures.** No `SwipeToDismissBox` (or any swipe) that deletes, anywhere in `ui/` (lint/test guard).
   Delete = the editor's „מחק“ (text button in `error` colour, no dialog) or selection mode, then Undo in the bar.
   Horizontal swipe changes the day only on the Food day header, never on rows.
+- **A closed day locks food (D-94).** On a closed day Food shows „היום סגור ✓ · פתח מחדש“ (a tonal row, 48 dp, one
+  tap, journaled) in place of „+ הוסף“; a row's ⋮ offers only „פתח מחדש כדי לערוך“ and „העתק להיום“ (no „העתק להיום“
+  when the closed day is today). Food from outside asks „היום סגור. לפתוח ולהוסיף?“ (AlertDialog, confirm first).
+  Plain water stays open; a drink with calories locks like food.
 - **`AreaCard`** (`ui/components/AreaCard.kt`): `surfaceContainerLow`, shape `large` (Part A §F), 16 dp padding,
   min height 72 dp; a 40 dp icon tile tinted with the area's data colour (Part A §B: calories for Food, water,
   movement; weight = `primary`; medication = `tertiary`), then title (`titleSmall`) over a one-line summary
