@@ -65,7 +65,6 @@ import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
-import app.kalil.food.UndoEvent
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction

@@ -151,9 +151,10 @@ class R3OneUndoSurfaceTest {
             assertWithMessage("$kind: its group is in the journal").that(groups()).contains(event.groupId)
         }
 
-        suspend fun log() =
-            (food.log(app.kalil.data.repo.LogRequest(FoodSource.MANUAL, listOf(rice), MealSlot.LUNCH))
-                as app.kalil.data.repo.LogOutcome.Logged).undo
+        suspend fun log(): UndoEvent.Logged {
+            val out = food.log(app.kalil.data.repo.LogRequest(FoodSource.MANUAL, listOf(rice), MealSlot.LUNCH))
+            return (out as app.kalil.data.repo.LogOutcome.Logged).undo
+        }
         val logged = log()
         check(logged)
         val target = app.kalil.core.food.CopyPlan.Target(java.time.LocalDate.parse(day), MealSlot.DINNER)
@@ -172,17 +173,16 @@ class R3OneUndoSurfaceTest {
         check(food.editDrink(water.entryId, app.kalil.data.repo.DrinkEdit("coffee", 300, "Coffee")))
         check(food.deleteDrink(water.entryId))
 
-        val claude = (
-            food.log(
-                app.kalil.data.repo.LogRequest(
-                    FoodSource.CLAUDE,
-                    listOf(rice),
-                    MealSlot.LUNCH,
-                    aiStatus = app.kalil.core.model.AiStatus.CONFIRMED,
-                    fingerprint = "fp-40h",
-                ),
-            ) as app.kalil.data.repo.LogOutcome.Logged
-            ).undo
+        val imported = food.log(
+            app.kalil.data.repo.LogRequest(
+                FoodSource.CLAUDE,
+                listOf(rice),
+                MealSlot.LUNCH,
+                aiStatus = app.kalil.core.model.AiStatus.CONFIRMED,
+                fingerprint = "fp-40h",
+            ),
+        )
+        val claude = (imported as app.kalil.data.repo.LogOutcome.Logged).undo
         val replace = app.kalil.data.repo.ClaudeReplace(
             claude.entryId,
             checkNotNull(food.get(claude.entryId)).entry.updatedAt,

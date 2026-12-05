@@ -357,9 +357,8 @@ class TodayT419FixesTest {
             until { lunch().startMin == 14 * 60 }
             val moved = lunch()
             // R3 one Undo surface: the move is a journal group, undone by the change bar (no own snackbar).
-            val group = runBlocking {
-                checkNotNull(rig.t.db.changeJournalDao().latestGroupOf(app.kalil.core.journal.JournalTables.MEAL_WINDOW, moved.id))
-            }
+            val table = app.kalil.core.journal.JournalTables.MEAL_WINDOW
+            val group = runBlocking { checkNotNull(rig.t.db.changeJournalDao().latestGroupOf(table, moved.id)) }
             runBlocking { app.kalil.data.journal.ChangeJournalRepository(rig.t.db, rig.food.changes).revert(group) }
             until { lunch().startMin == before.startMin }
             val back = lunch()
