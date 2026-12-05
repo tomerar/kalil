@@ -2790,3 +2790,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   written, Missing); `RestoreService` drops the waiting closed-day asks (`DayLockAsks.clear`) and the Undo offers
   (`UndoEvents.clear`) when a restore completes (full restore and module-only). Journal/Revert/A17/T603/T606/Undo/
   Restore/Backup/DayLock/T612a/F10x suites green (395 tests, 1 skipped as before).
+- Batch A gate (2026-12-05): ktlintCheck + detekt + lintDebug green; `:core:test` 869/869; `:app:testDebugUnitTest` on
+  Architecture/Journal/Revert/DayLock/Backup/Restore/Undo/T60x/T61x/F10x/F4x/F0x/Sync/DataRepo/GitHub/Today/
+  ReviewProposal/F30/Snap/Claude/String = 1134 tests, 1 skipped (as before), 1 failed: T416HistoryTest L9 (calendar →
+  a past day; `eventually` 10 s timeout under load; passes alone, code untouched by Batch A) → flake noted for B41.

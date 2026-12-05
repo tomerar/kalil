@@ -3594,8 +3594,8 @@
   "id": "B08",
   "area": "bug",
   "what": "F1-08 (H1-5) Revert racing a restore; pending day-lock asks and Undo events survive a restore. Read the group inside the transaction; drop asks/events on restore.",
-  "status": "todo",
-  "evidence": ""
+  "status": "fixed",
+  "evidence": "F108RevertDuringRestoreTest; 36a4849"
  },
  {
   "id": "B09",
