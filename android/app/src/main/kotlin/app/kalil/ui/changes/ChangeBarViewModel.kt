@@ -12,10 +12,15 @@ import app.kalil.data.journal.ChangeJournalRepository
 import app.kalil.data.journal.RevertResult
 import app.kalil.data.repo.DayClock
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -77,6 +82,21 @@ class ChangeBarViewModel
             viewModelScope.launch { today.value = clock.today() }
         }
 
+        /** BUG-074: how often the bar on screen re-reads the day (tests may shorten it). */
+        internal var dayTickMs: Long = DAY_TICK_MS
+
+        /**
+         * BUG-074 (ux §6.3, J19): with Kalil left open across 04:00 nothing re-read the day, so yesterday's sentence
+         * stayed on the bar (F1-10 made its Undo safe, not gone). While the bar is on screen this ticks every minute
+         * (off the main thread) and the host calls [refreshDay]; [today] only emits when the day really changed.
+         */
+        internal val dayTicks: Flow<Unit> = flow {
+            while (true) {
+                delay(dayTickMs)
+                emit(Unit)
+            }
+        }.flowOn(Dispatchers.Default)
+
         private val taps = TapGuard()
 
         /** 011 review R11: the window after an action in which another tap is the same tap (tests may shorten it). */
@@ -129,3 +149,6 @@ class ChangeBarViewModel
             viewModelScope.launch { journal.dismiss(g.groupId) }
         }
     }
+
+/** BUG-074: the bar re-reads the day once a minute while it is on screen. */
+private const val DAY_TICK_MS = 60_000L

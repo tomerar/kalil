@@ -3213,3 +3213,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     join have the same queued-resume shape (no failure seen); the test task's 15-min timeout fired once under chaos
     (slowed IO, 1988/2003 run) — real full runs take 11–12 min here; the orphan test worker from an OOM-killed daemon
     (PID 4892) was not killed (not allowed) and stayed through all runs.
+- Phase 3a journeys J1–J20 (QA, 2026-12-05): journey tests on the existing rigs; names start `J##` (grep them).
+  TodayRig now builds its Water/Weight repositories as Hilt does (the shared stamper + journal writer) — before, a
+  weigh-in from the rig's home wrote no journal row; 540 rig tests (closeday, ui.today/med/daylock/food/library/
+  diary/areas/claudemeal, F04/F09/F15/F1xx, F23/F24/F124b) green after.
+- F1-41 red: F65HomeBudgetTest „J19 BUG-074 04-00 with home open …“ — home moved to Nov 8 at the minute tick, but the
+  bar still read „Added: Biscuit“ 10 s later (`condition still false`): nothing re-read the bar's day with Kalil open.
+- F1-41 green: same test — `ChangeBarViewModel.dayTicks` (a minute, off the main thread) collected by `ChangeBarHost`
+  while resumed calls `refreshDay()`. F65HomeBudgetTest + ui.changes.* green.

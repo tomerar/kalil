@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.kalil.R
 import app.kalil.core.journal.BarAction
 import app.kalil.core.journal.Kind
@@ -59,6 +60,13 @@ fun ChangeBarHost(
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.refreshDay() // a new logical day hides it (ux §6.3)
         onPauseOrDispose {}
+    }
+    // BUG-074: also while Kalil stays open across 04:00 (no resume) — a minute tick while the screen is resumed.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            viewModel.dayTicks.collect { viewModel.refreshDay() }
+        }
     }
     AnimatedVisibility(
         visible = state != null,

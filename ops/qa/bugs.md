@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-074 The change bar kept yesterday's sentence on screen with Kalil left open across 04:00 — S4 — status: verified
+Flow: F61 change bar, J19 day rollover (shapes: edge, interruption)  ·  Build: 1.9.1 finish (Phase 3a journey J19)
+Steps: home open in the evening → log a snack (the bar: „נוסף: …“) → leave the screen on, Kalil in front, past 04:00.
+Expected: a new logical day hides the bar (ux §6.3 „new logical day ──▶ HIDDEN“), like a ✕.
+Actual: home moved to the new day (its minute tick), but the bar still read yesterday's „נוסף: …“ with „בטל“ and
+„שינויים (1)“ until the next change, a tap or a resume — nothing re-read the day. F1-10 had made its Undo safe (it
+hides instead of reverting yesterday's change), not gone.
+Fix: while the bar's host is resumed it ticks once a minute (`ChangeBarViewModel.dayTicks`, off the main thread) and
+calls `refreshDay()`; the day flow only emits when the day really changed. Regression test F65HomeBudgetTest „J19
+BUG-074 04-00 with home open …“ — red before (the bar's „Biscuit“ stayed 10 s after the day moved), green after.
+
 ### BUG-073 Day-lock polish: a silent „פתח והוסף“, a lost „בטל“ line, a question without its day — S3 — status: verified
 Flow: F63 meal tray, T612a closed day (D-94) (shapes: interruption, recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunts
 H2-8, H2-9)
