@@ -67,7 +67,6 @@ import app.kalil.ui.today.showUndo
 import app.kalil.ui.today.slotName
 import app.kalil.ui.today.talkBackOn
 import coil3.compose.rememberAsyncImagePainter
-import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -347,7 +346,7 @@ private fun PendingRow(p: PendingItem, slots: Set<MealSlot>, actions: CloseDayAc
     val time = "%02d:%02d".format(p.minute / MINUTES_PER_HOUR % HOURS, p.minute % MINUTES_PER_HOUR)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val file = p.photoPath?.let { File(context.filesDir, it) }
+            val file = app.kalil.food.PhotoStore.resolve(context.filesDir, p.photoPath)
             if (file != null && !p.missing) {
                 Image(
                     rememberAsyncImagePainter(file),

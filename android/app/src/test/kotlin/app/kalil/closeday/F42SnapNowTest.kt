@@ -104,7 +104,7 @@ class F42SnapNowTest {
         val e = pending().single()
         assertThat(e.entry.source).isEqualTo(FoodSource.PHOTO)
         assertThat(e.entry.mealSlot).isEqualTo(MealSlot.LUNCH)
-        assertThat(PhotoStore(ctx, rig.t.dayClock).file(e.entry.photoPath!!).isFile).isTrue()
+        assertThat(PhotoStore(ctx, rig.t.dayClock).file(e.entry.photoPath!!)!!.isFile).isTrue()
         assertThat(e.items).isEmpty()
         compose.eventually { rig.vm.state.value.pendingPhotos == 1 }
         assertThat(rig.vm.state.value.energy.eatenKcal).isEqualTo(0)

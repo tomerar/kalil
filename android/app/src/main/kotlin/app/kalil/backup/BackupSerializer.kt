@@ -167,7 +167,21 @@ class BackupSerializer(
         if (root.string("checksum") != checksum(rawData)) {
             fail(BackupException.Reason.CHECKSUM_MISMATCH, "checksum mismatch — file is damaged")
         }
-        val data = decodeData(FormatConverters.upgrade(rawData, from = format))
+        val data = decodeData(FormatConverters.upgrade(rawData, from = format)).let { d ->
+            // F1-01 (H6-1): a photo path from outside is only ever the shape the app writes; any other is dropped
+            // (the meal stays, without a photo), so nothing outside files/photos is read, written or uploaded.
+            d.copy(
+                foodEntries = d.foodEntries.map {
+                    if (it.photoPath == null ||
+                        app.kalil.food.PhotoStore.isSafePath(it.photoPath)
+                    ) {
+                        it
+                    } else {
+                        it.copy(photoPath = null)
+                    }
+                },
+            )
+        }
         val scope = root.string("scope") ?: BackupMeta.SCOPE_FULL
         val meta = BackupMeta(
             formatVersion = format,

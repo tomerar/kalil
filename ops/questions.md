@@ -1601,3 +1601,6 @@ Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל 
 2. **The avatar menu on home (H4-7).** The spec's function table moves its items to More, but life mode has no other
    entry. Assumed: (a) keep the avatar menu as a second way (P8) and home's 📅. (b) Move life mode to More and drop
    the avatar menu. — status: assumed (a), to confirm.
+3. **J4 "edit one in the tray" (v1.9.1 brief).** The tray has no edit (finish, ✕ with Undo, quick-calories save); edit
+   inside the tray is D11-10, deferred to 1.9.2. Assumed: (a) J4 is tested with the item edited from Food after
+   „סיום“, and tray edit stays in 1.9.2. (b) Build tray edit now. — status: assumed (a), to confirm.

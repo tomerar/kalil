@@ -225,7 +225,7 @@ private fun sendNext(
 
 /** A copy in the shared capture folder (the only path the FileProvider exposes; swept after 24 h). */
 private fun shareable(context: Context, path: String): android.net.Uri? = runCatching {
-    val photo = File(context.filesDir, path).takeIf { it.isFile } ?: return null
+    val photo = PhotoStore.resolve(context.filesDir, path)?.takeIf { it.isFile } ?: return null
     val dir = PhotoStore.captureDir(context).apply { mkdirs() }
     val copy = File(dir, "round-${photo.name}").also { photo.copyTo(it, overwrite = true) }
     ClaudeHandoff.uriFor(context, copy)

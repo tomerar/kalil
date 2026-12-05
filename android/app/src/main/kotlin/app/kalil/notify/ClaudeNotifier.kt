@@ -329,7 +329,7 @@ class ClaudeNotifier
         private suspend fun mealPhoto(m: ClaudeMessageEntity): android.graphics.Bitmap? = runCatching {
             val entryId = ClaudeActions.parseProposal(m.proposedChangeJson)?.entryIdOrNull ?: return null
             val path = db.foodEntryDao().get(entryId)?.photoPath ?: return null
-            val file = java.io.File(context.filesDir, path).takeIf { it.isFile } ?: return null
+            val file = app.kalil.food.PhotoStore.resolve(context.filesDir, path)?.takeIf { it.isFile } ?: return null
             val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = PHOTO_SAMPLE }
             android.graphics.BitmapFactory.decodeFile(file.path, opts)
         }.getOrNull()

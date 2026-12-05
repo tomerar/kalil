@@ -8,6 +8,7 @@ import app.kalil.backup.RestoreService
 import app.kalil.backup.ScanResult
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
+import app.kalil.food.PhotoStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -64,11 +65,18 @@ class GitHubRestore
         /** Best effort: photos missing locally come back from `photos/` (only if they were shared). */
         private suspend fun restorePhotos(parsed: ParsedBackup, client: GitHubClient) = withContext(Dispatchers.IO) {
             val filesDir = backup.photosRoot().parentFile ?: return@withContext
-            parsed.data.foodEntries.filter { it.deletedAt == null && it.photoPath != null }.forEach { e ->
-                val target = File(filesDir, e.photoPath!!)
+            parsed.data.foodEntries.filter {
+                it.deletedAt == null &&
+                    PhotoStore.isSafePath(
+                        it.photoPath,
+                    )
+            }.forEach { e ->
+                // F1-01: only a photo inside files/photos, only for a well-formed day — the restore already committed,
+                // so a bad row is skipped, never a crash.
+                val target = PhotoStore.resolve(filesDir, e.photoPath) ?: return@forEach
                 if (target.exists()) return@forEach
-                val day = e.logicalDay
-                val remote = "photos/${day.substring(0, YEAR)}/${day.substring(YEAR + 1, MONTH)}/${e.id}.jpg"
+                val month = DAY.matchEntire(e.logicalDay) ?: return@forEach
+                val remote = "photos/${month.groupValues[1]}/${month.groupValues[2]}/${e.id}.jpg"
                 val r = client.readRaw(remote)
                 if (r is GitHubResult.Ok) {
                     target.parentFile?.mkdirs()
@@ -78,8 +86,7 @@ class GitHubRestore
         }
 
         companion object {
-            private const val YEAR = 4
-            private const val MONTH = 7
+            private val DAY = Regex("^(\\d{4})-(\\d{2})-\\d{2}$")
 
             fun normalizeRepo(repo: String) = repo.trim().removePrefix(
                 "https://github.com/",

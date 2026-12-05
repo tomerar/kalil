@@ -47,12 +47,32 @@ class PhotoStore
             relative
         }
 
-        fun file(relativePath: String): File = File(context.filesDir, relativePath)
+        /** F1-01: the file behind [relativePath], or null when it is not a photo inside `files/photos`. */
+        fun file(relativePath: String): File? = resolve(context.filesDir, relativePath)
 
         companion object {
             const val MAX_SIDE_PX = 1024
             const val MAX_BYTES = 300 * 1024
             private const val CAPTURE_DIR = "capture"
+            private val SAFE_PATH = Regex("^photos/\\d{4}/\\d{2}/[A-Za-z0-9-]+\\.jpg$")
+
+            /**
+             * F1-01 (H6-1): a `photoPath` that came from outside (a backup, a GitHub snapshot) — only the shape [keep]
+             * writes, `photos/yyyy/MM/<id>.jpg`. Anything else is dropped on restore (the meal stays, without a photo).
+             */
+            fun isSafePath(path: String?): Boolean = path != null && SAFE_PATH.matches(path)
+
+            /**
+             * F1-01: every read or write of a stored photo goes through here — the file only when its canonical path is
+             * a `.jpg` inside `files/photos` (never `../databases/…`); null otherwise, and the caller ignores it.
+             */
+            fun resolve(filesDir: File, path: String?): File? {
+                if (path.isNullOrEmpty() || !path.endsWith(".jpg")) return null
+                return runCatching {
+                    val root = File(filesDir, "photos").canonicalFile
+                    File(filesDir, path).canonicalFile.takeIf { it.path.startsWith(root.path + File.separator) }
+                }.getOrNull()
+            }
 
             /**
              * P-01: the one capture folder — `cache/capture/`, the only path `res/xml/file_paths.xml` shares. The

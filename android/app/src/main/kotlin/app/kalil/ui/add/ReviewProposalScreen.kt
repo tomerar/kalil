@@ -61,7 +61,6 @@ import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
-import java.io.File
 
 @Composable
 fun ReviewProposalRoute(
@@ -177,7 +176,7 @@ fun ReviewProposalScreen(
         ) {
             val context = LocalContext.current
             // A-14: a photo whose file is gone (a restore without the photos) shows a placeholder, never fails.
-            val photoFile = state.photoPath?.let { File(context.filesDir, it) }
+            val photoFile = app.kalil.food.PhotoStore.resolve(context.filesDir, state.photoPath)
             val photoMissing = photoFile != null && !remember(photoFile) { photoFile.exists() }
             if (photoFile != null && !photoMissing) {
                 Image(

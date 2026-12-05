@@ -9,6 +9,7 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
 import app.kalil.data.settings.SettingsStore
+import app.kalil.food.PhotoStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -647,7 +648,11 @@ class RestoreService
                 for (year in folder.list(base)) {
                     for (month in folder.list("$base/$year")) {
                         folder.list("$base/$year/$month")
-                            .filter { it.endsWith(".jpg") && !File(root, "$year/$month/$it").exists() }
+                            .filter {
+                                // F1-01: only names that are a photo path the app writes (no `..`, no separators).
+                                PhotoStore.isSafePath("$base/$year/$month/$it") &&
+                                    !File(root, "$year/$month/$it").exists()
+                            }
                             .forEach { name ->
                                 folder.read("$base/$year/$month/$name")?.let { bytes ->
                                     val target = File(root, "$year/$month/$name")

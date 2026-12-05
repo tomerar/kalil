@@ -164,7 +164,7 @@ class F07ClaudeFlowTest : FlowTest() {
     fun `F07_G1 push - day file, profile, now and the meal photo land in the data repo, contract-valid`() = runTest {
         BackupSeed.seed(t.db) // lunch e1 with photos/2026/11/e1.jpg, 250 ml water, 92.4 kg
         val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 1, 2, 3, 0xFF.toByte(), 0xD9.toByte())
-        PhotoStore(ctx, t.dayClock).file("photos/2026/11/e1.jpg").apply { parentFile!!.mkdirs() }.writeBytes(jpeg)
+        PhotoStore(ctx, t.dayClock).file("photos/2026/11/e1.jpg")!!.apply { parentFile!!.mkdirs() }.writeBytes(jpeg)
         val s = sync()
         s.settings.setSharePhotos(true) // 010 A-16: photo sharing is his choice (off by default)
 

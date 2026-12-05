@@ -248,7 +248,8 @@ class DataRepoExporter
             val files = mutableListOf(file("profile.json", profileFile, ProfileFile.serializer()))
             val days =
                 changedDays(sinceMillis) + now.logicalDay + LocalDate.parse(now.logicalDay).minusDays(1).toString()
-            for (day in days.toSortedSet()) {
+            // F1-01: a malformed restored day never breaks the whole export.
+            for (day in days.filter(DAY::matches).toSortedSet()) {
                 val entries = food.observeDay(day).first()
                 files += file("days/${monthDir(day)}/$day.json", dayFile(day, entries, ctx), DayFile.serializer())
                 if (s.sharePhotosWithClaude) files += photoFiles(entries, sinceMillis)
@@ -358,7 +359,7 @@ class DataRepoExporter
         private fun photoFiles(entries: List<EntryWithItems>, since: Long?): List<RepoFile> = entries
             .filter { it.entry.photoPath != null && (since == null || it.entry.updatedAt > since) }
             .mapNotNull { e ->
-                photos.file(e.entry.photoPath!!).takeIf { it.exists() }?.let { RepoFile(photoPath(e), it.readBytes()) }
+                photos.file(e.entry.photoPath!!)?.takeIf { it.isFile }?.let { RepoFile(photoPath(e), it.readBytes()) }
             }
 
         private suspend fun nowFile(now: Stamp, profile: ProfileEntity, target: Int): NowFile {
@@ -622,6 +623,7 @@ class DataRepoExporter
             const val SNAPSHOT = "snapshot/latest.json"
             private const val YEAR = 4
             private const val MONTH = 7
+            private val DAY = Regex("^\\d{4}-\\d{2}-\\d{2}$")
             private const val SUMMARY_DAYS = 30
             private const val M_PER_KM = 1000.0
             private const val KM_DECIMALS = 10.0
