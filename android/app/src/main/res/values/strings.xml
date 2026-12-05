@@ -4,7 +4,6 @@
 
     <!-- Navigation (ux-flows §1) -->
     <string name="nav_today">Today</string>
-    <string name="nav_diary">Diary</string>
     <string name="nav_progress">Progress</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">Settings</string>

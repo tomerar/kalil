@@ -60,7 +60,7 @@ fun PastDaysRoute(onDismiss: () -> Unit, viewModel: HistoryViewModel = hiltViewM
     val state by viewModel.state.collectAsStateWithLifecycle()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            DiaryScreen(state, title = stringResource(R.string.food_calendar), onOpen = {
+            DiaryScreen(state, onOpen = {
                 viewModel.open(it)
                 onDismiss()
             })
@@ -68,25 +68,15 @@ fun PastDaysRoute(onDismiss: () -> Unit, viewModel: HistoryViewModel = hiltViewM
     }
 }
 
-/** T416 wiring: a tapped day opens on Today ([onOpenDay] switches to the Today tab). */
-@Composable
-fun DiaryRoute(onOpenDay: () -> Unit, viewModel: HistoryViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    DiaryScreen(state, onOpen = {
-        viewModel.open(it)
-        onOpenDay()
-    })
-}
-
 /**
- * T416 (US-L8, L9): the Diary tab is the day list — newest first, each day with kcal vs its target and a complete
- * mark; the calendar icon opens the month view (P8: two ways to any day, with Today's calendar icon).
+ * T416 (US-L8, L9) → T612: the day list behind Food's 📅 „ימים קודמים“ — newest first, each day with kcal vs its
+ * target and a complete mark; the calendar icon opens the month view (P8: two ways to any day).
  */
 @Composable
 fun DiaryScreen(
     state: HistoryUiState,
     onOpen: (LocalDate) -> Unit,
-    title: String = stringResource(R.string.nav_diary),
+    title: String = stringResource(R.string.food_calendar),
 ) {
     var calendar by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {

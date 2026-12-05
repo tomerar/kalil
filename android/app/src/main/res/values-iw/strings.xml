@@ -3,7 +3,6 @@
     <string name="app_name">קליל</string>
 
     <string name="nav_today">היום</string>
-    <string name="nav_diary">יומן</string>
     <string name="nav_progress">התקדמות</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">הגדרות</string>

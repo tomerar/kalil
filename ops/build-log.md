@@ -3095,3 +3095,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     (en + iw), `KalilLoadingIndicator` from `ui/components/ReviewV2.kt`; `SpotlightTile` / `STACK_FONT_SCALE` stay
     (Today and NextActionCard use them). design-system.md §I "real names in code" updated. No test referenced them
     (`git grep` = none); i18n.*, components.*, TodayT419FixesTest green. ~125 lines.
+  - 40e: `DiaryRoute` (the 1.8 Diary tab's route; no nav graph used it) removed; `DiaryScreen`'s title defaults to
+    `food_calendar` („Past days“ / „ימים קודמים“, as `PastDaysRoute` passed it) and string `nav_diary` (en + iw)
+    removed. Re-recorded only `HistoryScreenshotTest.diaryList` → the 8 `history_diary_*` goldens (pixel diff
+    confined to the title box in each, e.g. he 100 % (828,78)–(1162,134); the title read „Diary“/„יומן“, now „Past
+    days“/„ימים קודמים“ — what the owner sees from Food's 📅). No other golden changed; ui.diary.*, T612Navigation,
+    i18n.* green. No test removed.
