@@ -910,3 +910,26 @@ Everything else of F66–F70 is automated (`ops/qa/coverage.md`).
   4. Swipe Kalil away from recents and wait past the plan time (and past 19:00 for the nudge).
   [no planned-workout reminder and no 19:00 nudge; on the next open Movement shows the run once.
   Without the background permission: the reminder posts as in 1.9.1 — no crash]
+
+## QA pass 1.9.3 — bubble placements (T645, SC-B3 [D]) · ~15 min
+Current beta, light and dark, Hebrew and English, once at the largest font (200 %). Expected in brackets. One bubble
+per screen; never in the same row as, or within a finger's width (48 dp) of, a kcal / kg / g / protein / BMI number.
+Automated: `T645BubblePlacementTest` (74 cases, 100 % + 200 %), goldens in `BubblePlacementScreenshotTest` and the
+re-recorded Welcome, Water, Movement, Claude problem, photo sheet, corrupt data and changes-sheet goldens.
+- [ ] Fresh install → Welcome [WELCOME large above „קליל“ + „קליל. ושבע.“]; Your day [MORNING large]; the next steps
+  [no bubble]; the last step „Claude מזהה בשבילך“ [NICE_JOB large].
+- [ ] Today normal and Travel [no bubble]; Sick [SICK_DAY in the calm card]; Break [BREAK]; Sick with the medication
+  module on [no bubble — the medication card]. A celebration [no bubble].
+- [ ] Water and Movement areas [small bubble beside the title]; Weight with weigh-ins [none]; a new install's Weight
+  area [WEIGHT large above „שקילה“]; Food and Progress headers [none].
+- [ ] Food › a day with nothing logged [FOOD between the meals and the totals line, far from „0 קק״ל“].
+- [ ] Progress with no weigh-ins, and Insights in the first week [PROGRESS]; with a trend [none].
+- [ ] Settings › Backups [BACKUP on the title]; My day [FASTING]; Workouts [WATCH]; every other place [none].
+- [ ] Claude feed connected and empty [THINKING]; a Claude answer with no meal [OOPS]; a Claude meal with kcal [none].
+- [ ] Close the day with every meal logged [CLOSED beside the title]; with open meals or the medication module [none].
+- [ ] Photo sheet „שליחת תמונת ארוחה ל-Claude“ [PHOTO]. „בא לי לנשנש“ wait with Claude's ideas row [CRAVING beside
+  10:00]; without that row [none].
+- [ ] „שינויים“ on a day with no changes [SETTINGS above „אין שינויים ביום הזה“].
+- [ ] Damaged database (QA pass 1.9.2 steps 1–3) [SAFE]; after a failed restore [OOPS]; newer data [SAFE].
+- [ ] Every medication screen, card, task and notification [never a bubble]. TalkBack over each placed screen [every bubble
+  is skipped — all T645 bubbles are decorative].

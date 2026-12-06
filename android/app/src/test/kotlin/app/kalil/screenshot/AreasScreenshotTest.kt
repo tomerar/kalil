@@ -20,7 +20,8 @@ import org.robolectric.annotation.GraphicsMode
 class AreasScreenshotTest {
     @Test
     fun waterArea() = captureMatrix("area_water") {
-        AreaScaffold(R.string.area_water, {}, {}) {
+        // 013 A-3: as WaterAreaRoute draws it — the WATER companion at the title's start.
+        AreaScaffold(R.string.area_water, {}, {}, bubble = app.kalil.ui.components.BubbleKind.WATER) {
             item { DayHeader(TodaySamples.drinks, {}, {}, withKcal = false) }
             item { DrinksCard(TodaySamples.drinks, DrinksActions()) }
         }

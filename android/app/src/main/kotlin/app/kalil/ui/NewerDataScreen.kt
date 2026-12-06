@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,7 +40,16 @@ fun NewerDataScreen() {
     var exported by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // 013 FR-B05 (placement-map row 49): SAFE — his data is kept. It scrolls now, so 200 % text still fits.
+            app.kalil.ui.components.KalilBubble(
+                app.kalil.ui.components.BubbleKind.SAFE,
+                app.kalil.ui.components.BubbleSize.LARGE,
+                Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
+            )
             Text(
                 stringResource(R.string.newer_data_title),
                 style = MaterialTheme.typography.headlineSmall,

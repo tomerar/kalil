@@ -358,6 +358,11 @@ private fun ProblemScreen(problem: ClaudeMealProblem, actions: ClaudeMealActions
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // 013 A-18: the import's problem screen (no numbers) — OOPS, decorative (the title says what went wrong).
+            app.kalil.ui.components.KalilBubble(
+                app.kalil.ui.components.BubbleKind.OOPS,
+                app.kalil.ui.components.BubbleSize.MEDIUM,
+            )
             Text(
                 stringResource(title),
                 style = MaterialTheme.typography.headlineSmall,

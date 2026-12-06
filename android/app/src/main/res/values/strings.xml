@@ -63,6 +63,8 @@
     <!-- Onboarding: restore first (ux-flows §9) -->
     <string name="onb_welcome_title">Welcome to Kalil</string>
     <string name="onb_welcome_body">Had Kalil before? Bring your history back first — nothing is lost.</string>
+    <!-- 013 FR-B07 (copy.md §1): the tagline, only on the welcome, onboarding and About. -->
+    <string name="tagline">Light. And full.</string>
     <string name="onb_restore_folder">Restore from backup</string>
     <string name="onb_start_fresh">Start</string>
     <string name="onb_scanning">Looking for your backup…</string>

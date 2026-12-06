@@ -326,6 +326,7 @@ fun DaySetupRoute(
         onSave = { viewModel.save() },
         showSkip = !fromSettings,
         footer = footer,
+        bubble = !fromSettings,
     )
 }
 
@@ -350,6 +351,8 @@ fun DaySetupScreen(
     onSave: () -> Unit,
     showSkip: Boolean = true,
     footer: @Composable () -> Unit = {},
+    /** 013 A-4: the MORNING bubble in onboarding; Settings › „היום שלי“ keeps the icon (its title has FASTING). */
+    bubble: Boolean = false,
 ) {
     var picking by rememberSaveable(stateSaver = PickingSaver) { mutableStateOf<Picking?>(null) }
     val problems = state.problems
@@ -358,7 +361,15 @@ fun DaySetupScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(Icons.Rounded.WbTwilight, null, tint = MaterialTheme.colorScheme.primary)
+            if (bubble) {
+                app.kalil.ui.components.KalilBubble(
+                    app.kalil.ui.components.BubbleKind.MORNING,
+                    app.kalil.ui.components.BubbleSize.LARGE,
+                    Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
+                )
+            } else {
+                Icon(Icons.Rounded.WbTwilight, null, tint = MaterialTheme.colorScheme.primary)
+            }
             Text(
                 stringResource(R.string.onb_day_title),
                 style = MaterialTheme.typography.headlineSmall,

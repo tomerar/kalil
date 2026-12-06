@@ -367,6 +367,7 @@ fun TodayRoute(
             },
             round = { d -> app.kalil.ui.closeday.ClaudeRoundRow(d.day, d.pending) }, // 008 FR-E27
             header = { d -> LowIntakeHeader(d, medVm) }, // 009 FR-RX23
+            bubble = medCard == null, // 013 A-16: module on → the low-intake line may show → no bubble (P13)
         )
     }
     if (calendarSheet) {
@@ -625,6 +626,8 @@ fun TodayScreen(
                             onOpenProgress,
                             FastActions(onStartFast, onEndFast, onEditFastStart, onEditFastEnd, fastEditRefused),
                             onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
+                            // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
+                            calmBubble = calmBubble(state.lifeMode, medCard != null || LocalMedHero.current != null),
                         )
                         // 009 FR-RX21: under the ring, outside its click (each chip is its own TalkBack stop).
                         LocalMedHero.current?.let { h ->
@@ -1309,12 +1312,28 @@ private fun HeroSlot(
     onOpenProgress: () -> Unit,
     fast: FastActions = FastActions(),
     onPending: (() -> Unit)? = null,
+    calmBubble: app.kalil.ui.components.BubbleKind? = null,
 ) {
     // One hero height for every variant: the anchors below never move between states (US-D3 #2, F15 G2).
     Box(Modifier.fillMaxWidth().heightIn(min = HERO_MIN_HEIGHT), contentAlignment = Alignment.Center) {
-        HeroContent(hero, state, onOpenProgress, fast, onPending)
+        HeroContent(hero, state, onOpenProgress, fast, onPending, calmBubble)
     }
 }
+
+/**
+ * 013 A-21 (placement-map row 11): Sick → SICK_DAY, Break → BREAK replace the CALM hero's icon — Today's only bubble.
+ * Travel keeps the normal hero; with the medication module showing anything on Today there is none (P13).
+ */
+internal fun calmBubble(
+    mode: app.kalil.core.layout.LifeMode,
+    medication: Boolean,
+): app.kalil.ui.components.BubbleKind? =
+    when {
+        medication -> null
+        mode == app.kalil.core.layout.LifeMode.SICK -> app.kalil.ui.components.BubbleKind.SICK_DAY
+        mode == app.kalil.core.layout.LifeMode.BREAK -> app.kalil.ui.components.BubbleKind.BREAK
+        else -> null
+    }
 
 @Composable
 private fun HeroContent(
@@ -1323,6 +1342,7 @@ private fun HeroContent(
     onOpenProgress: () -> Unit,
     fast: FastActions,
     onPending: (() -> Unit)?,
+    calmBubble: app.kalil.ui.components.BubbleKind? = null,
 ) {
     // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
     var timeline by rememberSaveable { mutableStateOf(false) } // F1-36a
@@ -1386,6 +1406,7 @@ private fun HeroContent(
             actionLabel = null,
             onAction = {},
             modifier = Modifier.padding(horizontal = 16.dp),
+            bubble = calmBubble,
         )
     }
 }

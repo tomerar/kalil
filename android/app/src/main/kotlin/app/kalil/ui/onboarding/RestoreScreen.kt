@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -46,7 +47,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.backup.RestoreMode
 import app.kalil.i18n.AppLanguage
+import app.kalil.ui.components.BubbleKind
+import app.kalil.ui.components.BubbleSize
+import app.kalil.ui.components.KalilBubble
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.KalilWordmark
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.CardShape
@@ -113,7 +118,11 @@ private fun RestoreScreenContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LanguageChips()
-        Icon(Icons.Rounded.Spa, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+        // 013 FR-B05/B07, A-4: the WELCOME bubble with the wordmark and the tagline replaces the leaf icon.
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            KalilBubble(BubbleKind.WELCOME, BubbleSize.LARGE)
+            KalilWordmark()
+        }
         Text(
             stringResource(R.string.onb_welcome_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -191,7 +200,14 @@ private fun Choices(onPickFolder: () -> Unit, onGitHub: () -> Unit, onStartFresh
             Text(stringResource(R.string.onb_more_ways))
         }
         if (more) {
-            OutlinedButton(onClick = onGitHub, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            // BUG-110 (013 T645): the Welcome bubble + wordmark push this below the fold on a small screen or at 200 %
+            // text — the way just revealed scrolls into view.
+            val reveal = remember { BringIntoViewRequester() }
+            LaunchedEffect(Unit) { reveal.bringIntoView() }
+            OutlinedButton(
+                onClick = onGitHub,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).bringIntoViewRequester(reveal),
+            ) {
                 Icon(Icons.Rounded.Cloud, null)
                 Text(stringResource(R.string.onb_restore_github), modifier = Modifier.padding(start = 8.dp))
             }

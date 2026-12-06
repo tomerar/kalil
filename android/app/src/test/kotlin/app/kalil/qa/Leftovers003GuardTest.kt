@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
@@ -80,8 +81,28 @@ class WelcomeMoreWaysTest {
             }
         }
         compose.onNodeWithText("Restore from GitHub (kalil-data)").assertDoesNotExist()
-        compose.onNodeWithText("More ways").performClick()
+        // 013: the Welcome bubble + wordmark put "More ways" below the fold of Robolectric's 320×470 dp default
+        // screen — scroll to it like a person would, then tap.
+        compose.onNodeWithText("More ways").performScrollTo().performClick()
         compose.onNodeWithText("Restore from GitHub (kalil-data)").assertIsDisplayed()
+    }
+
+    /** BUG-110: with the Welcome bubble + wordmark (013), the revealed way scrolls into view at 200 % text too. */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `BUG-110 More ways at 200 percent text brings GitHub restore into view`() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        try {
+            compose.setContent {
+                KalilTheme {
+                    app.kalil.ui.onboarding.RestoreScreen(app.kalil.ui.onboarding.RestoreUiState(), {}, {}, {})
+                }
+            }
+            compose.onNodeWithText("More ways").performScrollTo().performClick()
+            compose.onNodeWithText("Restore from GitHub (kalil-data)").assertIsDisplayed()
+        } finally {
+            org.robolectric.RuntimeEnvironment.setFontScale(1f)
+        }
     }
 }
 

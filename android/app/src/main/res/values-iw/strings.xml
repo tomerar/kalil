@@ -56,6 +56,8 @@
 
     <string name="onb_welcome_title">ברוך הבא לקליל</string>
     <string name="onb_welcome_body">היה לך קליל בעבר? קודם נחזיר את ההיסטוריה שלך — שום דבר לא הולך לאיבוד.</string>
+    <!-- 013 FR-B07 (copy.md §1) -->
+    <string name="tagline">קליל. ושבע.</string>
     <string name="onb_restore_folder">שחזר מגיבוי</string>
     <string name="onb_start_fresh">התחל</string>
     <string name="onb_scanning">מחפש את הגיבוי שלך…</string>

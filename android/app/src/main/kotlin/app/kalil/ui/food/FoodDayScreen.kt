@@ -309,6 +309,18 @@ fun FoodDayScreen(
                         locked = locked,
                     )
                 }
+                // 013 A-3 (E7): a day with nothing logged — FOOD after the meals,
+                // 48 dp clear of the kcal above and below.
+                if (state.meals.all { it.entries.isEmpty() }) {
+                    item(key = "empty_bubble") {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                            app.kalil.ui.components.KalilBubble(
+                                app.kalil.ui.components.BubbleKind.FOOD,
+                                app.kalil.ui.components.BubbleSize.MEDIUM,
+                            )
+                        }
+                    }
+                }
                 item(key = "totals") { DayTotals(state) }
                 // D-94: a closed day says so once, on top (the locked line); the footer is for closing.
                 if (!ahead && !locked) item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay) }

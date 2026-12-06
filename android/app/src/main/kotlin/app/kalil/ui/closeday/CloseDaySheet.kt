@@ -104,6 +104,8 @@ fun CloseDayRoute(
     round: @Composable (CloseDayData) -> Unit = {},
     /** 009 FR-RX23: the low-intake line under the summary (module on only). */
     header: @Composable (CloseDayData) -> Unit = {},
+    /** 013 A-16: the CLOSED bubble; false while the medication module is on (P13). */
+    bubble: Boolean = true,
 ) {
     LaunchedEffect(day) { viewModel.show(day) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -138,6 +140,7 @@ fun CloseDayRoute(
         onDismiss,
         round,
         header,
+        bubble,
     )
 }
 
@@ -189,6 +192,7 @@ fun CloseDaySheet(
     onDismiss: () -> Unit,
     round: @Composable (CloseDayData) -> Unit = {},
     header: @Composable (CloseDayData) -> Unit = {},
+    bubble: Boolean = true,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -197,7 +201,7 @@ fun CloseDaySheet(
         Box {
             val d = state.data
             if (d != null) {
-                CloseDayContent(d, state.confirmFasted, actions, round, header)
+                CloseDayContent(d, state.confirmFasted, actions, round, header, bubble)
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
         }
@@ -212,16 +216,32 @@ fun CloseDayContent(
     actions: CloseDayActions,
     round: @Composable (CloseDayData) -> Unit = {},
     header: @Composable (CloseDayData) -> Unit = {},
+    /** 013 A-16: false while the medication module can add its line (P13). */
+    bubble: Boolean = true,
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            closeDayTitle(d.day, d.today, d.yesterday),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
-        )
+        // 013 A-16: CLOSED at the title's start only when everything is logged — no size chips with kcal, no photos.
+        val allLogged = bubble && d.open.isEmpty() && d.pending.isEmpty()
+        Row(
+            Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (allLogged) {
+                app.kalil.ui.components.KalilBubble(
+                    app.kalil.ui.components.BubbleKind.CLOSED,
+                    app.kalil.ui.components.BubbleSize.MEDIUM,
+                )
+            }
+            Text(
+                closeDayTitle(d.day, d.today, d.yesterday),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
         Text(
             summaryLine(d),
             style = MaterialTheme.typography.bodyLarge,

@@ -154,6 +154,17 @@ fun CorruptDataScreen(state: CorruptUiState, onEvent: (CorruptEvent) -> Unit) {
             Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // 013 FR-B05 (012 A-25): SAFE — the data is kept; OOPS once a restore failed. Decorative.
+            val kind = if (state.restoreFailed) {
+                app.kalil.ui.components.BubbleKind.OOPS
+            } else {
+                app.kalil.ui.components.BubbleKind.SAFE
+            }
+            app.kalil.ui.components.KalilBubble(
+                kind,
+                app.kalil.ui.components.BubbleSize.LARGE,
+                Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
+            )
             Text(
                 stringResource(R.string.corrupt_title),
                 style = MaterialTheme.typography.headlineSmall,

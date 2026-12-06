@@ -203,6 +203,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
             EmptyState(
                 title = stringResource(R.string.progress_empty_title),
                 body = stringResource(R.string.progress_empty_body),
+                bubble = app.kalil.ui.components.BubbleKind.PROGRESS, // 013 A-3 (E2)
             )
         }
     } else if (state.trend.isNotEmpty()) {
@@ -251,7 +252,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.insightsTab(
     weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
     patterns?.let { item { PatternsCard(it) } }
     if (listOf(patterns, weekly, latestStory).all { it == null } && !logged) {
-        item { EmptyState(stringResource(R.string.progress_insights_empty), "") }
+        // 013 A-3 (E3): the first week — PROGRESS fills the empty tab.
+        item {
+            EmptyState(
+                stringResource(R.string.progress_insights_empty),
+                "",
+                bubble = app.kalil.ui.components.BubbleKind.PROGRESS,
+            )
+        }
     }
 }
 

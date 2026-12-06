@@ -294,6 +294,7 @@ private fun FeedList(
                     title = stringResource(R.string.feed_empty_title),
                     body = stringResource(R.string.feed_empty_body),
                     modifier = Modifier.fillParentMaxHeight(if (state.focus == null) 1f else EMPTY_UNDER_FOCUS),
+                    bubble = app.kalil.ui.components.BubbleKind.THINKING, // 013 A-18 (E1)
                 )
             }
         }

@@ -109,7 +109,19 @@ fun ChangesContent(
             if (ui.afterRestore) {
                 item(key = "restore") { Info(stringResource(R.string.changes_after_restore)) }
             }
-            if (ui.rows.isEmpty()) item(key = "empty") { Info(stringResource(R.string.changes_empty)) }
+            if (ui.rows.isEmpty()) {
+                item(key = "empty") {
+                    // 013 FR-B05 (E8): SETTINGS above the one calm line.
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        app.kalil.ui.components.KalilBubble(
+                            app.kalil.ui.components.BubbleKind.SETTINGS,
+                            app.kalil.ui.components.BubbleSize.LARGE,
+                            Modifier.padding(top = 16.dp),
+                        )
+                        Info(stringResource(R.string.changes_empty))
+                    }
+                }
+            }
             items(ui.rows, key = {
                 it.row.group.groupId
             }) { row -> ChangeRow(res, row, { viewModel.revert(it) }, onOpenRow) }

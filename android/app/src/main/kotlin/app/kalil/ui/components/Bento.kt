@@ -34,6 +34,8 @@ fun SpotlightTile(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     bodyMaxLines: Int = Int.MAX_VALUE,
+    /** 013 A-21: a bubble in place of [icon] (Today's CALM hero only; decorative). */
+    bubble: BubbleKind? = null,
 ) {
     Surface(
         shape = HeroShape,
@@ -47,7 +49,7 @@ fun SpotlightTile(
         val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = accent)
+                if (bubble != null) KalilBubble(bubble, BubbleSize.MEDIUM) else Icon(icon, null, tint = accent)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(
                         title,

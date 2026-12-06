@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-110 „דרכים נוספות“ revealed GitHub restore below the fold on a small screen — S3 — status: verified
+Flow: F01 (shape: first-time, edge — small screen)  ·  Build: 1.9.3 T645 (full gate)
+Steps: a 320×470 dp screen (or a short phone at large text) → Welcome (now WELCOME bubble + „קליל“ + tagline) → scroll
+to „דרכים נוספות“ → tap.  Expected: „שחזר מ-GitHub (kalil-data)“ is shown.  Actual: it appeared under the fold — the tap
+seemed to do nothing until the person scrolled again.
+Fix: the revealed button brings itself into view (`BringIntoViewRequester`, RestoreScreen `Choices`). Regression:
+WelcomeMoreWaysTest „A-08 …“ red (scrolls to the button, taps, the GitHub row not displayed) → green; guard
+„BUG-110 More ways at 200 percent text …“ (411 dp, 200 %).
+
 ### BUG-109 A partial night read early locked in a false "short night" line until 14:00 — S3 — status: verified
 Flow: F68 (shape: interruption — the watch syncs late)  ·  Build: 1.9.2 T627 (fresh review R-2, T634)
 Steps: sleep switch on; at 05:10 Kalil opens while the watch has synced only 23:00–02:30; the rest syncs at 05:30.

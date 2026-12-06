@@ -91,6 +91,18 @@ fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = w
     app.kalil.ui.navigation.SettingsSection.MEDICATION -> SettingsPlace.MEDICATION
 }
 
+/**
+ * 013 A-3, A-20 (placement-map rows 25, 27, 28): the place titles with a SMALL companion — „גיבוי“ BACKUP, „היום שלי“
+ * FASTING (More › „צום“ lands there), „אימונים“ WATCH (the Health section lives there). Every other place has none: the
+ * goal (weight, kcal), medication (P13) and the rest (not in FR-B05).
+ */
+internal fun placeBubble(place: SettingsPlace): app.kalil.ui.components.BubbleKind? = when (place) {
+    SettingsPlace.BACKUP -> app.kalil.ui.components.BubbleKind.BACKUP
+    SettingsPlace.MY_DAY -> app.kalil.ui.components.BubbleKind.FASTING
+    SettingsPlace.WORKOUTS -> app.kalil.ui.components.BubbleKind.WATCH
+    else -> null
+}
+
 /** Each place's one-line current state (FR-E11: "each shows its current value"). */
 data class SettingsHubState(
     val backup: String = "",
@@ -289,15 +301,17 @@ private fun HubRow(
     }
 }
 
+/** A Settings place's top bar (internal: 013 SC-B3 walks the place titles with their bubble). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsTopBar(
+internal fun SettingsTopBar(
     title: String,
     onBack: () -> Unit,
+    bubble: app.kalil.ui.components.BubbleKind? = null,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
     TopAppBar(
-        title = { Text(title) },
+        title = { app.kalil.ui.components.BubbleTitle(title, bubble) },
         actions = actions,
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -364,7 +378,7 @@ private fun SettingsPlaceScreen(
     }
     Scaffold(
         topBar = {
-            SettingsTopBar(title, onBack) {
+            SettingsTopBar(title, onBack, placeBubble(place)) {
                 if (place == SettingsPlace.MEDICATION) {
                     app.kalil.ui.med.MedicationMenu(
                         onAbout = { medAbout = true },

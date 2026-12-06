@@ -4,8 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,11 +18,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -80,6 +89,12 @@ enum class BubbleSize(val size: Dp) {
 internal val LocalBubbleMotion = staticCompositionLocalOf { true }
 
 /**
+ * 013 SC-B3: marks every bubble in the semantics tree so a test can walk each placement (the bubble's kind, never a
+ * label — TalkBack does not read custom keys, so the bubble stays decorative).
+ */
+internal val BubbleKindKey = SemanticsPropertyKey<BubbleKind>("KalilBubble")
+
+/**
  * Test seam (SC-B2): called once per animation frame, so a frame-clock test can prove "no frames". When set, the float
  * runs on the plain frame clock (the compose test rule cancels infinite animations); production never sets it.
  */
@@ -135,6 +150,7 @@ fun KalilBubble(
         contentDescription = contentDescription,
         modifier = modifier
             .size(size.size)
+            .semantics { this[BubbleKindKey] = kind }
             .onGloballyPositioned {
                 val b = it.boundsInWindow()
                 onScreen = b.width > 0f && b.height > 0f
@@ -145,6 +161,44 @@ fun KalilBubble(
                 if (glow) alpha = (1 - GLOW_DEPTH * (1 - cos(angle)) / 2).toFloat()
             },
     )
+}
+
+/**
+ * 013 FR-B07 (design-system §Q): the wordmark „קליל“ / "Kalil" in Rubik ExtraBold over the tagline „קליל. ושבע.“ —
+ * only on the welcome, onboarding and About. The wordmark is the app's name (a heading: TalkBack reads it once).
+ */
+@Composable
+fun KalilWordmark(modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.tagline),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * 013 A-3, A-20 (design-system §Q): a screen title with its SMALL companion at the start side — area headers and
+ * Settings places. Without a bubble it is the plain title.
+ */
+@Composable
+fun BubbleTitle(title: String, bubble: BubbleKind?) {
+    if (bubble == null) {
+        Text(title)
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        KalilBubble(bubble, BubbleSize.SMALL)
+        Text(title)
+    }
 }
 
 private const val CYCLE_MILLIS = 3_000L

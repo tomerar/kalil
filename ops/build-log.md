@@ -3711,3 +3711,19 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   unit tests use debug resources, so the splash golden shows the alpha's slate) + a 24 px white/alpha pixel check.
   `T641BubbleAssetsTest` brand regex + density list extended with the blink frame (an extension, the T644 line of
   plan §1/FR-B03). Question #15.
+- T645 placements (FR-B05, A-3, A-4, A-13, A-16…A-22, A-36): 21 of the map's T645 placements — Welcome WELCOME + wordmark
+  „קליל“ / „קליל. ושבע.“ (new `tagline` string, Rubik ExtraBold), Your day MORNING (onboarding only), last step NICE_JOB,
+  calm hero SICK_DAY / BREAK (none with the medication card or in Travel), Water / Movement header SMALL, Settings place
+  titles BACKUP / FASTING / WATCH (`placeBubble`), Claude problem OOPS, close-day all-logged CLOSED (none with the
+  medication module), photo sheet PHOTO, craving wait CRAVING (only with the coach row between it and the kcal line),
+  corrupt SAFE / restore-failed OOPS, newer data SAFE (screen now scrolls), empty states E1 THINKING, E2/E3 PROGRESS,
+  E6 WEIGHT, E7 FOOD, E8 SETTINGS. Each replaces an icon or fills an empty space; no medication route, celebration or
+  safety screen has one. `BubbleKindKey` semantics marker (decorative, never read). `T645BubblePlacementTest` 74 (every
+  row of the map at 100 % + 200 %, banned kcal/kg/g/protein/BMI text never in the row or within 48 dp; a self-check
+  that the walker fails a bubble beside a kcal number) red (no marker, no placements) → green. Goldens: new
+  `BubblePlacementScreenshotTest` 14 tests + `changes_sheet_empty`; re-recorded area_water/movement,
+  claude_no_block, corrupt ×3, handoff_source ×2, onboarding_found/restore — all looked at; verify before recording
+  failed in exactly those 9 tests, every other golden unchanged. Full gate found BUG-110 (More ways revealed GitHub restore
+  under the fold on a small screen once the bubble was there): failing WelcomeMoreWaysTest A-08 → bring-into-view fix → green;
+  the A-08 test now scrolls to "More ways" first (Robolectric 320×470 dp default). Checklist: manual-tests › "QA pass 1.9.3".
+  Question #16.

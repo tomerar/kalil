@@ -1,6 +1,7 @@
 package app.kalil.ui.areas
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -43,6 +45,10 @@ import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
 import app.kalil.core.model.WorkoutType
 import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.ui.components.BubbleKind
+import app.kalil.ui.components.BubbleSize
+import app.kalil.ui.components.BubbleTitle
+import app.kalil.ui.components.KalilBubble
 import app.kalil.ui.food.DayHeader
 import app.kalil.ui.movement.MovementViewModel
 import app.kalil.ui.movement.WorkoutDialog
@@ -69,12 +75,14 @@ fun AreaScaffold(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** 013 A-3: the area's companion, SMALL, at the title's start (Water and Movement only; decorative). */
+    bubble: BubbleKind? = null,
     content: LazyListScope.() -> Unit,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(title)) },
+                title = { BubbleTitle(stringResource(title), bubble) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
@@ -122,7 +130,7 @@ fun WaterAreaRoute(
         onEdit = viewModel::editDrink,
         onSaveCups = viewModel::saveCups,
     )
-    AreaScaffold(R.string.area_water, onBack, { onOpenChanges(state.day) }) {
+    AreaScaffold(R.string.area_water, onBack, { onOpenChanges(state.day) }, bubble = BubbleKind.WATER) {
         item { DayHeader(state, { viewModel.previousDay() }, { viewModel.nextDay() }, withKcal = false) }
         item {
             androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.today.LocalFluidsLine provides fluids) {
@@ -169,6 +177,14 @@ fun WeightAreaScreen(
     var weighing by rememberSaveable { mutableStateOf(false) }
     AreaScaffold(R.string.area_weight, onBack, onOpenChanges) {
         if (state.trend.isNotEmpty()) item { WeightChart(state) }
+        // 013 A-3 (E6): no weigh-ins yet — the WEIGHT bubble fills the empty place above „שקילה“ (no header bubble).
+        if (state.trend.isEmpty() && rows.isEmpty()) {
+            item(key = "empty_bubble") {
+                Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
+                    KalilBubble(BubbleKind.WEIGHT, BubbleSize.LARGE)
+                }
+            }
+        }
         item {
             Button(
                 onClick = { weighing = true },
@@ -241,7 +257,7 @@ fun MovementAreaScreen(
     onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
     var logging by rememberSaveable { mutableStateOf(false) }
-    AreaScaffold(R.string.area_movement, onBack, onOpenChanges) {
+    AreaScaffold(R.string.area_movement, onBack, onOpenChanges, bubble = BubbleKind.MOVEMENT) {
         // 011 T611 (function table): the 1.8 steps tile and its 7-day sheet live here — and, with steps off, the way
         // to connect them (U-D-13).
         item { app.kalil.ui.today.StepsWeekContent(m) }

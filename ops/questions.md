@@ -1800,3 +1800,9 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     start keeps the ink (no cream flash between splash and blink); onboarding and reduce-motion end it at once (the ink
     may show for a few ms, still). The alpha shows its slate icon background in the splash too. (a) As done. (b) No
     blink, the platform splash only. — status: assumed (a), to confirm.
+16. **Where a bubble steps back (T645, A-16, A-17, P13).** CRAVING shows beside the countdown only when Claude's ideas
+    row sits between it and „נשארו X קק״ל היום“ (without the row the kcal line is within 48 dp → no bubble). CLOSED is
+    hidden on the close-day sheet when the medication module is on (its low-intake header). MORNING appears only in
+    onboarding; Settings › My day carries FASTING on its title instead (one bubble per screen). Header bubbles (SMALL)
+    look small because of the art's margins (see #14). (a) As built. (b) Show them anyway. — status: assumed (a), to
+    confirm.

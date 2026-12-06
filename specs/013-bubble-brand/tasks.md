@@ -50,7 +50,8 @@
   - Icon screenshot tests at 48 dp and 24 px (SC-B1).
 
 ## Phase 2 — placements
-- [ ] **T645 Placements per the T640 map** ([placement-map.md](./placement-map.md); FR-B05 as amended by A-3, A-4, A-13, A-16…A-22, A-36).
+- [x] **T645 Placements per the T640 map** ([placement-map.md](./placement-map.md); FR-B05 as amended by A-3, A-4, A-13, A-16…A-22, A-36).
+  *Done: 21 placements (15 screen rows + E1/E2/E3/E6/E7/E8; splash/blink in T644; About + safety check are T648/T647); `T645BubblePlacementTest` 74 (37 × 100/200 %); `BubblePlacementScreenshotTest` 14 (+ `changes_sheet_empty`), 10 goldens re-recorded; question #16.*
   - Each placement replaces or fills; nothing is added.
   - The SC-B3 semantics test walks every placement and asserts there is no calorie, weight, protein or BMI text node in the same row or within 48 dp, and no bubble on any medication route.
   - Screenshot checklist in `ops/manual-tests.md` › "QA pass 1.9.3".
