@@ -31,7 +31,7 @@ This changes how Kalil looks, moves and reads its data. It does not change what 
 <rules>
 - NEVER WAIT FOR AN ANSWER (CLAUDE.md, owner 2026-12-05). A question never blocks the work: take the recommended
   option, log it in ops/questions.md ("assumed, to confirm"), continue to the end. Ask everything in ONE
-  AskUserQuestion round at the very end, with the beta already built. The five points in spec › Clarifications ›
+  AskUserQuestion round at the very end, with the beta already built. The three open points in spec › Clarifications ›
   Assumed go first in that round. Only exception: data loss, security or medication or health safety → take the
   safer option, then continue.
 - NO SCHEMA OR BACKUP CHANGE. Schema 6 (FROZEN_V6_SHA256) and backup format 4 stay; prove it with kalil-migration's
@@ -63,7 +63,7 @@ This changes how Kalil looks, moves and reads its data. It does not change what 
 
 <state_files>
 - ops/build-log.md "## v1.9.4 (014)": one line per task (id, commit, tests added, red→green, goldens re-recorded).
-- ops/questions.md: every assumption ("assumed, to confirm"), at least the five in spec › Clarifications.
+- ops/questions.md: every assumption ("assumed, to confirm"), at least the three open ones in spec › Clarifications.
 - ops/qa/bugs.md: anything found, S1–S4, with a regression test.
 - specs/014-pro-redesign/screen-map.md (T660): every screen, its owner FR, unchanged / restyle / rebuild, moved
   selectors, and the SC-V8 function table.
@@ -75,7 +75,7 @@ This changes how Kalil looks, moves and reads its data. It does not change what 
    docs/design-system.md §P §Q §R, docs/stack.md §4 (budgets), specs/014-pro-redesign/* (spec, plan, ux-flows, copy,
    tasks, qa-flows, mockups.html, screens/), docs/reviews/2026-12-06_014-architect-review.md.
 1. T660 STEP 0: /egm:egm-review (Goldfish, fresh context) on the 014 docs → docs/reviews/; accepted findings into
-   tasks.md › Amendments (binding). Re-check plan.md file:line refs. Log the five assumptions. Build screen-map.md + the
+   tasks.md › Amendments (binding). Re-check plan.md file:line refs. Log the three open assumptions. Build screen-map.md + the
    function table. Record the baseline: tap
    tests, screenshot count, Macrobenchmark of Today and Food.
 2. Foundations: T661 area colours → T662 shape, type, motion → T663 haptics.
