@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: deferred to 1.9.2 (D11-10)
+Flow: T609 add flow, ux §13.1, mockup 5 (shapes: good)  ·  Build: 1.9.1 finish (Phase 5 review P5-08)
+Steps: Food → „+ הוסף“ (Add food).
+Expected (ux §13.1, mockup 5): a „צלם לאחר כך“ chip at the top of Add food.
+Actual: no chip here (Food's meals, home and the launcher shortcut have it); with it the barcode-in-field and
+„סרוק עוד“ details of D11-10 are not built either.
+Fix: none in 1.9.1 — deferred with D11-10 to 1.9.2 (owner); `ops/questions.md` › v1.9.1 finish #7.
+
 ### BUG-088 „טעות הקלדה“ in the weigh-in warning and its notification — S4 — status: verified
 Flow: F04 weigh-in (unusual value), Constitution IV copy (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review
 P5-12)

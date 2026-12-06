@@ -3462,14 +3462,14 @@
   "area": "quality",
   "what": "Phase 5: screenshots every screen × he/en × light/dark × 100/200 % looked at, compared with mockups.html",
   "status": "todo",
-  "evidence": ""
+  "evidence": "Phase 5 review 2026-12-05 (P5-01…P5-13, 0 S1/S2): fixed F1-45…F1-55 (BUG-078…088; P5-09 not reproduced, guard test); new goldens home_closed 200 %, changes_sheet(+_deleted), recently_deleted, area_weight, change_bar_docked; open: P5-08 deferred to 1.9.2 (BUG-089), P5-13 mockup differences for the owner's question round"
  },
  {
   "id": "Q02",
   "area": "quality",
   "what": "Phase 5: TalkBack — labels, the change bar as polite live region, custom actions on rows, focus after delete",
   "status": "todo",
-  "evidence": ""
+  "evidence": "Phase 5 code pass: labels, merged area cards, roles, no colour-only meaning OK; P5-11 changes-row buttons name their subject (F1-49, ChangesSheetUiTest BUG-082); live region and focus after delete stay device checks (J10 / QA pass 1.9.0 F60 E5)"
  },
  {
   "id": "Q03",

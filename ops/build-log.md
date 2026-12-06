@@ -3277,3 +3277,5 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   weigh_unusual_text].
 - F1-55 green: the two Hebrew strings reworded (a swapped digit / fix the number); i18n.* (parity, copy lint) green;
   goldens byte-identical.
+- P5-08 (BUG-089): deferred to 1.9.2 with D11-10 (questions #7); P5-13 (mockup look differences) left for the owner's
+  question round, unchanged. questions #8: the closed day's calm next-step card (assumed keep).

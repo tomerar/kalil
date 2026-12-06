@@ -1617,3 +1617,11 @@ Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל 
 6. **A copy to several days at once (J15).** Copy to Today + Tomorrow is one change; its sentence names only the
    first day („Copied 4 items to today“). Assumed: (a) keep for now, a „to 2 days“ wording in 1.9.2 (new strings in
    both languages). (b) Write it now. — status: assumed (a), to confirm.
+7. **„צלם לאחר כך“ inside Add food (Phase 5 review P5-08, ux §13.1, mockup 5).** Add food has no „צלם לאחר כך“ chip
+   (Food's meals, home and the launcher shortcut have it). It belongs with the other add-flow details of D11-10 that
+   the owner moved to 1.9.2. Assumed: (a) deferred to 1.9.2 with D11-10 (BUG-089). (b) Build it in 1.9.1. — status:
+   assumed (a), to confirm.
+8. **A closed day's next-step card (P5-04 fix).** On a closed day home no longer asks for a meal (D-94); the card then
+   says „אתה בכיוון.“ with its usual button (Claude / „הוסף אוכל“, from 14:00 „בא לי לנשנש“) — a tap that would add
+   food asks „היום סגור. לפתוח ולהוסיף?“ first. Assumed: (a) keep this calm card. (b) A closed-day wording without a
+   food button (new strings). — status: assumed (a), to confirm.
