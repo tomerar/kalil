@@ -1655,3 +1655,16 @@ show in place of the card).
    which step it opened (My foods, a scan, Claude) only while Kalil runs; if Android ends Kalil during a Claude round
    trip, the meal he then saves is still saved and shows in Food, but not in Add food's tray. Assumed: (a) keep — the
    meal is never lost, only the tray line. (b) Save the open step with the tray so it comes back too. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
+
+## 2026-12-06 — v1.9.2 (012): assumed, to confirm (builder; recommended option taken)
+1. **Minimum watch workout 10 min; walks under 30 min skipped (FR-W07).** Assumed: (a) as specced. (b) Import every
+   session. — status: assumed (a), to confirm.
+2. **Short night = under 6 h (FR-W34).** Assumed: (a) 6 h. (b) 7 h. — status: assumed (a), to confirm.
+3. **Typed wins on the same day + type (FR-W08).** Assumed: (a) the typed workout stays, the watch one is skipped.
+   (b) Keep both. — status: assumed (a), to confirm.
+4. **Background read asked together with workouts (FR-W14), optional in the dialog.** Assumed: (a) asked, optional.
+   (b) Never ask; read only while Kalil is open. — status: assumed (a), to confirm.
+5. **No automatic pruning of `restore-safety/` or `corrupt/` (T631/T632 said "newest 3").** The owner answered on
+   2026-12-06 (1.9.1 #4) to keep every safety copy; a damaged database may hold the only copy of data. Safer option
+   taken: (a) keep every copy, excluded from Auto Backup; he deletes them in Settings › Backups. (b) Keep the newest 3.
+   — status: assumed (a) (data safety), to confirm.
