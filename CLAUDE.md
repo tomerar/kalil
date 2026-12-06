@@ -193,6 +193,11 @@ Android project lives in `android/`.
   Schema 6 (`MIGRATION_5_6`, CREATE only; `FROZEN_V6_SHA256` set), backup format 4. Fresh review (R1–R19) + EGM drift
   (D11-01…D11-25) fixed; QA 820/820 incl. F60–F65, SC-H3/SC-H4 tap tests. Local beta 1.9.0-beta.114 as a chat file;
   next run number 115. 1.9.1: item rows (D11-06), add-flow details (D11-10).
+- 2026-12-06: 1.9.1 finish pass (fixes only, no features; `ops/qa/finish-1.9.1.json`): 69 bugs fixed with regression
+  tests (BUG-035…BUG-105; BUG-089 → 1.9.2, BUG-086 not reproduced), journeys J1–J20, flow × shape pass, four fresh
+  reviews + EGM drift + ponytail, dead 1.8 code removed; flaky tests root-caused (T473, T610 deadlock, F07, F01, T608),
+  test task timeout 30 min. Schema 6 / backup format 4 unchanged. Deferred to 1.9.2: D11-06, D11-10, the day list under
+  the calendar, journaling the fast, „אל תציע“ in the bar (`ops/questions.md`). Local beta 1.9.1-beta.115; next run 116.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.

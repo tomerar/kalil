@@ -4,9 +4,9 @@ All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
 ## [1.9.1] — 2026-12-06 — the finish pass
-Fixes only: no new features, no schema or backup change (schema 6, backup format 4). 63 bugs found by fresh reviewers,
+Fixes only: no new features, no schema or backup change (schema 6, backup format 4). 69 bugs found by fresh reviewers,
 journey tests J1–J20 and a full flow × shape pass were fixed, each with a regression test (`ops/qa/bugs.md`
-BUG-035…BUG-099).
+BUG-035…BUG-105; one deferred to 1.9.2, one not reproduced).
 ### Fixed
 - **Data safety:** a crafted backup's photo path can no longer read or write other app files; „צלם לאחר כך“ on a
   closed day keeps the photo after „ביטול“; an Undo racing a restore no longer writes old rows over restored data; a
@@ -18,7 +18,8 @@ BUG-035…BUG-099).
   calorie cup, the photo review) asks „לפתוח ולהוסיף?“ and names the day; nothing waits only in memory; a closed day's
   home no longer asks for a meal.
 - **Add food:** items saved on a step reach the meal tray; the tray shows only this meal's own adds; changing the meal
-  mid-flow moves the tray; My foods and the label log onto the day you opened; one item can't go far above sane caps.
+  mid-flow moves the tray; My foods and the label log onto the day you opened; one item can't go far above sane caps; a meal logged on another tab (also after a rotation) stays out of the tray;
+  a damaged row with no valid calories no longer stops home, Food or its delete.
 - **Navigation:** taps from a widget, shortcut or the evening check work after a rotation; tabs no longer stack after
   onboarding; a double tap opens a screen once; the change bar follows the new day after 04:00.
 - **Sentences:** moves and copies name their items and count; home, Food and the tray show the same calories.
@@ -31,7 +32,7 @@ BUG-035…BUG-099).
 ### Removed
 - Code left over from 1.8 (old tile sheets, unused undo paths, about 60 unused strings). The retired release script
   only refuses to run.
-- תיקונים בלבד: 63 באגים תוקנו — בטיחות נתונים, ביטול ו„שינויים“, יום סגור, הוספת אוכל, ניווט, טקסט גדול ו־TalkBack.
+- תיקונים בלבד: 69 באגים תוקנו — בטיחות נתונים, ביטול ו„שינויים“, יום סגור, הוספת אוכל, ניווט, טקסט גדול ו־TalkBack.
 
 ## [1.9.0] — 2026-12-05 — calm home, safe changes
 ### Changed
