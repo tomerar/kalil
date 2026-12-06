@@ -21,7 +21,8 @@ answers in spec.md › Clarifications and marks the item answered. -->
   - Update after checkpoint review: dev builds made after tag vX.Y.Z exists count as
     X.Y.(Z+1) (dev-build.yml sets `KALIL_VERSION_RELEASED`), and the dev suffix is
     `min(run, 998)` (no wrap-around). `assembleRelease` now fails without the signing
-    secrets (override `-Pkalil.allowDebugSignedRelease=true` for experiments only).
+    secrets (override `-Pkalil.allowDebugSignedRelease=true` for experiments only — since 1.9.1 (F1-39, drift
+    D191-17) `SigningGuard` refuses `KALIL_CHANNEL=release` with the debug cert even with the override).
 - [P0-03] [T010] This builder runs in an **ephemeral cloud container** without GitHub
   CLI auth (no `gh secret set`) — a keystore generated here would be lost when the
   container is reclaimed and the owner could never back it up. → Assumed: do NOT
