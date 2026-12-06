@@ -57,4 +57,40 @@ class F117MedUndoPreconditionTest : FlowTest() {
         assertThat(repo.undo(answered.undo)).isTrue()
         assertThat(t.db.medDoseDao().get(answered.id)!!.deletedAt).isNotNull()
     }
+
+    private fun actions() = app.kalil.notify.MedActions(
+        ctx,
+        t.db,
+        t.dayClock,
+        app.kalil.notify.AlarmCoordinator.local(ctx, t.db, t.dayClock),
+        app.kalil.data.testLocal(),
+    )
+
+    @Test
+    fun `BUG-092 R2 a 1_8 notification's dose Undo (no change group) still takes the answer back`() = runTest {
+        val med = (repo.saveMedication(draft("1 pill")) as MedSave.Saved).id
+        val answered = repo.answer(med, LocalDate.parse("2026-11-07"), null, DoseStatus.TAKEN) as DoseWrite.Written
+        // Posted by 1.8.x / 1.9.0: the Undo action carries the row id only.
+        actions().handle(
+            android.content.Intent(app.kalil.notify.MedActionReceiver.ACTION_UNDO)
+                .putExtra(app.kalil.notify.MedActionReceiver.EXTRA_ID, answered.id)
+                .putExtra(app.kalil.notify.MedActionReceiver.EXTRA_SLOT, 0),
+        )
+        assertThat(t.db.medDoseDao().get(answered.id)!!.deletedAt).isNotNull()
+    }
+
+    @Test
+    fun `BUG-092 R2 a 1_8 notification's task Undo takes back the done and its next repeat`() = runTest {
+        val task = repo.newTask(app.kalil.core.med.MedTaskKind.RENEWAL, "2026-11-07").copy(repeatMonths = 3)
+        repo.saveTask(task)
+        val next = repo.nextRepeat(task)!!
+        repo.setDone(task.id, true, next)
+        actions().handle(
+            android.content.Intent(app.kalil.notify.MedActionReceiver.ACTION_TASK_UNDO)
+                .putExtra(app.kalil.notify.MedActionReceiver.EXTRA_ID, task.id)
+                .putExtra(app.kalil.notify.MedActionReceiver.EXTRA_NEXT, next.id),
+        )
+        assertThat(t.db.medTaskDao().get(task.id)!!.doneAt).isNull()
+        assertThat(t.db.medTaskDao().get(next.id)!!.deletedAt).isNotNull()
+    }
 }

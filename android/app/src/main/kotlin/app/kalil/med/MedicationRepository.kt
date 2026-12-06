@@ -728,7 +728,9 @@ class MedicationRepository
         private suspend fun undoNow(token: MedUndo): Boolean = db.withTransaction {
             val given = token as MedUndo.Rows
             // F1-17 (H1-9): a row changed since this write (his later edit) — nothing is written, the edit stays.
-            if (given.stamps() != given.written) return@withTransaction true
+            // F1-58 (BUG-092): a legacy token (a 1.8.x / 1.9.0 notification's Undo, built by the receiver, never
+            // sealed) has no stamps — it takes the old inverse unchecked, as before 1.9.1.
+            if (given.written.isNotEmpty() && given.stamps() != given.written) return@withTransaction true
             val meds = reactivatedSlots(given.medications)
             val keptEnded = meds.size < given.medications.size
             val rows = given.copy(medications = meds)

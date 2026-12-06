@@ -3298,3 +3298,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   tray empty, but was [Item(…, name=Toast, kcal=120.0)] in each.
 - F1-57 green: same tests; `AddFlow` step flag + day check, AddFoodRoute wraps its step callbacks, KalilApp passes
   `inBackStack`; ui.add.*, F39*, F63*, F65*, ui.daylock.* green (129).
+- F1-58 red: F117MedUndoPreconditionTest „BUG-092 R2 …“ (2) — legacy ACTION_UNDO / ACTION_TASK_UNDO without a group:
+  dose and next repeat `deletedAt` expected not null, but was null.
+- F1-58 green: `undoNow` checks stamps only for a sealed token; med.*, notify.Med*, qa.F4*, qa.F5* green.

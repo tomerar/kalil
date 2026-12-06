@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-092 A 1.8.x / 1.9.0 medication notification's Undo silently did nothing — S3 (medication) — status: verified
+Flow: F48 dose notification, F51 medical tasks (shape: recovery)  ·  Build: 1.9.1 finish (fresh review R2)
+Steps: a dose (or task „בוצע“) answered from a notification posted by 1.8.x / 1.9.0 (no change group in its intent) →
+update to 1.9.1 → tap its „בטל“.
+Expected: the answer is taken back (the old inverse, as before 1.9.1).  Actual: nothing changed — the receiver builds
+`MedUndo.Rows(doses = mapOf(id to null))` without stamps (`written = {}`), so F1-17's check `stamps() != written`
+always reported "changed since".
+Fix: an unsealed token (no stamps) skips the F1-17 check and takes the old inverse; every token the repository makes
+is sealed (PT-09 makes that one constructor).
+Regression tests F117MedUndoPreconditionTest „BUG-092 R2 …“ (dose and task).
+
 ### BUG-091 Add food's tray took a meal logged on another tab — S2 — status: verified
 Flow: F63 meal tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review R1)
 Steps: Food › „+ הוסף“ (lunch) → the Today tab (the flow's view model stays, saved with the Food tab) → a usual chip
