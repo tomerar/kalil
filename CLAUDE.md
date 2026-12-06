@@ -27,6 +27,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/011-calm-home/` — **P14 home summarizes, areas edit, every change can be reversed** (1.9.0, D-86…D-90): research + design-research + handoff, spec FR-H01…H73, plan (schema 6 `change_journal`), data-model, ux-flows, copy, gaps, mockups.html (approve first), tasks T600–T614, qa-flows F60–F65; design-system §P
 - `specs/012-watch-and-finish/` — **P15 the watch fills in, never decides** (1.9.2, D-95…D-98): spec FR-W01…W73 (watch workouts, sleep line, Food item rows D11-06, add-flow D11-10, corrupt-DB A-25), plan (no schema change), tasks T620–T635 (Amendments A-1…A-34 bind), qa-flows F66–F70, copy, mockups
 - `specs/013-bubble-brand/` — **P16 calm brand, colourful data** (1.9.3, D-99…D-102): the Kalil bubble (ChatGPT art in `docs/brand/bubble/chatgpt/`), „על קליל“ + `docs/nutrition-method.md`, safer calculations (early weeks, sedentary default, safety check with nothing stored); spec FR-B/I/C, plan, tasks T640–T652, qa-flows F71–F76, copy
+- `specs/014-pro-redesign/` — **P17 one colour per area, data you can read** (1.9.4, D-103…D-108): spec FR-V01…V50 + FR-G01…G08 (KalilChart), plan (area colour roles, ChartSeries in `:core`, Vico mapping; no schema change), ux-flows (screen by screen, with pictures in `screens/`), copy, tasks T660–T689, qa-flows F77–F84, mockups.html (approved v4)
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -216,6 +217,13 @@ Android project lives in `android/`.
   tray edit, 2 s tint), damaged-database protection (moved aside, never deleted, restore). No schema/backup change
   (schema 6, backup format 4). Goldfish (A-1…A-32) + fresh/ponytail/drift reviews fixed; BUG-106…109; QA 903/903,
   :core 981, :app 2270. Local beta 1.9.2-beta.116; next run number 117.
+- 2026-12-06: 014 specced (1.9.4, after 1.9.3): the owner found the look generic → a design grill (four rounds,
+  `docs/reviews/2026-12-06_194-design-grill.md`) → mockups v1–v4 → v4 approved („ואו מצויין“), including professional charts.
+  P17 one colour per area, data you can read (D-103); the bubble in every header, reacting to actions and time, never values
+  (D-104 amends D-100); floating nav + „+“, rounded 28/32, expressive motion, the save moment (D-105); one `KalilChart` with
+  axis, goal line, ranges, scrub, full view and table (D-106); Progress topics Calories · Weight · Steps · Protein (D-107, to
+  confirm); area colours = data, same in every theme, never the only channel (D-108). No schema/backup change. Builder:
+  `ops/redesign-prompt.md` (STEP 0 Goldfish, then T661…T689).
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.
