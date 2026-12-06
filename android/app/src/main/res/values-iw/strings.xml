@@ -2069,6 +2069,7 @@
     <string name="changes_empty">אין שינויים ביום הזה</string>
     <string name="changes_after_restore">השחזור החליף את הנתונים — שינויים מלפני כן לא מופיעים כאן</string>
     <string name="changes_kept_days">שינויים נשמרים 30 יום</string>
+    <string name="changes_row_action_cd">%1$s — %2$s</string>
     <string name="nav_food">אוכל</string>
     <string name="food_title">אוכל</string>
     <string name="food_day_total">%1$s · %2$s קק״ל</string>

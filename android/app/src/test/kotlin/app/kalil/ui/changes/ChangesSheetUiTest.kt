@@ -80,6 +80,31 @@ class ChangesSheetUiTest {
         assertThat(opened).isEqualTo(RowKey(JournalTables.FOOD_ENTRY, id))
     }
 
+    /** What TalkBack says for a button: its content description, without the bidi marks (§11). */
+    private fun spokenButton(vararg words: String) = SemanticsMatcher("button saying ${words.toList()}") { n ->
+        n.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick) &&
+            n.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.any { d ->
+                val plain = d.filterNot { c -> c in "\u2066\u2067\u2068\u2069\u200E\u200F" }
+                words.all { plain.contains(it) }
+            }
+    }
+
+    @Test
+    fun `BUG-082 P5-11 each row's Remove names its subject for TalkBack, not a bare Remove`() {
+        log("Toast", 160.0, MealSlot.BREAKFAST)
+        log("Rice", 180.0)
+        val vm = ChangesViewModel(journal, t.dayClock)
+        compose.setContent {
+            KalilTheme {
+                val ui by vm.state.collectAsState()
+                ui?.let { ChangesContent(it, vm, onOpenRecentlyDeleted = {}) }
+            }
+        }
+        compose.eventually { compose.onAllNodes(hasText("Remove")).fetchSemanticsNodes().size == 2 }
+        compose.onNode(spokenButton("Remove", "Toast")).assertExists()
+        compose.onNode(spokenButton("Remove", "Rice")).assertExists()
+    }
+
     /** On screen, without the bidi isolates around names and amounts (§11). */
     private fun shows(text: String) = SemanticsMatcher("shows \"$text\"") { n ->
         n.config.getOrElse(SemanticsProperties.Text) { emptyList() }

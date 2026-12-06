@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
@@ -128,6 +130,11 @@ private fun Info(text: String) = Text(
 private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Unit, onOpenRow: ((RowKey) -> Unit)?) {
     val row = ui.row
     val zone = ZoneId.systemDefault()
+    val sentence = if (ui.changedSince != null) {
+        res.getString(R.string.change_changed_since, ChangeSentence.subjectOf(res, ui.summary))
+    } else {
+        ChangeSentence.of(res, ui.summary, row.group.madeDay)
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             ltrRun(time(row.group.at, zone)),
@@ -135,11 +142,6 @@ private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Uni
             modifier = Modifier.padding(end = 12.dp),
         )
         Column(Modifier.weight(1f)) {
-            val sentence = if (ui.changedSince != null) {
-                res.getString(R.string.change_changed_since, ChangeSentence.subjectOf(res, ui.summary))
-            } else {
-                ChangeSentence.of(res, ui.summary, row.group.madeDay)
-            }
             Text(sentence, style = MaterialTheme.typography.bodyMedium)
             sourceLine(row.group.source)?.let {
                 Text(stringResource(it), style = MaterialTheme.typography.labelMedium)
@@ -154,16 +156,22 @@ private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Uni
         }
         // "changed since": the row opens where it can be edited (T606 accept), nothing is written.
         ui.changedSince?.firstOrNull()?.takeIf { onOpenRow != null }?.let { key ->
-            TextButton(onClick = { onOpenRow?.invoke(key) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.change_open))
-            }
+            RowButton(stringResource(R.string.change_open), sentence) { onOpenRow?.invoke(key) }
         }
         row.action?.takeIf { ui.changedSince == null }?.let { action ->
-            TextButton(onClick = { onRevert(row.group.groupId) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(label(res, action, ui))
-            }
+            RowButton(label(res, action, ui), sentence) { onRevert(row.group.groupId) }
         }
     }
+}
+
+/** P5-11 (BUG-082): TalkBack hears what the button acts on — „Remove — Added: Toast · 160 kcal“, not „Remove“. */
+@Composable
+private fun RowButton(label: String, sentence: String, onClick: () -> Unit) {
+    val spoken = stringResource(R.string.changes_row_action_cd, label, sentence)
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken },
+    ) { Text(label) }
 }
 
 private fun label(res: Resources, action: RowAction, ui: ChangeRowUi): String = when (action) {

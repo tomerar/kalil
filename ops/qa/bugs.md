@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-082 „שינויים“: TalkBack read a bare „הסר“ / „החזר“ / „פתח“ on each row — S4 — status: verified
+Flow: F62 changes sheet, Q02 TalkBack pass (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review P5-11)
+Steps: TalkBack on → open „שינויים“ → swipe to a row's button.
+Expected: the button says what it acts on (P8: every action named).
+Actual: „Remove“, „Restore“, „Back to 180 kcal“, „Open“ — with five rows, five identical „Remove“ buttons.
+Fix: each row button's content description is „<label> — <the row's sentence>“ (new string changes_row_action_cd in
+both languages); the visible label is unchanged. Regression test ChangesSheetUiTest „BUG-082 P5-11 each row's Remove
+names its subject for TalkBack …“ — red before, green after. Goldens unchanged.
+
 ### BUG-081 Food's rows at 200 % text: names a word per line, „520kcal“, a 4–5-line not-logged line — S3 — status: verified
 Flow: F63/T608 Food area, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-03)
 Steps: font size 200 % → Food.

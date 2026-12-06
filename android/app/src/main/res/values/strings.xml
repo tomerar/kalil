@@ -2028,6 +2028,7 @@
     <string name="changes_empty">No changes on this day</string>
     <string name="changes_after_restore">The restore replaced your data — changes from before it aren\'t listed here</string>
     <string name="changes_kept_days">Changes are kept for 30 days</string>
+    <string name="changes_row_action_cd">%1$s — %2$s</string>
     <string name="nav_food">Food</string>
     <string name="food_title">Food</string>
     <string name="food_day_total">%1$s · %2$s kcal</string>

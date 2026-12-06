@@ -3252,3 +3252,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   not-logged line still > 2.
 - F1-48 green: EntryRow (no plain tile, kcal under the name at ≥ 1.5×) + MealSlotSection MissedLine (button under the
   line); re-recorded food_today/food_closed/today_selection/components_cards 200 % goldens.
+- F1-49 red: ChangesSheetUiTest „BUG-082 P5-11 each row's Remove names its subject for TalkBack …“ — no button whose
+  description says „Remove“ and „Toast“.
+- F1-49 green: ChangesSheet RowButton (cd „label — sentence“), string changes_row_action_cd en/he; ui.changes.* and
+  i18n.* (parity) green; all screenshot goldens byte-identical. (Also: P5LargeTextLayoutTest import order for ktlint.)
