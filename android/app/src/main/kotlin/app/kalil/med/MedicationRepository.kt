@@ -247,7 +247,7 @@ class MedicationRepository
         suspend fun setEnabled(on: Boolean): MedUndo = db.withTransaction {
             val old = db.medSettingsDao().all().firstOrNull()
             val live = old?.takeIf { it.deletedAt == null }
-            if (live != null && live.enabled == on) return@withTransaction MedUndo.Rows()
+            if (live != null && live.enabled == on) return@withTransaction undoOf()
             val now = clock.nowMillis()
             val at = stamps.stamp(old?.updatedAt ?: Long.MIN_VALUE)
             val ranges = decodeRanges(live?.offRangesJson)
@@ -263,7 +263,7 @@ class MedicationRepository
                 offRangesJson = encodeRanges(nextRanges),
             )
             db.medSettingsDao().upsert(row)
-            MedUndo.Rows(settings = old, settingsTouched = true)
+            undoOf(settings = old, settingsTouched = true)
         }
 
         /** The intro statement was read (FR-RX03): shown once, again only from the module's ⋮. */
@@ -335,7 +335,7 @@ class MedicationRepository
             )
             db.medicationDao().upsert(row)
             refreshNames()
-            MedSave.Saved(row.id, MedUndo.Rows(medications = mapOf(row.id to old)).sealed())
+            MedSave.Saved(row.id, undoOf(medications = mapOf(row.id to old)))
         }
 
         private fun firstTimeline(draft: MedDraft, today: String) =
@@ -373,9 +373,9 @@ class MedicationRepository
         /** „הסתיים“: kept in history, no more reminders (FR-RX10). */
         suspend fun endMedication(id: String): MedUndo = db.withTransaction {
             val old =
-                db.medicationDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+                db.medicationDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction undoOf()
             db.medicationDao().upsert(old.copy(endedDay = clock.today(), updatedAt = stamps.stamp(old.updatedAt)))
-            MedUndo.Rows(medications = mapOf(id to old)).sealed()
+            undoOf(medications = mapOf(id to old))
         }
 
         // ---- doses ---------------------------------------------------------------------------------------------
@@ -426,7 +426,7 @@ class MedicationRepository
                 site = site.takeIf { status == DoseStatus.TAKEN && med?.form == MedForm.INJECTION },
             )
             db.medDoseDao().upsert(row)
-            DoseWrite.Written(id, MedUndo.Rows(doses = mapOf(id to old)).sealed())
+            DoseWrite.Written(id, undoOf(doses = mapOf(id to old)))
         }
 
         /**
@@ -463,7 +463,8 @@ class MedicationRepository
                 val taken = takenAt.coerceAtMost(clock.nowMillis())
                 when (val w = answer(medicationId, due.date, due.at, DoseStatus.TAKEN, taken)) {
                     is DoseWrite.Written -> moved?.let {
-                        w.copy(undo = (w.undo as MedUndo.Rows).copy(medications = mapOf(medicationId to it)).sealed())
+                        val doses = (w.undo as MedUndo.Rows).doses
+                        w.copy(undo = undoOf(doses = doses, medications = mapOf(medicationId to it)))
                     } ?: w
                     is DoseWrite.AlreadyMarked -> w
                 }
@@ -504,7 +505,7 @@ class MedicationRepository
                 site = site.takeIf { med?.form == MedForm.INJECTION },
             )
             db.medDoseDao().upsert(row)
-            DoseWrite.Written(id, MedUndo.Rows(doses = mapOf(id to null)).sealed())
+            DoseWrite.Written(id, undoOf(doses = mapOf(id to null)))
         }
 
         /**
@@ -519,7 +520,7 @@ class MedicationRepository
             ) { editDoseNow(id, takenAt, note) }
 
         private suspend fun editDoseNow(id: String, takenAt: Long?, note: String?): MedUndo = db.withTransaction {
-            val old = db.medDoseDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+            val old = db.medDoseDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction undoOf()
             val taken = if (old.status == DoseStatus.TAKEN) {
                 (takenAt ?: old.takenAt)?.coerceAtMost(clock.nowMillis())
             } else {
@@ -539,7 +540,7 @@ class MedicationRepository
             )
             db.medDoseDao().upsert(row)
             refreshNames()
-            MedUndo.Rows(doses = mapOf(id to old)).sealed()
+            undoOf(doses = mapOf(id to old))
         }
 
         // ---- side effects --------------------------------------------------------------------------------------
@@ -589,7 +590,7 @@ class MedicationRepository
             )
             db.medSideEffectDao().upsert(row)
             refreshNames()
-            id to MedUndo.Rows(sideEffects = mapOf(id to old)).sealed()
+            id to undoOf(sideEffects = mapOf(id to old))
         }
 
         // ---- tasks ---------------------------------------------------------------------------------------------
@@ -608,7 +609,7 @@ class MedicationRepository
                 ),
             )
             refreshNames()
-            MedUndo.Rows(tasks = mapOf(task.id to old)).sealed()
+            undoOf(tasks = mapOf(task.id to old))
         }
 
         /** A new task row with defaults (2 taps: kind › save). */
@@ -636,14 +637,14 @@ class MedicationRepository
         private suspend fun setDoneNow(id: String, done: Boolean, next: MedTaskEntity? = null): MedUndo =
             db.withTransaction {
                 val old =
-                    db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+                    db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction undoOf()
                 // 010 FR-L45: already in the asked state (a 2nd „בוצע“ from the notification) → nothing, no 2nd repeat.
-                if ((old.doneAt != null) == done) return@withTransaction MedUndo.Rows()
+                if ((old.doneAt != null) == done) return@withTransaction undoOf()
                 val at = stamps.stamp(old.updatedAt)
                 db.medTaskDao().upsert(old.copy(doneAt = if (done) clock.nowMillis() else null, updatedAt = at))
                 val created = next?.takeIf { done }?.copy(createdAt = clock.nowMillis(), updatedAt = at)
                 created?.let { db.medTaskDao().upsert(it) }
-                MedUndo.Rows(tasks = mapOf(id to old) + (created?.let { mapOf(it.id to null) } ?: emptyMap())).sealed()
+                undoOf(tasks = mapOf(id to old) + (created?.let { mapOf(it.id to null) } ?: emptyMap()))
             }
 
         // ---- delete (FR-RX06, A-8) ----------------------------------------------------------------------------
@@ -775,8 +776,21 @@ class MedicationRepository
                 sideEffects.keys.associateWith { db.medSideEffectDao().get(it)?.updatedAt } +
                 tasks.keys.associateWith { db.medTaskDao().get(it)?.updatedAt }
 
-        /** F1-17: the Undo of a write, with the rows' stamps as the write left them. */
-        private suspend fun MedUndo.Rows.sealed(): MedUndo.Rows = copy(written = stamps())
+        /**
+         * F1-17: the Undo of a write — the rows as they were, sealed with their stamps as the write left them. Every
+         * Undo the repository hands out is made here (F1-58: an unsealed one is a pre-1.9.1 notification's).
+         */
+        @Suppress("LongParameterList") // the five tables' rows, as MedUndo.Rows holds them
+        private suspend fun undoOf(
+            settings: MedSettingsEntity? = null,
+            settingsTouched: Boolean = false,
+            medications: Map<String, MedicationEntity?> = emptyMap(),
+            doses: Map<String, MedDoseEntity?> = emptyMap(),
+            sideEffects: Map<String, MedSideEffectEntity?> = emptyMap(),
+            tasks: Map<String, MedTaskEntity?> = emptyMap(),
+        ): MedUndo.Rows = MedUndo.Rows(settings, settingsTouched, medications, doses, sideEffects, tasks).let {
+            it.copy(written = it.stamps())
+        }
 
         /** Each row back as it was ([before] null → the current row becomes a tombstone), stamped after both. */
         private suspend fun <T : Versioned> putBack(
