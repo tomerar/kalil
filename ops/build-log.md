@@ -3377,3 +3377,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   :app:assembleDebug` green — :core 878/878, :app 2100 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture
   writer), goldens verified; `qa_coverage.py --check` 847/847. (Two earlier runs lost the Gradle daemon to memory held by
   stale Kotlin/test workers; stopped them and reran.) finish-1.9.1.json: Q08, Q10, Q11 → pass with evidence.
+- Fresh review 2 (RR1–RR4, no S1/S2):
+- F1-66 red: F138JournalClockTest „BUG-100 RR2 … a notification's Undo finds the last written group“ — expected the
+  restore's group, but was the far-future delete's (`latestGroupOf` ordered by `at` first).
+- F1-66 green: `latestGroupOf` and `createdBy` order by `_rowid_ DESC` (query-only; FROZEN_V6_SHA256 unchanged);
+  data.journal.*, F129*, TodayT419Fixes*, migration/schema tests green.
+- RR2 considered, kept: `groups()`/`groupsNow()` stay ordered by `at` (then `_rowid_`) — the change bar shows only
+  groups made today (`madeDay`), and „שינויים“ lists by time; a far-future group is on another day.

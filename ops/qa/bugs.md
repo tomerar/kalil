@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-100 A notification's Undo could revert an older change after the clock was set far ahead once — S3 — status: verified
+Flow: F64 „שינויים“, F61 change bar, notification Undo (shape: edge)  ·  Build: 1.9.1 finish (fresh review 2 RR2)
+Steps: a water drink → the phone's clock set a year ahead → the drink deleted → the clock set right → the drink restored
+→ a notification's Undo for that row.
+Expected: the restore (the last change written) is reverted.  Actual: `latestGroupOf` / `createdBy` ordered by `at`
+first, so the far-future delete won (BUG-097 dates a change after a > 60-day jump at the time now).
+Fix: both queries order by insertion (`_rowid_ DESC`); query-only, schema 6 unchanged.
+Regression test F138JournalClockTest „BUG-100 RR2 …“.
+
 ### BUG-099 The English weigh-in warning still said "a typo" — S4 — status: verified
 Flow: F08 weight (shape: bad)  ·  Build: 1.9.1 finish (drift D191-12)
 Steps: a weigh-in more than 2 kg from the trend, in English (the dialog, and the reminder's reply notification).

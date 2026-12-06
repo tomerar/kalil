@@ -73,6 +73,21 @@ class F138JournalClockTest {
         assertThat(t.db.changeJournalDao().all().single { it.rowId == id }.at).isGreaterThan(newest)
     }
 
+    @Test
+    fun `BUG-100 RR2 after a clock set far ahead and back, a notification's Undo finds the last written group`() =
+        runBlocking {
+            val dao = t.db.changeJournalDao()
+            val id = water.add(250)
+            t.advance(400 * DAY_MS) // set far ahead once: this delete is dated a year ahead
+            water.softDelete(id)
+            t.advance(-400 * DAY_MS) // and back: the restore takes the time now (BUG-097), earlier than the delete
+            val before = dao.all().map { it.groupId }.toSet()
+            water.restore(id)
+            val restore = dao.all().map { it.groupId }.single { it !in before }
+
+            assertThat(dao.latestGroupOf(JournalTables.WATER_ENTRY, id)).isEqualTo(restore)
+        }
+
     private companion object {
         const val HOUR_MS = 3_600_000L
         const val DAY_MS = 24 * HOUR_MS
