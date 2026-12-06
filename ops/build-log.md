@@ -3384,3 +3384,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   data.journal.*, F129*, TodayT419Fixes*, migration/schema tests green.
 - RR2 considered, kept: `groups()`/`groupsNow()` stay ordered by `at` (then `_rowid_`) — the change bar shows only
   groups made today (`madeDay`), and „שינויים“ lists by time; a far-future group is on another day.
+- F1-67 red: F114StatePushChainTest „RR4 a state run ended by a cancellation from inside, not a stop, still re-arms the
+  next run“ — the run FAILED and the chain had no next run.
+- F1-67 green: `SyncWorker` re-arms on `!isStopped` (the CancellationException catch removed); F114*, work.*, sync.*
+  green.

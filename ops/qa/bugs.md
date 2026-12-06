@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-101 A time-out inside the :50 state run broke the state-push chain — S4 — status: verified
+Flow: F07 Claude companion, data-repo sync schedule (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 2 RR4)
+Steps: the :50 state run → something inside it throws a CancellationException (a time-out) while WorkManager never
+stopped the worker.
+Expected: the run ends and the next :50 run is armed.  Actual: any CancellationException counted as a stop, so the
+next run was never armed (no state push until the app re-armed it).
+Fix: `SyncWorker` re-arms unless `isStopped` (the catch that cleared `final` is gone; a retry still adds no run).
+Regression test F114StatePushChainTest „RR4 …“.
+
 ### BUG-100 A notification's Undo could revert an older change after the clock was set far ahead once — S3 — status: verified
 Flow: F64 „שינויים“, F61 change bar, notification Undo (shape: edge)  ·  Build: 1.9.1 finish (fresh review 2 RR2)
 Steps: a water drink → the phone's clock set a year ahead → the drink deleted → the clock set right → the drink restored

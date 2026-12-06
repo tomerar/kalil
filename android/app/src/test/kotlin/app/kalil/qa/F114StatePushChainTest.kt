@@ -53,7 +53,7 @@ class F114StatePushChainTest : FlowTest() {
     @After fun stop() = scope.cancel()
 
     /** The production sync stack with no repo set up: push and pull are no-ops, the worker runs end to end. */
-    private fun service(offline: Boolean = false): SyncService {
+    private fun service(offline: Boolean = false, cancelledInside: Boolean = false): SyncService {
         AeadConfig.register()
         @Suppress("DEPRECATION") // as F07ClaudeFlowTest
         val aead = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM)
@@ -76,6 +76,16 @@ class F114StatePushChainTest : FlowTest() {
             t.dayClock,
             app.kalil.habits.CravingTimer(ctx, t.dayClock),
         )
+        if (cancelledInside) {
+            // RR4: a time-out inside the run (a CancellationException) while the worker itself was never stopped.
+            val timedOut = GitHubClientFactory { _, _ -> throw kotlinx.coroutines.CancellationException("timed out") }
+            runBlocking {
+                secrets.set(app.kalil.data.secrets.SecretKey.GITHUB_TOKEN, "t0k")
+                settings.setDataRepo("o/r")
+                local.adopt("o/r")
+            }
+            return SyncService(t.db, exporter, settings, secrets, t.dayClock, timedOut, emptySet(), local)
+        }
         if (!offline) {
             val noRepo = GitHubClientFactory { _, _ -> error("no repo") }
             return SyncService(t.db, exporter, settings, secrets, t.dayClock, noRepo, emptySet(), local)
@@ -104,9 +114,13 @@ class F114StatePushChainTest : FlowTest() {
     @Test
     fun `BUG-093 R3 a state run that will retry adds no second run to the chain`() = stateRun(offline = true)
 
-    private fun stateRun(offline: Boolean) {
+    @Test
+    fun `RR4 a state run ended by a cancellation from inside, not a stop, still re-arms the next run`() =
+        stateRun(offline = false, cancelledInside = true)
+
+    private fun stateRun(offline: Boolean, cancelledInside: Boolean = false) {
         val scheduler = SyncScheduler(ctx, t.db, t.dayClock)
-        val sync = service(offline)
+        val sync = service(offline, cancelledInside)
         val notifier = ClaudeNotifier(ctx, t.db, settings(scope), t.dayClock)
         val factory = object : WorkerFactory() {
             override fun createWorker(
@@ -141,7 +155,7 @@ class F114StatePushChainTest : FlowTest() {
             return
         }
         until({ chain() }) { firstState()?.isFinished != false }
-        assertThat(firstState()).isEqualTo(WorkInfo.State.SUCCEEDED)
+        if (!cancelledInside) assertThat(firstState()).isEqualTo(WorkInfo.State.SUCCEEDED)
         until({ chain() }) { chain().any { it.id != first.id && !it.state.isFinished } }
     }
 

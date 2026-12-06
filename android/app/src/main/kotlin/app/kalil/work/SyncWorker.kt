@@ -68,13 +68,11 @@ class SyncWorker
                 }
                 final = !retry
                 return result
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                final = false
-                throw e
             } finally {
                 // Keep the :50 chain alive (also after an error). F1-14: chained after this run — REPLACE on its own
-                // unique name cancelled (and deleted) the run itself, so the state was never pushed.
-                if (mode == MODE_STATE && final) {
+                // unique name cancelled (and deleted) the run itself, so the state was never pushed. Review 2 RR4: only
+                // a real stop (`isStopped`) skips it — a CancellationException from inside (a time-out) is an error.
+                if (mode == MODE_STATE && final && !isStopped) {
                     withContext(NonCancellable) {
                         runCatching { scheduler.scheduleStatePush(ExistingWorkPolicy.APPEND_OR_REPLACE) }
                     }
