@@ -13,6 +13,9 @@ The amendments (A-2, A-3, A-24) and the build changed these points; where a sect
 - **Precondition (A-2):** a `ROW` revert needs the row's current **content** (every column but `updatedAt`) to equal
   `afterJson`; `updatedAt` is not compared. `day_status` is compared and reverted field-wise. `TOUCH` rows are never
   checked or reverted; `DELTA` (library use counts) reverts as an inverse.
+  **1.9.1 (drift D191-04):** a later live TOUCH with a real change, or a changed My foods definition under a DELTA,
+  makes a revert "changed since"; `latestGroupOf` is ROW-only; `at` is monotonic; prune waits — see data-model.md
+  › Built as (1.9.1 finish).
 - **Writer:** `ChangeWriter.change(hint) { … }` (a `ChangeHint` with area/kind/summary) runs one Room transaction;
   rows are recorded by per-connection TEMP triggers (`JournalRecorder`), not by `ChangeTx.put/tombstone`. The day
   lock (`DayLockGuard`, D-94) runs inside the same transaction before the rows are journaled.

@@ -2,6 +2,24 @@
 
 Binding for T601–T603, T606 and T607. It extends [plan.md](./plan.md) §1–§3. The existing tables are not changed.
 
+## Built as (1.9.1 finish, drift D191-04, 2026-12-06) — this wins over the 1.9.0 block below
+- **Precondition, ROW:** as below, and a ROW that a **later, still-live** group TOUCHed with a real change (not only
+  `updatedAt`) is "changed since" too (F1-05). A no-op revert (nothing would change) is refused (F1-34).
+- **Precondition, DELTA:** in a library-only group (a My foods edit) a DELTA row whose definition fields (any column but
+  `JournalTables.USE_FIELDS` and bookkeeping) changed since is refused as "changed since" (F1-15); a DELTA that only
+  moved use counts still reverts as a clamped inverse.
+- **`latestGroupOf`** reads only `role = 'ROW'` rows (F1-04), so a TOUCH or DELTA never makes a row "changed since".
+- **`at` is monotonic:** `ChangeWriter` stamps `now`, or `newestAt + 1` when the newest group is ahead of `now`; if
+  that newest group is more than `WAIT_MS` (60 days) ahead (a clock once set far forward), `now` is used (F1-38,
+  F1-63).
+- **Retention:** `JournalRetention.prune` deletes nothing while the clock is more than `WAIT_MS` past the newest change
+  (F1-38), so "kept for 30 days" can be longer after a long break.
+- **Sheet:** no action on a group that was ever reverted (F1-16); an original whose undo was redone shows neither a
+  verb nor „בוטל ב-“ (ux §13.7).
+- **Health Connect:** a day changed in Kalil after the record's `lastModifiedTime` is not re-imported, so an undone HC
+  update stays undone (F1-29).
+- **DAO (1.9.1):** the list below plus `newestAt()` and `after(groupId)` (the later groups for the F1-05 check).
+
 ## Built as (drift D11-17, 2026-12-04) — read this before the sections below
 The amendments (A-2, A-3, A-24) and the build changed these points; where a section below differs, this wins.
 - **Table:** two more columns, `madeDay TEXT NOT NULL` (the logical day the change was *made*, A-3) and `role TEXT NOT

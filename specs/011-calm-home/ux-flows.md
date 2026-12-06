@@ -320,6 +320,8 @@ journaled as COPY; the bar says „הועתקו 2 פריטים להיום · ל�
 ### 13.7 Changes sheet verbs and sentences
 - Row actions name the effect: an added group „הסר“, a deleted group „החזר“, an edit „החזר ל-<old>“, a revert row the
   opposite verb („מחק שוב“, „הוסף שוב“). A reverted original shows „בוטל ב-HH:MM“ and no button.
+- An original whose undo was itself undone (redone) shows neither a verb nor „בוטל ב-“: a group that was ever reverted
+  has no action (F1-16, 1.9.1); the revert rows carry the actions.
 - Edits show old and new: „עודכן: לחם מלא · 230 קק״ל (היה 180)“. Restores name the meal: „הוחזר לנשנוש: יוגורט 3%“.
 - The count in „שינויים (n)“ counts the groups that are not REVERT groups, so an undo never raises it (it stays the
   same; drift D11-22, as built in `ChangeGroups.count`).
