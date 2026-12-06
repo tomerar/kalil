@@ -3640,3 +3640,10 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   device corrupt-file path in `ops/manual-tests.md`. Owner actions: the one AskUserQuestion round (`ops/questions.md`
   2026-12-06 v1.9.2 assumed list, incl. #21–#23), PR/merge by the release owner, then Actions › release (D-92).
 - **v1.9.2 closed** (branch `012-watch-and-finish`; beta 1.9.2-beta.116; next run number 117).
+
+## v1.9.3 (013)
+- 2026-12-06: v1.9.2 merged to main (PR #35, 0ab3219); beta 1.9.2-beta.116 sent. Branch `013-bubble-brand` from
+  0ab3219 (includes the owner's restored companion 16 and the Design/android-skills plugin declaration). Plugins are not
+  loaded in this session; reviewers read their SKILL.md files from clones. Skill advice is input, not authority
+  (owner 2026-12-06): P1–P16, design-system §P/§Q and the constitution win. T651: edge-to-edge on every screen.
+- Baseline: android/ at 0ab3219 equals the 1.9.2 release tree (gate green at 58dc739 + doc-only merge c366dfd).

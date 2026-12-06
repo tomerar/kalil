@@ -1751,3 +1751,5 @@ Note (T634, not a question — later work): the recovery screen restores only fr
 fresh review raised stay for a later version: R-4 — offer this phone's `restore-safety/` copies when no folder is set
 (the screen now says "no backup folder is set" instead); R-5 — a best-effort "recover what can be read" from the kept
 copy (open it read-only, export the readable tables to a backup file, offer it first). Not built in 1.9.2.
+
+## 2026-12-06 — v1.9.3 (013): assumed, to confirm
