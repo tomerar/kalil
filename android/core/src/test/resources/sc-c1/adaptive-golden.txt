@@ -1,0 +1,75 @@
+weekly A 2026-10-25 prev=2600/2050 -> updated observed=2723 estimate=2637 target=2087 reason=UPDATED trend=-1.7217365206649191 complete=12 maintenance=false regain=false
+weekly A 2026-11-01 prev=2637/2087 -> updated observed=2693 estimate=2654 target=2104 reason=UPDATED trend=-2.0938188304508145 complete=13 maintenance=false regain=false
+weekly A 2026-11-08 prev=2654/2104 -> updated observed=2471 estimate=2599 target=2049 reason=UPDATED trend=-1.3615905827619486 complete=13 maintenance=false regain=false
+weekly A 2026-11-15 prev=2599/2049 -> updated observed=2332 estimate=2519 target=1969 reason=UPDATED trend=-1.3929018892739293 complete=11 maintenance=false regain=false
+weekly A 2026-11-22 prev=2519/1969 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly A 2026-11-29 prev=2519/1969 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly A 2026-12-06 prev=2519/1969 -> updated observed=2492 estimate=2511 target=1961 reason=UPDATED trend=-1.4084818534394827 complete=11 maintenance=false regain=false
+weekly B 2026-10-25 prev=2600/1800 -> updated observed=2723 estimate=2637 target=1800 reason=FLOOR trend=-1.7217365206649191 complete=12 maintenance=false regain=false
+weekly B 2026-11-01 prev=2637/1800 -> updated observed=2693 estimate=2654 target=1800 reason=FLOOR trend=-2.0938188304508145 complete=13 maintenance=false regain=false
+weekly B 2026-11-08 prev=2654/1800 -> updated observed=2471 estimate=2599 target=1800 reason=FLOOR trend=-1.3615905827619486 complete=13 maintenance=false regain=false
+weekly B 2026-11-15 prev=2599/1800 -> updated observed=2332 estimate=2519 target=1800 reason=FLOOR trend=-1.3929018892739293 complete=11 maintenance=false regain=false
+weekly B 2026-11-22 prev=2519/1800 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly B 2026-11-29 prev=2519/1800 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly B 2026-12-06 prev=2519/1800 -> updated observed=2492 estimate=2511 target=1800 reason=FLOOR trend=-1.4084818534394827 complete=11 maintenance=false regain=false
+weekly C 2026-10-25 prev=2500/2500 -> updated observed=2723 estimate=2567 target=2567 reason=UPDATED trend=-1.7217365206649191 complete=12 maintenance=false regain=true
+weekly C 2026-11-01 prev=2567/2567 -> updated observed=2693 estimate=2605 target=2605 reason=UPDATED trend=-2.0938188304508145 complete=13 maintenance=false regain=true
+weekly C 2026-11-08 prev=2605/2605 -> updated observed=2471 estimate=2565 target=2565 reason=UPDATED trend=-1.3615905827619486 complete=13 maintenance=false regain=true
+weekly C 2026-11-15 prev=2565/2565 -> updated observed=2332 estimate=2495 target=2495 reason=UPDATED trend=-1.3929018892739293 complete=11 maintenance=false regain=true
+weekly C 2026-11-22 prev=2495/2495 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly C 2026-11-29 prev=2495/2495 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly C 2026-12-06 prev=2495/2495 -> updated observed=2492 estimate=2494 target=2494 reason=UPDATED trend=-1.4084818534394827 complete=11 maintenance=false regain=false
+weekly D 2026-10-25 prev=2600/2400 -> updated observed=2723 estimate=2637 target=2250 reason=CLAMPED trend=-1.7217365206649191 complete=12 maintenance=false regain=false
+weekly D 2026-11-01 prev=2637/2250 -> updated observed=2693 estimate=2654 target=2104 reason=UPDATED trend=-2.0938188304508145 complete=13 maintenance=false regain=false
+weekly D 2026-11-08 prev=2654/2104 -> updated observed=2471 estimate=2599 target=2049 reason=UPDATED trend=-1.3615905827619486 complete=13 maintenance=false regain=false
+weekly D 2026-11-15 prev=2599/2049 -> updated observed=2332 estimate=2519 target=1969 reason=UPDATED trend=-1.3929018892739293 complete=11 maintenance=false regain=false
+weekly D 2026-11-22 prev=2519/1969 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly D 2026-11-29 prev=2519/1969 -> not-enough complete=5 required=10 history=21 weighins=15
+weekly D 2026-12-06 prev=2519/1969 -> updated observed=2492 estimate=2511 target=1961 reason=UPDATED trend=-1.4084818534394827 complete=11 maintenance=false regain=false
+daily A 2026-10-21 -> updated observed=2745 estimate=2643 target=2093 reason=UPDATED trend=-1.3990898774553102 complete=13 maintenance=false regain=false
+daily A 2026-10-22 -> updated observed=2748 estimate=2644 target=2094 reason=UPDATED trend=-1.5391808897097832 complete=13 maintenance=false regain=false
+daily A 2026-10-23 -> updated observed=2726 estimate=2638 target=2088 reason=UPDATED trend=-1.6352628007388006 complete=13 maintenance=false regain=false
+daily A 2026-10-24 -> updated observed=2723 estimate=2637 target=2087 reason=UPDATED trend=-1.7217365206649191 complete=13 maintenance=false regain=false
+daily A 2026-10-25 -> updated observed=2723 estimate=2637 target=2087 reason=UPDATED trend=-1.7217365206649191 complete=12 maintenance=false regain=false
+daily A 2026-10-26 -> updated observed=2754 estimate=2646 target=2096 reason=UPDATED trend=-1.9856065817385797 complete=12 maintenance=false regain=false
+daily A 2026-10-27 -> updated observed=2754 estimate=2646 target=2096 reason=UPDATED trend=-2.06704592356472 complete=12 maintenance=false regain=false
+daily A 2026-10-28 -> updated observed=2733 estimate=2640 target=2090 reason=UPDATED trend=-2.1403413312082478 complete=12 maintenance=false regain=false
+daily A 2026-10-29 -> updated observed=2756 estimate=2647 target=2097 reason=UPDATED trend=-2.246307198087422 complete=12 maintenance=false regain=false
+daily A 2026-10-30 -> updated observed=2739 estimate=2642 target=2092 reason=UPDATED trend=-2.241676478278677 complete=12 maintenance=false regain=false
+daily A 2026-10-31 -> updated observed=2701 estimate=2630 target=2080 reason=UPDATED trend=-2.0938188304508145 complete=13 maintenance=false regain=false
+daily A 2026-11-01 -> updated observed=2693 estimate=2628 target=2078 reason=UPDATED trend=-2.0938188304508145 complete=13 maintenance=false regain=false
+daily A 2026-11-02 -> updated observed=2727 estimate=2638 target=2088 reason=UPDATED trend=-2.2375321526651675 complete=13 maintenance=false regain=false
+daily A 2026-11-03 -> updated observed=2705 estimate=2632 target=2082 reason=UPDATED trend=-2.1637789373986465 complete=12 maintenance=false regain=false
+daily A 2026-11-04 -> updated observed=2690 estimate=2627 target=2077 reason=UPDATED trend=-2.0674010436587906 complete=12 maintenance=false regain=false
+daily A 2026-11-05 -> updated observed=2696 estimate=2629 target=2079 reason=UPDATED trend=-2.0606609392929016 complete=12 maintenance=false regain=false
+daily A 2026-11-06 -> updated observed=2666 estimate=2620 target=2070 reason=UPDATED trend=-2.044594845363619 complete=12 maintenance=false regain=false
+daily A 2026-11-07 -> updated observed=2489 estimate=2567 target=2017 reason=UPDATED trend=-1.3615905827619486 complete=12 maintenance=false regain=false
+daily A 2026-11-08 -> updated observed=2471 estimate=2561 target=2011 reason=UPDATED trend=-1.3615905827619486 complete=13 maintenance=false regain=false
+daily A 2026-11-09 -> updated observed=2457 estimate=2557 target=2007 reason=UPDATED trend=-1.5055612953206747 complete=13 maintenance=false regain=false
+daily A 2026-11-10 -> updated observed=2475 estimate=2563 target=2013 reason=UPDATED trend=-1.62509617804308 complete=12 maintenance=false regain=false
+daily A 2026-11-11 -> updated observed=2463 estimate=2559 target=2009 reason=UPDATED trend=-1.5425865602387745 complete=12 maintenance=false regain=false
+daily A 2026-11-12 -> updated observed=2474 estimate=2562 target=2012 reason=UPDATED trend=-1.5283279042149047 complete=12 maintenance=false regain=false
+daily A 2026-11-13 -> updated observed=2396 estimate=2539 target=1989 reason=UPDATED trend=-1.5654951137934177 complete=12 maintenance=false regain=false
+daily A 2026-11-14 -> updated observed=2332 estimate=2520 target=1970 reason=UPDATED trend=-1.3929018892739293 complete=12 maintenance=false regain=false
+daily A 2026-11-15 -> updated observed=2332 estimate=2520 target=1970 reason=UPDATED trend=-1.3929018892739293 complete=11 maintenance=false regain=false
+daily A 2026-11-16 -> updated observed=2337 estimate=2521 target=1971 reason=UPDATED trend=-1.525545937955414 complete=10 maintenance=false regain=false
+daily A 2026-11-17 -> updated observed=2316 estimate=2515 target=1965 reason=UPDATED trend=-1.4522505303118862 complete=10 maintenance=false regain=false
+daily A 2026-11-18 -> not-enough complete=9 required=10 history=21 weighins=16
+daily A 2026-11-19 -> not-enough complete=8 required=10 history=21 weighins=15
+daily A 2026-11-20 -> not-enough complete=7 required=10 history=21 weighins=15
+daily A 2026-11-21 -> not-enough complete=6 required=10 history=21 weighins=15
+daily A 2026-11-22 -> not-enough complete=5 required=10 history=21 weighins=15
+daily A 2026-11-23 -> not-enough complete=5 required=10 history=21 weighins=15
+daily A 2026-11-24 -> not-enough complete=6 required=10 history=21 weighins=15
+daily A 2026-11-25 -> not-enough complete=6 required=10 history=21 weighins=15
+daily A 2026-11-26 -> not-enough complete=6 required=10 history=21 weighins=15
+daily A 2026-11-27 -> not-enough complete=5 required=10 history=21 weighins=15
+daily A 2026-11-28 -> not-enough complete=5 required=10 history=21 weighins=15
+daily A 2026-11-29 -> not-enough complete=5 required=10 history=21 weighins=15
+daily A 2026-11-30 -> not-enough complete=6 required=10 history=20 weighins=15
+daily A 2026-12-01 -> not-enough complete=7 required=10 history=21 weighins=15
+daily A 2026-12-02 -> not-enough complete=7 required=10 history=21 weighins=15
+daily A 2026-12-03 -> not-enough complete=8 required=10 history=21 weighins=15
+daily A 2026-12-04 -> not-enough complete=9 required=10 history=21 weighins=15
+daily A 2026-12-05 -> updated observed=2504 estimate=2571 target=2021 reason=UPDATED trend=-1.4084818534394827 complete=10 maintenance=false regain=false
+daily A 2026-12-06 -> updated observed=2492 estimate=2568 target=2018 reason=UPDATED trend=-1.4084818534394827 complete=11 maintenance=false regain=false
