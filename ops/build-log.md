@@ -3446,3 +3446,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - RX5 considered, kept: `roundKcal()` also rounds grams on screen (same safe rule: a finite value rounds, NaN/∞ read
   0); a second name for the same function would add nothing.
 - RX2 assumed, to confirm (ops/questions.md #14): `AddFlow`'s open step is not saved across a process death.
+- QA-18/QA-19: the gate's ktlint (F171's comment line) and detekt (F1-71's comment line) asked for shorter lines.
+- Final gate (review 3) @QA-19: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
+  :app:assembleDebug` green — :core 882/882, :app 2109 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture
+  writer), goldens verified unchanged; `qa_coverage.py --check` 847/847. Schema 6 / backup format 4 untouched.
