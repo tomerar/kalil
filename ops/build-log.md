@@ -3369,3 +3369,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   D191-17 (SigningGuard in local-release, the kalil-release skill, P0-02); DOC-10 D191-18 (T615 trace section in 011
   tasks.md); DOC-11 D191-03/D191-10 doc lines (D-94, ux §2.1/§14); DOC-12 D191-09 (function table: life mode stays in
   the avatar menu, questions #2 pending). Owner-pending, no code: D191-05 (A-25 amended after #4), D191-09 (#2).
+- QA-11: the gate's lint found 3 RestrictedApi/config errors — F1-57's `navController.currentBackStack` (now the public
+  `getBackStackEntry(destinationId)` via `holds(entry)`), F1-59's `result !is Result.Retry` (now a `retry` flag from the
+  same rule), and ChangeBarUiTest F12_M1's `LocalContext…resources.configuration` (now `LocalConfiguration.current`,
+  same test). F113*, F114*, ChangeBarUiTest, F65* green; ktlint/detekt/lint green.

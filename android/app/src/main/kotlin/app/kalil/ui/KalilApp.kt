@@ -556,7 +556,7 @@ fun KalilApp(
                             onBack = leave,
                             onLogged = {},
                             onDone = leave,
-                            inBackStack = { navController.currentBackStack.value.any { it.id == entry.id } },
+                            inBackStack = { navController.holds(entry) },
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
@@ -914,6 +914,13 @@ internal fun NavHostController.backToAdd() {
  */
 private fun androidx.navigation.NavOptionsBuilder.popUpToToday(save: Boolean = false) =
     popUpTo<TodayRoute> { saveState = save }
+
+/**
+ * F1-57: is [entry] still on the back stack (a step pushed on top keeps it; a pop or a tab switch removes it)? Uses the
+ * public `getBackStackEntry(destinationId)` — the topmost entry of that destination, which throws when there is none.
+ */
+private fun NavHostController.holds(entry: androidx.navigation.NavBackStackEntry): Boolean =
+    runCatching { getBackStackEntry(entry.destination.id).id == entry.id }.getOrDefault(false)
 
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {

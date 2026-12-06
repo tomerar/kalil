@@ -55,9 +55,10 @@ class SyncWorker
                 val outcome =
                     if (pushed == SyncOutcome.Done || pushed == SyncOutcome.NeedsChoice) sync.pull() else pushed
                 notifier.deliver() // new messages, outcomes and the next alarm — also when offline
+                val retry = outcome == SyncOutcome.Retry && runAttemptCount < MAX_RETRIES
                 val result = when (outcome) {
                     SyncOutcome.Retry -> when {
-                        runAttemptCount < MAX_RETRIES -> Result.retry()
+                        retry -> Result.retry()
                         // F1-14: a failed run would fail the next :50 run chained after it; that one pushes again.
                         mode == MODE_STATE -> Result.success()
                         else -> Result.failure()
@@ -65,7 +66,7 @@ class SyncWorker
                     // Done, not configured, or the owner must act in Settings (token, repo, Restore/Replace).
                     else -> Result.success()
                 }
-                final = result !is Result.Retry
+                final = !retry
                 return result
             } catch (e: kotlinx.coroutines.CancellationException) {
                 final = false

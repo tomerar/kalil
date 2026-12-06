@@ -272,7 +272,8 @@ class ChangeBarUiTest {
         var hebrew by mutableStateOf(false)
         compose.setContent {
             val base = androidx.compose.ui.platform.LocalContext.current
-            val config = android.content.res.Configuration(base.resources.configuration).apply {
+            val current = androidx.compose.ui.platform.LocalConfiguration.current
+            val config = android.content.res.Configuration(current).apply {
                 if (hebrew) setLocale(java.util.Locale.forLanguageTag("iw"))
             }
             // A wrapper of the activity (its result registry stays reachable) with the new locale, as a recreate gives.
