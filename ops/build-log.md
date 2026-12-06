@@ -3508,3 +3508,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   (a 1.9.0 schema-6 file with real-shaped seed + module + journaled changes reopened by 1.9.1 — identity hash equal, every
   row count equal, the 1.9.0 delete still revertible) green in both gate runs. Delivered as a chat file. Next run number 116.
 - Build note: `clean` on a non-UTF-8 locale fails on Hebrew test-class file names → run Gradle with `LC_ALL=C.UTF-8`.
+
+### 2026-12-06 — v1.9.1 merged (PR #33, e6e2ba8) + the one question round
+- PR #33 merged to main (after merging main's 012/013 docs in; no android/ change from main). Beta 1.9.1-beta.115
+  sent as a chat file; Hebrew report with a 15-minute phone test sent.
+- One AskUserQuestion round (four groups covering `ops/questions.md` 2026-12-05 #1–#14): the owner took (a), the
+  recommended option, on every one — nothing to change; recorded as answered in `ops/questions.md`.

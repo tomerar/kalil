@@ -1601,58 +1601,57 @@ show in place of the card).
 1. **The selected day across areas (hunt H4-5).** A day picked in Food (e.g. yesterday) is also the day home and the
    areas (Water, Weight, Movement) show, and a cup added there lands on that day; the area's header names the day.
    Assumed: (a) keep — one shared day (FR-H20), the header says which day. (b) Areas opened from More always open on
-   today. — status: assumed (a), to confirm.
+   today. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 2. **The avatar menu on home (H4-7).** The spec's function table moves its items to More, but life mode has no other
    entry. Assumed: (a) keep the avatar menu as a second way (P8) and home's 📅. (b) Move life mode to More and drop
-   the avatar menu. — status: assumed (a), to confirm.
+   the avatar menu. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 3. **J4 "edit one in the tray" (v1.9.1 brief).** The tray has no edit (finish, ✕ with Undo, quick-calories save); edit
    inside the tray is D11-10, deferred to 1.9.2. Assumed: (a) J4 is tested with the item edited from Food after
-   „סיום“, and tray edit stays in 1.9.2. (b) Build tray edit now. — status: assumed (a), to confirm.
+   „סיום“, and tray edit stays in 1.9.2. (b) Build tray edit now. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 4. **Pruning the safety copies to the newest 3 (F1-31, 010 A-25).** A-25 asks to exclude `restore-safety/` from Auto
    Backup *and* keep the newest 3; the backup contract (`contracts/backup-format.md` › Folder safety rules) says they
    are never pruned automatically („trying copies one by one must not lose the oldest“), and with no backup folder the
    phone's copy is the only one. Data safety → the safer option: (a) exclude them from Auto Backup and device
    transfer (done: the 25 MB quota no longer fills) and keep every copy; he deletes them in Settings › Backups. (b) Also
-   prune to the newest 3 (contract change). — status: assumed (a), to confirm.
+   prune to the newest 3 (contract change). — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 5. **A barcode's new product is its own change (J4).** Scanning a product Kalil doesn't know saves it to the food
    library (one change, no row of the day) and then logs it (a second change). Assumed: (a) keep two changes — Undo
    of the meal keeps the saved product for next time (FR-H07/P14: each change undone on its own). (b) One change —
-   undoing the log also forgets the product. — status: assumed (a), to confirm.
+   undoing the log also forgets the product. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 6. **A copy to several days at once (J15).** Copy to Today + Tomorrow is one change; its sentence names only the
    first day („Copied 4 items to today“). Assumed: (a) keep for now, a „to 2 days“ wording in 1.9.2 (new strings in
-   both languages). (b) Write it now. — status: assumed (a), to confirm.
+   both languages). (b) Write it now. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 7. **„צלם לאחר כך“ inside Add food (Phase 5 review P5-08, ux §13.1, mockup 5).** Add food has no „צלם לאחר כך“ chip
    (Food's meals, home and the launcher shortcut have it). It belongs with the other add-flow details of D11-10 that
    the owner moved to 1.9.2. Assumed: (a) deferred to 1.9.2 with D11-10 (BUG-089). (b) Build it in 1.9.1. — status:
-   assumed (a), to confirm.
+   **answered (a) by the owner 2026-12-06** (one round, all recommended).
 8. **A closed day's next-step card (P5-04 fix).** On a closed day home no longer asks for a meal (D-94); the card then
    says „אתה בכיוון.“ with its usual button (Claude / „הוסף אוכל“, from 14:00 „בא לי לנשנש“) — a tap that would add
    food asks „היום סגור. לפתוח ולהוסיף?“ first. Assumed: (a) keep this calm card. (b) A closed-day wording without a
-   food button (new strings). — status: assumed (a), to confirm.
+   food button (new strings). — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 9. **Appearance: say what contrast and reduce motion change (flow gap F14-U1).** Settings › Appearance names every
    choice (themes as radio buttons, the reduce-motion switch), but contrast and reduce motion have no line saying what
    they change. Assumed: (a) keep as is in 1.9.1 (fixes and tests only; F14 U1 tests what is built). (b) Add one
-   line under each in 1.9.2 (new strings, en + he). — status: assumed (a), to confirm.
+   line under each in 1.9.2 (new strings, en + he). — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 10. **The first Weekly Story (flow gap F18-U1).** A week he installed in mid-week gets no story (the code: "no story for
    a week before Kalil was set up"); his first story comes the Monday after his first full week. Assumed: (a) keep —
    nothing "rough" about days he wasn't here (F18 U1 tests it). (b) A short "welcome week" story for the part-week. —
-   status: assumed (a), to confirm.
+   status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 11. **A closed day's next-step card: what else it hides (fresh review R6, drift D191-10).** On a closed day (D-94)
    home asks for no meal (F1-45); F1-45 also hid the life-mode suggestion and both fasting heads-ups. The review asked
    to keep a "fast-ending" prompt, but home has none (a running fast shows no card): the two heads-ups are „חלון
    האכילה נסגר בעוד 20 דק׳ — זמן טוב למה שתכננת.“ and „המטבח נסגר בעוד…“ — both invite eating, which a closed day
    locks. Assumed: (a) the life-mode suggestion comes back (it asks for no meal); both heads-ups stay hidden (F1-62).
-   (b) Also show the fasting window's heads-up on a closed day. — status: assumed (a), to confirm.
+   (b) Also show the fasting window's heads-up on a closed day. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 12. **What's new after updating to 1.9.1 (drift release note).** `whats_new_version` still says 1.8.0 with the walking
    item (1.9.0 kept it and showed the one-time „מה זז“ card instead). 1.9.1 is fixes only. Assumed: (a) keep it — no
    What's new dialog for a fixes-only release; the CHANGELOG lists the fixes. (b) Show a short "1.9.1: 63 fixes"
-   dialog. — status: assumed (a), to confirm.
+   dialog. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
 13. **The „התקדמות“ tab label at 200 % text (Phase 5, docked-bar golden).** At 200 % the bottom tab label shows
    „התקדמ…“ (one line, by design since 1.9.0); the icon and TalkBack name are whole. Assumed: (a) keep one line with
-   the ellipsis in 1.9.1; consider a shorter label or two lines in 1.9.2. (b) Change it now. — status: assumed (a),
-   to confirm.
+   the ellipsis in 1.9.1; consider a shorter label or two lines in 1.9.2. (b) Change it now. — status:
+   **answered (a) by the owner 2026-12-06** (one round, all recommended).
 14. **Add food's open step after Android closes Kalil in the background (fresh review 3 RX2).** Add food remembers
    which step it opened (My foods, a scan, Claude) only while Kalil runs; if Android ends Kalil during a Claude round
    trip, the meal he then saves is still saved and shows in Food, but not in Add food's tray. Assumed: (a) keep — the
-   meal is never lost, only the tray line. (b) Save the open step with the tray so it comes back too. — status: assumed
-   (a), to confirm.
+   meal is never lost, only the tray line. (b) Save the open step with the tray so it comes back too. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
