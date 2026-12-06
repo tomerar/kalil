@@ -353,6 +353,13 @@ Spec, colours and the generator: `docs/brand/README.md`.
   24 dp, or 20 dp inside a meal; inner corners 6 dp; 3 dp gaps; `surfaceContainerLow`).
 - **RTL:** ‹ › day arrows and the bar's ✕ mirror; numbers and food names are bidi-isolated (P7); the tray's text
   starts at the start side and „סיום“ is at the end side.
+- **Signed numbers (1.9.1, F1-52, drift D191-13):** in a right-to-left locale a signed value („-0.4“, „+1.2“) is one
+  LTR run with an LRM before its sign, inside the isolate: LRI + LRM + text + PDI (`signedLtr` / `signedRun` in
+  `ui/components/Format.kt`), so it never reads „0.4-“ even where a renderer ignores the isolate. Unsigned runs keep
+  `ltrRun` (LRI…PDI). This refines §G "signs and numbers are bidi-isolated".
+- **Large text stacks (1.9.1, F1-46…F1-54, drift D191-13):** at a font scale ≥ 1.5× (`STACK_FONT_SCALE`) the one-row
+  layouts stack: the AreaCard pill goes under its text, the „שינויים“ row's button under its sentence, EntryRow's kcal
+  under the name (no empty thumb), and home's header row; the hero caption wraps up to 3 lines. Nothing is cut at 200 %.
 - **Tap budgets (P10, 011):**
 
 | Job | Taps |
