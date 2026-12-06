@@ -3605,6 +3605,6 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   (6, `FROZEN_V6_SHA256`), backup format 4, backup goldens untouched.
   - T634 double gate (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`, buildSrc test,
     verifyRoborazziDebug + assembleDebug, qa_coverage) at e80ed97, twice in a row: run 1 A/B/C exit 0 (13m59s / 8s /
-    11m02s), qa_coverage 903/903; run 2 A/B/C exit 0 — :app 2270 tests, 0 failed, 1 skipped (BackupFixtureTest's
+    11m02s), qa_coverage 903/903; run 2 A/B/C exit 0 (15m38s / 10s / 9s, step C from the build cache) — :app 2270 tests, 0 failed, 1 skipped (BackupFixtureTest's
     opt-in writer); :core 981/981; buildSrc 25/25; qa_coverage 903/903. No flaky test in either run (F70 start-over
     green both times). Schema 6, backup format 4, backup goldens untouched.

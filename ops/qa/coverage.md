@@ -1094,12 +1094,12 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **U1** [A] Copy lint: no "only", "not enough", grade words; a statement with ✕, no question. — T628SleepLineTest.F68_U1
 
 ### F69 Food item rows and add-flow details (FR-W50…W63)
-- ✅ **G1** [A] SC-W5: 4-item Claude meal → tap „חומוס“ → change amount → save in 2 taps; one journal group. — T629FoodItemRowsTest.F69_G1
+- ✅ **G1** [A] SC-W5: 4-item Claude meal → tap „חומוס“ → change amount → save: 3 taps including save (SC-W5, A-19); one journal group. — T629FoodItemRowsTest.F69_G1
 - ✅ **G2** [A] Tray: tap an item → editor sheet → save → back in the tray with new totals. — T630AddFlowDetailsTest.F69_G2
 - ✅ **G3** [A] Scan → „סרוק עוד“ → scan → „סרוק עוד“ → scan = 3 items. — T630AddFlowDetailsTest.F69_G3
 - ✅ **B1** [A] Delete the last item of an entry → the entry is gone; undo brings both back. — T629EntryPartsTest.F69_B1
 - ✅ **M1** [A] Select 2 items from 2 entries → move to dinner → undo → both back in their entries. — T629EntryPartsTest.F69_M1
-- ✅ **E1** [A] Closed day → item rows read-only; the editor asks per D-94. — T629FoodItemRowsTest.F69_E1
+- ✅ **E1** [A] Closed day → item rows open read-only (FR-W54) — „פתח מחדש“ to edit, never the editor. — T629FoodItemRowsTest.F69_E1
 - ✅ **E2** [A] 200 % font, RTL, TalkBack order: label, then items. — T629FoodItemRowsTest.F69_E2
 - ✅ **E3** [A] Reduced motion → static 2 s tint on return. — T630AddFlowDetailsTest.F69_E3
 - ✅ **I1** [A] Process death with the tray editor open → the tray rebuilds; no half-saved item. — T630AddFlowDetailsTest.F69_I1
