@@ -3417,3 +3417,5 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   foods, then a notification's tab switch, then a log elsewhere); a fix would need the flag in the entry's saved state.
 - Leave (review 2), considered, kept: AddFlow.fromStep's null day read across 04:00 (a step's log at 04:00 checks
   against the new day — the tray is today's flow); T612a covers `gated` directly (the route is covered by F1-37's tests).
+- QA-14: the confirming gate's detekt flagged `SyncWorker.doWork` (CyclomaticComplexMethod 17 > 15) after F1-68's
+  catch; the outcome → Result mapping moved to `resultOf` (same rules). ktlint/detekt, F114*, work.* green.

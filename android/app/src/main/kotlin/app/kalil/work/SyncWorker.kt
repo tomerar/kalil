@@ -57,18 +57,8 @@ class SyncWorker
                     if (pushed == SyncOutcome.Done || pushed == SyncOutcome.NeedsChoice) sync.pull() else pushed
                 notifier.deliver() // new messages, outcomes and the next alarm — also when offline
                 val retry = outcome == SyncOutcome.Retry && runAttemptCount < MAX_RETRIES
-                val result = when (outcome) {
-                    SyncOutcome.Retry -> when {
-                        retry -> Result.retry()
-                        // F1-14: a failed run would fail the next :50 run chained after it; that one pushes again.
-                        mode == MODE_STATE -> Result.success()
-                        else -> Result.failure()
-                    }
-                    // Done, not configured, or the owner must act in Settings (token, repo, Restore/Replace).
-                    else -> Result.success()
-                }
                 final = !retry
-                return result
+                return resultOf(outcome, retry, mode)
             } catch (e: Exception) {
                 // Review 2 RR4: a stop (`isStopped`) ends the run as WorkManager asked. Any other error — a
                 // CancellationException from inside (a time-out) included — fails a push or pull run as before; a
@@ -87,6 +77,17 @@ class SyncWorker
                     }
                 }
             }
+        }
+
+        private fun resultOf(outcome: SyncOutcome, retry: Boolean, mode: String): Result = when (outcome) {
+            SyncOutcome.Retry -> when {
+                retry -> Result.retry()
+                // F1-14: a failed run would fail the next :50 run chained after it; that one pushes again.
+                mode == MODE_STATE -> Result.success()
+                else -> Result.failure()
+            }
+            // Done, not configured, or the owner must act in Settings (token, repo, Restore/Replace).
+            else -> Result.success()
         }
 
         companion object {
