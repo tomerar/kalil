@@ -21,11 +21,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
+import app.kalil.core.health.SleepLine
 import app.kalil.data.repo.DayClock
 import app.kalil.health.HealthConnectSleep
 import app.kalil.health.sleepLineMinutes
+import app.kalil.ui.components.hoursMinutes
 import app.kalil.ui.components.ltr
-import app.kalil.ui.settings.sleepTime
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -78,14 +79,14 @@ class SleepLineViewModel
         private fun msUntilNextEnd(): Long {
             val zone = clock.zone()
             val now = Instant.ofEpochMilli(clock.nowMillis()).atZone(zone)
-            var end = now.toLocalDate().atTime(SLEEP_LINE_END_HOUR, 0).atZone(zone)
+            var end = now.toLocalDate().atTime(SleepLine.UNTIL_MINUTE / MINUTES_PER_HOUR, 0).atZone(zone)
             if (!end.isAfter(now)) end = end.plusDays(1)
             return (end.toInstant().toEpochMilli() - now.toInstant().toEpochMilli()).coerceAtLeast(MIN_WAIT_MS)
         }
 
         private companion object {
             const val STOP_TIMEOUT = 5_000L
-            const val SLEEP_LINE_END_HOUR = 14
+            const val MINUTES_PER_HOUR = 60
             const val MIN_WAIT_MS = 60_000L
         }
     }
@@ -110,7 +111,7 @@ fun SleepLineCard(minutes: Int, onDismiss: () -> Unit, modifier: Modifier = Modi
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                stringResource(R.string.sleep_line, ltr(sleepTime(minutes))),
+                stringResource(R.string.sleep_line, ltr(hoursMinutes(minutes))),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).padding(start = 12.dp, top = 12.dp, bottom = 12.dp),

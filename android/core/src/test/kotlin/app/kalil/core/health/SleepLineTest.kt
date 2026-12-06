@@ -61,4 +61,25 @@ class SleepLineTest {
     fun `yesterday's x does not hide today's line`() {
         assertThat(show(dismissed = today.minusDays(1))).isTrue()
     }
+
+    // --- T634 R-2 (A-33): read again while a known night is short, until 14:00 ---
+
+    @Test
+    fun `R-2 no night yet - read again`() {
+        assertThat(SleepLine.readAgain(null, 9 * 60)).isTrue()
+        assertThat(SleepLine.readAgain(null, 20 * 60)).isTrue() // A-16: until a night is found
+    }
+
+    @Test
+    fun `R-2 a short night may be partial - read again until 14_00`() {
+        assertThat(SleepLine.readAgain(210, 5 * 60 + 10)).isTrue()
+        assertThat(SleepLine.readAgain(359, 13 * 60 + 59)).isTrue()
+        assertThat(SleepLine.readAgain(359, 14 * 60)).isFalse() // the line ends at 14:00 anyway
+    }
+
+    @Test
+    fun `R-2 a full night of 6 h or more stops the reads`() {
+        assertThat(SleepLine.readAgain(360, 6 * 60)).isFalse()
+        assertThat(SleepLine.readAgain(480, 5 * 60 + 10)).isFalse()
+    }
 }

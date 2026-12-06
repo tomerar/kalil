@@ -103,7 +103,7 @@ fun BoxScope.SelectionBars(
         modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { sel.bars = it.height to sel.bars.second },
     )
     val slots = state.meals.filter { m ->
-        m.entries.any { e -> e.id in selection || e.items.any { it.id in selection } }
+        m.entries.any { e -> e.knownIds.any { it in selection } }
     }
         .map { it.slot }.toSet()
     SelectionBottomBar(

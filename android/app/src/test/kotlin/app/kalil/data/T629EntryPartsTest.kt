@@ -80,6 +80,29 @@ class T629EntryPartsTest {
     }
 
     @Test
+    fun `BUG-108 PT-4 a waiting photo selected with an item row - both move, the photo whole`() = runTest {
+        val photo = (
+            food.snap(app.kalil.data.repo.SnapRequest("snap-1", "/photos/snap-1.jpg", MealSlot.LUNCH)) as
+                LogOutcome.Logged
+        ).entryId
+        val id = meal("Hummus", "Pita", "Salad")
+        val pita = itemId(id, "Pita")
+        // Today's selection of the photo's row and one item row (TodayViewModel.partsOf): the photo names no items.
+        val undo = food.moveParts(
+            listOf(EntryPart(photo), EntryPart(id, setOf(pita))),
+            CopyPlan.Target(nov7, MealSlot.DINNER),
+        )!!
+        assertThat(food.get(photo)!!.entry.mealSlot).isEqualTo(MealSlot.DINNER)
+        assertThat(food.get(photo)!!.items).isEmpty()
+        assertThat(food.get(undo.createdIds.single())!!.items.map { it.id }).containsExactly(pita)
+        assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Hummus", "Salad")
+        assertThat(lastSummary().kind).isEqualTo(Kind.MOVE)
+        // move() is moveParts of whole meals now (one writer path): the photo goes back to lunch on its own.
+        assertThat(food.move(listOf(photo), CopyPlan.Target(nov7, MealSlot.LUNCH))!!.createdIds).isEmpty()
+        assertThat(food.get(photo)!!.entry.mealSlot).isEqualTo(MealSlot.LUNCH)
+    }
+
+    @Test
     fun `A-9 moveItem is moveParts of one - the only item of a meal moves the meal itself`() = runTest {
         val id = meal("Soup", source = FoodSource.MANUAL)
         val undo = food.moveItem(id, itemId(id, "Soup"), CopyPlan.Target(nov7, MealSlot.DINNER))!!

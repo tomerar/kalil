@@ -197,6 +197,23 @@ class T624WatchSettingsTest {
         }
 
     @Test
+    fun `FR-W02 PT-8 connecting hides Movement's link for good - only a yes, from any door`() = runTest {
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                tmp.newFile("s.preferences_pb").also { it.delete() }
+            },
+        )
+        val stamps = WriteClock.forDatabase(t.dayClock, t.db)
+        val movement = MovementRepository(t.db, t.dayClock, stamps, ChangeWriter(t.db, t.dayClock, stamps))
+        val local = testLocal()
+        val watch = HealthConnectWorkouts(FakeHealthReader(), movement, settings, t.dayClock, local)
+        watch.onPermissionResult(emptySet()) // "no": the link stays
+        assertThat(local.watchLinkHidden()).isFalse()
+        watch.onPermissionResult(setOf(HealthConnectWorkouts.EXERCISE)) // Settings' switch or the link: one owner
+        assertThat(local.watchLinkHidden()).isTrue()
+    }
+
+    @Test
     fun `FR-W02 the hidden link stays hidden - device-only`() = runTest {
         val local = testLocal()
         assertThat(local.watchLinkHidden()).isFalse()

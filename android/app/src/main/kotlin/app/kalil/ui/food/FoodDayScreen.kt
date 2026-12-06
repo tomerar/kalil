@@ -65,8 +65,6 @@ import app.kalil.ui.today.UsualChipsActions
 import app.kalil.ui.today.entryActions
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /**
  * 011 T608 (FR-H20…H23, ux-flows §3): the Food area — the day's full food diary, where food is edited. It shows the
@@ -468,10 +466,8 @@ internal fun DayHeader(
 private fun dayLabel(state: TodayUiState): String = when (state.dayOffset) {
     0 -> stringResource(R.string.day_label_today)
     1 -> stringResource(R.string.day_label_yesterday)
-    else -> runCatching { LocalDate.parse(state.day) }.getOrNull()?.format(
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-    ).orEmpty()
+    else -> runCatching { LocalDate.parse(state.day) }.getOrNull()?.let { app.kalil.ui.components.mediumDate(it) }
+        .orEmpty()
 }
 
 /** ux §3.1: the day's totals (counted entries; a photo waiting for details is 0 until finished, D-75). */

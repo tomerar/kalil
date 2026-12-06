@@ -49,6 +49,10 @@ import javax.inject.Inject
 /** 012 FR-W71: what the recovery screen shows. [canRestore] null = still looking for the latest backup. */
 data class CorruptUiState(
     val canRestore: Boolean? = null,
+    /** T634 R-4: no backup folder is chosen (else restore is off because no backup is from before the damage). */
+    val noFolder: Boolean = false,
+    /** T634 R-1: the kept copy may be shared (module off and readable); null = still checking — not offered. */
+    val canShare: Boolean? = null,
     val busy: Boolean = false,
     val restoreFailed: Boolean = false,
     /** null = not shared yet; true = the share sheet opened; false = no copy could be shared. */
@@ -81,7 +85,12 @@ class CorruptDataViewModel
         init {
             viewModelScope.launch {
                 latest = runCatching { recovery.latest() }.getOrNull()
-                mutable.update { it.copy(canRestore = latest != null) }
+                val noFolder = runCatching { !recovery.hasFolder() }.getOrDefault(false)
+                mutable.update { it.copy(canRestore = latest != null, noFolder = noFolder) }
+            }
+            viewModelScope.launch {
+                val ok = runCatching { recovery.shareAllowed() }.getOrDefault(false)
+                mutable.update { it.copy(canShare = ok) }
             }
         }
 
@@ -92,6 +101,7 @@ class CorruptDataViewModel
                     mutable.update { it.copy(restoreFailed = !ok, done = ok) }
                 }
                 CorruptEvent.Share -> busy {
+                    if (mutable.value.canShare != true) return@busy // R-1: never while the module may be in the file
                     val file = recovery.shareFile()
                     mutable.update { it.copy(shareFile = file, shared = if (file == null) false else it.shared) }
                 }
@@ -138,6 +148,7 @@ fun CorruptDataRoute(onRecovered: () -> Unit, viewModel: CorruptDataViewModel = 
 @Composable
 fun CorruptDataScreen(state: CorruptUiState, onEvent: (CorruptEvent) -> Unit) {
     var confirm by rememberSaveable { mutableStateOf(false) }
+    var shareConfirm by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
@@ -156,7 +167,7 @@ fun CorruptDataScreen(state: CorruptUiState, onEvent: (CorruptEvent) -> Unit) {
             ) { Text(stringResource(R.string.corrupt_restore)) }
             if (state.canRestore == false) {
                 Text(
-                    stringResource(R.string.corrupt_no_backup),
+                    stringResource(if (state.noFolder) R.string.corrupt_no_folder else R.string.corrupt_no_backup),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -168,11 +179,14 @@ fun CorruptDataScreen(state: CorruptUiState, onEvent: (CorruptEvent) -> Unit) {
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            OutlinedButton(
-                onClick = { onEvent(CorruptEvent.Share) },
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.corrupt_share)) }
+            // T634 R-1 (D-79): offered only when the copy holds no medication data; it asks first (the whole file).
+            if (state.canShare == true) {
+                OutlinedButton(
+                    onClick = { shareConfirm = true },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.corrupt_share)) }
+            }
             state.shared?.let {
                 Text(
                     stringResource(if (it) R.string.newer_data_exported else R.string.newer_data_export_failed),
@@ -185,6 +199,21 @@ fun CorruptDataScreen(state: CorruptUiState, onEvent: (CorruptEvent) -> Unit) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.corrupt_start_over)) }
         }
+    }
+    if (shareConfirm) {
+        AlertDialog(
+            onDismissRequest = { shareConfirm = false },
+            text = { Text(stringResource(R.string.corrupt_share_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    shareConfirm = false
+                    onEvent(CorruptEvent.Share)
+                }) { Text(stringResource(R.string.corrupt_share)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { shareConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
     if (confirm) {
         AlertDialog(

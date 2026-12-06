@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -51,10 +52,8 @@ data class MovementUi(
     val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
 )
 
-/** 012 A-6: the workout editor's save — id, type, minutes, distance (m), note. */
-fun interface WorkoutEdit {
-    fun save(id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?)
-}
+/** 012 A-6: the workout editor's save — id, type, minutes, distance (m), note (T634 PT-13: a plain function type). */
+typealias WorkoutEdit = (id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) -> Unit
 
 @HiltViewModel
 class MovementViewModel
@@ -74,16 +73,19 @@ class MovementViewModel
          */
         val watchLink: StateFlow<Boolean> = combine(settings.healthConnectWorkouts, deviceLocal.changes) { on, _ ->
             !on && watch.available() && !deviceLocal.watchLinkHidden()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+        }.flowOn(kotlinx.coroutines.Dispatchers.IO) // T634 R-6: the SDK status and the file read, never on Main
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
 
         /** What the link's permission dialog asks (the same as Settings' switch). */
         fun watchPermissions(): Set<String> = watch.permissions()
 
-        fun onWatchPermissionResult(granted: Set<String>) = viewModelScope.launch {
-            if (watch.onPermissionResult(granted)) deviceLocal.hideWatchLink()
-        }
+        /** Connected → the link is gone for good; [watch] owns that rule (T634 PT-8). */
+        fun onWatchPermissionResult(granted: Set<String>) = viewModelScope.launch { watch.onPermissionResult(granted) }
 
-        fun hideWatchLink() = viewModelScope.launch { deviceLocal.hideWatchLink() }
+        /** ✕ on the link (a file write with fsync: off the main thread, R-6). */
+        fun hideWatchLink() = viewModelScope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { deviceLocal.hideWatchLink() }
+        }
 
         /** FR-W03 (c): the Movement area opened — the watch's workouts come in (nothing when the switch is off). */
         fun importWatch() = viewModelScope.launch { watch.importIfEnabled() }
@@ -155,9 +157,6 @@ class MovementViewModel
         /** 012 A-6: the one workout editor, typed or from the watch (keeps id, source and start). */
         fun editWorkout(id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) =
             viewModelScope.launch { runCatching { movement.updateWorkout(id, type, durationMin, distanceM, note) } }
-
-        /** [editWorkout] as the cards' editor callback. */
-        val workoutEdit = WorkoutEdit { id, type, min, distance, note -> editWorkout(id, type, min, distance, note) }
 
         companion object {
             private const val STOP_TIMEOUT = 5_000L

@@ -83,7 +83,7 @@ object CorruptionState {
         changes.update { it + 1 }
     }
 
-    private const val DB_NAME = "kalil.db"
+    private const val DB_NAME = app.kalil.data.KalilDatabase.NAME
     private const val STAMP_LENGTH = 15 // yyyyMMdd-HHmmss; a second copy in the same second ends in -2, -3, …
 
     private fun suffix(name: String): Int = name.drop(STAMP_LENGTH).removePrefix("-").toIntOrNull() ?: 1

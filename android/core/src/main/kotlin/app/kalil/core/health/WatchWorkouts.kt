@@ -149,12 +149,15 @@ object WatchWorkouts {
     /** Longer first; then the earlier start; then the smaller id — deterministic across runs. */
     private val KEEP_ORDER = compareBy<Candidate>({ -it.row.durationMin }, { it.row.startMs }, { it.row.id })
 
-    /** FR-W04 (any state) + A-8 (d): a Health Connect row of the same day and type that started within 5 min. */
+    /**
+     * FR-W04 (any state) + A-8 (d): a Health Connect row of the same day that started within 5 min. T634 R-8
+     * (A-33): the type is not compared — he may have edited an imported RUN to GYM (A-6), and a re-issued id of that
+     * session must still find it.
+     */
     private fun stored(p: Planned, storedIds: Set<String>, existing: List<Existing>) = p.id in storedIds ||
         existing.any {
             it.source == MeasureSource.HEALTH_CONNECT &&
                 it.logicalDay == p.logicalDay &&
-                it.type == p.type &&
                 abs(it.startMs - p.startMs) <= REISSUE_WINDOW_MS
         }
 

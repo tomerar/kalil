@@ -262,13 +262,7 @@ private fun ItemRows(
             menu = if (locked) rows.lockedMenu(e, slot, item.id) else rows.itemMenu(item.id, slot),
             onLongClick = { if (!locked) rows.actions.onSelect(item.id) },
             selected = rows.selectedItem(e, item.id),
-            amount = if (item.qty != null ||
-                item.grams != null
-            ) {
-                itemAmountText(item.qty, item.unit, item.grams)
-            } else {
-                null
-            },
+            amount = itemAmountText(item.qty, item.unit, item.grams), // null when neither is known (PT-12)
             undo = undo,
             spoken = spoken,
             modifier = Modifier.testTag(ITEM_ROW_TAG).highlighted(highlight),

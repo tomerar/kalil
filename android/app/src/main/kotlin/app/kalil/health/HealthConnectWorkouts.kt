@@ -1,6 +1,5 @@
 package app.kalil.health
 
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -11,7 +10,7 @@ import app.kalil.data.journal.ChangeSource
 import app.kalil.data.repo.DayClock
 import app.kalil.data.settings.SettingsStore
 import app.kalil.movement.MovementRepository
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,6 +36,8 @@ class HealthConnectWorkouts
         private val movement: MovementRepository,
         private val settings: SettingsStore,
         private val clock: DayClock,
+        /** T634 PT-8: owns "connected → Movement's link is gone" (null only in older test constructors). */
+        private val local: app.kalil.data.local.DeviceLocalStore? = null,
     ) {
         /** What the switch asks for: exercise (required) + distance, and background reads where supported. */
         fun permissions(): Set<String> = buildSet {
@@ -45,26 +46,18 @@ class HealthConnectWorkouts
             if (runCatching { reader.backgroundReadSupported() }.getOrDefault(false)) add(BACKGROUND)
         }
 
-        fun available(): Boolean = status() == HealthConnectClient.SDK_AVAILABLE
+        fun available(): Boolean = reader.available()
 
         /** Installed but too old (003 U-O-19: an update link, not a dead switch). */
-        fun needsUpdate(): Boolean = status() == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
-
-        private fun status() = runCatching { reader.sdkStatus() }.getOrDefault(HealthConnectClient.SDK_UNAVAILABLE)
+        fun needsUpdate(): Boolean = reader.needsUpdate()
 
         /** A-12: the one required permission is held (a flag restored on without a grant reads as not granted). */
         suspend fun granted(): Boolean = available() && EXERCISE in grantedNow()
 
-        private suspend fun grantedNow(): Set<String> = try {
-            reader.grantedPermissions()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
-        ) {
-            app.kalil.util.KLog.w(TAG, "Health Connect permissions failed", e)
-            emptySet()
-        }
+        private suspend fun grantedNow(): Set<String> = guarded(
+            emptySet(),
+            { app.kalil.util.KLog.w(TAG, "Health Connect permissions failed", it) },
+        ) { reader.grantedPermissions() }
 
         /** A-10: one run at a time, from any of the four triggers (FR-W03). */
         private val lock = Mutex()
@@ -93,18 +86,11 @@ class HealthConnectWorkouts
             return lock.withLock {
                 val granted = if (available()) grantedNow() else emptySet()
                 if (EXERCISE !in granted) return@withLock 0
-                try {
+                guarded(0, { app.kalil.util.KLog.w(TAG, "Health Connect workouts failed", it) }) {
                     val now = Instant.ofEpochMilli(clock.nowMillis())
                     val reads = reader.exerciseSessions(now.minus(days, ChronoUnit.DAYS), now)
                     val sessions = reads.map { it.toSession(withDistance = DISTANCE in granted) }
                     withContext(ChangeSource(Source.HEALTH_CONNECT)) { movement.importWatchWorkouts(sessions) }.size
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (
-                    @Suppress("TooGenericExceptionCaught") e: Exception,
-                ) {
-                    app.kalil.util.KLog.w(TAG, "Health Connect workouts failed", e)
-                    0
                 }
             }
         }
@@ -112,12 +98,17 @@ class HealthConnectWorkouts
         /**
          * FR-W01 / FR-W02: the permission dialog answered. On when exercise was allowed (A-12: distance and background
          * are optional), then the first import runs (FR-W03 b); otherwise off with the denied line. Returns whether on.
+         * FR-W02 (T634 PT-8): once connected, Movement's „לחבר את השעון“ is gone for good — from Settings, the link, or
+         * Health Connect's own screen alike (file I/O off the main thread, R-6).
          */
         suspend fun onPermissionResult(granted: Set<String>): Boolean {
             val ok = EXERCISE in granted
             settings.setHealthWorkoutsDenied(!ok)
             settings.setHealthConnectWorkouts(ok)
-            if (ok) importIfEnabled()
+            if (ok) {
+                local?.let { withContext(Dispatchers.IO) { it.hideWatchLink() } }
+                importIfEnabled()
+            }
             return ok
         }
 

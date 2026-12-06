@@ -21,23 +21,37 @@ object DatabaseVersionGuard {
 
     fun isNewerThanApp(context: Context): Boolean = (versionOnDisk(context) ?: 0) > KalilDatabase.VERSION
 
+    /** What one read-only open of the file found at start (T634 PT-15): its version, or that it is damaged. */
+    data class Probe(val version: Int?, val damaged: Boolean) {
+        val newerThanApp: Boolean get() = (version ?: 0) > KalilDatabase.VERSION
+    }
+
     /**
-     * 012 A-2 (G12-02, optional part): the same read-only open at start, telling a damaged file apart — SQLite says
-     * it is not a database or is corrupt. Then the app starts nothing and the file is moved aside off the main thread
-     * before Room ever opens it. A file damaged deeper inside is found later, by Room's corruption callback.
+     * G6 + 012 A-2 (G12-02, optional part) in ONE read-only open (T634 PT-15, R-6: the Application's start opened the
+     * file twice on the main thread): the version on disk, and whether SQLite says it is not a database or is corrupt.
+     * A damaged file: the app starts nothing and moves it aside off the main thread before Room ever opens it. A file
+     * damaged deeper inside is found later, by Room's corruption callback. Locked, no permission, …: not a sign of
+     * damage — Room's own open decides.
      */
-    fun isDamaged(context: Context): Boolean {
+    @Suppress("TooGenericExceptionCaught")
+    fun probe(context: Context): Probe {
         val file = context.getDatabasePath(KalilDatabase.NAME)
-        if (!file.exists()) return false
+        if (!file.exists()) return Probe(version = null, damaged = false)
         return try {
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, KEEP_FILE).use { it.version }
-            false
+            val version =
+                SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, KEEP_FILE).use { it.version }
+            Probe(version, damaged = false)
         } catch (_: android.database.sqlite.SQLiteDatabaseCorruptException) {
-            true
+            Probe(version = null, damaged = true)
         } catch (_: android.database.sqlite.SQLiteException) {
-            false // locked, no permission, …: not a sign of damage — Room's own open decides
+            Probe(version = null, damaged = false)
+        } catch (_: RuntimeException) {
+            Probe(version = null, damaged = false) // as versionOnDisk's runCatching: never a crash at start
         }
     }
+
+    /** [probe]'s damaged half (the recovery tests ask only this). */
+    fun isDamaged(context: Context): Boolean = probe(context).damaged
 
     /**
      * Export = a copy of the database, so nothing is lost. 010 T593 (FR-L51, K-34): the WAL is checkpointed first (the

@@ -236,6 +236,27 @@ class T630AddFlowDetailsTest {
     }
 
     @Test
+    fun `R-9 WCAG 2_2_1 with TalkBack on Scan another never times out`() {
+        val a11y = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true)
+        try {
+            show(vm())
+            compose.waitUntilAtLeastOneExists(hasContentDescription("Scan a barcode"), 10_000)
+            scanIcon().tap()
+            stepLogs(FoodSource.BARCODE, "Cornflakes")
+            compose.waitUntilAtLeastOneExists(hasText("Scan another"), 10_000)
+            compose.mainClock.autoAdvance = false
+            compose.mainClock.advanceTimeBy(SCAN_MORE_MILLIS * 3)
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+            compose.onNodeWithTag(TRAY_SCAN_MORE_TAG).assertExists() // he reaches it at his own pace
+        } finally {
+            org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(false)
+        }
+    }
+
+    @Test
     fun `F69_G3 scan, Scan another, scan, Scan another, scan - three items in one tray, 1 + 1 + 1 taps`() {
         show(vm())
         compose.waitUntilAtLeastOneExists(hasContentDescription("Scan a barcode"), 10_000)
@@ -371,6 +392,9 @@ class T630AddFlowDetailsTest {
         compose.onNodeWithText("Lunch: 1 added · 52 kcal").tap()
         val node = compose.onNodeWithTag(TRAY_ITEM_TAG).fetchSemanticsNode()
         assertThat(node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label).isEqualTo("Edit")
+        // T634 R-10: TalkBack names the control type too ("Edit, button").
+        assertThat(node.config[androidx.compose.ui.semantics.SemanticsProperties.Role])
+            .isEqualTo(androidx.compose.ui.semantics.Role.Button)
         assertThat(compose.onNodeWithTag(TRAY_ITEM_TAG).getUnclippedBoundsInRoot().height).isAtLeast(48.dp)
         assertThat(compose.onAllNodesWithTag(TRAY_ITEM_TAG).fetchSemanticsNodes()).hasSize(1)
     }

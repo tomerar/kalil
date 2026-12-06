@@ -117,6 +117,7 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                         Row(
                             Modifier.weight(1f).heightIn(min = 48.dp).testTag(TRAY_ITEM_TAG).clickable(
                                 onClickLabel = stringResource(R.string.action_edit),
+                                role = androidx.compose.ui.semantics.Role.Button, // T634 R-10: TalkBack says "button"
                             ) { actions.onEdit(item) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -153,12 +154,17 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
     }
 }
 
-/** 012 T630 (FR-W62): „סרוק עוד“ leads the tray for 10 s after each scan the flow logged ([scan] > 0 changed). */
+/**
+ * 012 T630 (FR-W62): „סרוק עוד“ leads the tray for 10 s after each scan the flow logged ([scan] > 0 changed). T634 R-9
+ * (WCAG 2.2.1): with TalkBack on it never times out — it stays until the flow ends or the next scan.
+ */
 @Composable
 private fun ScanMore(scan: Int, onScanMore: () -> Unit) {
     if (scan <= 0) return
     var shown by androidx.compose.runtime.remember(scan) { mutableStateOf(true) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(scan) {
+        if (app.kalil.ui.today.talkBackOn(context)) return@LaunchedEffect
         kotlinx.coroutines.delay(SCAN_MORE_MILLIS)
         shown = false
     }

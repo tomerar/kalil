@@ -93,6 +93,9 @@ data class EntryUi(
 
     /** A-9: the ids of the rows Food shows for this meal — its items' ids, or the meal's own id. */
     val rowIds: List<String> get() = if (itemRows) items.map { it.id } else listOf(id)
+
+    /** Every id a row of this meal can be selected by: the meal's and its items' (T634 PT-6, A-9). */
+    val knownIds: List<String> get() = listOf(id) + items.map { it.id }
 }
 
 /** 012 T629 (FR-W50, A-9): one item row in Food, keyed by `food_item.id`. */
@@ -445,7 +448,7 @@ class TodayViewModel
         private fun partsOf(ids: Collection<String>): List<app.kalil.data.repo.EntryPart> {
             val wanted = ids.toSet()
             val entries = state.value.meals.flatMap { it.entries }
-            val known = entries.flatMap { e -> listOf(e.id) + e.items.map { it.id } }.toSet()
+            val known = entries.flatMap { it.knownIds }.toSet()
             val parts = entries.mapNotNull { e ->
                 val chosen = e.items.map { it.id }.filter { it in wanted }.toSet()
                 when {
@@ -466,15 +469,12 @@ class TodayViewModel
             viewModelScope.launch {
                 clearSelection()
                 val targets = days.distinct().map { app.kalil.core.food.CopyPlan.Target(it, slot) }
-                // 012 T629 (FR-W52): item rows move or copy their items; whole meals go the 1.9.1 way.
+                // 012 T629 (FR-W52): item rows move or copy their items, a whole part its meal (T634 PT-4: one path).
                 val parts = partsOf(ids)
-                val whole = parts.all { it.itemIds == null }
                 val write: suspend () -> Unit = {
                     val event = when {
                         targets.isEmpty() -> null
-                        copy && whole -> food.copy(parts.map { it.entryId }, targets)
                         copy -> food.copyParts(parts, targets)
-                        whole -> food.move(parts.map { it.entryId }, targets.first())
                         else -> food.moveParts(parts, targets.first())
                     }
                     event?.let(undoEvents::emit)
@@ -547,7 +547,7 @@ class TodayViewModel
             // Lazy: [state] is declared further down. A meal gone meanwhile (Undo, sync) simply drops out.
             combine(picked, state) { p, s ->
                 p.ids intersect
-                    s.meals.flatMap { m -> m.entries.flatMap { it.knownIds() } }.toSet()
+                    s.meals.flatMap { m -> m.entries.flatMap { it.knownIds } }.toSet()
             }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptySet())
         }
@@ -623,21 +623,16 @@ class TodayViewModel
         fun clearSelection() = picked.update { Selection() }
 
         /** Every id a row of the shown day can select by: meals and their items (012 T629). */
-        private fun dayIds() = state.value.meals.flatMap { m -> m.entries.flatMap { it.knownIds() } }.toSet()
-
-        private fun EntryUi.knownIds() = listOf(id) + items.map { it.id }
+        private fun dayIds() = state.value.meals.flatMap { m -> m.entries.flatMap { it.knownIds } }.toSet()
 
         private fun takeSelection(): List<String> =
             (picked.value.ids intersect dayIds()).toList().also { clearSelection() }
 
         /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
         fun deleteSelected() = viewModelScope.launch {
-            val parts = partsOf(picked.value.ids intersect dayIds())
-            takeSelection().ifEmpty { return@launch }
-            // 012 T629 (FR-W52): selected items go from their meal; whole meals the 1.9.1 way.
-            val whole = parts.all { it.itemIds == null }
-            val event = if (whole) food.softDeleteMany(parts.map { it.entryId }) else food.deleteParts(parts)
-            event?.let(undoEvents::emit)
+            // 012 T629 (FR-W52): selected items go from their meal, a whole part deletes its meal (T634 PT-4, PT-5).
+            val parts = partsOf(takeSelection().ifEmpty { return@launch })
+            food.deleteParts(parts)?.let(undoEvents::emit)
         }
 
         /** 007 T520/T525: the saves to My foods Today starts (selection, the quick snackbar) — one writer. */
@@ -645,8 +640,7 @@ class TodayViewModel
 
         /** Bottom bar "Save to My foods": the selected meals' items become one food named [name] ([TodaySaves]). */
         fun saveSelectedAsMeal(name: String) = viewModelScope.launch {
-            val parts = partsOf(picked.value.ids intersect dayIds())
-            takeSelection()
+            val parts = partsOf(takeSelection())
             // 012 T629: the selected items only (a whole meal = all of its items).
             val entries = parts.mapNotNull { p ->
                 food.get(p.entryId)?.let { e ->

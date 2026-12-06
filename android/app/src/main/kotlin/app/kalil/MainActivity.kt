@@ -240,7 +240,7 @@ class MainActivity : AppCompatActivity() {
     /** 012 A-2 (f): restored or started over — the app starts what it held back (once per process). */
     private fun recovered() {
         if (newerData) return // the newer-data screen follows; nothing starts (G6)
-        (application as? KalilApplication)?.startAfterRecovery()
+        (application as? KalilApplication)?.start()
     }
 
     override fun onStart() {

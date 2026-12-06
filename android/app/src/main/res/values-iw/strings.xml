@@ -1419,8 +1419,10 @@
     <string name="corrupt_title">לא הצלחנו לפתוח את הנתונים</string>
     <string name="corrupt_body">הקובץ נשמר בצד, שום דבר לא נמחק. שחזר את הגיבוי האחרון כדי להמשיך.</string>
     <string name="corrupt_restore">שחזר מהגיבוי האחרון</string>
-    <string name="corrupt_no_backup">אין גיבוי בתיקייה</string>
+    <string name="corrupt_no_backup">אין בתיקייה גיבוי מלפני שזה קרה</string>
+    <string name="corrupt_no_folder">לא נבחרה תיקיית גיבוי</string>
     <string name="corrupt_share">שתף עותק לבדיקה</string>
+    <string name="corrupt_share_confirm">בעותק הזה יש את כל הנתונים שלך. כדאי לשתף אותו רק עם מי שעוזר לך לבדוק.</string>
     <string name="corrupt_start_over">התחל מחדש</string>
     <string name="corrupt_start_over_confirm">להתחיל עם אפליקציה ריקה? העותק הפגום נשאר בטלפון.</string>
     <string name="progress_needs_month">אחרי חודש של שקילות</string>
@@ -2228,4 +2230,6 @@
     <string name="item_double_cd">פי שניים מהפריט</string>
     <string name="search_scan_barcode">סריקת ברקוד</string>
     <string name="tray_scan_more">סרוק עוד</string>
+    <!-- 012 T634 (R-11): יום ושעה, בסדר של השפה -->
+    <string name="day_and_time">%1$s %2$s</string>
 </resources>

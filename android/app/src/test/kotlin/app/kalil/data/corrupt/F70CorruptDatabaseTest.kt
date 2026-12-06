@@ -267,6 +267,57 @@ class F70CorruptDatabaseTest {
             assertThat(uri.path).contains("/corrupt/")
         }
 
+    /** T634 R-1: [build] a real Kalil database, close it, and keep it as the newest damaged copy in [kept]. */
+    private suspend fun keep(kept: File, build: suspend (KalilDatabase) -> Unit) {
+        val db = KalilDatabaseFactory.create(ctx)
+        build(db)
+        db.close()
+        val file = ctx.getDatabasePath(KalilDatabase.NAME)
+        CorruptMover.SIDE_FILES.forEach { File(file.path + it).delete() } // the close checkpointed the WAL
+        file.copyTo(kept, overwrite = true)
+        ctx.deleteDatabase(KalilDatabase.NAME)
+    }
+
+    @Test
+    fun `T634_R1 D-79 the copy is offered for sharing only when it is readable and holds no medication data`() =
+        runBlocking {
+            val dir = File(ctx.filesDir, "corrupt/20261206-081500")
+            val kept = File(dir, KalilDatabase.NAME)
+            val t = TestDb().also { phones += it }
+            val s = settings("r1")
+            val backup = BackupService(ctx, t.db, clock, t.dayClock, s, testLocal()) { error("no folder") }
+            val recovery = CorruptRecovery(ctx, s, RestoreService(t.db, backup, s, { error("no folder") }, clock))
+            assertThat(recovery.shareAllowed()).isFalse() // no copy kept: nothing to share
+            dir.mkdirs()
+            kept.writeBytes(byteArrayOf(1, 2, 3))
+            assertThat(recovery.shareAllowed()).isFalse() // unreadable: it may hold module data - treated as on
+            keep(kept) { BackupSeed.seed(it) }
+            assertThat(recovery.shareAllowed()).isTrue() // readable, the module never turned on
+            keep(kept) {
+                BackupSeed.seed(it)
+                BackupSeed.seedV4(it)
+            }
+            assertThat(recovery.shareAllowed()).isFalse() // the module is on
+            keep(kept) {
+                BackupSeed.seed(it)
+                BackupSeed.seedV4(it)
+                it.medSettingsDao().upsert(it.medSettingsDao().get()!!.copy(enabled = false))
+            }
+            assertThat(recovery.shareAllowed()).isFalse() // off, but its medications are still in the file
+            keep(kept) {
+                BackupSeed.seed(it)
+                it.medSettingsDao().upsert(
+                    app.kalil.data.entity.MedSettingsEntity(createdAt = 1, updatedAt = 2, enabled = false),
+                )
+            }
+            assertThat(recovery.shareAllowed()).isTrue() // turned off with nothing kept
+            val before = kept.readBytes()
+            recovery.shareAllowed()
+            assertThat(dir.list()!!.toList()).containsExactly(KalilDatabase.NAME) // the check never opens the kept copy
+            assertThat(kept.readBytes()).isEqualTo(before)
+            assertThat(File(ctx.cacheDir, "corrupt-check").exists()).isFalse()
+        }
+
     private companion object {
         const val URI = "content://k"
         const val HEADER = 100

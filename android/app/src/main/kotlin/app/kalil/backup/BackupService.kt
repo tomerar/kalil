@@ -106,7 +106,9 @@ class BackupService
 
         private suspend fun backUpLocked(ownerConfirmed: Boolean): BackupOutcome = lock.withLock {
             // 012 A-2 (d): a damaged database never writes a backup — not even "Back up now" (nothing is recorded:
-            // the recovery screen is what he sees). The folder's backups are the way back.
+            // the recovery screen is what he sees). The folder's backups are the way back. T634 D12-11: the outcome
+            // reuses INTEGRITY_PAUSED (no new enum value in 1.9.2); it is never shown while the recovery screen is up
+            // and BackupWorker maps it to success — a later path that surfaces it must name the damage instead.
             if (app.kalil.data.corrupt.CorruptionState.blocked()) {
                 return@withLock BackupOutcome.Failed(BackupErrorCode.INTEGRITY_PAUSED)
             }

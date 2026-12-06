@@ -90,7 +90,7 @@ fun ProgressRoute(
         patterns = patterns,
         movement = movement,
         onDeleteWorkout = movementViewModel::deleteWorkout,
-        onEditWorkout = movementViewModel.workoutEdit,
+        onEditWorkout = movementViewModel::editWorkout,
         weekly = weekly,
         latestStory = storyViewModel.all.collectAsStateWithLifecycle().value?.firstOrNull()?.row?.id,
         onOpenStory = onOpenStory,
@@ -117,7 +117,7 @@ fun ProgressScreen(
     movement: app.kalil.ui.movement.MovementUi? = null,
     onDeleteWorkout: (String) -> Unit = {},
     /** 012 A-6: the workout editor's save. */
-    onEditWorkout: app.kalil.ui.movement.WorkoutEdit = app.kalil.ui.movement.WorkoutEdit { _, _, _, _, _ -> },
+    onEditWorkout: app.kalil.ui.movement.WorkoutEdit = { _, _, _, _, _ -> },
     weekly: WeeklyReviewUi? = null,
     /** 002 FR-D10: the newest stored Weekly Story, viewable any time. */
     latestStory: String? = null,

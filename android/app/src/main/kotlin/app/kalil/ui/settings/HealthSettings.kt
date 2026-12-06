@@ -24,42 +24,67 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.health.HealthConnectWeights
 import app.kalil.ui.components.LabeledSwitch
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 012 FR-W01, W15 (A-12): the workouts switch as Settings shows it. [on] follows the actual grant (a flag on without
- * it shows [denied]); [last] = the newest workout the watch brought.
+ * T634 PT-2: what every watch switch in Settings shows (A-12) — [on] follows the actual grant, and a flag on without
+ * it shows [denied].
  */
+interface HealthSwitchUi {
+    val available: Boolean
+    val needsUpdate: Boolean
+    val on: Boolean
+    val denied: Boolean
+}
+
+/** 012 FR-W01, W15: the workouts switch; [last] = the newest workout the watch brought. */
 @androidx.compose.runtime.Immutable
 data class WatchWorkoutsUi(
-    val available: Boolean = false,
-    val needsUpdate: Boolean = false,
-    val on: Boolean = false,
-    val denied: Boolean = false,
+    override val available: Boolean = false,
+    override val needsUpdate: Boolean = false,
+    override val on: Boolean = false,
+    override val denied: Boolean = false,
     val last: app.kalil.data.entity.WorkoutLogEntity? = null,
     /** The logical day now and the zone, for „היום 07:10“ (from the DayClock, so a screenshot is fixed). */
     val today: java.time.LocalDate? = null,
     val zone: java.time.ZoneId = java.time.ZoneOffset.UTC,
-)
+) : HealthSwitchUi
 
 /**
- * 012 FR-W30, A-12: the sleep switch as Settings shows it. [on] follows the actual grant; [lastMinutes] = the
- * night read in this process (memory only, FR-W33), for „אתמול בלילה: 6:40“.
+ * 012 FR-W30: the sleep switch; [lastMinutes] = the night read in this process (memory only, FR-W33) for
+ * „אתמול בלילה: 6:40“ — only the night that belongs to today (T634 R-7), else the "none yet" line.
  */
 @androidx.compose.runtime.Immutable
 data class WatchSleepUi(
-    val available: Boolean = false,
-    val needsUpdate: Boolean = false,
-    val on: Boolean = false,
-    val denied: Boolean = false,
+    override val available: Boolean = false,
+    override val needsUpdate: Boolean = false,
+    override val on: Boolean = false,
+    override val denied: Boolean = false,
     val lastMinutes: Int? = null,
-)
+) : HealthSwitchUi
+
+/**
+ * T634 R-7: the minutes Settings' sleep line names „אתמול בלילה“ — only a night that belongs to [today] (a night from
+ * an earlier day, or the switch off, reads as "none yet").
+ */
+internal fun todaysNight(night: app.kalil.health.HealthConnectSleep.Night?, on: Boolean, today: java.time.LocalDate?) =
+    night?.takeIf { on && today != null && it.day == today }?.minutes
+
+/** T634 PT-2: a switch's [on] and [denied] from its stored flag, its denied flag and the live grant. */
+private data class SwitchState(val on: Boolean, val denied: Boolean)
+
+private suspend fun switchState(flag: Boolean, denied: Boolean, granted: suspend () -> Boolean): SwitchState {
+    val held = flag && runCatching { granted() }.getOrDefault(false)
+    return SwitchState(held, denied || (flag && !held))
+}
 
 /** Settings › Health & watch (T073; 012 FR-W01, W30): optional weight import, workouts and sleep from the watch. */
 @HiltViewModel
@@ -71,7 +96,6 @@ class HealthSettingsViewModel
         val watch: app.kalil.health.HealthConnectWorkouts,
         val sleep: app.kalil.health.HealthConnectSleep,
         movement: app.kalil.movement.MovementRepository,
-        private val deviceLocal: app.kalil.data.local.DeviceLocalStore,
         private val clock: app.kalil.data.repo.DayClock,
     ) : ViewModel() {
         /** Bumped when back from Health Connect: the grant may have changed there. */
@@ -83,17 +107,18 @@ class HealthSettingsViewModel
             movement.observeLastWatchWorkout(),
             regrant,
         ) { flag, denied, last, _ ->
-            val granted = flag && runCatching { watch.granted() }.getOrDefault(false)
+            val sw = switchState(flag, denied) { watch.granted() }
             WatchWorkoutsUi(
                 available = watch.available(),
                 needsUpdate = watch.needsUpdate(),
-                on = granted,
-                denied = denied || (flag && !granted),
+                on = sw.on,
+                denied = sw.denied,
                 last = last,
-                today = runCatching { java.time.LocalDate.parse(clock.stamp().logicalDay) }.getOrNull(),
+                today = today(),
                 zone = clock.zone(),
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), WatchWorkoutsUi())
+        }.flowOn(Dispatchers.IO) // T634 R-6: the SDK status and the grant are binder calls, never on Main
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), WatchWorkoutsUi())
 
         val sleepUi: StateFlow<WatchSleepUi> = kotlinx.coroutines.flow.combine(
             settings.healthConnectSleep,
@@ -101,15 +126,20 @@ class HealthSettingsViewModel
             sleep.night,
             regrant,
         ) { flag, denied, night, _ ->
-            val granted = flag && runCatching { sleep.granted() }.getOrDefault(false)
+            val sw = switchState(flag, denied) { sleep.granted() }
             WatchSleepUi(
                 available = sleep.available(),
                 needsUpdate = sleep.needsUpdate(),
-                on = granted,
-                denied = denied || (flag && !granted),
-                lastMinutes = night?.minutes?.takeIf { granted },
+                on = sw.on,
+                denied = sw.denied,
+                // T634 R-7: „אתמול בלילה“ only for today's night — an older one reads as "none yet".
+                lastMinutes = todaysNight(night, sw.on, today()),
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), WatchSleepUi())
+        }.flowOn(Dispatchers.IO) // T634 R-6
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), WatchSleepUi())
+
+        private suspend fun today(): java.time.LocalDate? =
+            runCatching { java.time.LocalDate.parse(clock.stamp().logicalDay) }.getOrNull()
 
         fun onSleepPermissionResult(granted: Set<String>) = viewModelScope.launch {
             sleep.onPermissionResult(granted)
@@ -121,8 +151,9 @@ class HealthSettingsViewModel
             regrant.value++
         }
 
+        /** FR-W02: once connected, Movement's „לחבר את השעון“ is gone for good — [watch] hides it (PT-8). */
         fun onWatchPermissionResult(granted: Set<String>) = viewModelScope.launch {
-            if (watch.onPermissionResult(granted)) watchLinkHidden()
+            watch.onPermissionResult(granted)
             regrant.value++
         }
 
@@ -130,9 +161,6 @@ class HealthSettingsViewModel
             watch.disable()
             regrant.value++
         }
-
-        /** FR-W02: once connected, Movement's „לחבר את השעון“ is gone for good. */
-        private suspend fun watchLinkHidden() = deviceLocal.hideWatchLink()
 
         val enabled: StateFlow<Boolean> = settings.settings.map { it.healthConnectWeight }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
@@ -285,75 +313,86 @@ fun HealthSettingsContent(
     }
 }
 
-/** 012 FR-W01, W15 (mockup 1): the switch, its line, the status line that follows the grant, the denied line. */
+/** 012 FR-W01, W15 (mockup 1): the workouts switch and its status line — the last workout, or none yet. */
 @Composable
 private fun WatchWorkoutsRows(w: WatchWorkoutsUi, onToggle: (Boolean) -> Unit, onOpenPermissions: () -> Unit) {
-    LabeledSwitch(
-        stringResource(R.string.health_workouts),
-        w.on && w.available,
-        onToggle,
-        enabled = w.available,
-        supporting = stringResource(R.string.health_workouts_sub),
-    )
     val status = when {
         !w.available -> stringResource(
             if (w.needsUpdate) R.string.health_needs_update_any else R.string.health_unavailable_any,
         )
-        w.on -> w.last?.let { stringResource(R.string.health_workouts_last, workoutName(it), whenText(it, w)) }
-            ?: stringResource(R.string.health_workouts_none)
+        w.on -> w.last?.let {
+            stringResource(R.string.health_workouts_last, workoutName(it), whenText(it, w))
+        } ?: stringResource(R.string.health_workouts_none)
         // FR-W15: off — what the watch already brought stays.
         w.last != null -> stringResource(R.string.health_workouts_off_keeps)
         else -> null
     }
+    HealthSwitchRows(
+        R.string.health_workouts,
+        R.string.health_workouts_sub,
+        R.string.health_workouts_denied,
+        w,
+        status,
+        onToggle,
+        onOpenPermissions,
+    )
+}
+
+/** 012 FR-W30 (mockup 1): the sleep switch and its status line — today's night, or none yet (R-7). */
+@Composable
+private fun WatchSleepRows(s: WatchSleepUi, onToggle: (Boolean) -> Unit, onOpenPermissions: () -> Unit) {
+    val status = when {
+        !s.on || !s.available -> null
+        s.lastMinutes != null -> stringResource(
+            R.string.health_sleep_last,
+            app.kalil.ui.components.ltr(app.kalil.ui.components.hoursMinutes(s.lastMinutes)),
+        )
+        else -> stringResource(R.string.health_sleep_none)
+    }
+    HealthSwitchRows(
+        R.string.health_sleep,
+        R.string.health_sleep_sub,
+        R.string.health_sleep_denied,
+        s,
+        status,
+        onToggle,
+        onOpenPermissions,
+    )
+}
+
+/**
+ * T634 PT-2: one watch switch (A-12) — the switch with its line, its [status] line (each feature says its own), and
+ * the denied banner with the way to Health Connect's screen.
+ */
+@Composable
+@Suppress("LongParameterList") // three texts, the state, its line and two actions: one per piece of the rows
+private fun HealthSwitchRows(
+    title: Int,
+    sub: Int,
+    deniedText: Int,
+    ui: HealthSwitchUi,
+    status: String?,
+    onToggle: (Boolean) -> Unit,
+    onOpenPermissions: () -> Unit,
+) {
+    LabeledSwitch(
+        stringResource(title),
+        ui.on && ui.available,
+        onToggle,
+        enabled = ui.available,
+        supporting = stringResource(sub),
+    )
     if (status != null) {
         Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (w.denied && w.available && !w.on) {
+    if (ui.denied && ui.available && !ui.on) {
         app.kalil.ui.components.NoticeBanner(
-            stringResource(R.string.health_workouts_denied),
+            stringResource(deniedText),
             stringResource(R.string.health_open_permissions),
             onAction = onOpenPermissions,
         )
     }
 }
-
-/** 012 FR-W30 (mockup 1): the sleep switch, its line, the status line that follows the grant, the denied line. */
-@Composable
-private fun WatchSleepRows(s: WatchSleepUi, onToggle: (Boolean) -> Unit, onOpenPermissions: () -> Unit) {
-    LabeledSwitch(
-        stringResource(R.string.health_sleep),
-        s.on && s.available,
-        onToggle,
-        enabled = s.available,
-        supporting = stringResource(R.string.health_sleep_sub),
-    )
-    if (s.on && s.available) {
-        Text(
-            s.lastMinutes?.let {
-                stringResource(R.string.health_sleep_last, app.kalil.ui.components.ltr(sleepTime(it)))
-            }
-                ?: stringResource(R.string.health_sleep_none),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    if (s.denied && s.available && !s.on) {
-        app.kalil.ui.components.NoticeBanner(
-            stringResource(R.string.health_sleep_denied),
-            stringResource(R.string.health_open_permissions),
-            onAction = onOpenPermissions,
-        )
-    }
-}
-
-/** „6:40“: hours and minutes of a night (always H:MM, bidi-isolated by the caller). */
-fun sleepTime(minutes: Int): String = "%d:%02d".format(
-    java.util.Locale.ROOT,
-    minutes / MINUTES_PER_HOUR,
-    minutes % MINUTES_PER_HOUR,
-)
-
-private const val MINUTES_PER_HOUR = 60
 
 @Composable
 private fun workoutName(w: app.kalil.data.entity.WorkoutLogEntity) =
@@ -362,23 +401,9 @@ private fun workoutName(w: app.kalil.data.entity.WorkoutLogEntity) =
 /** „היום 07:10“ / „אתמול 18:30“ / a date and time: when the newest watch workout started (its createdAt, A-8). */
 @Composable
 private fun whenText(w: app.kalil.data.entity.WorkoutLogEntity, ui: WatchWorkoutsUi): String {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val start = java.time.Instant.ofEpochMilli(w.createdAt).atZone(ui.zone)
-    val time = app.kalil.ui.components.ltr(
-        start.format(
-            java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
-                .withLocale(locale),
-        ),
-    )
     val day = java.time.LocalDate.parse(w.logicalDay)
-    val today = ui.today
-    val dayText = when (day) {
-        today -> stringResource(R.string.day_label_today)
-        today?.minusDays(1) -> stringResource(R.string.day_label_yesterday)
-        else -> day.format(
-            java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-                .withLocale(locale),
-        )
-    }
-    return "$dayText $time"
+    val dayText = ui.today?.let { app.kalil.ui.components.relativeDayLabel(day, it) }
+        ?: app.kalil.ui.components.mediumDate(day)
+    // T634 R-11: the order of day and time comes from the strings file.
+    return stringResource(R.string.day_and_time, dayText, app.kalil.ui.components.startTimeText(w.createdAt, ui.zone))
 }

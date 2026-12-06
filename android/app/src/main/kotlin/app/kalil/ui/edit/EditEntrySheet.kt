@@ -256,14 +256,7 @@ private fun ItemFields(
             Triple(HALF, R.string.edit_half, R.string.item_half_cd),
             Triple(1.0, R.string.amount_times_one, R.string.item_as_logged_cd),
             Triple(2.0, R.string.edit_double, R.string.item_double_cd),
-        ).forEach { (k, label, cd) ->
-            val description = stringResource(cd)
-            AssistChip(
-                onClick = { actions.onScaleItem(index, k) },
-                label = { Text(stringResource(label), style = ltr()) },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
-            )
-        }
+        ).forEach { (k, label, cd) -> ScaleChip(label, cd) { actions.onScaleItem(index, k) } }
     }
     val n = form.items.size
     TextButton(
@@ -362,19 +355,20 @@ private fun ScaleChips(actions: EditEntryActions) {
     ) {
         // FT-04: the chips change every item — said in words next to them.
         Text(stringResource(R.string.edit_whole_meal), style = MaterialTheme.typography.labelLarge)
-        val half = stringResource(R.string.edit_half_cd)
-        val double = stringResource(R.string.edit_double_cd)
-        AssistChip(
-            onClick = { actions.onScale(HALF) },
-            label = { Text(stringResource(R.string.edit_half), style = ltr()) },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = half },
-        )
-        AssistChip(
-            onClick = { actions.onScale(2.0) },
-            label = { Text(stringResource(R.string.edit_double), style = ltr()) },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = double },
-        )
+        ScaleChip(R.string.edit_half, R.string.edit_half_cd) { actions.onScale(HALF) }
+        ScaleChip(R.string.edit_double, R.string.edit_double_cd) { actions.onScale(2.0) }
     }
+}
+
+/** One ×½ / ×1 / ×2 chip (T634 PT-7): [label] LTR, [cd] what it does, 48 dp. */
+@Composable
+private fun ScaleChip(label: Int, cd: Int, onClick: () -> Unit) {
+    val description = stringResource(cd)
+    AssistChip(
+        onClick = onClick,
+        label = { Text(stringResource(label), style = ltr()) },
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+    )
 }
 
 @Composable

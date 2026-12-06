@@ -81,6 +81,39 @@ fun ltr(text: String): String {
 fun ltrRun(text: String): String =
     if (text.isEmpty()) text else "\u2066" + text.filterNot { it in BIDI_MARKS } + "\u2069"
 
+/** „6:40“: hours and minutes of a duration, always H:MM (bidi-isolated by the caller; T634 PT-3). */
+fun hoursMinutes(minutes: Int): String =
+    "%d:%02d".format(java.util.Locale.ROOT, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
+
+private const val MINUTES_PER_HOUR = 60
+
+/** A date as the locale writes it in full-ish form („6 בדצמ׳ 2026“, "Dec 6, 2026"). */
+@Composable
+@ReadOnlyComposable
+fun mediumDate(day: java.time.LocalDate): String = day.format(
+    java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+        .withLocale(LocalConfiguration.current.locales[0]),
+)
+
+/** T634 PT-9: „היום“ / „אתמול“ for [today] and the day before, else [mediumDate]. */
+@Composable
+@ReadOnlyComposable
+fun relativeDayLabel(day: java.time.LocalDate, today: java.time.LocalDate): String = when (day) {
+    today -> androidx.compose.ui.res.stringResource(app.kalil.R.string.day_label_today)
+    today.minusDays(1) -> androidx.compose.ui.res.stringResource(app.kalil.R.string.day_label_yesterday)
+    else -> mediumDate(day)
+}
+
+/** T634 PT-9: the clock time [epochMillis] started at in [zone], short form, one LTR run in RTL („07:10“). */
+@Composable
+@ReadOnlyComposable
+fun startTimeText(epochMillis: Long, zone: java.time.ZoneId): String = ltr(
+    java.time.Instant.ofEpochMilli(epochMillis).atZone(zone).format(
+        java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+            .withLocale(LocalConfiguration.current.locales[0]),
+    ),
+)
+
 /**
  * P5-06 (BUG-085): a signed number („-0.4“, „+1.2“) as one LTR run with an LRM before its sign, inside the isolate —
  * where a renderer ignores the isolate, the LRM is still a strong L before the sign, so it never reads „0.4-“.

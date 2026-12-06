@@ -390,13 +390,7 @@ class EditEntryViewModel
 
         /** Meal-level ×½ / ×2: every item, amount and values. */
         fun scale(factor: Double) = edit { f ->
-            f.copy(
-                items = f.items.map { item ->
-                    val base = PortionMath.multiply(item.current(), factor)
-                    val amount = PortionMath.amountOf(base, item.unit)?.fmt() ?: item.amount
-                    item.rebased(base).copy(amount = amount, values = item.values.withNumbers(base))
-                },
-            )
+            f.copy(items = f.items.map { item -> item.scaledFrom(item, factor) })
         }
 
         /** 012 T629 (FR-W51): „כל הארוחה (N פריטים)“ — the same draft, now the whole meal (time, meal, delete all). */
@@ -414,12 +408,14 @@ class EditEntryViewModel
             val id = form.items.getOrNull(index)?.id ?: return@launch
             val logged = food.get(form.entryId)?.items?.firstOrNull { it.id == id }
                 ?.let { it.toEditItem(PortionLabel.shown(it.unit, food.portionNamesOf(it.libraryFoodId))) }
-            editItem(index) { item ->
-                val from = logged?.takeIf { it.unit == item.unit } ?: item
-                val base = PortionMath.multiply(from.current(), factor)
-                val amount = PortionMath.amountOf(base, item.unit)?.fmt() ?: item.amount
-                item.rebased(base).copy(amount = amount, values = item.values.withNumbers(base))
-            }
+            editItem(index) { item -> item.scaledFrom(logged?.takeIf { it.unit == item.unit } ?: item, factor) }
+        }
+
+        /** ×[factor] of [from] (the item now, or as it was logged), written into this item's amount and values. */
+        private fun EditItem.scaledFrom(from: EditItem, factor: Double): EditItem {
+            val base = PortionMath.multiply(from.current(), factor)
+            val amount = PortionMath.amountOf(base, unit)?.fmt() ?: this.amount
+            return rebased(base).copy(amount = amount, values = values.withNumbers(base))
         }
 
         /**

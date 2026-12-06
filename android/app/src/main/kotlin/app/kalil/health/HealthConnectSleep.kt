@@ -1,6 +1,5 @@
 package app.kalil.health
 
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.SleepSessionRecord
 import app.kalil.core.health.SleepLine
@@ -9,13 +8,14 @@ import app.kalil.core.logicalday.LogicalDay
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
 import app.kalil.data.settings.SettingsStore
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,7 +23,8 @@ import javax.inject.Singleton
 /**
  * 012 FR-W30…W36 (P15, D-96): last night's sleep from the watch, for one quiet line on home. Optional, off by
  * default; with the switch off nothing is read. Read on foreground only, after 05:00, at most once per 30 minutes,
- * until a night is found for the day (A-16). The night lives **only in memory** ([night]): never in Room, a
+ * until a night is found for the day (A-16) — and, while that night is under 6 h, again until 14:00, since a watch may
+ * sync the rest of the night later (T634 R-2, A-33). The night lives **only in memory** ([night]): never in Room, a
  * DataStore, a backup, the data repo, Claude's context or a log line (FR-W33, SC-W3, A-15 — a failure logs the
  * exception class only). The one thing written is the logical day the line was put away (✕), in [DeviceLocalStore].
  */
@@ -57,20 +58,20 @@ class HealthConnectSleep
 
         fun permissions(): Set<String> = setOf(SLEEP)
 
-        fun available(): Boolean = status() == HealthConnectClient.SDK_AVAILABLE
+        fun available(): Boolean = reader.available()
 
-        fun needsUpdate(): Boolean = status() == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
-
-        private fun status() = runCatching { reader.sdkStatus() }.getOrDefault(HealthConnectClient.SDK_UNAVAILABLE)
+        fun needsUpdate(): Boolean = reader.needsUpdate()
 
         /** A-12: `READ_SLEEP` is held (a flag on without the grant reads as not granted). */
         suspend fun granted(): Boolean = available() && SLEEP in grantedNow()
 
-        private suspend fun grantedNow(): Set<String> = guarded(emptySet()) { reader.grantedPermissions() }
+        private suspend fun grantedNow(): Set<String> =
+            guarded(emptySet(), ::logFailure) { reader.grantedPermissions() }
 
         /**
          * FR-W32, A-16: Kalil came to the foreground. After 05:00 local, at most once per 30 minutes (in memory), and
-         * not again once a night is known for today's logical day. Returns whether Health Connect was read.
+         * not again once a night of 6 h or more is known for today's logical day — a shorter one is read again until
+         * 14:00 (T634 R-2, `:core` `SleepLine.readAgain`). Returns whether Health Connect was read.
          */
         suspend fun onForeground(): Boolean {
             loadDismissed()
@@ -82,10 +83,13 @@ class HealthConnectSleep
             return true
         }
 
-        private fun due(now: Long, stamp: app.kalil.data.repo.Stamp): Boolean =
-            LogicalDay.minuteOfDay(now, stamp.tzOffsetMin) >= READ_FROM_MINUTE &&
-                last.value?.day?.toString() != stamp.logicalDay &&
+        private fun due(now: Long, stamp: app.kalil.data.repo.Stamp): Boolean {
+            val minute = LogicalDay.minuteOfDay(now, stamp.tzOffsetMin)
+            val known = last.value?.takeIf { it.day.toString() == stamp.logicalDay }?.minutes
+            return minute >= READ_FROM_MINUTE &&
+                SleepLine.readAgain(known, minute) &&
                 (lastTry == Long.MIN_VALUE || now - lastTry !in 0 until EVERY_MS)
+        }
 
         /** Reads today's night now (switch on and allowed); the result goes to [night] only. */
         suspend fun readNow(): Night? = lock.withLock {
@@ -93,9 +97,10 @@ class HealthConnectSleep
             if (!settings.healthConnectSleep.first() || !granted()) return@withLock null
             val day = LocalDate.parse(clock.stamp().logicalDay)
             val zone = clock.zone()
-            val from = day.minusDays(2).atTime(WINDOW_START_HOUR, 0).atZone(zone).toInstant()
-            val to = day.atTime(WINDOW_END_HOUR, 0).atZone(zone).toInstant()
-            val reads = guarded(null) { reader.sleepSessions(from, to) } ?: return@withLock null
+            // The night's window is `:core`'s (PT-11), read one day wider so a session that began earlier is seen.
+            val from = day.minusDays(2).atTime(SleepNight.WINDOW_START_HOUR, 0).atZone(zone).toInstant()
+            val to = day.atTime(SleepNight.WINDOW_END_HOUR, 0).atZone(zone).toInstant()
+            val reads = guarded(null, ::logFailure) { reader.sleepSessions(from, to) } ?: return@withLock null
             val minutes = SleepNight.of(
                 reads.map { SleepNight.Interval(it.startMs, it.endMs) },
                 reads.flatMap { r ->
@@ -126,7 +131,7 @@ class HealthConnectSleep
             settings.setHealthSleepDenied(false)
             last.value = null
             lastTry = Long.MIN_VALUE
-            local.clearSleepLine()
+            withContext(Dispatchers.IO) { local.clearSleepLine() } // T634 R-6: file I/O (fsync) never on Main
             hidden.value = null
         }
 
@@ -137,7 +142,9 @@ class HealthConnectSleep
 
         suspend fun loadDismissed() {
             if (hiddenLoaded) return
-            val day = runCatching { local.sleepLineHiddenOn()?.let(LocalDate::parse) }.getOrNull()
+            val day = runCatching {
+                withContext(Dispatchers.IO) { local.sleepLineHiddenOn() }?.let(LocalDate::parse)
+            }.getOrNull()
             if (!hiddenLoaded) hidden.value = day
             hiddenLoaded = true
         }
@@ -146,27 +153,18 @@ class HealthConnectSleep
         suspend fun dismiss(day: LocalDate) {
             hidden.value = day
             hiddenLoaded = true
-            local.hideSleepLine(day.toString())
+            withContext(Dispatchers.IO) { local.hideSleepLine(day.toString()) }
         }
 
         /** A-15: a Health Connect failure is logged by its exception class only — never a time or a minute. */
-        private suspend fun <T> guarded(fallback: T, block: suspend () -> T): T = try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
-        ) {
+        private fun logFailure(e: Exception) {
             app.kalil.util.KLog.w(TAG, "Health Connect read failed: ${e.javaClass.simpleName}")
-            fallback
         }
 
         companion object {
             private const val TAG = "KalilHealth"
             private const val READ_FROM_MINUTE = 5 * 60
             private const val EVERY_MS = 30 * 60_000L
-            private const val WINDOW_START_HOUR = 18
-            private const val WINDOW_END_HOUR = 14
 
             /** A-12: the one permission the sleep switch asks for. */
             val SLEEP = HealthPermission.getReadPermission(SleepSessionRecord::class)

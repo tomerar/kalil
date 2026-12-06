@@ -33,10 +33,10 @@ import app.kalil.data.entity.WorkoutLogEntity
 import app.kalil.movement.workoutTypeName
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.components.mediumDate
+import app.kalil.ui.components.startTimeText
 import app.kalil.ui.theme.CardShape
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /**
  * Progress › Workouts (FR-051, ux-flows §5): this week vs plan, week streak, micro-workouts, steps and
@@ -46,7 +46,7 @@ import java.time.format.FormatStyle
 fun WorkoutsCard(
     m: MovementUi,
     onDelete: (String) -> Unit = {},
-    onEdit: WorkoutEdit = WorkoutEdit { _, _, _, _, _ -> },
+    onEdit: WorkoutEdit = { _, _, _, _, _ -> },
 ) {
     val sum = m.summary ?: return
     Surface(
@@ -101,17 +101,10 @@ private fun WorkoutRow(w: WorkoutLogEntity, zone: java.time.ZoneId, onDelete: (S
     }
     val locale = LocalConfiguration.current.locales[0]
     val fromWatch = w.source == MeasureSource.HEALTH_CONNECT
-    val day = LocalDate.parse(
-        w.logicalDay,
-    ).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-    // 012 A-18: a watch workout also shows when it started (its createdAt = the session's start, A-8).
-    val date = if (fromWatch) {
-        val time = java.time.Instant.ofEpochMilli(w.createdAt).atZone(zone)
-            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
-        "$day ${ltr(time)}"
-    } else {
-        day
-    }
+    val day = mediumDate(LocalDate.parse(w.logicalDay))
+    // 012 A-18: a watch workout also shows when it started (its createdAt = the session's start, A-8); the order of
+    // day and time comes from the strings file (T634 R-11).
+    val date = if (fromWatch) stringResource(R.string.day_and_time, day, startTimeText(w.createdAt, zone)) else day
     val pace = WorkoutStats.paceSecPerKm(w.durationMin, w.distanceM)
     // Distance is stored only for runs and walks.
     val detail = if (w.distanceM != null && pace != null) {
@@ -189,7 +182,7 @@ private fun WorkoutRow(w: WorkoutLogEntity, zone: java.time.ZoneId, onDelete: (S
             initialNote = w.note,
             title = name,
         ) { type, min, distance, note ->
-            onEdit.save(w.id, type, min, distance, note)
+            onEdit(w.id, type, min, distance, note)
             editing = false
         }
     }

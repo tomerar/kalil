@@ -290,9 +290,14 @@ class WatchWorkoutsTest {
     }
 
     @Test
-    fun `A-8 the re-issued match needs the same type and a HEALTH_CONNECT source`() {
-        val otherType = e("hc-old", type = WorkoutType.GYM, source = MeasureSource.HEALTH_CONNECT, startMs = at(7, 10))
-        assertThat(plan(listOf(s(id = "n")), listOf(otherType))).hasSize(1)
+    fun `A-8 R-8 the re-issued match needs a HEALTH_CONNECT source - an edited type still matches`() {
+        // T634 R-8 (A-33): he edited the imported run to GYM; the source re-issues the run under a new id.
+        val edited = e("hc-old", type = WorkoutType.GYM, source = MeasureSource.HEALTH_CONNECT, startMs = at(7, 10))
+        assertThat(plan(listOf(s(id = "n")), listOf(edited))).isEmpty()
+        val editedDeleted = edited.copy(live = false)
+        assertThat(plan(listOf(s(id = "n", start = at(7, 13))), listOf(editedDeleted))).isEmpty()
+        // More than 5 min apart is another workout, whatever the type.
+        assertThat(plan(listOf(s(id = "n", start = at(7, 16))), listOf(edited))).hasSize(1)
         // A MANUAL row near that time only blocks through typed wins (live, same day + type), never as a deleted match.
         val deletedTyped = e("m1", live = false, startMs = at(7, 10))
         assertThat(plan(listOf(s(id = "n")), listOf(deletedTyped))).hasSize(1)

@@ -112,7 +112,7 @@ class T627SleepReadTest {
     }
 
     @Test
-    fun `A-16 not before 05_00, then at most once per 30 min until a night is found, then not again that day`() =
+    fun `A-16 R-2 not before 05_00, then at most once per 30 min until a full night is found or 14_00`() =
         runTest {
             val hc = sleep()
             t.advance(-(9 * 60 + 30) * 60_000L) // 03:30 local (still the logical day before)
@@ -129,10 +129,45 @@ class T627SleepReadTest {
             t.advance(10 * 60_000L) // 05:40 — 30 min later: the night is there
             assertThat(hc.onForeground()).isTrue()
             assertThat(hc.night.value!!.minutes).isEqualTo(310)
-            t.advance(3 * 60 * 60_000L) // 08:40 — found for today: no more reads
+            // T634 R-2 (A-33): a short night may still be partial — read again (every 30 min) until 14:00.
+            t.advance(3 * 60 * 60_000L) // 08:40
+            assertThat(hc.onForeground()).isTrue()
+            t.advance(10 * 60_000L) // 08:50 — within 30 min of the last read
             assertThat(hc.onForeground()).isFalse()
-            assertThat(reader.sleepReads).isEqualTo(2)
+            t.advance((5 * 60 + 20) * 60_000L) // 14:10 — the line has ended: no more reads that day
+            assertThat(hc.onForeground()).isFalse()
+            assertThat(reader.sleepReads).isEqualTo(3)
+            assertThat(hc.night.value!!.minutes).isEqualTo(310)
         }
+
+    @Test
+    fun `R-2 a partial night read early is replaced by the full night later, then the reads stop`() = runTest {
+        val hc = sleep()
+        t.advance(-(7 * 60 + 50) * 60_000L) // 05:10 local — the watch has synced only 23:00-02:30 so far
+        reader.nights = listOf(read("2026-11-06T16:00:00Z", "2026-11-06T19:30:00Z"))
+        assertThat(hc.onForeground()).isTrue()
+        assertThat(hc.night.value).isEqualTo(HealthConnectSleep.Night(TODAY, 210))
+        // 05:40: the rest of the night arrived — 23:00-06:00 = 7 h, no false "short night" for the day.
+        reader.nights = listOf(read("2026-11-06T16:00:00Z", "2026-11-06T19:30:00Z"), FULL_REST)
+        t.advance(30 * 60_000L)
+        assertThat(hc.onForeground()).isTrue()
+        assertThat(hc.night.value).isEqualTo(HealthConnectSleep.Night(TODAY, 420))
+        assertThat(sleepLineMinutes(hc.night.value, null, t.dayClock)).isNull() // no line for a 7 h night
+        // A full night is final: no more reads that day.
+        t.advance(60 * 60_000L)
+        assertThat(hc.onForeground()).isFalse()
+        assertThat(reader.sleepReads).isEqualTo(2)
+    }
+
+    @Test
+    fun `R-7 Settings says last night only for today's night - an older one reads as none yet`() {
+        val night = HealthConnectSleep.Night(TODAY, 310)
+        assertThat(app.kalil.ui.settings.todaysNight(night, on = true, today = TODAY)).isEqualTo(310)
+        assertThat(app.kalil.ui.settings.todaysNight(night, on = true, today = TODAY.plusDays(1))).isNull()
+        assertThat(app.kalil.ui.settings.todaysNight(night, on = false, today = TODAY)).isNull()
+        assertThat(app.kalil.ui.settings.todaysNight(null, on = true, today = TODAY)).isNull()
+        assertThat(app.kalil.ui.settings.todaysNight(night, on = true, today = null)).isNull()
+    }
 
     @Test
     fun `A-15 a Health Connect failure reads as no night and never throws`() = runTest {
@@ -254,6 +289,9 @@ class T627SleepReadTest {
     private companion object {
         val TODAY: LocalDate = LocalDate.parse("2026-11-07")
         const val AWAKE = 1
+
+        /** 02:30 → 06:00 Bangkok: the rest of a night that began at 23:00 (R-2). */
+        val FULL_REST = read("2026-11-06T19:30:00Z", "2026-11-06T23:00:00Z")
 
         /** 23:30 → 04:40 Bangkok = 5:10. */
         val SHORT = read("2026-11-06T16:30:00Z", "2026-11-06T21:40:00Z")

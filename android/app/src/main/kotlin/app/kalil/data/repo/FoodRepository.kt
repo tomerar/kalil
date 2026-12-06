@@ -953,15 +953,8 @@ class FoodRepository
          * clock time there); off-schedule recomputed. One [UndoEvent.Moved] puts the whole batch back. Null = nothing
          * moved (none live, or the day is more than a week ahead).
          */
-        suspend fun move(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Moved? = write {
-            val moved = entryIds.distinct().mapNotNull { liveGet(it) }.mapNotNull { e ->
-                placement(e.entry, target)?.let { p ->
-                    saveRows(withOffSchedule(e.entry, e.entry.placed(p)), e.items)
-                    e
-                }
-            }
-            moved.takeIf { it.isNotEmpty() }?.let { UndoEvent.Moved(it) }
-        }
+        suspend fun move(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Moved? =
+            moveParts(entryIds.distinct().map { EntryPart(it) }, target) // T634 PT-4: one writer path for a move
 
         /**
          * G11 "העבר את הפריט": the item leaves its meal for a new meal at [target]. The only item of a meal moves the
@@ -973,8 +966,9 @@ class FoodRepository
         /**
          * 012 T629 (FR-W52, A-9): [moveItem] for several items and meals at once — each part's chosen items leave
          * their meal together as ONE new meal at [target] (same moment rules as a move); a part holding every item of
-         * its meal moves the meal itself. One transaction, one journal group (its revert re-joins them), one Undo.
-         * Null = nothing moved.
+         * its meal moves the meal itself, and so does a part naming no items — even a meal with none yet, a photo
+         * waiting for review (T634 PT-4, as [deleteParts]). One transaction, one journal group (its revert re-joins
+         * them), one Undo. Null = nothing moved.
          */
         suspend fun moveParts(parts: List<EntryPart>, target: CopyPlan.Target): UndoEvent.Moved? = write {
             val before = mutableListOf<EntryWithItems>()
@@ -983,9 +977,10 @@ class FoodRepository
                 val source = liveGet(part.entryId) ?: return@forEach
                 val chosen = part.chosen(source)
                 val p = placement(source.entry, target)
-                if (chosen.isEmpty() || p == null) return@forEach
+                val whole = part.itemIds == null || (chosen.isNotEmpty() && chosen.size == source.items.size)
+                if ((chosen.isEmpty() && !whole) || p == null) return@forEach
                 before += source
-                if (chosen.size == source.items.size) {
+                if (whole) {
                     saveRows(withOffSchedule(source.entry, source.entry.placed(p)), source.items)
                 } else {
                     saveRows(source.entry, source.items - chosen.toSet())

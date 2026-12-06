@@ -1399,8 +1399,10 @@
     <string name="corrupt_title">We couldn\'t open your data</string>
     <string name="corrupt_body">The file was kept aside, nothing was deleted. Restore your latest backup to continue.</string>
     <string name="corrupt_restore">Restore latest backup</string>
-    <string name="corrupt_no_backup">No backup in the folder</string>
+    <string name="corrupt_no_backup">No backup in the folder from before this happened</string>
+    <string name="corrupt_no_folder">No backup folder is set</string>
     <string name="corrupt_share">Share a copy for checking</string>
+    <string name="corrupt_share_confirm">This copy holds all your data. Share it only with someone who helps you check it.</string>
     <string name="corrupt_start_over">Start fresh</string>
     <string name="corrupt_start_over_confirm">Start with an empty app? The damaged copy stays on the phone.</string>
     <string name="progress_needs_month">After a month of weigh-ins</string>
@@ -2180,4 +2182,6 @@
     <string name="item_double_cd">Twice this item</string>
     <string name="search_scan_barcode">Scan a barcode</string>
     <string name="tray_scan_more">Scan another</string>
+    <!-- 012 T634 (R-11): a day and a time, in the order the language puts them -->
+    <string name="day_and_time">%1$s %2$s</string>
 </resources>

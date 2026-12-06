@@ -14,10 +14,18 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class CorruptScreenshotTest {
     @Test
-    fun corrupt() = captureMatrix("corrupt") { CorruptDataScreen(CorruptUiState(canRestore = true), onEvent = {}) }
+    fun corrupt() = captureMatrix("corrupt") {
+        CorruptDataScreen(CorruptUiState(canRestore = true, canShare = true), onEvent = {})
+    }
 
     @Test
     fun corruptNoBackup() = captureMatrix("corrupt_no_backup", MATRIX.filter { it.fontScale == 1f && !it.dark }) {
-        CorruptDataScreen(CorruptUiState(canRestore = false, shared = true), onEvent = {})
+        CorruptDataScreen(CorruptUiState(canRestore = false, canShare = true, shared = true), onEvent = {})
+    }
+
+    /** T634 R-1, R-4: no folder chosen (its own reason) and a copy that may hold medication data (no share). */
+    @Test
+    fun corruptNoFolder() = captureMatrix("corrupt_no_folder", MATRIX.filter { it.fontScale == 1f && !it.dark }) {
+        CorruptDataScreen(CorruptUiState(canRestore = false, noFolder = true, canShare = false), onEvent = {})
     }
 }

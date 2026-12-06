@@ -16,8 +16,9 @@ object SleepNight {
     private const val STAGE_AWAKE_IN_BED = 7
     private val AWAKE_STAGES = setOf(STAGE_AWAKE, STAGE_OUT_OF_BED, STAGE_AWAKE_IN_BED)
 
-    private const val WINDOW_START_HOUR = 18 // on D−1
-    private const val WINDOW_END_HOUR = 14 // on D
+    /** The night's window, D−1 18:00 … D 14:00 (public so the app's read window follows it, T634 PT-11). */
+    const val WINDOW_START_HOUR = 18 // on D−1
+    const val WINDOW_END_HOUR = 14 // on D
     private const val MIN_MINUTES = 60
     private const val MS_PER_MINUTE = 60_000L
 

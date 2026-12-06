@@ -57,6 +57,30 @@ interface HealthReader {
     )
 }
 
+/** T634 PT-1: Health Connect is installed and ready (a status that fails to read counts as not available). */
+fun HealthReader.available(): Boolean = sdkStatusOrNone() == HealthConnectClient.SDK_AVAILABLE
+
+/** Installed but too old (003 U-O-19: an update link, not a dead switch). */
+fun HealthReader.needsUpdate(): Boolean =
+    sdkStatusOrNone() == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
+
+private fun HealthReader.sdkStatusOrNone(): Int =
+    runCatching { sdkStatus() }.getOrDefault(HealthConnectClient.SDK_UNAVAILABLE)
+
+/**
+ * T634 PT-1: one Health Connect call that never throws — cancellation passes through; any other failure goes to
+ * [onError] (each reader keeps its own log line: sleep logs the exception class only, A-15) and [fallback] returns.
+ */
+@Suppress("TooGenericExceptionCaught") // Health Connect throws many kinds; none may break a reader
+internal suspend inline fun <T> guarded(fallback: T, onError: (Exception) -> Unit, block: () -> T): T = try {
+    block()
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    onError(e)
+    fallback
+}
+
 /** The real [HealthReader]: every call goes to the Health Connect client; callers catch what it throws. */
 @Singleton
 class HealthConnectReader

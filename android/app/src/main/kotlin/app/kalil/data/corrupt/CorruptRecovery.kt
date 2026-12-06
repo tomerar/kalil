@@ -1,6 +1,7 @@
 package app.kalil.data.corrupt
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import app.kalil.backup.RestoreChoice
 import app.kalil.backup.RestoreMode
 import app.kalil.backup.RestoreService
@@ -31,6 +32,9 @@ class CorruptRecovery
         data class Latest(val uri: String, val choice: RestoreChoice)
 
         private val files: File get() = context.filesDir
+
+        /** T634 R-4: whether a backup folder is chosen at all (the screen says which reason disables restore). */
+        suspend fun hasFolder(): Boolean = settings.current().backupFolderUri != null
 
         /** A-2 (e): the newest restorable backup exported at or before the damage; null = none (no folder). */
         suspend fun latest(): Latest? {
@@ -97,9 +101,55 @@ class CorruptRecovery
             }.getOrNull()
         }
 
+        /**
+         * T634 R-1 (D-79, question #22, the safer option): „שתף עותק לבדיקה“ is offered only when the newest kept copy
+         * can be read and says the medication module is off with no live medication row. A copy that can't be read
+         * (the usual case for a damaged file) counts as "on": the raw file may still hold module data in clear. The
+         * check runs on a scratch copy in `cache/`, so the kept copy is never opened (no `-shm` written next to it).
+         */
+        suspend fun shareAllowed(): Boolean = withContext(Dispatchers.IO) {
+            val dir = CorruptionState.newestCopy(files) ?: return@withContext false
+            val scratch = File(context.cacheDir, "corrupt-check").apply { deleteRecursively() }
+            try {
+                runCatching {
+                    scratch.mkdirs()
+                    val db = File(dir, DB).copyTo(File(scratch, DB))
+                    File(dir, "$DB-wal").takeIf { it.length() > 0 }?.copyTo(File(scratch, "$DB-wal"))
+                    !holdsMedication(db)
+                }.getOrDefault(false)
+            } finally {
+                scratch.deleteRecursively()
+            }
+        }
+
         companion object {
             private const val TAG = "KalilCorrupt"
-            private const val DB = "kalil.db"
+            private const val DB = app.kalil.data.KalilDatabase.NAME
             const val ZIP = "kalil-db.zip"
+
+            /** The module's data tables (009): any live row means the file holds medication data. */
+            private val MED_DATA = listOf("medication", "med_dose", "med_side_effect", "med_task")
+            private const val MODULE_ON = "SELECT COUNT(*) FROM med_settings WHERE enabled = 1 AND deletedAt IS NULL"
+
+            /** Never Android's default handler: it deletes a file it finds corrupt (010 A-25). */
+            private val KEEP_FILE = android.database.DatabaseErrorHandler { }
+
+            /**
+             * True when [db] says the module is on or holds a live medication row; throws when it can't be read (the
+             * caller then treats it as on). A database from before 009 has no module tables: false.
+             */
+            internal fun holdsMedication(db: File): Boolean =
+                SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READONLY, KEEP_FILE).use { d ->
+                    fun count(sql: String): Long = d.rawQuery(sql, null).use { c ->
+                        if (c.moveToFirst()) c.getLong(0) else 0L
+                    }
+                    val tables = d.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { c ->
+                        buildSet { while (c.moveToNext()) add(c.getString(0)) }
+                    }
+                    val on = "med_settings" in tables && count(MODULE_ON) > 0
+                    on ||
+                        MED_DATA.filter { it in tables }
+                            .any { count("SELECT COUNT(*) FROM $it WHERE deletedAt IS NULL") > 0 }
+                }
         }
     }
