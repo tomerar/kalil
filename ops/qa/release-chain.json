@@ -74,8 +74,8 @@
  {
   "release": "1.9.2",
   "task": "T632 Auto Backup exclusions + preserveExisting",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "corrupt/ excluded in backup_rules + data_extraction_rules (T632AutoBackupExclusionsTest), preserveExisting reads once (FolderBackupWriterTest FR-W73), no pruning (A-1); full gate green 2250/0 failed"
  },
  {
   "release": "1.9.2",

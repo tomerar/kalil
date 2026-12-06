@@ -192,6 +192,14 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
   **never pruned automatically** (trying copies one by one must not lose the oldest); the owner deletes
   them in Settings › Backups (`backup/RestoreService.kt`).
 - Restore skips items whose meal entry is missing (reported), instead of failing.
+- **Damaged database (1.9.2, 012 FR-W70…W72, T631/T632).** Kalil never deletes a database SQLite reports as corrupt:
+  `kalil.db` and its `-wal`/`-shm`/`-journal` are copied (synced, size-checked) to `files/corrupt/<yyyyMMdd-HHmmss>[-n]/`,
+  the marker `files/corrupt/PENDING` is written, and only then are the originals removed. Copies are never pruned (A-1)
+  and, like `restore-safety/`, are excluded from Auto Backup and device transfer. While the marker exists, no backup
+  is written to the folder; the recovery screen restores (Replace) the newest backup whose `exportedAt` is at or before
+  the damage, then clears the marker. The file format is unchanged.
+- A Replace restore makes the backup the truth: a watch session deleted on the phone in the last 7 days but alive in
+  the backup comes back (012 A-29, F66 R4).
 
 ## Restore procedure
 1. Copy the source file to `files/restore-pending/` and work from that copy (resumes after process death, G7).

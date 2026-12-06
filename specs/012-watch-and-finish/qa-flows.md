@@ -27,6 +27,8 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 - **I1** [A] Process killed between read and write → next open imports once.
 - **R1** [A] Delete an imported workout → re-import → stays deleted (tombstone).
 - **R2** [A] Edit an imported workout to 40 min → re-import → still 40.
+- **R4** [D] (A-29) After a Replace restore, a watch session deleted in the last 7 days may come back: the backup is the
+  truth and its tombstones replace the phone's — delete it again. Documented, no code.
 - **U1** [A] Movement link „לחבר את השעון“ → permission → imported; the link is gone.
 
 ## F67 — No nag after a watch workout (FR-W14)

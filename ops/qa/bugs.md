@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-107 A share test of the corrupt copy left FileProvider's cached roots behind — the next crash-report share failed — S4 — status: verified
+Flow: F70 (shape: recovery; test isolation)  ·  Build: 1.9.2 T631 (caught by the T632 full gate)
+Steps: full unit run — `F70CorruptDatabaseTest` (share via the FileProvider) runs before `T593PrivateStorageTest`.
+Expected: each test resolves its own `files/` roots.  Actual: FileProvider's static `sCache` kept the F70 test's
+data dir, so T593's `CrashLog.shareIntent` threw "Failed to find configured root". Test-only: the app has one data dir.
+Fix: `F70CorruptDatabaseTest` clears the cache before and after each test (`clearFileProviderCache`, as F15PolishTest).
+Regression test: T593PrivateStorageTest after F70CorruptDatabaseTest in one run (red → green).
+
 ### BUG-106 The Hebrew TalkBack sentence of a one-minute watch workout could crash its formatter — S3 — status: verified
 Flow: F66 (shape: edge, a11y)  ·  Build: 1.9.2 T625 (caught by the T626 full gate)
 Steps: a watch workout edited to 1 minute, TalkBack on its row in Hebrew.

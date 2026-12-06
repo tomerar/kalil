@@ -63,6 +63,7 @@ class F70CorruptDatabaseTest {
         ctx.deleteDatabase(KalilDatabase.NAME)
         File(ctx.filesDir, CorruptionState.DIR).deleteRecursively()
         CorruptionState.resetForTest()
+        app.kalil.clearFileProviderCache() // the share test caches this test's roots (FileProviderCache.kt)
     }
 
     @After fun stop() = scope.cancel()

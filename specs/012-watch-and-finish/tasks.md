@@ -64,7 +64,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
 - [x] **T631** `SafeOpenHelperFactory` (move aside, never delete; newest 3; marker) + `CorruptDataScreen` (reuse
   NewerDataScreen) + restore latest backup (FR-W70, W71). Fixture: a truncated/garbled `kalil.db` → the file is in
   `files/corrupt/`, the screen shows, restore brings the data back, „התחל מחדש“ asks twice.
-- [ ] **T632** Auto Backup exclusions for `restore-safety/` and `corrupt/` + prune to 3 (FR-W72);
+- [x] **T632** Auto Backup exclusions for `restore-safety/` and `corrupt/` + prune to 3 (FR-W72);
   `preserveExisting` reads `source` once (FR-W73). Tests.
 
 ## Phase 7 — QA, review, release
