@@ -285,3 +285,13 @@ A-12, A-17, A-29. **T606** A-3 (Q8), A-17, A-31; the Recently-deleted screen sta
 **T609** A-8 (budget 2), A-28. **T610** A-25, A-26, A-27. **T611** A-13, A-14, A-15, A-17, A-25, A-30; water pill
 „+<last drink>“ (Q2). **T612** C-12 table; state-changing new links use `InternalIntents`. **T613** A-16, A-19, A-30.
 **T614** A-11 (local beta, run 114), A-17 (SC-H5 as an owner item).
+
+## 1.9.1 finish (trace, drift D191-18, 2026-12-06)
+Bug fixes and removals only — no new feature. Each commit traces to `ops/finish-prompt.md` and
+`ops/qa/finish-1.9.1-fixplan.md`; each fix has its bug entry and regression test in `ops/qa/bugs.md` (BUG-035…BUG-099).
+
+- [x] **T615** v1.9.1 finish: fixes **F1-00…F1-65** (with F1-24b and F1-40a…F1-40i) from the finish QA, the fresh
+  review (R1–R10) and the 1.9.1 drift report (D191-03, -08, -10, -12); ponytail cuts **PT-01…PT-10**; test-stability
+  commits **QA-3…QA-9**; doc alignment **DOC-01…DOC-09** (drift D191-01…D191-18,
+  `docs/reviews/2026-12-06_1.9.1-drift-report.md`). Evidence: `ops/qa/finish-1.9.1.json`, `ops/build-log.md` › v1.9.1
+  (finish). Open owner questions: `ops/questions.md` 2026-12-05 #1–#11.
