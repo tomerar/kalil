@@ -29,7 +29,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
 - [x] **T621** `WatchWorkouts`: `typeOf` table (FR-W06, unknown → OTHER), filters (FR-W07), typed-wins (FR-W08),
   overlap merge (FR-W09), deterministic ids, insert-if-absent over live/edited/tombstoned (FR-W04), day rule 04:00 and
   DST. ≥ 30 cases.
-- [ ] **T622** `SleepNight` (FR-W31: window, union, awake stages, < 60 min = unknown, DST nights, two sources) +
+- [x] **T622** `SleepNight` (FR-W31: window, union, awake stages, < 60 min = unknown, DST nights, two sources) +
   `SleepLine` (FR-W34: < 6 h, until 14:00, once a day, never on a past day, dismissed day).
 
 ## Phase 2 — Workouts from the watch

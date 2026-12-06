@@ -14,8 +14,8 @@
  {
   "release": "1.9.2",
   "task": "T622 core SleepNight+SleepLine",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "SleepNightTest 27 + SleepLineTest 8 = 35/35 (red 23 on stubs); ktlintCheck detekt :core:test green, :core 977/977"
  },
  {
   "release": "1.9.2",
