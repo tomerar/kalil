@@ -42,6 +42,8 @@ class MainActivity : AppCompatActivity() {
     /** 012 FR-W03 (a), A-7: workouts from the watch come in when Kalil comes to the foreground. */
     @Inject lateinit var watchWorkouts: app.kalil.health.HealthConnectWorkouts
 
+    @Inject lateinit var watchSleep: app.kalil.health.HealthConnectSleep
+
     /** Set in onCreate: a newer Kalil's data is on the phone — nothing touches the database. */
     private var newerData = false
 
@@ -222,6 +224,8 @@ class MainActivity : AppCompatActivity() {
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
         // 012 FR-W03 (a), A-7: the watch's workouts, at most once per 10 min (off = nothing is read, SC-W2).
         lifecycleScope.launch { watchWorkouts.onForeground() }
+        // 012 FR-W32, A-16: last night's sleep, after 05:00, at most once per 30 min (kept in memory only, FR-W33).
+        lifecycleScope.launch { watchSleep.onForeground() }
     }
 
     override fun onResume() {

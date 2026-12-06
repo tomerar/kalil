@@ -16,6 +16,7 @@ languages, `<plurals>` (iw: one, two, other). Final wording may be tuned in T633
 | health_sleep_sub | A short heads-up after a short night. Stays on this phone. | הודעה קצרה אחרי לילה קצר. נשאר רק בטלפון. |
 | health_sleep_last | Last night: %s | אתמול בלילה: %s |
 | health_sleep_none | No night from the watch yet | עוד אין לילה מהשעון |
+| health_sleep_denied | Kalil didn't get access to your sleep. You can allow it in Health Connect. | קליל לא קיבל גישה לשינה שלך. אפשר לאשר את זה ב-Health Connect. |
 | hc_rationale_extra | Kalil reads your workouts and sleep to fill them in for you. It never reads calories burned. | קליל קורא אימונים ושינה כדי למלא אותם בשבילך. הוא לא קורא קלוריות שנשרפו. |
 
 ## Movement

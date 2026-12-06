@@ -2134,6 +2134,13 @@
     <string name="health_workouts_none">No workouts from the watch yet</string>
     <string name="health_workouts_last">Last: %1$s, %2$s</string>
     <string name="health_workouts_denied">Kalil didn\'t get access to your workouts. You can allow it in Health Connect.</string>
+    <string name="health_sleep">Sleep</string>
+    <string name="health_sleep_sub">A short heads-up after a short night. Stays on this phone.</string>
+    <string name="health_sleep_last">Last night: %s</string>
+    <string name="health_sleep_none">No night from the watch yet</string>
+    <string name="health_sleep_denied">Kalil didn\'t get access to your sleep. You can allow it in Health Connect.</string>
+    <string name="sleep_line">You slept %s. After a short night cravings can be stronger. A good afternoon snack ready helps.</string>
+    <string name="sleep_line_dismiss">Hide for today</string>
     <string name="health_unavailable_any">Health Connect isn\'t available on this phone — everything works by hand.</string>
     <string name="health_needs_update_any">Health Connect needs an update before Kalil can read from it.</string>
     <string name="hc_rationale_extra">Kalil reads your workouts and sleep to fill them in for you. It never reads calories burned.</string>

@@ -373,6 +373,19 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
 
     suspend fun setHealthWorkoutsDenied(on: Boolean) = dataStore.edit { it[HC_WORKOUTS_DENIED] = on }
 
+    /**
+     * 012 FR-W30 (A-14): the short-night line from the watch's sleep, off by default. Only the switch lives here (not
+     * in [PortableSettings], so backup format 4 is unchanged); the night itself is never stored (FR-W33).
+     */
+    val healthConnectSleep: Flow<Boolean> = dataStore.data.map { it[HC_SLEEP] == true }
+
+    suspend fun setHealthConnectSleep(on: Boolean) = dataStore.edit { it[HC_SLEEP] = on }
+
+    /** 012 A-12: he said no to the sleep permission — the denied line stays until resolved. */
+    val healthSleepDenied: Flow<Boolean> = dataStore.data.map { it[HC_SLEEP_DENIED] == true }
+
+    suspend fun setHealthSleepDenied(on: Boolean) = dataStore.edit { it[HC_SLEEP_DENIED] = on }
+
     /** A new expiry date starts the reminders over. */
     suspend fun setTokenExpiry(date: String?) = dataStore.edit {
         if (date == null) it.remove(TOKEN_EXPIRES) else it[TOKEN_EXPIRES] = date
@@ -601,6 +614,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
         private val HC_WORKOUTS = booleanPreferencesKey("health_connect_workouts")
         private val HC_WORKOUTS_DENIED = booleanPreferencesKey("health_connect_workouts_denied")
+        private val HC_SLEEP = booleanPreferencesKey("health_connect_sleep")
+        private val HC_SLEEP_DENIED = booleanPreferencesKey("health_connect_sleep_denied")
         private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
         private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")

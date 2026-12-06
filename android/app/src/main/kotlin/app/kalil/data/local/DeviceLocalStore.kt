@@ -423,6 +423,20 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     /** A-13: line C was shown on [day] (at most once per 7 days). */
     suspend fun calmShown(day: String) = suggestSet { it[LAST_CALM] = day }
 
+    /**
+     * 012 FR-W34 (T627): the logical day the short-night line was put away (✕). Only the day — the night's minutes
+     * are never written anywhere (FR-W33, SC-W3); they live in memory in `HealthConnectSleep`.
+     */
+    suspend fun sleepLineHiddenOn(): String? {
+        ready()
+        return synchronized(suggestLock) { load(SUGGEST_FILE).getProperty(SLEEP_LINE_HIDDEN) }
+    }
+
+    suspend fun hideSleepLine(day: String) = suggestSet { it[SLEEP_LINE_HIDDEN] = day }
+
+    /** FR-W36: the sleep switch off forgets the dismissed day too. */
+    suspend fun clearSleepLine() = suggestSet { it.remove(SLEEP_LINE_HIDDEN) }
+
     private suspend fun suggestSet(change: (Properties) -> Unit) {
         ready()
         synchronized(suggestLock) { edit(SUGGEST_FILE, change) }
@@ -506,6 +520,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val CARD_HIDDEN = "yesterdayCardHidden"
         const val LAPSE_HIDDEN = "lapseLineHidden"
         const val LAST_CALM = "lastCalmLine"
+        const val SLEEP_LINE_HIDDEN = "sleepLineHidden"
         const val INSTALL_ID = "installId"
         const val PHOTO_DEFAULT_PINNED = "photoDefaultPinned"
         const val DEVICE_ID = "deviceId"

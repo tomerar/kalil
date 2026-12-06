@@ -2179,6 +2179,13 @@
     <string name="health_workouts_none">עוד לא הגיעו אימונים מהשעון</string>
     <string name="health_workouts_last">אחרון: %1$s, %2$s</string>
     <string name="health_workouts_denied">קליל לא קיבל גישה לאימונים שלך. אפשר לאשר את זה ב-Health Connect.</string>
+    <string name="health_sleep">שינה</string>
+    <string name="health_sleep_sub">הודעה קצרה אחרי לילה קצר. נשאר רק בטלפון.</string>
+    <string name="health_sleep_last">אתמול בלילה: %s</string>
+    <string name="health_sleep_none">עוד אין לילה מהשעון</string>
+    <string name="health_sleep_denied">קליל לא קיבל גישה לשינה שלך. אפשר לאשר את זה ב-Health Connect.</string>
+    <string name="sleep_line">ישנת %s שעות. אחרי לילה קצר החשקים עלולים להיות חזקים יותר. כדאי להכין נשנוש טוב לאחר הצהריים.</string>
+    <string name="sleep_line_dismiss">הסתר להיום</string>
     <string name="health_unavailable_any">Health Connect לא זמין בטלפון הזה — הכול עובד גם ידנית.</string>
     <string name="health_needs_update_any">צריך לעדכן את Health Connect כדי שקליל יוכל לקרוא ממנו.</string>
     <string name="hc_rationale_extra">קליל קורא אימונים ושינה כדי למלא אותם בשבילך. הוא לא קורא קלוריות שנשרפו.</string>

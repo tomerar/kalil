@@ -6,6 +6,7 @@ import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -15,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 012 A-30: the small seam over Health Connect for the watch readers (workouts; sleep joins in T627), faked in tests.
+ * 012 A-30: the small seam over Health Connect for the watch readers (workouts, sleep), faked in tests.
  * Plain values only, so a test never builds a Health Connect record. `HealthConnectWeights` is not behind it (SC-W2).
  */
 interface HealthReader {
@@ -33,6 +34,17 @@ interface HealthReader {
 
     /** The total distance in metres recorded inside [from]…[to], or null when none. */
     suspend fun distanceMeters(from: Instant, to: Instant): Double?
+
+    /**
+     * 012 FR-W31 (T627): sleep sessions that overlap [from]…[to], each with its stages (empty when the source writes
+     * none). Plain values only; [HealthConnectSleep] keeps the result in memory and never stores or logs it (FR-W33).
+     */
+    suspend fun sleepSessions(from: Instant, to: Instant): List<SleepRead>
+
+    /** One sleep session as read: [stages] = (startMs, endMs, `SleepSessionRecord.STAGE_TYPE_*`). */
+    data class SleepRead(val startMs: Long, val endMs: Long, val stages: List<SleepStage> = emptyList())
+
+    data class SleepStage(val startMs: Long, val endMs: Long, val type: Int)
 
     /** One exercise session as read: [pausedMs] = its pause and rest segments together (FR-W05). */
     data class ExerciseRead(
@@ -97,6 +109,27 @@ class HealthConnectReader
         override suspend fun distanceMeters(from: Instant, to: Instant): Double? = client().aggregate(
             AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), TimeRangeFilter.between(from, to)),
         )[DistanceRecord.DISTANCE_TOTAL]?.inMeters
+
+        override suspend fun sleepSessions(from: Instant, to: Instant): List<HealthReader.SleepRead> {
+            val out = mutableListOf<HealthReader.SleepRead>()
+            var page: String? = null
+            do {
+                val response = client().readRecords(
+                    ReadRecordsRequest(SleepSessionRecord::class, TimeRangeFilter.between(from, to), pageToken = page),
+                )
+                response.records.mapTo(out) { r ->
+                    HealthReader.SleepRead(
+                        startMs = r.startTime.toEpochMilli(),
+                        endMs = r.endTime.toEpochMilli(),
+                        stages = r.stages.map {
+                            HealthReader.SleepStage(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), it.stage)
+                        },
+                    )
+                }
+                page = response.pageToken
+            } while (page != null && out.size < MAX_SESSIONS)
+            return out
+        }
 
         private companion object {
             val PAUSES = setOf(ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE, ExerciseSegment.EXERCISE_SEGMENT_TYPE_REST)

@@ -44,8 +44,8 @@
  {
   "release": "1.9.2",
   "task": "T627 HC sleep + settings + SC-W3",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "HealthConnectSleep + Settings sleep switch; T627SleepReadTest 15 + T627SleepPrivacyTest 8 (SCW3_*) green; ktlint+detekt green"
  },
  {
   "release": "1.9.2",

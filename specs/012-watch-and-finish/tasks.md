@@ -46,7 +46,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   behaviour (FR-W14). Tests: imported workout today → no reminder; read throws → reminder as today.
 
 ## Phase 3 — Sleep
-- [ ] **T627** `HealthConnectSleep` + `SettingsStore.healthConnectSleep` + `DeviceLocalStore` values; Settings switch
+- [x] **T627** `HealthConnectSleep` + `SettingsStore.healthConnectSleep` + `DeviceLocalStore` values; Settings switch
   „שינה“ + status line (FR-W30, W32, W36). SC-W3 tests: backup JSON, repo export and coach context contain no sleep.
 - [ ] **T628** Home sleep line (FR-W34, W35) under the header, below the backup banner; ✕; once per day; until 14:00.
   Mockup 2. Screenshot he/en, light/dark, 200 %.

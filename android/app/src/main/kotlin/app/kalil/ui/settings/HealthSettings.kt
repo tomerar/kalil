@@ -48,7 +48,20 @@ data class WatchWorkoutsUi(
     val zone: java.time.ZoneId = java.time.ZoneOffset.UTC,
 )
 
-/** Settings › Health & watch (T073; 012 FR-W01): optional weight import and workouts from the watch. */
+/**
+ * 012 FR-W30, A-12: the sleep switch as Settings shows it. [on] follows the actual grant; [lastMinutes] = the
+ * night read in this process (memory only, FR-W33), for „אתמול בלילה: 6:40“.
+ */
+@androidx.compose.runtime.Immutable
+data class WatchSleepUi(
+    val available: Boolean = false,
+    val needsUpdate: Boolean = false,
+    val on: Boolean = false,
+    val denied: Boolean = false,
+    val lastMinutes: Int? = null,
+)
+
+/** Settings › Health & watch (T073; 012 FR-W01, W30): optional weight import, workouts and sleep from the watch. */
 @HiltViewModel
 class HealthSettingsViewModel
     @Inject
@@ -56,6 +69,7 @@ class HealthSettingsViewModel
         private val settings: SettingsStore,
         val health: HealthConnectWeights,
         val watch: app.kalil.health.HealthConnectWorkouts,
+        val sleep: app.kalil.health.HealthConnectSleep,
         movement: app.kalil.movement.MovementRepository,
         private val deviceLocal: app.kalil.data.local.DeviceLocalStore,
         private val clock: app.kalil.data.repo.DayClock,
@@ -80,6 +94,32 @@ class HealthSettingsViewModel
                 zone = clock.zone(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), WatchWorkoutsUi())
+
+        val sleepUi: StateFlow<WatchSleepUi> = kotlinx.coroutines.flow.combine(
+            settings.healthConnectSleep,
+            settings.healthSleepDenied,
+            sleep.night,
+            regrant,
+        ) { flag, denied, night, _ ->
+            val granted = flag && runCatching { sleep.granted() }.getOrDefault(false)
+            WatchSleepUi(
+                available = sleep.available(),
+                needsUpdate = sleep.needsUpdate(),
+                on = granted,
+                denied = denied || (flag && !granted),
+                lastMinutes = night?.minutes?.takeIf { granted },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), WatchSleepUi())
+
+        fun onSleepPermissionResult(granted: Set<String>) = viewModelScope.launch {
+            sleep.onPermissionResult(granted)
+            regrant.value++
+        }
+
+        fun disableSleep() = viewModelScope.launch {
+            sleep.disable()
+            regrant.value++
+        }
 
         fun onWatchPermissionResult(granted: Set<String>) = viewModelScope.launch {
             if (watch.onPermissionResult(granted)) watchLinkHidden()
@@ -119,6 +159,7 @@ class HealthSettingsViewModel
         /** Re-audit E-08: back from Health Connect's screen — if he allowed it there, switch on and say so. */
         fun recheck() = viewModelScope.launch {
             runCatching { watch.recheck() }
+            runCatching { sleep.recheck() }
             regrant.value++
             if (!settings.healthWeightDenied.first()) return@launch
             if (runCatching { health.granted() }.getOrDefault(false)) {
@@ -146,6 +187,10 @@ fun HealthSettingsSection(viewModel: HealthSettingsViewModel = hiltViewModel()) 
     val watchLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { viewModel.onWatchPermissionResult(it) }
+    val sleep by viewModel.sleepUi.collectAsStateWithLifecycle()
+    val sleepLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { viewModel.onSleepPermissionResult(it) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.recheck()
         onPauseOrDispose {}
@@ -169,6 +214,10 @@ fun HealthSettingsSection(viewModel: HealthSettingsViewModel = hiltViewModel()) 
         onWatchToggle = { on ->
             if (on) watchLauncher.launch(viewModel.watch.permissions()) else viewModel.disableWatch()
         },
+        sleep = sleep,
+        onSleepToggle = { on ->
+            if (on) sleepLauncher.launch(viewModel.sleep.permissions()) else viewModel.disableSleep()
+        },
     )
 }
 
@@ -184,6 +233,9 @@ fun HealthSettingsContent(
     /** 012: the workouts switch (null = not shown, as before 1.9.2). */
     watch: WatchWorkoutsUi? = null,
     onWatchToggle: (Boolean) -> Unit = {},
+    /** 012: the sleep switch (null = not shown). */
+    sleep: WatchSleepUi? = null,
+    onSleepToggle: (Boolean) -> Unit = {},
 ) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -222,6 +274,7 @@ fun HealthSettingsContent(
             )
         }
         if (watch != null) WatchWorkoutsRows(watch, onWatchToggle, onOpenPermissions)
+        if (sleep != null) WatchSleepRows(sleep, onSleepToggle, onOpenPermissions)
         // 012 A-13: what Health Connect's "why" link opens — what Kalil reads, and that calories burned never are.
         Text(
             stringResource(R.string.hc_rationale_extra),
@@ -263,6 +316,44 @@ private fun WatchWorkoutsRows(w: WatchWorkoutsUi, onToggle: (Boolean) -> Unit, o
         )
     }
 }
+
+/** 012 FR-W30 (mockup 1): the sleep switch, its line, the status line that follows the grant, the denied line. */
+@Composable
+private fun WatchSleepRows(s: WatchSleepUi, onToggle: (Boolean) -> Unit, onOpenPermissions: () -> Unit) {
+    LabeledSwitch(
+        stringResource(R.string.health_sleep),
+        s.on && s.available,
+        onToggle,
+        enabled = s.available,
+        supporting = stringResource(R.string.health_sleep_sub),
+    )
+    if (s.on && s.available) {
+        Text(
+            s.lastMinutes?.let {
+                stringResource(R.string.health_sleep_last, app.kalil.ui.components.ltr(sleepTime(it)))
+            }
+                ?: stringResource(R.string.health_sleep_none),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (s.denied && s.available && !s.on) {
+        app.kalil.ui.components.NoticeBanner(
+            stringResource(R.string.health_sleep_denied),
+            stringResource(R.string.health_open_permissions),
+            onAction = onOpenPermissions,
+        )
+    }
+}
+
+/** „6:40“: hours and minutes of a night (always H:MM, bidi-isolated by the caller). */
+fun sleepTime(minutes: Int): String = "%d:%02d".format(
+    java.util.Locale.ROOT,
+    minutes / MINUTES_PER_HOUR,
+    minutes % MINUTES_PER_HOUR,
+)
+
+private const val MINUTES_PER_HOUR = 60
 
 @Composable
 private fun workoutName(w: app.kalil.data.entity.WorkoutLogEntity) =

@@ -1675,3 +1675,9 @@ show in place of the card).
 7. **Where „מה שכבר נכנס נשאר“ shows (T624, FR-W15).** Assumed: (a) under the workouts switch while it is off and the
    watch already brought at least one workout (the moment the sentence answers "what happens to them"); while on, the
    line shows the last workout instead. (b) Always under the switch. — status: assumed (a), to confirm.
+8. **Last night's minutes kept in memory only (T627, FR-W33).** FR-W33 allowed `{logicalDay, minutes}` in
+   `DeviceLocalStore`; the build keeps the minutes only in memory (a StateFlow in `HealthConnectSleep`) and writes only
+   the dismissed day. Privacy-safer (SC-W3: no sleep value on disk at all); the cost: after Kalil is closed by the
+   system, the Settings status line says „עוד אין לילה מהשעון“ until the next open reads again (once, after 05:00).
+   Assumed: (a) memory only. (b) Store `{day, minutes}` device-locally as the spec allowed. — status: assumed (a), to
+   confirm.

@@ -10,6 +10,9 @@ class FakeHealthReader : HealthReader {
     var background = true
     var sessions: List<HealthReader.ExerciseRead> = emptyList()
 
+    /** 012 T627: the sleep sessions the watch has. */
+    var nights: List<HealthReader.SleepRead> = emptyList()
+
     /** Distance per session window start (ms). */
     var distances: Map<Long, Double> = emptyMap()
 
@@ -22,6 +25,8 @@ class FakeHealthReader : HealthReader {
     var sessionReads = 0
         private set
     var permissionReads = 0
+        private set
+    var sleepReads = 0
         private set
 
     override fun sdkStatus(): Int = status
@@ -38,6 +43,12 @@ class FakeHealthReader : HealthReader {
         if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
         failure?.let { throw it }
         return sessions.filter { it.end > from && it.start < to }
+    }
+
+    override suspend fun sleepSessions(from: Instant, to: Instant): List<HealthReader.SleepRead> {
+        sleepReads++
+        failure?.let { throw it }
+        return nights.filter { it.endMs > from.toEpochMilli() && it.startMs < to.toEpochMilli() }
     }
 
     override suspend fun distanceMeters(from: Instant, to: Instant): Double? {
