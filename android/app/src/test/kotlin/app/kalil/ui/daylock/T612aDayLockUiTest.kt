@@ -44,7 +44,8 @@ import app.kalil.ui.changes.ChangesViewModel
 import app.kalil.ui.clickOnScreen
 import app.kalil.ui.eventually
 import app.kalil.ui.food.DAY_LOCKED_TAG
-import app.kalil.ui.food.dayCapture
+import app.kalil.ui.food.gated
+import app.kalil.ui.food.openCapture
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodayRig
 import app.kalil.ui.today.TodaySamples
@@ -128,11 +129,13 @@ class T612aDayLockUiTest {
         val opened = mutableListOf<CaptureMethod>()
         val asked = mutableListOf<String>()
         var pending: (() -> Unit)? = null
-        val capture = dayCapture(closed, { m, _ -> opened += m }, { _, _, _ -> }, { _, _ -> }, {}, {
+        // The rule under rememberDayCapture: open what was tapped, or (food on a closed day) ask first.
+        val open = openCapture(closed, { m, _ -> opened += m }, { _, _, _ -> }, { _, _ -> }, {}, {
             opened += CaptureMethod.WATER
-        }) { day, then ->
-            asked += day
-            pending = then
+        })
+        val capture = gated(closed, open) { m, slot ->
+            asked += closed.day
+            pending = { open(m, slot) }
         }
         listOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT).forEach { capture(it, null) }
         assertThat(opened).containsExactly(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)
@@ -145,11 +148,10 @@ class T612aDayLockUiTest {
             assertThat(opened.last()).isEqualTo(m)
         }
         // An open day never asks.
-        val open = closed.copy(dayState = null)
-        dayCapture(open, { m, _ -> opened += m }, { _, _, _ -> }, { _, _ -> }, {}, {}) { _, _ -> asked += "x" }(
-            CaptureMethod.FAVORITE,
-            null,
-        )
+        val openDay = closed.copy(dayState = null)
+        gated(openDay, openCapture(openDay, { m, _ -> opened += m }, { _, _, _ -> }, { _, _ -> }, {}, {})) { _, _ ->
+            asked += "x"
+        }(CaptureMethod.FAVORITE, null)
         assertThat(asked).doesNotContain("x")
     }
 

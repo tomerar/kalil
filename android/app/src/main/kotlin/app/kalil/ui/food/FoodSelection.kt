@@ -139,25 +139,9 @@ fun BoxScope.CaptureFab(capture: (CaptureMethod, MealSlot?) -> Unit) {
 /**
  * 003 review H2 / re-audit R-01 / T408: where a capture lands for the day on screen. On an earlier day food goes to
  * that day (Claude, paste, recents, barcode on it; manual entry for it); water opens the drinks; a day ahead logs on
- * today (CR-07).
- */
-fun dayCapture(
-    state: TodayUiState,
-    onCapture: (CaptureMethod, MealSlot?) -> Unit,
-    onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit,
-    onAddToDay: (String, MealSlot?) -> Unit,
-    onToday: () -> Unit,
-    onOpenWater: () -> Unit,
-    /** D-94 (T612a): food for a closed day asks „היום סגור. לפתוח ולהוסיף?“ first (water, weight, movement don't). */
-    askOpen: (String, () -> Unit) -> Unit = { _, then -> then() },
-): (CaptureMethod, MealSlot?) -> Unit {
-    val open = openCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday, onOpenWater)
-    return gated(state, open) { method, slot -> askOpen(state.day) { open(method, slot) } }
-}
-
-/**
- * F1-19 (H2-4): [dayCapture] as the app's screens use it — the closed-day ask is keyed by what was tapped, so after a
- * rotation the screen showing then opens it (never a lambda of the screen that went away).
+ * today (CR-07). D-94 (T612a): food for a closed day asks „היום סגור. לפתוח ולהוסיף?“ first (water, weight, movement
+ * don't). F1-19 (H2-4): the closed-day ask is keyed by what was tapped, so after a rotation the screen showing then
+ * opens it (never a lambda of the screen that went away).
  */
 @Composable
 fun rememberDayCapture(
@@ -177,7 +161,7 @@ fun rememberDayCapture(
     return gated(state, open) { method, slot -> ask(state.day, "${method.name}|${slot?.name.orEmpty()}") }
 }
 
-private fun gated(
+internal fun gated(
     state: TodayUiState,
     open: (CaptureMethod, MealSlot?) -> Unit,
     ask: (CaptureMethod, MealSlot?) -> Unit,
@@ -191,7 +175,7 @@ private const val CAPTURE_ASK = "capture"
 /** Water, weight and movement stay open on a closed day (D-94). */
 private val UNLOCKED = setOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)
 
-private fun openCapture(
+internal fun openCapture(
     state: TodayUiState,
     onCapture: (CaptureMethod, MealSlot?) -> Unit,
     onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit,
