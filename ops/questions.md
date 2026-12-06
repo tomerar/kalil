@@ -1727,3 +1727,7 @@ show in place of the card).
    behind a small internal `WeightSource` (the app's default calls the client exactly as before; the import logic and
    order are unchanged). Assumed: (a) the seam (test-only, behaviour unchanged; `I05`, `F129` green). (b) Keep the
    class untouched and leave the refusal untested. — status: assumed (a), to confirm.
+21. **The card → area shared-element transition (D11-13 / FR-H73) and the ux §11 walk (drift D12-01).** 011 promised
+   them for 1.9.2, but 012's scope does not include them and they are not built. Assumed: (a) later — after 1.9.3, as
+   its own small task (keeps 1.9.2 and 1.9.3 to their approved scope). (b) In 1.9.3. (c) Drop it. — status: assumed
+   (a), to confirm.
