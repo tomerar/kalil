@@ -22,6 +22,7 @@ import app.kalil.ui.progress.ProgressUiState
 import app.kalil.ui.progress.WeighInsViewModel
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -41,6 +42,13 @@ class T610AreasTest {
     private val changes = ChangeWriter(t.db, t.dayClock, stamps)
 
     @After fun close() = t.close()
+
+    /** QA-21: a repository write from the test, run off Main while Main keeps idling (so the app's own work ends). */
+    private fun <T> offMain(block: suspend () -> T): T {
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).async { block() }
+        compose.eventually { job.isCompleted }
+        return runBlocking { job.await() }
+    }
 
     @Test
     fun `T610 Weight area - a weigh-in opens its editor, Delete is journaled, Changes is one tap`() {
@@ -98,7 +106,9 @@ class T610AreasTest {
             .performClick() // its editor
         compose.onNodeWithTag("weight_delete").performClick()
         compose.eventually { runBlocking { t.db.weightEntryDao().get(old.id) }?.deletedAt != null }
-        val fresh = runBlocking { weights.logToday(81.6) } // weighed again
+        // QA-21 (the gate's 15-min hang): the Delete's coroutine still holds the repository's write lock after its
+        // commit until it resumes on Main; a runBlocking write here blocked Main and waited for that lock forever.
+        val fresh = offMain { weights.logToday(81.6) } // weighed again
         val before = runBlocking { t.db.changeJournalDao().count() }
         compose.onNodeWithContentDescription("Changes").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Restore"), 10_000)
