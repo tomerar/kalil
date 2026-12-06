@@ -89,6 +89,7 @@ class HealthConnectSleep
 
         /** Reads today's night now (switch on and allowed); the result goes to [night] only. */
         suspend fun readNow(): Night? = lock.withLock {
+            if (app.kalil.data.corrupt.CorruptionState.blocked()) return@withLock null // 012 A-2 (d)
             if (!settings.healthConnectSleep.first() || !granted()) return@withLock null
             val day = LocalDate.parse(clock.stamp().logicalDay)
             val zone = clock.zone()

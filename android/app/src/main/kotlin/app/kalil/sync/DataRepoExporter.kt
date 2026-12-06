@@ -234,9 +234,13 @@ class DataRepoExporter
         /**
          * Files changed since [sinceMillis] (null = everything), plus profile/state/summary always. SyncService calls
          * it under DataMutex (G7, SM-D-09), so a restore never lands in the middle; the snapshot inside it is one
-         * read transaction. (The day files read Room flows, which can't run inside a Room transaction.)
+         * read transaction. (The day files read Room flows, which can't run inside a Room transaction.) 012 A-2 (d):
+         * nothing is exported while the database is marked damaged.
          */
-        suspend fun export(sinceMillis: Long?): List<RepoFile> {
+        suspend fun export(sinceMillis: Long?): List<RepoFile> =
+            if (app.kalil.data.corrupt.CorruptionState.blocked()) emptyList() else exportLive(sinceMillis)
+
+        private suspend fun exportLive(sinceMillis: Long?): List<RepoFile> {
             val profile = db.profileDao().get() ?: return emptyList()
             val s = settings.current()
             val now = clock.stamp()

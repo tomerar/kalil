@@ -60,5 +60,7 @@ item deletes and moves with `change_deleted` / `change_moved` / `change_moved_ma
 | corrupt_restore | Restore latest backup | שחזר מהגיבוי האחרון |
 | corrupt_no_backup | No backup in the folder | אין גיבוי בתיקייה |
 | corrupt_share | Share a copy for checking | שתף עותק לבדיקה |
-| corrupt_start_over | Start over | התחל מחדש |
+| corrupt_start_over | Start fresh | התחל מחדש |
 | corrupt_start_over_confirm | Start with an empty app? The damaged copy stays on the phone. | להתחיל עם אפליקציה ריקה? העותק הפגום נשאר בטלפון. |
+
+T631: the English button is "Start fresh" (was "Start over", which `CopyLintTest` F44_U1 bans as a streak-loss word).

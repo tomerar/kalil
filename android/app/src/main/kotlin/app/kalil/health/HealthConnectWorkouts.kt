@@ -87,6 +87,8 @@ class HealthConnectWorkouts
          * in. Never throws: a Health Connect failure logs (masked, D-93) and imports nothing.
          */
         suspend fun importIfEnabled(days: Long = DAYS): Int {
+            // 012 A-2 (d): no import while the database is marked damaged — also the one before a workout reminder.
+            if (app.kalil.data.corrupt.CorruptionState.blocked()) return 0
             if (!settings.healthConnectWorkouts.first()) return 0
             return lock.withLock {
                 val granted = if (available()) grantedNow() else emptySet()

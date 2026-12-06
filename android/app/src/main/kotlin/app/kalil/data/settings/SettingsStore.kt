@@ -288,6 +288,15 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         }
     }
 
+    /**
+     * 012 A-23: „התחל מחדש“ after a damaged database — onboarding again from its first step, the restore offer
+     * (Constitution I), in one edit. Nothing else in the settings changes.
+     */
+    suspend fun restartOnboarding() = dataStore.edit {
+        it[ONBOARDING_DONE] = false
+        it[ONBOARDING_PROGRESS] = app.kalil.core.onboarding.OnboardingProgress().encode()
+    }
+
     /** Leaving the last step: "done" and the progress cleared together. */
     suspend fun finishOnboarding() = dataStore.edit {
         it[ONBOARDING_DONE] = true

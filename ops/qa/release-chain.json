@@ -68,8 +68,8 @@
  {
   "release": "1.9.2",
   "task": "T631 corrupt DB SafeOpenHelperFactory",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "SafeOpenHelperFactory+CorruptMover+CorruptionState+CorruptDataScreen; F70CorruptDatabaseTest 5 (garbled real file moved byte-identical, restore clears marker, copy kept), CorruptMoverTest 8, T631CorruptGuardsTest 2, F70RecoveryScreenTest 3"
  },
  {
   "release": "1.9.2",

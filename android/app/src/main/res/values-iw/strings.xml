@@ -1415,6 +1415,14 @@
     <string name="newer_data_export">שיתוף עותק של הנתונים</string>
     <string name="newer_data_exported">✓ העותק מוכן. בחר איפה לשמור אותו, למשל ב-Drive או בהודעה לעצמך.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
+    <!-- 012 FR-W71 (A-25): the recovery screen after a damaged database (copy.md › Corrupt database). -->
+    <string name="corrupt_title">לא הצלחנו לפתוח את הנתונים</string>
+    <string name="corrupt_body">הקובץ נשמר בצד, שום דבר לא נמחק. שחזר את הגיבוי האחרון כדי להמשיך.</string>
+    <string name="corrupt_restore">שחזר מהגיבוי האחרון</string>
+    <string name="corrupt_no_backup">אין גיבוי בתיקייה</string>
+    <string name="corrupt_share">שתף עותק לבדיקה</string>
+    <string name="corrupt_start_over">התחל מחדש</string>
+    <string name="corrupt_start_over_confirm">להתחיל עם אפליקציה ריקה? העותק הפגום נשאר בטלפון.</string>
     <string name="progress_needs_month">אחרי חודש של שקילות</string>
     <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>
     <string name="claude_food_no_github">לזה צריך רק את אפליקציית Claude. „סקירות של Claude“ בהגדרות מתקדמות (GitHub) הן תוספת נפרדת ולא חובה.</string>

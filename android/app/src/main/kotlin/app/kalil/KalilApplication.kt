@@ -73,6 +73,28 @@ class KalilApplication :
         app.kalil.med.MedNames.attach(java.io.File(noBackupFilesDir, app.kalil.med.MedNames.FILE))
         // 010 T593 (D-93): crash reports stay in the app (About › share) and go to <backup folder>/logs.
         app.kalil.diagnostics.CrashLog.install(this)
+        // 012 A-2: a damaged database — the file is moved aside off the main thread (R71) and nothing below starts;
+        // MainActivity shows the recovery screen. After a restore or a confirmed start over, [startAfterRecovery].
+        val corruption = app.kalil.data.corrupt.CorruptionState
+        corruption.attach(filesDir)
+        if (app.kalil.data.DatabaseVersionGuard.isDamaged(this)) {
+            corruption.flag(filesDir)
+            appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                corruption.moveAside(filesDir, getDatabasePath(app.kalil.data.KalilDatabase.NAME))
+            }
+        }
+        if (corruption.marked(filesDir)) return
+        start()
+    }
+
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** 012 A-2 (f): the marker was cleared (restore or start over) in a process that started nothing yet. */
+    fun startAfterRecovery() = start()
+
+    /** Everything that reads or writes the database at start — once per process. */
+    private fun start() {
+        if (!started.compareAndSet(false, true)) return
         exportCrashReports()
         // R2-02: a restore cut short resumes FIRST; every startup writer below waits for it (the Replace re-checks
         // under its own transaction anyway, so a writer that is not gated here is held, never wiped).

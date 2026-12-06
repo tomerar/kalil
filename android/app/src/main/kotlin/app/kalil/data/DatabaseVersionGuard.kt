@@ -22,6 +22,24 @@ object DatabaseVersionGuard {
     fun isNewerThanApp(context: Context): Boolean = (versionOnDisk(context) ?: 0) > KalilDatabase.VERSION
 
     /**
+     * 012 A-2 (G12-02, optional part): the same read-only open at start, telling a damaged file apart — SQLite says
+     * it is not a database or is corrupt. Then the app starts nothing and the file is moved aside off the main thread
+     * before Room ever opens it. A file damaged deeper inside is found later, by Room's corruption callback.
+     */
+    fun isDamaged(context: Context): Boolean {
+        val file = context.getDatabasePath(KalilDatabase.NAME)
+        if (!file.exists()) return false
+        return try {
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY, KEEP_FILE).use { it.version }
+            false
+        } catch (_: android.database.sqlite.SQLiteDatabaseCorruptException) {
+            true
+        } catch (_: android.database.sqlite.SQLiteException) {
+            false // locked, no permission, …: not a sign of damage — Room's own open decides
+        }
+    }
+
+    /**
      * Export = a copy of the database, so nothing is lost. 010 T593 (FR-L51, K-34): the WAL is checkpointed first (the
      * last writes may be only in `-wal`; the checkpoint never changes the schema or `user_version`), and the copy is
      * written to app-private `files/crash/` — shared through the FileProvider, never to public storage. Null = failed.

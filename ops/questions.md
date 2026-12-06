@@ -1701,3 +1701,17 @@ show in place of the card).
    the latest entry the flow added; a flow begun on home returns home with no tint. With reduce motion every Food tint
    (a single log's too, DR-35) is static — no fade in or out. Assumed: (a) as built. (b) Tint only on „סיום“. — status:
    assumed (a), to confirm.
+15. **Restore after a damaged database (T631, FR-W71, A-2 e).** „שחזר מהגיבוי האחרון“ restores with Replace (the fresh
+   database is empty; anything written since is kept as a safety copy first) the newest backup in the folder (or this
+   phone's safety copies) exported at or before the damage. When only later backups exist, or no folder is set, the
+   button is disabled with „אין גיבוי בתיקייה“ (a later backup would be the empty database's). Assumed: (a) as built.
+   (b) Fall back to the newest backup whatever its time. — status: assumed (a), to confirm.
+16. **What refuses while the database is marked damaged (T631, A-2 d).** The folder backup (also "Back up now"), sync
+   push and pull (Claude's messages), the data-repo export and the watch imports (workouts, the pre-reminder import,
+   sleep, the smart-scale weights) refuse; the app starts nothing at launch and MainActivity shows only the recovery
+   screen. A notification or widget action (a water cup) still writes into the fresh database — never lost, a Replace
+   restore keeps it in a safety copy first. Assumed: (a) as built. (b) Block those too. — status: assumed (a), to
+   confirm.
+17. **Damaged database and newer data together (T631, F70 M1).** The recovery screen comes first; once the marker is
+   cleared the newer-data screen shows (a restore there fails safely — the newer file can't be opened). Assumed: (a)
+   as built (qa-flows M1). — status: assumed (a), to confirm.

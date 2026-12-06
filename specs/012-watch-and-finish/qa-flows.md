@@ -10,7 +10,7 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 | **F67 No nag after a watch workout** | Imported today → no 19:00 nudge | Read throws → nudge as today | Planned gym, watch run imported → still „done“ for the day | Read slower than 5 s → nudge, no crash | Reminder while app killed | — | — |
 | **F68 Sleep line** | 5:10 night → line until 14:00 → ✕ hides for the day | No permission; no session; nap 40 min | Two apps, overlapping nights → no double | 18:00 / 14:00 window edges; DST night; past day on home | Rotate with the line shown | Switch off → values cleared | A stranger sees the status line after turning it on |
 | **F69 Food item rows + add-flow** | Fix one item of a 4-item Claude meal in 2 taps; tray edit; scan 3 with „סרוק עוד“ | Delete the last item of an entry | Select 2 items of 2 entries → move → undo re-joins | Closed day: rows read-only; 20 items; 200 % | Process death in the tray editor | Undo a split move from „שינויים“ | A stranger finds and fixes one wrong item |
-| **F70 Corrupt database** | Garbled file → recovery screen → restore latest → data back | No backup folder → restore disabled with its reason; share works | Corrupt + newer-data guard both apply → corrupt first | 4th corruption → oldest copy pruned | Kill during the move aside | „התחל מחדש“ twice → empty app, copy kept | A stranger on the recovery screen understands it (copy test) |
+| **F70 Corrupt database** | Garbled file → recovery screen → restore latest → data back | No backup folder → restore disabled with its reason; share works | Corrupt + newer-data guard both apply → corrupt first | 4th corruption → 4 folders, none deleted (A-1) | Kill during the move aside | „התחל מחדש“ twice → empty app, copy kept | A stranger on the recovery screen understands it (copy test) |
 
 ## F66 — Watch workouts (FR-W01…W16)
 - **G1** [A] One 32-min RUN session with 5.1 km → one row `hc-<id>`, RUN, 32, 5100, HEALTH_CONNECT, journaled „מ-Health Connect“, not in the bar.
@@ -68,8 +68,8 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 - **G1** [A] Garbled `kalil.db` fixture → moved to `files/corrupt/<ts>/` → recovery screen → restore latest → data back, marker cleared.
 - **B1** [A] No backup folder → restore disabled with „אין גיבוי בתיקייה“; share works.
 - **M1** [A] Corrupt marker and a newer-data state → the corrupt screen first.
-- **E1** [A] Fourth corruption → the oldest copy pruned, 3 kept.
+- **E1** [A] Fourth corruption → four folders, none deleted (A-1).
 - **I1** [A] Kill during the move → the original is still there (delete only after a verified copy).
 - **R1** [A] „התחל מחדש“ needs two confirmations; the corrupt copy stays.
-- **R2** [A] Auto Backup rules exclude `restore-safety/` and `corrupt/` (XML test); `restore-safety/` keeps 3.
+- **R2** [A] Auto Backup rules exclude `restore-safety/` and `corrupt/` (XML test); every copy kept (A-1).
 - **U1** [A] Copy lint on the recovery screen (he/en).

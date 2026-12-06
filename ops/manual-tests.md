@@ -875,3 +875,15 @@ Each step: what to do, then [what you should see]. The automated part of each ca
   3. Settings › „חיבור ל-Claude“ › „עדכן עכשיו“ (only when the data repo is connected). [„אין אינטרנט כרגע. ננסה
      שוב לבד.“; no crash]
   4. Airplane mode off; wait a minute. [the sync runs by itself; the data repo has the changes]
+
+## QA pass 1.9.2 — corrupt database (F70, T631, A-5 [D]) · debug build only, ~10 min
+The Robolectric fixture already reaches Room's corruption callback (`F70CorruptDatabaseTest`); this checks the real
+device path once. Use a debug build with a backup folder set and a fresh backup in it.
+1. Settings › Backups › Back up now. Close Kalil and swipe it away.
+2. `adb shell run-as app.kalil.debug sh -c 'printf "%0100d" 0 | dd of=databases/kalil.db bs=1 count=100 conv=notrunc'`
+   (100 bytes of junk over the header; replace the package with the build's id).
+3. Open Kalil → „לא הצלחנו לפתוח את הנתונים“ (never Today, never onboarding).
+4. `adb shell run-as app.kalil.debug ls -R files/corrupt` → one `<stamp>/kalil.db` and `PENDING`.
+5. „שתף עותק לבדיקה“ → the share sheet offers `kalil.db` (or `kalil-db.zip`); cancel it.
+6. „שחזר מהגיבוי האחרון“ → Today with the data from step 1; `files/corrupt/<stamp>/kalil.db` is still there; `PENDING`
+   is gone. Settings › Backups › Back up now works again.

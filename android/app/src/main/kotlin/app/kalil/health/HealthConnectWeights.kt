@@ -51,6 +51,7 @@ class HealthConnectWeights
 
         /** Imports the last [days] days when the owner turned it on. Returns how many days changed. */
         suspend fun importIfEnabled(days: Long = DAYS): Int {
+            if (app.kalil.data.corrupt.CorruptionState.blocked()) return 0 // 012 A-2 (d): no import while damaged
             if (!settings.current().healthConnectWeight || !granted()) return 0
             return runCatching {
                 val now = Instant.ofEpochMilli(clock.nowMillis())

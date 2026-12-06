@@ -1395,6 +1395,14 @@
     <string name="newer_data_export">Share a copy of the data</string>
     <string name="newer_data_exported">✓ The copy is ready. Choose where to keep it, for example your Drive or a message to yourself.</string>
     <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
+    <!-- 012 FR-W71 (A-25): the recovery screen after a damaged database (copy.md › Corrupt database). -->
+    <string name="corrupt_title">We couldn\'t open your data</string>
+    <string name="corrupt_body">The file was kept aside, nothing was deleted. Restore your latest backup to continue.</string>
+    <string name="corrupt_restore">Restore latest backup</string>
+    <string name="corrupt_no_backup">No backup in the folder</string>
+    <string name="corrupt_share">Share a copy for checking</string>
+    <string name="corrupt_start_over">Start fresh</string>
+    <string name="corrupt_start_over_confirm">Start with an empty app? The damaged copy stays on the phone.</string>
     <string name="progress_needs_month">After a month of weigh-ins</string>
     <string name="review_send_to_claude">Send this photo to Claude</string>
     <string name="claude_food_no_github">This needs only the Claude app. “Claude reviews” under Advanced (GitHub) is a separate, optional extra.</string>
