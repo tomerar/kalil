@@ -71,7 +71,7 @@ class F171TrayStepRecreateTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val addFood = hasTestTag("method-manual") // only Add food has its methods
-    private val myFoods = hasText("My foods") and !hasClickAction() // My foods' title (Add food's „My foods“ is a button)
+    private val myFoods = hasText("My foods") and !hasClickAction() // its title (Add food's „My foods“ is a button)
 
     private fun only(screen: SemanticsMatcher, other: SemanticsMatcher) = compose.waitUntil(WAIT_MS) {
         compose.onAllNodes(screen).fetchSemanticsNodes().isNotEmpty() &&
