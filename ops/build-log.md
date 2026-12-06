@@ -3450,3 +3450,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Final gate (review 3) @QA-19: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
   :app:assembleDebug` green — :core 882/882, :app 2109 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture
   writer), goldens verified unchanged; `qa_coverage.py --check` 847/847. Schema 6 / backup format 4 untouched.
+- Fresh review 4 (adb77b1..85b6504, F1-71/F1-72): no S1/S2/product bug. Carried to 1.9.2, test hygiene only (no
+  behavior change, so no new gate round): (S3) `AddFlow.stepsClosed()` has no production caller and
+  `F113StepAddsReachTrayTest:159` drives it instead of `AddFlowSteps.left()` (the real path is covered by F170/F171 UI
+  tests) — point F113 at `AddFlowSteps.left()` and drop or mark `stepsClosed()` test-only; (S4) reword the KDoc note
+  "the KClass lookup reads it one change late" (KalilApp.kt:280) or cite it; a 306.6 → 307 assertion for
+  `TodayViewModel.plannedKcal` / HabitCards; a KDoc line that `AddFlowSteps` is process-wide.
