@@ -360,6 +360,19 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
 
     suspend fun setHealthConnectSteps(on: Boolean) = dataStore.edit { it[HC_STEPS] = on }
 
+    /**
+     * 012 FR-W01 (A-14): workouts from the watch through Health Connect, off by default. Not in [PortableSettings]: a
+     * Health Connect grant never travels with a backup, so backup format 4 and its fixtures stay as they are.
+     */
+    val healthConnectWorkouts: Flow<Boolean> = dataStore.data.map { it[HC_WORKOUTS] == true }
+
+    suspend fun setHealthConnectWorkouts(on: Boolean) = dataStore.edit { it[HC_WORKOUTS] = on }
+
+    /** 012 A-12 (as N-08): he said no to the workouts permission — the denied line stays until resolved. */
+    val healthWorkoutsDenied: Flow<Boolean> = dataStore.data.map { it[HC_WORKOUTS_DENIED] == true }
+
+    suspend fun setHealthWorkoutsDenied(on: Boolean) = dataStore.edit { it[HC_WORKOUTS_DENIED] = on }
+
     /** A new expiry date starts the reminders over. */
     suspend fun setTokenExpiry(date: String?) = dataStore.edit {
         if (date == null) it.remove(TOKEN_EXPIRES) else it[TOKEN_EXPIRES] = date
@@ -586,6 +599,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) : IntensitySo
         private val HC_WEIGHT = booleanPreferencesKey("health_connect_weight")
         private val HC_WEIGHT_DENIED = booleanPreferencesKey("health_connect_weight_denied")
         private val HC_STEPS = booleanPreferencesKey("health_connect_steps")
+        private val HC_WORKOUTS = booleanPreferencesKey("health_connect_workouts")
+        private val HC_WORKOUTS_DENIED = booleanPreferencesKey("health_connect_workouts_denied")
         private val WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
         private val BACKUP_COUNTS = stringPreferencesKey("last_backup_counts")
         private val TOKEN_EXPIRES = stringPreferencesKey("token_expires_on")

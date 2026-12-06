@@ -20,8 +20,8 @@
  {
   "release": "1.9.2",
   "task": "T623 HC workouts reader+import",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "T623WatchWorkoutsImportTest 17 + T623HealthConnectContractTest 5 green; JournalArchitectureTest green; ktlint+detekt green"
  },
  {
   "release": "1.9.2",

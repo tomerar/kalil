@@ -33,7 +33,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   `SleepLine` (FR-W34: < 6 h, until 14:00, once a day, never on a past day, dismissed day).
 
 ## Phase 2 — Workouts from the watch
-- [ ] **T623** Manifest permissions + rationale text (plan §2); `HealthConnectWorkouts` reader + import through
+- [x] **T623** Manifest permissions + rationale text (plan §2); `HealthConnectWorkouts` reader + import through
   `ChangeWriter` (`Source.HEALTH_CONNECT`, one group per run); `SettingsStore.healthConnectWorkouts`; foreground call in
   `KalilApplication`. Tests with a fake client: import, re-import (no change), edit then re-import (edit kept), delete
   then re-import (stays deleted), typed same day/type (skipped), closed day (imported, FR-W16).

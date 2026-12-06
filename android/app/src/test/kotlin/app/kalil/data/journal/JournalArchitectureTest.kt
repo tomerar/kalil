@@ -107,6 +107,7 @@ class JournalArchitectureTest {
             "widget/Widgets.kt",
             "widget/WaterTileService.kt",
             "health/HealthConnectWeights.kt",
+            "health/HealthConnectWorkouts.kt", // 012 FR-W10
         ).forEach { path ->
             assertWithMessage(path).that(sources.getValue(path).readText()).contains("ChangeSource(")
         }

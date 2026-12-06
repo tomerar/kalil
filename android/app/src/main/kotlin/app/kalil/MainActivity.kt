@@ -39,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     /** T583 (A-6): reminders re-arm when notifications become allowed again (no system broadcast for a grant). */
     @Inject lateinit var alarms: app.kalil.notify.AlarmCoordinator
 
+    /** 012 FR-W03 (a), A-7: workouts from the watch come in when Kalil comes to the foreground. */
+    @Inject lateinit var watchWorkouts: app.kalil.health.HealthConnectWorkouts
+
     /** Set in onCreate: a newer Kalil's data is on the phone — nothing touches the database. */
     private var newerData = false
 
@@ -70,6 +73,11 @@ class MainActivity : AppCompatActivity() {
     )
 
     private fun handle(intent: android.content.Intent?) {
+        // 012 A-13: Health Connect's "why does Kalil read this" opens Settings › Health, which says it.
+        HealthRationale.section(intent?.action)?.let { section ->
+            settingsSection.value = (settingsSection.value.first + 1) to section
+            return
+        }
         when (intent?.action) {
             // 003 T351: whatever was shared goes to the review screen; it says plainly if it isn't a Claude meal.
             android.content.Intent.ACTION_SEND -> {
@@ -212,6 +220,8 @@ class MainActivity : AppCompatActivity() {
         selectedDay.onAppStart()
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+        // 012 FR-W03 (a), A-7: the watch's workouts, at most once per 10 min (off = nothing is read, SC-W2).
+        lifecycleScope.launch { watchWorkouts.onForeground() }
     }
 
     override fun onResume() {
@@ -240,5 +250,16 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_SNAP_NOW = "request_snap_now"
         private const val KEY_CLOSE_DAY = "request_close_day"
         private const val KEY_CLOSE_DAY_DAY = "request_close_day_day"
+    }
+}
+
+/** 012 A-13: Health Connect's permission-rationale and permission-usage intents open Settings › Health. */
+internal object HealthRationale {
+    const val ACTION_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+    const val ACTION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
+
+    fun section(action: String?): app.kalil.ui.navigation.SettingsSection? = when (action) {
+        ACTION_RATIONALE, ACTION_USAGE -> app.kalil.ui.navigation.SettingsSection.HEALTH
+        else -> null
     }
 }
