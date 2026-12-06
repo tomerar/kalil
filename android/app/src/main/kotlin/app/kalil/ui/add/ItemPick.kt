@@ -5,6 +5,7 @@ import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.food.FoodAmount
 import app.kalil.food.MyFoods
 import app.kalil.ui.components.ItemSource
+import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.library.AmountDraft
 
 /**
@@ -102,5 +103,5 @@ object ItemPick {
         return MyFoods.item(def, amount)?.copy(name = f.name)
     }
 
-    private fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+    private fun String.num(): Double? = typedDecimal(this).takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 }

@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.day.DayStateKind
 import app.kalil.core.day.SkippedSlots
+import app.kalil.core.journal.Kind
+import app.kalil.core.journal.Source
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
@@ -27,6 +29,7 @@ import app.kalil.data.repo.SnapRequest
 import app.kalil.food.UndoEvent
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
+import app.kalil.qa.journalGroups
 import app.kalil.ui.eventually
 import app.kalil.ui.today.TodayRig
 import app.kalil.ui.today.scrollTo
@@ -101,6 +104,15 @@ class F41CloseDaySheetTest {
 
     private fun text(t: String) = hasText(t)
 
+    /**
+     * B41: the sheet's own snackbar Undo. The change bar under Today says „Undo“ too; until the journal's flow
+     * re-emits it can still be on an earlier change (the profile, the snapped photo), so `onAllNodes(Undo)[0]` could
+     * revert that one instead — gate run 1 failed FR-E08 at „the row comes back“ this way.
+     */
+    private val sheetUndo = hasText("Undo") and !androidx.compose.ui.test.hasAnyAncestor(
+        androidx.compose.ui.test.hasTestTag(app.kalil.ui.changes.CHANGE_BAR_TAG),
+    )
+
     private fun cd(t: String) = hasContentDescription(t)
 
     /** A TalkBack text with its number's bidi marks removed (Hebrew wraps digits, §11). */
@@ -164,6 +176,33 @@ class F41CloseDaySheetTest {
         compose.scrollTo("Close the day")
     }
 
+    /**
+     * D07 (owner decision, R3): a skip in the close-day sheet shows its Undo row inside the sheet, and the change bar
+     * holds the same change once — never a second Undo surface for it. The sheet's Undo reverts that journal group.
+     */
+    @Test
+    fun `D07 a skip in the sheet - its Undo row in the sheet, the change once on the bar, Undo reverts it`() {
+        show()
+        openSheet()
+        val before = rig.t.db.journalGroups().size
+        tap(text("I didn't eat")) // breakfast's row
+        until { SkippedSlots.decode(state()?.skippedSlots.orEmpty()) == setOf(MealSlot.BREAKFAST) }
+        node(text("Marked: didn't eat Breakfast"))
+        until { rig.barOnNewest() }
+        val skip = rig.t.db.journalGroups().drop(before).single()
+        assertThat(skip.kind).isNotEqualTo(Kind.REVERT)
+        assertThat(rig.bar.state.value!!.group.groupId).isEqualTo(skip.groupId) // the bar: this change
+        val bars = androidx.compose.ui.test.hasTestTag(app.kalil.ui.changes.CHANGE_BAR_TAG)
+        assertThat(compose.onAllNodes(bars).fetchSemanticsNodes().size).isAtMost(1) // once, never twice
+        assertThat(compose.onAllNodes(sheetUndo).fetchSemanticsNodes()).hasSize(1) // the sheet's own row
+        tap(sheetUndo)
+        until { state()?.skippedSlots == "" }
+        val after = rig.t.db.journalGroups().drop(before)
+        assertThat(after.map { it.kind }).containsExactly(skip.kind, Kind.REVERT).inOrder()
+        assertThat(after.last().revertsGroupId).isEqualTo(skip.groupId)
+        node(text("Missing: Breakfast, Lunch"))
+    }
+
     @Test
     fun `F41_B4 F41_R1 A-5 no food today - I didn't eat at all - two taps, FASTED, every window skipped, Undo`() {
         show()
@@ -199,6 +238,19 @@ class F41CloseDaySheetTest {
     }
 
     @Test
+    fun `BUG-078 P5-04 D-94 a closed day - home's next step asks for no meal, Reopen brings it back`() {
+        runBlocking { days.setState(today, DayStateKind.COMPLETE) }
+        show()
+        compose.scrollTo("Reopen")
+        until { rig.vm.state.value.dayState == DayStateKind.COMPLETE }
+        // Only food locks (D-94): water behind pace may still ask, a meal never.
+        assertThat(rig.vm.state.value.nextAction).isEqualTo(app.kalil.core.today.NextAction.DrinkWater(0, 2500))
+        tap(text("Reopen"))
+        until { state()?.state == null }
+        until { rig.vm.state.value.nextAction == app.kalil.core.today.NextAction.SnapFirstMeal }
+    }
+
+    @Test
     fun `FR-E08 A-4 Didn't eat - the row leaves with Undo, Today, the reminder and the widget read the skip`() {
         show(food = true) // 011 T611: the meal cards are in Food
         openSheet()
@@ -207,7 +259,7 @@ class F41CloseDaySheetTest {
         node(text("Marked: didn't eat Breakfast"))
         node(text("Missing: Lunch"))
         // Undo from the sheet's snackbar brings the row back.
-        tap(text("Undo"))
+        tap(sheetUndo)
         until { state()?.skippedSlots == "" }
         node(text("Missing: Breakfast, Lunch"))
         // Skip lunch: Today's lunch card shows the quiet line; no hero, no snap chip, no reminder, ticked widget row.
@@ -259,7 +311,7 @@ class F41CloseDaySheetTest {
         val e = runBlocking { rig.food.get(id) }!!
         assertThat(e.entry.source).isEqualTo(FoodSource.ESTIMATE)
         assertThat(e.entry.photoPath).isEqualTo("photos/missing.jpg")
-        tap(text("Undo"))
+        tap(sheetUndo)
         until { runBlocking { rig.food.get(id) }?.entry?.aiStatus == AiStatus.PENDING }
     }
 
@@ -294,6 +346,39 @@ class F41CloseDaySheetTest {
         // Process death: a new view model on the same saved state reads the same day.
         val again = rig.newCloseVm()
         until { again.state.value.data?.day == today }
+    }
+
+    /**
+     * J20 (close-day half): a process death with the sheet open after one row was logged — the restored sheet on a
+     * new view model finishes the job: Close the day writes one DAY group, the estimate is not written twice, and the
+     * process death itself journaled nothing.
+     */
+    @Test
+    fun `J20 F41_I1 process death with the sheet open - the new view model closes the day once, nothing doubled`() {
+        profile()
+        val tester = StateRestorationTester(compose)
+        tester.setContent { rig.TodayWithCloseDay() }
+        until { !rig.vm.state.value.loading }
+        openSheet()
+        tap(cd("Regular meal, 700 calories, log"))
+        until { live().size == 1 }
+        val groups = rig.t.db.journalGroups()
+        tester.emulateSavedInstanceStateRestore()
+        rig.restartClose() // the process came back: a new view model over the same saved state
+        until { rig.closeRestarted?.state?.value?.data?.day == today }
+        node(text("Close the day") and heading)
+        node(text("Missing: Breakfast"))
+        assertThat(rig.t.db.journalGroups()).isEqualTo(groups) // nothing written by the restore
+        tap(cd("Regular meal, 500 calories, log"))
+        until { live().size == 2 }
+        node(text("All logged"))
+        tap(closeButton)
+        until { state()?.state == DayStateKind.COMPLETE }
+        assertThat(live().map { it.entry.mealSlot }).containsExactly(MealSlot.LUNCH, MealSlot.BREAKFAST)
+        assertThat(live().map { it.kcal }).containsExactly(700.0, 500.0)
+        val added = rig.t.db.journalGroups().drop(groups.size)
+        assertThat(added.map { it.kind }).containsExactly(Kind.ADD, Kind.DAY).inOrder()
+        assertThat(added.map { it.source }.toSet()).containsExactly(Source.APP)
     }
 
     @Test

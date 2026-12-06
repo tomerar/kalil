@@ -167,4 +167,30 @@ class F17LifeModesTest : FlowTest() {
         modes.choose(LifeMode.NORMAL, days = 3) // Normal never has a planned end
         assertThat(modes.current()).isEqualTo(LifeMode.NORMAL)
     }
+
+    /**
+     * F17 I1 (added 1.9.1 finish): a reboot while Sick — a fresh process re-arms the reminders from saved state and
+     * they still follow Sick (the meal nag is dropped, water helps); after the planned end Normal brings the meal back.
+     */
+    @Test
+    fun `F17_I1 reboot while Sick - re-armed reminders still follow Sick, after its end the meal comes back`() =
+        runTest {
+            BackupSeed.seed(t.db)
+            modes.set(LifeMode.SICK, plannedEnd = LocalDate.of(2026, 11, 8))
+            // The reboot: new objects over the same database, and the boot's recompute.
+            val coordinator = app.kalil.notify.AlarmCoordinator.local(ctx, t.db, t.dayClock)
+            val reminders = ReminderScheduler(ctx, t.db, ReminderRepository(t.db, t.dayClock), t.dayClock, coordinator)
+                .apply { createChannels() }
+            coordinator.recompute()
+            assertThat(FakeAlarms.keys()).containsKey(app.kalil.core.notify.AlarmChannel.WATER.name)
+            reminders.fire(ReminderType.MEAL, MealSlot.DINNER)
+            assertThat(nm.allNotifications).isEmpty() // still Sick: no meal nag
+            reminders.fire(ReminderType.WATER, null)
+            assertThat(nm.allNotifications).hasSize(1)
+            t.advance(2 * 24 * 60 * 60_000L) // Mon 11-09 13:00: past the planned end
+            coordinator.recompute()
+            assertThat(modes.current()).isEqualTo(LifeMode.NORMAL)
+            reminders.fire(ReminderType.MEAL, MealSlot.DINNER)
+            assertThat(nm.allNotifications).hasSize(2) // the meal reminder is back
+        }
 }

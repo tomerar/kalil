@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kalil.core.food.roundKcal
 import app.kalil.core.habits.FastHistory
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.logicalday.LogicalDay
@@ -19,7 +20,6 @@ import app.kalil.core.today.NoteRef
 import app.kalil.core.today.SlotState
 import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.MealWindowDao
-import app.kalil.data.entity.MealWindowEntity
 import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.EntryWithItems
@@ -34,6 +34,7 @@ import app.kalil.domain.CurrentTarget
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
 import app.kalil.food.offer
+import app.kalil.food.snapPhoto
 import app.kalil.ui.components.EntryBadge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -291,7 +292,7 @@ class TodayViewModel
                 list.mapNotNull { f -> kcal[f.id]?.let { app.kalil.core.food.search.SuggestRules.Candidate(f.id, it) } }
             val ids = app.kalil.core.food.search.SuggestRules.craving(candidates(usual), candidates(favorites), left)
             val byId = (usual + favorites).associateBy { it.id }
-            plannedKcal = ids.associateWith { (kcal[it] ?: 0.0).toInt() }
+            plannedKcal = ids.associateWith { (kcal[it] ?: 0.0).roundKcal() }
             return ids.mapNotNull { byId[it] }
         }
 
@@ -414,12 +415,21 @@ class TodayViewModel
             viewModelScope.launch {
                 clearSelection()
                 val targets = days.distinct().map { app.kalil.core.food.CopyPlan.Target(it, slot) }
-                val event = when {
-                    targets.isEmpty() -> null
-                    copy -> food.copy(ids, targets)
-                    else -> food.move(ids, targets.first())
+                val write: suspend () -> Unit = {
+                    val event = when {
+                        targets.isEmpty() -> null
+                        copy -> food.copy(ids, targets)
+                        else -> food.move(ids, targets.first())
+                    }
+                    event?.let(undoEvents::emit)
                 }
-                event?.let(undoEvents::emit)
+                try {
+                    write()
+                } catch (e: app.kalil.data.journal.DayClosedException) {
+                    // F1-20 (D-94): once reopened, this same move/copy runs here and offers its Undo.
+                    food.changes.dayLockAsks.instead(e, write)
+                    throw e
+                }
             }
 
         /**
@@ -507,14 +517,16 @@ class TodayViewModel
             }
             viewModelScope.launch {
                 if (food.get(shot.entryId) != null) return@launch
-                val path = photos?.let { store -> runCatching { store.keep(shot.raw) }.getOrNull() }
-                if (path == null) {
+                // F1-02: the shot leaves cache/capture only once its entry is written (a closed day asks first).
+                val out = photos?.let { store ->
+                    food.snapPhoto(store, shot.raw, { app.kalil.data.repo.SnapRequest(shot.entryId, it, shot.slot) }) {
+                        undoEvents.emit(it.undo.with(snapSlot = shot.slot))
+                    }
+                }
+                if (out == null) {
                     shot.raw.delete()
                     _notices.tryEmit(TodayNotice.SNAP_FAILED)
-                    return@launch
                 }
-                val out = food.snap(app.kalil.data.repo.SnapRequest(shot.entryId, path, shot.slot))
-                if (out is app.kalil.data.repo.LogOutcome.Logged) undoEvents.emit(out.undo.with(snapSlot = shot.slot))
             }
         }
 
@@ -543,21 +555,6 @@ class TodayViewModel
 
         private fun takeSelection(): List<String> =
             (picked.value.ids intersect dayIds()).toList().also { clearSelection() }
-
-        /**
-         * CR-13 / D4-06 (G11): the food items deleted with [ids] just now — the snackbar says "Meal deleted · 3
-         * items". 0 = not known (then the copy counts the meals).
-         */
-        suspend fun deletedItemCount(ids: List<String>): Int = runCatching {
-            food.deletedSince(clock.nowMillis() - DELETED_LOOKBACK_MS).filter {
-                it.entry.id in ids
-            }.sumOf { it.items.size }
-        }.getOrDefault(0)
-
-        /** FT-21: where a move put the meal — its meal and day now; null = gone meanwhile. */
-        suspend fun movedTo(event: UndoEvent.Moved): Pair<MealSlot, String>? =
-            runCatching { food.get(event.entryId)?.entry?.takeIf { it.deletedAt == null } }.getOrNull()
-                ?.let { it.mealSlot to it.logicalDay }
 
         /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
         fun deleteSelected() = viewModelScope.launch {
@@ -767,8 +764,8 @@ class TodayViewModel
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), null)
 
         /**
-         * Yes moves the window (its reminder follows) — FT-09: with "Meal time moved · Undo" ([mealMoveUndo]); No isn't
-         * asked again for 14 days.
+         * Yes moves the window (its reminder follows) — FT-09: one journaled change, undone by the change bar (R3); No
+         * isn't asked again for 14 days.
          */
         fun answerMealMove(move: Boolean) = viewModelScope.launch {
             val s = mealMove.value ?: return@launch
@@ -777,17 +774,8 @@ class TodayViewModel
                 moves.decline(s.slot)
                 return@launch
             }
-            val before = mealWindows.all().firstOrNull { it.mealSlot == s.slot && it.deletedAt == null }
             moves.accept(s)
-            before?.let { mealMoveUndos.emit(it) }
         }
-
-        private val mealMoveUndos = kotlinx.coroutines.flow.MutableSharedFlow<MealWindowEntity>(extraBufferCapacity = 1)
-
-        /** FT-09: the window as it was before "Move" — Undo puts it back ([undoMealMove]). */
-        val mealMoveUndo: kotlinx.coroutines.flow.SharedFlow<MealWindowEntity> = mealMoveUndos
-
-        fun undoMealMove(before: MealWindowEntity) = viewModelScope.launch { habits.moveWindow(before) }
 
         /** DR-33: the running fast, as minutes of the day in the phone's zone. */
         private fun fastTimes(logs: List<app.kalil.data.entity.FastLogEntity>): FastTimesUi? {
@@ -861,7 +849,8 @@ class TodayViewModel
         ): TodayUiState {
             val target = profile?.let { CurrentTarget.kcal(it, weightKg, d.day, history) } ?: 0
             val counted = d.entries.filter { it.counts }
-            val eaten = counted.sumOf { it.kcal }.toInt()
+            // BUG-075: rounded like the meal tray, the edit sheet and History — never cut (307.5 → 308, not 307).
+            val eaten = counted.sumOf { it.kcal }.roundKcal()
             val bySlot = d.entries.groupBy { it.entry.mealSlot }
             // CR-09: a caloric drink's own food (from the drinks diary) counts its calories, but it isn't a meal — it
             // never marks a meal logged (meal states, the log ring, the next action). CR2-02: only while it is just the
@@ -921,6 +910,7 @@ class TodayViewModel
                     mealNudges,
                     sources,
                     yesterday,
+                    dayClosed = reading(d, windows).state != null,
                 ),
                 meals = sections + otherSection,
                 dayState = reading(d, windows).state,
@@ -989,12 +979,12 @@ class TodayViewModel
         private suspend fun chip(u: app.kalil.food.UsualFood): UsualChip? = when (u) {
             is app.kalil.food.UsualFood.Mine -> {
                 val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(u.food, library.usual(u.food)) ?: return null
-                UsualChip(u.food.id, u.food.name, kcal.roundToIntSafe(), u)
+                UsualChip(u.food.id, u.food.name, kcal.roundKcal(), u)
             }
             is app.kalil.food.UsualFood.Basic -> {
                 val f = app.kalil.food.BankFoods.transient(u.food, hebrew)
                 val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(f, app.kalil.food.MyFoods.usual(f)) ?: return null
-                UsualChip(u.food.link, f.name, kcal.roundToIntSafe(), u)
+                UsualChip(u.food.link, f.name, kcal.roundKcal(), u)
             }
         }
 
@@ -1105,12 +1095,10 @@ class TodayViewModel
                 else -> entry?.kcal ?: 0.0
             }
             val time = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
-            WaterItem(w.id, time, w.ml, w.drink, kcal.roundToIntSafe(), min)
+            WaterItem(w.id, time, w.ml, w.drink, kcal.roundKcal(), min)
         }
 
-        private fun Double.roundToIntSafe(): Int = if (isFinite()) kotlin.math.round(this).toInt() else 0
-
-        private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.toInt()
+        private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.roundKcal()
 
         private fun List<EntryWithItems>.ui(portions: Map<String, Set<String>>) =
             sortedBy { it.entry.loggedAt }.map { e ->
@@ -1126,7 +1114,7 @@ class TodayViewModel
                     id = e.entry.id,
                     name = e.items.joinToString(" + ") { it.name }.ifBlank { e.entry.note.orEmpty() },
                     needsReview = !e.counts,
-                    kcal = e.kcal.toInt(),
+                    kcal = e.kcal.roundKcal(),
                     proteinG = e.proteinG.toInt(),
                     carbsG = e.carbsG.toInt(),
                     fatG = e.fatG.toInt(),
@@ -1153,7 +1141,6 @@ class TodayViewModel
             const val USUAL_CHIPS = 3
 
             private const val TICK_MILLIS = 60_000L
-            private const val DELETED_LOOKBACK_MS = 60 * 60_000L
 
             /**
              * How far back ‹ and History's calendar reach (T416, L9: was a week). Ten years = any day he has logged;

@@ -1,6 +1,7 @@
 package app.kalil.ui.areas
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +22,7 @@ import app.kalil.ui.progress.ProgressUiState
 import app.kalil.ui.progress.WeighInsViewModel
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -40,6 +42,13 @@ class T610AreasTest {
     private val changes = ChangeWriter(t.db, t.dayClock, stamps)
 
     @After fun close() = t.close()
+
+    /** QA-21: a repository write from the test, run off Main while Main keeps idling (so the app's own work ends). */
+    private fun <T> offMain(block: suspend () -> T): T {
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).async { block() }
+        compose.eventually { job.isCompleted }
+        return runBlocking { job.await() }
+    }
 
     @Test
     fun `T610 Weight area - a weigh-in opens its editor, Delete is journaled, Changes is one tap`() {
@@ -65,6 +74,50 @@ class T610AreasTest {
         compose.onNodeWithText("Weigh in").performClick() // „שקילה“ opens the 1.8 weight dialog
         compose.waitUntilAtLeastOneExists(hasText("Save"), 10_000)
         assertThat(weighed).isNull()
+    }
+
+    /**
+     * D21 (R4): a weigh-in deleted in the Weight area, then a new weigh-in the same day — the delete's Restore in
+     * „שינויים“ says it was changed since and writes nothing: one live weigh-in a day.
+     */
+    @Test
+    fun `D21 R4 in the Weight area - Restore of a deleted weigh-in after a new one says so, one weigh-in stays`() {
+        val weights = WeightRepository(t.db.weightEntryDao(), t.dayClock, stamps, changes)
+        val old = runBlocking { weights.logToday(82.0) }
+        val vm = WeighInsViewModel(weights)
+        val sheet = app.kalil.ui.changes.ChangesViewModel(
+            app.kalil.data.journal.ChangeJournalRepository(t.db, changes),
+            t.dayClock,
+        ).also { it.tapWindowMs = 0 }
+        var inChanges by androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            KalilTheme {
+                if (inChanges) {
+                    val ui by sheet.state.collectAsStateWithLifecycle()
+                    ui?.let { app.kalil.ui.changes.ChangesContent(it, sheet, onOpenRecentlyDeleted = {}) }
+                } else {
+                    val rows by vm.rows.collectAsStateWithLifecycle()
+                    WeightAreaScreen(ProgressUiState(), rows, {}, { inChanges = true }, {}, vm::edit, vm::delete)
+                }
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText("82", substring = true), 10_000)
+        compose.onAllNodes(hasText("82", substring = true) and androidx.compose.ui.test.hasClickAction())[0]
+            .performClick() // its editor
+        compose.onNodeWithTag("weight_delete").performClick()
+        compose.eventually { runBlocking { t.db.weightEntryDao().get(old.id) }?.deletedAt != null }
+        // QA-21 (the gate's 15-min hang): the Delete's coroutine still holds the repository's write lock after its
+        // commit until it resumes on Main; a runBlocking write here blocked Main and waited for that lock forever.
+        val fresh = offMain { weights.logToday(81.6) } // weighed again
+        val before = runBlocking { t.db.changeJournalDao().count() }
+        compose.onNodeWithContentDescription("Changes").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Restore"), 10_000)
+        compose.onNodeWithText("Restore").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("can’t be undone here", substring = true), 10_000)
+        assertThat(runBlocking { t.db.changeJournalDao().count() }).isEqualTo(before)
+        val live = runBlocking { t.db.weightEntryDao().all() }.filter { it.deletedAt == null }
+        assertThat(live.map { it.id }).containsExactly(fresh.id)
+        assertThat(live.single().kg).isEqualTo(81.6)
     }
 
     @Test

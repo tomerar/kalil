@@ -13,6 +13,9 @@ not to pay. The builder session has the Android SDK; GitHub's REST API still wor
    owner to press **Actions › release › Run workflow** on `main`. It creates the `v<version>` tag and publishes
    `kalil.apk` + `kalil.apk.sha256` (and `kalil-<version>.apk`, its SHA-256 and the mapping) as **Latest**. Without
    Actions minutes there is no public release: stop here and tell the owner. Never sign a public APK locally.
+   Gradle enforces this too (1.9.1, F1-39): `buildSrc/SigningGuard.kt`, run before `preReleaseBuild`, refuses
+   `KALIL_CHANNEL=release` signed with the debug certificate, **even with** `-Pkalil.allowDebugSignedRelease=true`
+   (the override is only for non-release experiments). Release.yml's apksigner check stays the second guard.
 4. **Internal builds only:** `beta-build` (`app.kalil.beta`, the fixed debug key) and `dev-build` (`app.kalil.dev`) are
    Actions artifacts, never releases. A local beta build (below) is only for the owner's existing `app.kalil.beta`
    install, sent as a chat file if he asks — never published, never linked:

@@ -79,6 +79,7 @@ class D1104MedAreaCardTest {
     private fun show() {
         rig.withMed = true
         compose.setContent { rig.Today() }
+        until { rig.screenLoaded() } // B41: tap once the screen is in
         card()
     }
 
@@ -101,7 +102,7 @@ class D1104MedAreaCardTest {
             ).fetchSemanticsNodes().isNotEmpty()
         }
         assertThat(anyTagStartsWith("med_undo_")).isFalse() // never two Undo surfaces for one change
-        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
+        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) && rig.barOnNewest() } // B41: the dose's own bar
         rig.bar.act()
         until { rows().isEmpty() }
         until { shown("med_taken_$id") }

@@ -1,22 +1,30 @@
 package app.kalil.ui.more
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.journal.Kind
+import app.kalil.qa.journalGroups
 import app.kalil.ui.KalilApp
+import app.kalil.ui.clickOnScreen
 import app.kalil.ui.createHiltComposeRule
+import app.kalil.ui.eventually
 import app.kalil.ui.navigation.ClaudeRoute
 import app.kalil.ui.navigation.MoreRoute
 import app.kalil.ui.navigation.ProgressRoute
@@ -28,6 +36,7 @@ import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +59,10 @@ class T612NavigationTest {
     val compose = createHiltComposeRule()
 
     private lateinit var nav: NavHostController
+
+    @javax.inject.Inject lateinit var db: app.kalil.data.KalilDatabase
+
+    @javax.inject.Inject lateinit var food: app.kalil.data.repo.FoodRepository
 
     @Before fun inject() = hilt.inject()
 
@@ -137,6 +150,119 @@ class T612NavigationTest {
         on(MoreRoute::class)
     }
 
+    /** The change bar's sentence, wherever it is (one host above every tab). */
+    private val barSoup = hasText("Deleted: \u2068Soup\u2069", substring = true)
+
+    /**
+     * J7 (F61_I2, ux §6.3 „a tab switch does NOT hide it“): a meal deleted on Food keeps its bar on Progress and More;
+     * its Undo tapped on More brings it back, and „Delete again“ on Today deletes it again — one bar, one group each.
+     */
+    @Test
+    fun `J7 F61_I2 a delete on Food keeps its bar on Progress and More - Undo there, then Delete again on Today`() {
+        val id = runBlocking {
+            food.log(
+                app.kalil.data.repo.LogRequest(
+                    app.kalil.core.model.FoodSource.MANUAL,
+                    listOf(
+                        app.kalil.data.repo.NewItem(
+                            "Soup",
+                            300.0,
+                            220.0,
+                            10.0,
+                            20.0,
+                            8.0,
+                            app.kalil.core.model.ItemOrigin.MANUAL,
+                        ),
+                    ),
+                    app.kalil.core.model.MealSlot.LUNCH,
+                ),
+            ).entryId
+        }
+
+        fun deletedAt() = runBlocking { db.foodEntryDao().get(id) }!!.deletedAt
+        app()
+        // Scripted taps follow each other at once (R11's 500 ms double-tap window has its own tests).
+        androidx.lifecycle.ViewModelProvider(compose.activity)[app.kalil.ui.changes.ChangeBarViewModel::class.java]
+            .tapWindowMs = 0
+        tab("Food")
+        on(app.kalil.ui.navigation.FoodRoute::class)
+        val more = hasContentDescription("More options: Soup")
+        compose.waitUntilAtLeastOneExists(more, 10_000)
+        compose.onNode(more).clickOnScreen()
+        compose.waitUntilAtLeastOneExists(hasText("Delete"), 10_000)
+        compose.onNodeWithText("Delete").performClick()
+        compose.eventually { deletedAt() != null }
+        compose.waitUntilAtLeastOneExists(barSoup, 10_000)
+        tab("Progress")
+        on(ProgressRoute::class)
+        compose.waitUntilAtLeastOneExists(barSoup, 10_000)
+        assertThat(compose.onAllNodes(barSoup).fetchSemanticsNodes()).hasSize(1)
+        tab("More")
+        on(MoreRoute::class)
+        compose.waitUntilAtLeastOneExists(barSoup, 10_000)
+        assertThat(compose.onAllNodes(barSoup).fetchSemanticsNodes()).hasSize(1)
+        compose.onNode(hasText("Undo") and hasAnyAncestor(hasTestTag(app.kalil.ui.changes.CHANGE_BAR_TAG)))
+            .clickOnScreen()
+        compose.eventually { deletedAt() == null }
+        compose.waitUntilAtLeastOneExists(hasText("Delete again"), 10_000)
+        tab("Today")
+        on(TodayRoute::class)
+        compose.waitUntilAtLeastOneExists(hasText("Delete again"), 10_000)
+        assertThat(compose.onAllNodes(hasTestTag(app.kalil.ui.changes.CHANGE_BAR_TAG)).fetchSemanticsNodes()).hasSize(1)
+        compose.onNodeWithText("Delete again").clickOnScreen()
+        compose.eventually { deletedAt() != null }
+        val g = db.journalGroups()
+        assertThat(g.map { it.kind }).containsExactly(Kind.ADD, Kind.DELETE, Kind.REVERT, Kind.REVERT).inOrder()
+        assertThat(g.drop(1).map { it.source }.toSet()).containsExactly(app.kalil.core.journal.Source.APP)
+        assertThat(g[2].revertsGroupId).isEqualTo(g[1].groupId)
+        assertThat(g[3].revertsGroupId).isEqualTo(g[2].groupId)
+    }
+
+    /**
+     * D01 (owner decision, ux §2): home has no FAB — the main button lives on Food. D02 (round 4): Food's „+ הוסף“ on a
+     * meal opens Add food for that meal directly, with no capture sheet in between.
+     */
+    @Test
+    fun `D01 D02 home has no Log something button, Food has one - Food's Add to Lunch opens Add food for lunch`() {
+        runBlocking {
+            // his day's meals, as onboarding saves them
+            val now = System.currentTimeMillis()
+            db.mealWindowDao().upsertAll(
+                app.kalil.core.habits.DefaultSchedule.mealWindows.map {
+                    app.kalil.data.entity.MealWindowEntity(
+                        it.slot.name,
+                        now,
+                        now,
+                        null,
+                        it.slot.name,
+                        it.slot,
+                        it.startMin,
+                        it.endMin,
+                    )
+                },
+            )
+        }
+        app()
+        on(TodayRoute::class)
+        compose.waitUntilAtLeastOneExists(hasText("Food") and isSelectable(), 10_000)
+        compose.waitForIdle()
+        assertThat(compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes()).isEmpty()
+        tab("Food")
+        on(app.kalil.ui.navigation.FoodRoute::class)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        assertThat(compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes()).hasSize(1)
+        val add = hasContentDescription("Add to Lunch")
+        compose.eventually {
+            // the meals are in a lazy list: Lunch may be below the fold
+            runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(add) }.isSuccess
+        }
+        compose.onNode(add).clickOnScreen()
+        on(app.kalil.ui.navigation.AddFoodDest::class)
+        val dest = nav.currentBackStackEntry!!.toRoute<app.kalil.ui.navigation.AddFoodDest>()
+        assertThat(dest.slot).isEqualTo("LUNCH")
+        assertThat(compose.onAllNodes(hasText(CAPTURE_SHEET)).fetchSemanticsNodes()).isEmpty() // no sheet between
+    }
+
     @Test
     fun `F65_B1 ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
         app(openFeed = 1)
@@ -148,3 +274,4 @@ class T612NavigationTest {
 }
 
 private const val BACK_MS = 2_000L
+private const val CAPTURE_SHEET = "What to log?"

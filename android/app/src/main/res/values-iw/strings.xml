@@ -3,12 +3,10 @@
     <string name="app_name">קליל</string>
 
     <string name="nav_today">היום</string>
-    <string name="nav_diary">יומן</string>
     <string name="nav_progress">התקדמות</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">הגדרות</string>
     <string name="cd_back">חזרה</string>
-    <string name="coming_soon">יגיע בגרסה הבאה.</string>
 
     <string name="settings_language">שפה</string>
 
@@ -18,7 +16,6 @@
     <string name="unit_kg">ק״ג</string>
 
     <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
-    <string name="ring_water">מים</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
@@ -206,13 +203,9 @@
 
     <string name="add_food_title">הוספת מזון</string>
     <string name="add_food_search">חפש במזונות שלך</string>
-    <string name="add_food_search_all">חפש מזון</string>
-    <string name="add_food_favorites">מועדפים</string>
-    <string name="add_food_recents">אחרונים</string>
     <string name="add_food_results">תוצאות</string>
     <string name="add_food_no_favorites">ארוחה שתסמן כמועדפת תופיע כאן</string>
     <string name="manual_title">הזנה ידנית</string>
-    <string name="edit_entry_title">עריכת רישום</string>
     <string name="manual_name">מזון</string>
     <string name="manual_kcal">קלוריות</string>
     <string name="manual_grams">כמות</string>
@@ -247,6 +240,7 @@
 
     <string name="barcode_scanning">קורא את הברקוד…</string>
     <string name="barcode_none">לא נמצא ברקוד בתמונה. נסה שוב מקרוב ובתאורה טובה.</string>
+    <string name="barcode_camera_off">המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או לחזור ולהוסיף את האוכל בדרך אחרת.</string>
     <string name="barcode_scan_again">סרוק שוב</string>
     <string name="barcode_offline">אין חיבור לחיפוש המוצר. נסה שוב, או מלא את הערכים למטה.</string>
     <string name="barcode_unknown">המוצר %1$s עוד לא מוכר — הוסף אותו פעם אחת וקליל יזכור.</string>
@@ -318,13 +312,7 @@
     <string name="sync_replace_github">החלף את GitHub בנתונים של הטלפון הזה</string>
     <string name="sync_error_public">התיקייה ב-GitHub ציבורית, ולכן קליל לא שלח אליה כלום. הפוך אותה לפרטית ב-GitHub (בתיקייה: Settings, ואז Change visibility) או בחר תיקייה אחרת בהגדרות ‹ Claude.</string>
     <string name="sync_error_repo">לא מצאנו את התיקייה של Claude ב-GitHub. בדוק את השם שלה בהגדרות ‹ Claude.</string>
-    <string name="water_sheet_title">מים היום</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
-    <string name="water_custom">כמות אחרת (%1$s)</string>
-    <string name="water_empty">עדיין לא נרשמו מים היום</string>
-    <string name="water_remove">הסר %1$s מ״ל מ-%2$s</string>
-    <string name="snack_water_added">מים נוספו</string>
-    <string name="snack_water_removed">המים הוסרו</string>
     <string name="channel_water">שתייה</string>
     <string name="channel_meals">ארוחות</string>
     <string name="channel_weigh">שקילה</string>
@@ -371,8 +359,6 @@
     <string name="reminder_shorter_interval">להזכיר יותר (מרווח קצר יותר)</string>
     <string name="reminder_longer_interval">להזכיר פחות (מרווח ארוך יותר)</string>
     <string name="reminder_in_quiet">השעה הזו בתוך שעות השקט ולכן לא תוצג — בחר שעה מחוץ להן.</string>
-    <string name="day_complete">רשמתי את כל מה שאכלתי היום</string>
-    <string name="day_complete_hint">כל מה שאכלת היום רשום. ימים שרשמת בהם הכל הופכים את היעד השבועי למדויק יותר.</string>
     <string name="channel_target">יעד שבועי</string>
     <string name="weekly_title">היעד שלך השבוע: %1$s קק״ל</string>
     <string name="weekly_title_same">היעד שלך נשאר %1$s קק״ל</string>
@@ -381,7 +367,7 @@
     <string name="weekly_not_enough">רק %1$d מתוך 14 הימים האחרונים היו מלאים (צריך %2$d), ולכן שום דבר לא השתנה. רשום הכול או סמן ימים כמלאים — בשבוע הבא זה יהיה מדויק יותר.</string>
     <string name="weekly_goal_reached">הגעת למשקל היעד 🎉 עבור לשמירה במסך ההתקדמות כדי לשמור עליו.</string>
     <string name="weekly_regain">המגמה שלך גבוהה ביותר מ-1.5 ק״ג מהיעד כבר שבוע. כמה ימים מסודרים יחזירו אותה — היעד שלך מכוון לזה.</string>
-    <string name="weight_unusual">זה יותר מ-2 ק״ג מהמגמה שלך — טעות הקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.</string>
+    <string name="weight_unusual">זה יותר מ-2 ק״ג מהמגמה שלך — אולי ספרה התחלפה בהקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.</string>
     <string name="weight_save_anyway">שמור בכל זאת</string>
     <string name="progress_empty_title">עדיין אין שקילות</string>
     <string name="progress_empty_body">שקול את עצמך כמה בקרים השבוע — קו המגמה מחליק את תנודות המים היומיות.</string>
@@ -546,7 +532,6 @@
     <string name="walk_title">הליכה קצרה?</string>
     <string name="walk_text_steps">%1$s מתוך %2$s צעדים עד עכשיו. עשר דקות בחוץ עוזרות.</string>
     <string name="walk_text">עשר דקות בחוץ עוזרות.</string>
-    <string name="tile_workouts">אימונים השבוע</string>
     <string name="tile_micro">תרגילים קצרים</string>
     <string name="tile_steps_enable">חבר צעדים מהטלפון</string>
     <string name="tile_log">רשום</string>
@@ -646,14 +631,6 @@
     <!-- T449 fixes 2 -->
     <string name="restore_held_gone">השחזור הזה כבר הופסק. הנתונים שלך נשארו כמו שהיו.</string>
     <!-- Phase 21 edit -->
-    <string name="snack_edited">הארוחה עודכנה</string>
-    <string name="snack_moved">הועבר</string>
-    <string name="snack_copied">נוסף עותק</string>
-    <plurals name="snack_deleted_many">
-        <item quantity="one">פריט אחד נמחק</item>
-        <item quantity="two">נמחקו %1$d פריטים</item>
-        <item quantity="other">נמחקו %1$d פריטים</item>
-    </plurals>
     <string name="edit_sheet_title">עריכת ארוחה · %1$d קק״ל</string>
     <string name="edit_amount_of">כמות של %1$s</string>
     <string name="edit_unit_g">גרם</string>
@@ -742,8 +719,6 @@
     <string name="my_recipe_ingredients">מרכיבים</string>
     <string name="my_meal_items">מה יש בה</string>
     <string name="my_recipe_add_ingredient">+ הקלד פריט</string>
-    <string name="my_recipe_search">הוסף מהאוכל שלי</string>
-    <string name="my_recipe_pick">הוסף את %1$s</string>
     <string name="my_recipe_cooked">משקל כולל אחרי הבישול</string>
     <string name="my_recipe_cooked_hint">שקול את כל התבשיל אחרי הבישול (בלי הסיר). אחר כך רושמים לפי גרמים או לפי חלק.</string>
     <string name="my_recipe_total">הכל: %1$s קק״ל</string>
@@ -802,7 +777,6 @@
     <string name="add_to_meal_cd">הוסף ל%1$s</string>
     <string name="relog_amount_label">בחר כמות</string>
     <string name="relog_quick_cd">רשום %1$s, בכמות הרגילה</string>
-    <string name="quick_kcal">קלוריות מהירות</string>
     <string name="quick_kcal_item">קלוריות מהירות</string>
     <string name="amount_times_one">×1</string>
     <string name="amount_half_cd">חצי מהכמות הרגילה</string>
@@ -851,7 +825,6 @@
     <string name="drink_other">משקה אחר</string>
     <string name="drinks_amount">%1$s · %2$s</string>
     <string name="drinks_add_last">+ אחרון · %1$s</string>
-    <string name="drinks_add_last_short">+ אחרון</string>
     <string name="drinks_add_again_cd">רשום שוב: %1$s</string>
     <string name="drinks_add_cup_cd">רשום %1$s</string>
     <string name="drinks_other">אחר…</string>
@@ -880,8 +853,6 @@
     <string name="drinks_week_cd">שתייה ב-7 הימים האחרונים, מהישן לחדש: %1$s מ״ל</string>
     <string name="drinks_on_day">ביום %1$s</string>
     <string name="drinks_empty">עוד לא נרשמה שתייה ביום הזה</string>
-    <string name="snack_drink_saved">נשמר · %1$s</string>
-    <string name="snack_drink_removed">המשקה הוסר</string>
     <string name="fluid_goal_title">יעד שתייה יומי</string>
     <string name="fluid_goal_value">%1$s מ״ל ביום</string>
     <string name="fluid_goal_less_cd">הורד את היעד ב-%1$s מ״ל</string>
@@ -908,7 +879,6 @@
     <string name="history_empty_title">הימים שלך יופיעו כאן</string>
     <string name="history_empty_body">כל יום שתרשום יופיע כאן, החדש ביותר למעלה. הקש על יום כדי לראות אותו או להוסיף ארוחה ששכחת.</string>
     <!-- Phase 22 claude meals -->
-    <string name="snack_claude_updated">הארוחה עודכנה</string>
     <string name="claude_update_diff">היה %1$s ← עכשיו %2$s קק״ל</string>
     <string name="claude_update_diff_day">ב-%1$s: היה %2$s ← עכשיו %3$s קק״ל</string>
     <string name="claude_update_replace">עדכן את הארוחה</string>
@@ -936,16 +906,9 @@
     <string name="meal_move_yes">להזיז ל-%1$s</string>
     <string name="meal_move_no">להשאיר את השעה</string>
     <!-- T419 fixes B -->
-    <string name="drinks_more">עוד משקאות</string>
     <string name="edit_whole_meal">כל הארוחה:</string>
     <string name="ahead_day_text">היום הזה עוד לא הגיע. ארוחות שהעתקת לכאן מתוכננות — הקש על ארוחה כדי לשנות או למחוק אותה. „כמו היום“ מעתיק לכאן את הארוחה של היום; כל דבר אחר שתוסיף יירשם להיום.</string>
     <string name="ahead_day_today">חזרה להיום</string>
-    <plurals name="snack_deleted_meal">
-        <item quantity="one">נמחקה ארוחה · פריט אחד</item>
-        <item quantity="two">נמחקה ארוחה · %1$d פריטים</item>
-        <item quantity="other">נמחקה ארוחה · %1$d פריטים</item>
-    </plurals>
-    <string name="snack_meal_time_moved">שעת הארוחה הוזזה</string>
     <string name="snack_moved_to">הועבר ל%1$s</string>
     <string name="claude_meal_open_it">פתח את הארוחה ששמרת</string>
     <string name="claude_update_which">הארוחה שמתעדכנת: %1$s · %2$s · %3$s</string>
@@ -954,14 +917,9 @@
     <string name="claude_drink_same_no">לא, %1$s נוסף</string>
     <string name="claude_drink_word">משקה</string>
     <!-- v1.4.1 sheets -->
-    <string name="tile_open_week">הצג את 7 הימים האחרונים</string>
     <string name="tile_sheet_now">עכשיו</string>
     <string name="week_none">אין</string>
-    <string name="weight_open_chart">פתח את גרף המשקל</string>
-    <string name="weight_week_cd">משקל ב-7 הימים האחרונים, מהישן לחדש: %1$s ק״ג</string>
     <string name="steps_week_cd">צעדים ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
-    <string name="workouts_week_cd">אימונים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
-    <string name="micro_week_cd">תרגילים קצרים ביום ב-7 הימים האחרונים, מהישן לחדש: %1$s</string>
     <string name="progress_past_fasts">צומות קודמים</string>
     <string name="progress_more">עוד</string>
     <!-- v1.4.1 Snap -->
@@ -1040,8 +998,6 @@
     <string name="progress_micro_days_title">תרגילים קצרים ביום</string>
     <string name="progress_micro_days_none">עוד לא עשית תרגילים קצרים בימים האלה. כל תרגיל שתסיים יופיע כאן כעמודה.</string>
     <string name="progress_micro_days_cd">תרגילים קצרים ביום, %1$s הימים האחרונים: %2$s בוצעו.</string>
-    <string name="snack_workout_logged">האימון נרשם</string>
-    <string name="snack_micro_logged">התרגיל הקצר נרשם</string>
     <string name="exercise_edit">עריכת תרגיל</string>
     <string name="coach_open">שאל את Claude</string>
     <string name="channel_weekly">סיכום שבועי</string>
@@ -1063,7 +1019,7 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>הליכה השבוע: דקות של הליכה נמרצת מהצעדים שלך (ומההליכות והריצות שרשמת), עם יעד שבועי שעולה בהדרגה. בהתקדמות › אימונים ובפרטי הצעדים ב„היום“.</item>
+        <item>הליכה השבוע: דקות של הליכה נמרצת מהצעדים שלך (ומההליכות והריצות שרשמת), עם יעד שבועי שעולה בהדרגה. בהתקדמות › אימונים ובאזור „תנועה“.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
     <string-array name="whats_new_items_med">
@@ -1119,7 +1075,7 @@
     <string name="onb_day_skip">המשך עם התיקון האוטומטי</string>
     <string name="coach_step">טיפ %1$s מתוך %2$s</string>
     <string name="coach_ring">הטבעת מראה כמה עוד אפשר לאכול היום. היא מתמלאת כשאתה רושם.</string>
-    <string name="coach_next">הכרטיס הזה תמיד מראה את הדבר האחד ששווה לעשות עכשיו — לחץ עליו.</string>
+    <string name="coach_next">הכרטיס למטה מראה את הדבר האחד ששווה לעשות עכשיו. הקש עליו כדי להתחיל.</string>
     <string name="coach_next_tip">הבא</string>
     <string name="coach_done">הבנתי</string>
     <string name="coach_skip">דלג על הטיפים</string>
@@ -1152,7 +1108,6 @@
     <string name="confidence_medium">בדוק את הכמות</string>
     <string name="confidence_low">לא בטוח — כדאי לערוך</string>
     <string name="cd_open_progress">פתח התקדמות</string>
-    <string name="cd_open_water">פתח שתייה</string>
     <string name="channel_fasting_live">צום פעיל</string>
     <string name="live_fasting_title">בצום</string>
     <string name="live_kitchen_title">המטבח סגור</string>
@@ -1347,6 +1302,7 @@
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
     <string name="error_item_kcal">קלוריות למזון הזה, בין 0 ל-%1$s</string>
     <string name="error_item_macros">חלבון, פחמימות ושומן: מספר גרמים, או להשאיר ריק</string>
+    <string name="error_item_macros_max">חלבון, פחמימות ושומן: עד %1$s גרם כל אחד</string>
     <string name="keys_prompt_both">השחזור הושלם ✓. מטעמי אבטחה צריך להדביק שוב את מפתח GitHub של Claude.</string>
     <string name="claude_wiz_step1">1. יצירת מפתח ב-GitHub</string>
     <string name="claude_wiz_step1_how">הדף נפתח כבר ממולא. תחת „Repository access“ בחר רק את המאגר kalil-data שלך, לחץ „Generate token“ והעתק.</string>
@@ -1470,7 +1426,7 @@
     <string name="claude_wiz_step0">0. רק פעם אחת: מקום פרטי לנתונים שלך ב-GitHub (דלג אם כבר יש לך kalil-data)</string>
     <string name="claude_wiz_create_repo">צור את kalil-data ב-GitHub</string>
     <string name="weigh_unusual">עוד לא נשמר: %1$s רחוק מהמשקל האחרון (%2$s)</string>
-    <string name="weigh_unusual_text">לחץ כדי לבדוק בקליל — לשמור, או לתקן טעות הקלדה.</string>
+    <string name="weigh_unusual_text">לחץ כדי לבדוק בקליל — לשמור, או לתקן את המספר.</string>
     <string name="claude_meal_fat_included">השמן או הרוטב ש-Claude הניח כבר כלולים במספרים — הוסף רק אם היה יותר.</string>
     <string name="weigh_ins_title">שקילות</string>
     <string name="weigh_ins_open">כל השקילות — לתקן או להסיר</string>
@@ -1571,8 +1527,6 @@
     <string name="photo_missing">התמונה לא נמצאה</string>
     <string name="snap_later">צלם לאחר כך</string>
     <string name="snap_later_cd">צלם את %1$s עכשיו, פרטים אחר כך</string>
-    <string name="snap_saved">נשמרה תמונה ל%1$s</string>
-    <string name="snap_saved_other">נשמרה תמונה</string>
     <string name="snap_failed">לא הצלחנו לשמור את התמונה. אפשר לנסות שוב, או לרשום בלי תמונה.</string>
     <string name="snap_shortcut">צלם ארוחה</string>
     <string name="pending_photo_name">תמונה · %1$s</string>
@@ -1628,7 +1582,6 @@
     <string name="snack_close_logged">נרשם: %1$s</string>
     <string name="snack_close_logged_size">נרשם: %1$s · %2$s</string>
     <string name="snack_close_skipped">סומן: לא אכלתי %1$s</string>
-    <string name="snack_close_unskipped">הוחזר: %1$s</string>
     <string name="close_day_notification_title">לסגור את היום?</string>
     <string name="close_day_action_regular">בערך: רגילה</string>
     <string name="close_day_action_skip_rest">לא אכלתי יותר</string>
@@ -1639,14 +1592,10 @@
     <string name="close_day_round_next">שלח תמונה %1$d מתוך %2$d</string>
     <string name="close_day_round_missing">תמונות שהקובץ שלהן חסר לא נשלחות</string>
     <string name="close_day_round_ask">ענה בבלוק kalil נפרד לכל תמונה, עם ה-ref שלה</string>
-    <string name="close_day_round_failed">לא הצלחנו לפתוח את Claude. הטקסט הועתק; שלח את התמונות מתוך Claude.</string>
     <string name="claude_round_progress">תמונה %1$d מתוך %2$d</string>
     <string name="claude_complete_pending">זו התמונה מ-%1$s — השלם אותה</string>
     <string name="round_multi_share">שליחה מרובה (ניסיוני)</string>
     <string name="round_multi_share_note">„שלח הכל ל-Claude“ שולח את כל התמונות בבת אחת. כבוי: תמונה אחת בכל פעם.</string>
-    <string name="snack_day_closed">היום סגור ✓</string>
-    <string name="snack_day_partial">נסגר כחלקי — לא נכנס לחישוב היעד</string>
-    <string name="snack_day_fasted">סומן: לא אכלתי היום</string>
     <string name="snack_day_reopened">היום נפתח מחדש</string>
     <string name="badge_estimate">בערך</string>
     <!-- 008 T551: the yesterday card and the kind lines (FR-E50, FR-E71, A-13) -->
@@ -1768,7 +1717,6 @@
     <string name="med_form_title_edit">עריכת תרופה</string>
     <string name="med_form_name">שם</string>
     <string name="med_form_name_hint">כפי שכתוב על האריזה</string>
-    <string name="med_form_suggestions">שמות שאפשר לבחור</string>
     <string name="med_form_form">צורה</string>
     <string name="med_form_INJECTION">זריקה</string>
     <string name="med_form_PILL">כדור</string>
@@ -1828,9 +1776,7 @@
     <!-- 009 T568: the Today card and dose answers -->
     <string name="med_card_title">התרופה שלי</string>
     <string name="med_card_due">היום · %1$s · %2$s</string>
-    <string name="med_card_due_cd">התרופה שלי: %1$s, היום ב-%2$s, לא סומן.</string>
     <string name="med_card_due_day">%1$s · %2$s · %3$s</string>
-    <string name="med_card_due_day_cd">התרופה שלי: %1$s, %2$s ב-%3$s, לא סומן.</string>
     <string name="med_card_taken_line">נלקח %1$s</string>
     <string name="med_card_skipped_line">סומן: לא נלקח</string>
     <string name="med_card_next">הבא: %1$s</string>
@@ -1994,7 +1940,6 @@
     <string name="sum_dose_unmarked">לא סומנה</string>
     <string name="sum_dose_unknown">לא ידוע</string>
     <string name="sum_dose_extra">מנה נוספת</string>
-    <string name="sum_no_doses">לא נרשמו מנות בתקופה</string>
     <string name="sum_off_from">הליווי היה כבוי מ-%1$s</string>
     <string name="sum_off_range">הליווי היה כבוי %1$s–%2$s</string>
     <string name="sum_weight">מגמה %1$s ← %2$s ק״ג (%3$s ק״ג, %4$s%%)</string>
@@ -2125,6 +2070,7 @@
     <string name="changes_empty">אין שינויים ביום הזה</string>
     <string name="changes_after_restore">השחזור החליף את הנתונים — שינויים מלפני כן לא מופיעים כאן</string>
     <string name="changes_kept_days">שינויים נשמרים 30 יום</string>
+    <string name="changes_row_action_cd">%1$s — %2$s</string>
     <string name="nav_food">אוכל</string>
     <string name="food_title">אוכל</string>
     <string name="food_day_total">%1$s · %2$s קק״ל</string>
@@ -2153,7 +2099,6 @@
     <string name="tray_quick">נרשם %1$s קק״ל</string>
     <string name="tray_expand_cd">הצג את הפריטים שנוספו</string>
     <string name="tray_collapse_cd">הסתר את הפריטים שנוספו</string>
-    <string name="add_row_added">נוסף</string>
     <string name="add_close">סיום</string>
     <string name="area_water">שתייה</string>
     <string name="area_weight">משקל</string>
@@ -2203,10 +2148,12 @@
     <!-- 011 T612a (D-94): a closed day locks food -->
     <string name="day_locked_line">היום סגור ✓</string>
     <string name="day_locked_pill">היום סגור ✓ · פתח מחדש</string>
-    <string name="day_locked_ask">היום סגור. לפתוח ולהוסיף?</string>
+    <string name="day_locked_ask">%1$s סגור. לפתוח אותו ולהוסיף?</string>
     <string name="day_locked_open_add">פתח והוסף</string>
     <string name="day_locked_cancel">ביטול</string>
     <string name="day_locked_cd">היום סגור. פתח מחדש כדי לשנות אוכל</string>
+    <string name="day_locked_not_saved">היום נפתח מחדש, אבל זה לא נשמר. אפשר להוסיף שוב.</string>
+    <string name="drink_not_saved_day_closed">היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב.</string>
     <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
     <string name="locked_reopen_to_edit">פתח מחדש כדי לערוך</string>
     <!-- 011 T613 (A-19): change sentences for the other areas -->

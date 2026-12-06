@@ -92,6 +92,7 @@ class TodayT419FixesTest {
     }
 
     private fun openWaterArea() = with(rig) {
+        until { screenLoaded() } // B41: tap once the screen is in
         val water = res().getString(R.string.area_water) + ", "
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
             .performScrollToNode(hasContentDescription(water, substring = true))
@@ -290,51 +291,21 @@ class TodayT419FixesTest {
         assertThat(rig.taps).isAtMost(4)
     }
 
-    // ---- FT-03 / FT-13 / CR-13 / D4-06: delete copy counts items ------------------------------------------------
+    // ---- FT-03 / FT-13 / D4-06: delete copy names items -------------------------------------------------------
+    // (F1-40h: the per-count delete snackbars left — a delete's Undo is the change bar's, which says what went.)
 
     @Test
-    fun `FT-03 CR-13 D4-06 delete copy counts items - one item, a meal of 3 items, several meals`() {
+    fun `FT-03 D4-06 delete copy - one item`() {
         val r = res()
         assertThat(r.getString(R.string.snack_deleted)).isEqualTo("Item deleted")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_meal, 3, 3)).isEqualTo("Meal deleted · 3 items")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_many, 4, 4)).isEqualTo("4 items deleted")
         assertThat(r.getQuantityString(R.plurals.select_delete_n, 1, 1)).isEqualTo("Delete one item")
-        val meal = runBlocking {
-            rig.food.log(
-                app.kalil.data.repo.LogRequest(
-                    app.kalil.core.model.FoodSource.MANUAL,
-                    listOf("Rice", "Chicken", "Salad").map {
-                        app.kalil.data.repo.NewItem(
-                            it,
-                            100.0,
-                            100.0,
-                            5.0,
-                            5.0,
-                            5.0,
-                            app.kalil.core.model.ItemOrigin.MANUAL,
-                        )
-                    },
-                    MealSlot.LUNCH,
-                ),
-            ).entryId
-        }
-        val single = rig.log("Apple", 80.0, MealSlot.SNACK)
-        runBlocking {
-            rig.food.softDelete(meal)
-            rig.food.softDelete(single)
-            assertThat(rig.vm.deletedItemCount(listOf(meal))).isEqualTo(3) // "Meal deleted · 3 items"
-            assertThat(rig.vm.deletedItemCount(listOf(single))).isEqualTo(1) // "Item deleted"
-            assertThat(rig.vm.deletedItemCount(listOf(meal, single))).isEqualTo(4) // "4 items deleted"
-        }
     }
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `FT-03 FT-13 Hebrew - הפריט נמחק, נמחקה ארוחה · 3 פריטים, נמחקו N פריטים, מחק פריט אחד`() {
+    fun `FT-03 FT-13 Hebrew - הפריט נמחק, מחק פריט אחד`() {
         val r = res()
         assertThat(r.getString(R.string.snack_deleted)).isEqualTo("הפריט נמחק")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_meal, 3, 3)).isEqualTo("נמחקה ארוחה · 3 פריטים")
-        assertThat(r.getQuantityString(R.plurals.snack_deleted_many, 2, 2)).isEqualTo("נמחקו 2 פריטים")
         assertThat(r.getQuantityString(R.plurals.select_delete_n, 1, 1)).isEqualTo("מחק פריט אחד")
     }
 
@@ -371,27 +342,25 @@ class TodayT419FixesTest {
     // ---- FT-09: the meal-move card in plain words, and its Undo ---------------------------------------------------
 
     @Test
-    fun `FT-09 Move on the you-usually-eat card offers Undo, and Undo puts the window back`() {
+    fun `FT-09 Move on the you-usually-eat card is one journaled change - the bar's Undo puts the window back`() {
         rig.withMealMoves = true
         runBlocking { lunchesAt14() }
         val vm = rig.vm
         compose.setContent { rig.Today() }
 
         fun lunch() = runBlocking { rig.t.db.mealWindowDao().all().single { it.mealSlot == MealSlot.LUNCH } }
-        var offered: app.kalil.data.entity.MealWindowEntity? = null
         val bg = kotlinx.coroutines.CoroutineScope(Dispatchers.Default)
         bg.launch { vm.mealMove.collect {} }
-        bg.launch { offered = vm.mealMoveUndo.first() }
         try {
             until { vm.mealMove.value != null }
             val before = lunch()
             vm.answerMealMove(true)
-            until { offered != null }
-            val undoTo = checkNotNull(offered)
-            assertThat(undoTo.startMin).isEqualTo(before.startMin)
+            until { lunch().startMin == 14 * 60 }
             val moved = lunch()
-            assertThat(moved.startMin).isEqualTo(14 * 60)
-            vm.undoMealMove(undoTo)
+            // R3 one Undo surface: the move is a journal group, undone by the change bar (no own snackbar).
+            val table = app.kalil.core.journal.JournalTables.MEAL_WINDOW
+            val group = runBlocking { checkNotNull(rig.t.db.changeJournalDao().latestGroupOf(table, moved.id)) }
+            runBlocking { app.kalil.data.journal.ChangeJournalRepository(rig.t.db, rig.food.changes).revert(group) }
             until { lunch().startMin == before.startMin }
             val back = lunch()
             assertThat(back.startMin to back.endMin).isEqualTo(before.startMin to before.endMin)
@@ -403,7 +372,7 @@ class TodayT419FixesTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `FT-09 FT2-05 Hebrew - the card says what moves, and the snackbar says שעת הארוחה הוזזה`() {
+    fun `FT-09 FT2-05 Hebrew - the card says what moves`() {
         val lunch = app.kalil.core.reminders.MealWindow(MealSlot.LUNCH, 12 * 60 + 30, 14 * 60)
         val s = app.kalil.core.reminders.MoveSuggestion(
             MealSlot.LUNCH,
@@ -418,7 +387,6 @@ class TodayT419FixesTest {
         compose.onNodeWithText("הקבועה ל-", substring = true).assertExists()
         compose.onNodeWithText("גם התזכורת תזוז.", substring = true).assertExists()
         compose.onNodeWithText("להשאיר את השעה").assertExists()
-        assertThat(res().getString(R.string.snack_meal_time_moved)).isEqualTo("שעת הארוחה הוזזה")
     }
 
     // ---- FT-11: the spotlight at large text -----------------------------------------------------------------------

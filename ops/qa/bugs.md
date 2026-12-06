@@ -2,6 +2,727 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-105 The same item read 306 kcal on the review and the planned snacks, 307 in the tray — S4 — status: verified
+Flow: F05 review, F37 add food, F61 tray, craving card (shape: edge)  ·  Build: 1.9.1 finish (fresh review 3 RX3)
+Steps: an item of 306.6 kcal (a scaled portion) on the review screen, its Confirm total or a planned snack.
+Expected: one number everywhere.  Actual: these four display sites truncated (`toInt()`) while the tray and Food round
+(`roundKcal()`, F1-69).
+Fix: `ReviewProposalScreen`'s item row, `ReviewUiState.totalKcal` (Confirm / Claude's update), `HabitCards`' planned
+snack and `TodayViewModel.plannedKcal` use `roundKcal()` — display only, no saved value changes.
+Regression test ReviewProposalViewModelTest „RX3 the review's total reads as the tray rounds it …“.
+
+### BUG-104 After a rotation with a step open, a tab switch no longer ended Add food's step — S3 — status: verified
+Flow: F37 add food, F61 tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 3 RX1)
+Steps: Food › „+“ › Add food → My foods → rotate (or dark mode / language: no `configChanges`, the activity is
+recreated) → a notification switches tab (open progress) → a meal logged on Today → back to Food → Add food.
+Expected: an empty tray.  Actual: the meal was in the tray (BUG-103 again) — F1-70's listener sat on the old
+NavHostController; the recreated activity has a new one, and with a step on top Add food is not composed, so nothing
+watched it.
+Fix: one app-level watch in KalilApp — a `DisposableEffect(navController)` with an `OnDestinationChangedListener`
+(public API, set up again on every new controller) that marks `AddFlowSteps.left()` once the Add food entry it saw is
+off the back stack (looked up by destination id); `AddFlow` keeps the mark it opened its step at. The per-step
+listener (`whenLeft`), `holds`, the route's dispose check and its `inBackStack`/`watchSteps` parameters are gone.
+Regression test F171TrayStepRecreateTest (MainActivity, `ActivityScenario.recreate()` with My foods on top);
+F170TrayStepTabSwitchTest (2) still green.
+
+### BUG-103 After a tab switch with a step open, a meal logged elsewhere came back in Add food's tray — S3 — status: verified
+Flow: F37 add food, F61 tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 2 RR1)
+Steps: Food › „+ הוסף“ (lunch) → My foods → a notification switches tab (`popUpToToday(save = true)`, e.g. open progress)
+→ the usual lunch logged on Today → back to Food (its stack comes back) → Add food.
+Expected: an empty tray (that lunch is not the flow's).  Actual: the lunch was in the tray — F1-57's step flag was cleared
+only when Add food's own screen left composition off the stack, but with a step on top it had already left (still on
+the stack), so the flag stayed on.
+Fix: the flow's first step registers an `OnDestinationChangedListener` (`whenLeft`) that closes the steps on the first
+destination change where Add food's entry is no longer on the stack (`holds(entry)`), then removes itself; the
+dispose check stays.
+Regression tests F170TrayStepTabSwitchTest (2, route level through KalilApp: no tab switch → in the tray; tab switch →
+not).
+
+### BUG-102 A damaged row's NaN calories crashed the screens that show them, and its delete — S3 — status: verified
+Flow: F37–F40 add food, F64 „נמחקו לאחרונה“, My foods (shape: bad)  ·  Build: 1.9.1 finish (fresh review 2 RR3)
+Steps: a damaged row (SQLite keeps ±∞; +∞ and −∞ add up to NaN — not reachable through Kalil's writers) → the meal
+tray, Recently deleted, My foods, Add food's rows, Claude's progress rows… or delete that meal.
+Expected: the screen opens and the number reads 0 (as home since BUG-094); the delete goes through.  Actual: ~16 ui
+sites (and the tray line, and the journal summary of the delete in :core) rounded with `roundToInt()`, which throws on
+NaN — the screen crashed; the delete failed inside ChangeWriter.
+Fix: one `:core` `roundKcal()` (app.kalil.core.food; not finite → 0, half up, clamps beyond Int) for every shown kcal
+(and grams/protein) in ui/, `MealTray.summary` and `SummaryOf`'s kcal; TodayViewModel's two private helpers merged
+into it (its usual chips and drink rows now round half up like the tray, BUG-075); HomeCards' meal kcal is already an
+Int. The F1-60 KDoc and F160's test KDoc corrected.
+Regression tests KcalRoundingTest (3), SummaryOfTest „BUG-102 …“, F169NonFiniteShownTest (3: the tray, Recently
+deleted, no bare `roundToInt()` left in ui/ outside three bounded inputs).
+
+### BUG-101 A time-out inside the :50 state run broke the state-push chain — S4 — status: verified
+Flow: F07 Claude companion, data-repo sync schedule (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 2 RR4)
+Steps: the :50 state run → something inside it throws a CancellationException (a time-out) while WorkManager never
+stopped the worker.
+Expected: the run ends and the next :50 run is armed.  Actual: any CancellationException counted as a stop, so the
+next run was never armed (no state push until the app re-armed it).
+Fix: `SyncWorker` re-arms unless `isStopped` (the catch that cleared `final` is gone; a retry still adds no run) —
+F1-67; and a state run's error that is not a stop ends as success (F1-14's rule), since WorkManager fails the next run
+chained after a failed one — F1-68. A push or pull run's error fails as before.
+Regression test F114StatePushChainTest „RR4 …“ (now also expects the run SUCCEEDED).
+
+### BUG-100 A notification's Undo could revert an older change after the clock was set far ahead once — S3 — status: verified
+Flow: F64 „שינויים“, F61 change bar, notification Undo (shape: edge)  ·  Build: 1.9.1 finish (fresh review 2 RR2)
+Steps: a water drink → the phone's clock set a year ahead → the drink deleted → the clock set right → the drink restored
+→ a notification's Undo for that row.
+Expected: the restore (the last change written) is reverted.  Actual: `latestGroupOf` / `createdBy` ordered by `at`
+first, so the far-future delete won (BUG-097 dates a change after a > 60-day jump at the time now).
+Fix: both queries order by insertion (`_rowid_ DESC`); query-only, schema 6 unchanged.
+Regression test F138JournalClockTest „BUG-100 RR2 …“.
+
+### BUG-099 The English weigh-in warning still said "a typo" — S4 — status: verified
+Flow: F08 weight (shape: bad)  ·  Build: 1.9.1 finish (drift D191-12)
+Steps: a weigh-in more than 2 kg from the trend, in English (the dialog, and the reminder's reply notification).
+Expected: the same meaning as the Hebrew BUG-088 reworded („אולי ספרה התחלפה בהקלדה“, „לתקן את המספר“).
+Actual: "a typo, or a real change" / "fix a typo".
+Fix: en "maybe two digits swapped while typing, or a real change" / "save it, or fix the number."
+Regression test CopyLintTest „BUG-099 D191-12 …“.
+
+### BUG-098 Barcode with no usable camera: an unguarded camera launch, and a dead "Reading…" screen — S3 — status: fixed (device check I09)
+Flow: F40 barcode, I09 (shape: bad)  ·  Build: 1.9.1 finish (drift D191-08)
+Steps: Google's scanner fails (camera denied) → the photo way launches the camera app → none installed, or it
+refuses / is cancelled.
+Expected (manual-tests I09): no crash; a plain message with the ways forward.  Actual: `camera.launch` inside the
+scanner's failure listener was unguarded (ActivityNotFoundException → crash); a refused or cancelled camera left the
+screen on „Reading the barcode…“ with nothing to tap.
+Fix: `launchPhotoScan` guards the launch (the temp file goes); a failed launch or a photo not taken shows
+`barcode_camera_off` „המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או לחזור ולהוסיף את האוכל בדרך אחרת.“ with
+„סרוק שוב“ (new phase CAMERA_OFF); I09's expected result now quotes it.
+Regression tests F164BarcodeNoCameraTest „BUG-098 …“ (3: the guard, en, he).
+
+### BUG-097 One clock set far ahead dated every later change in the future — S3 — status: verified
+Flow: F64 „שינויים“, F61 change bar (shape: edge)  ·  Build: 1.9.1 finish (fresh review R7)
+Steps: the phone's clock set a year ahead once (a change made then) → the clock set right again → new changes.
+Expected: new changes dated now.  Actual: F1-38's `at = maxOf(now, newestAt)` gave each the far-future time (and a
+change made at the same millisecond as the newest tied with it).
+Fix: `ChangeWriter.changeAt` — a newest group more than `JournalRetention.WAIT_MS` (60 days) ahead is not trusted (the
+time now); otherwise newest + 1 ms when the clock reads at or before it.
+Regression tests F138JournalClockTest „BUG-097 R7 …“ (2).
+
+### BUG-096 A fasted, closed day no longer suggested a life mode — S4 — status: verified
+Flow: F41 close the day, F15 life modes (shape: edge)  ·  Build: 1.9.1 finish (fresh review R6, drift D191-10)
+Steps: a day closed as fasted with no food, a life mode suggested (e.g. a sick day) → home's next-step card.
+Expected: the suggestion (it asks for no meal; F1-45 meant to hide only meal asks).  Actual: None — F1-45 dropped the
+meal action before the life-mode check.
+Fix: `TodayRules.nextAction(dayClosed)` keeps `SuggestLifeMode`. R6's "keep the fast-ending prompt" was not taken: home
+has no fast-ending card, and both fasting heads-ups („…— זמן טוב למה שתכננת.“) invite eating, which a closed day locks
+— they stay hidden (questions #11).
+Regression test TodayRulesTest „BUG-096 R6 D191-10 …“; BUG-078's test now expects the suggestion (its other checks
+unchanged).
+
+### BUG-095 The widget's "not saved" notice promised a tap that opens the day with the drink — S3 — status: verified
+Flow: F57 widget / tile on a closed day (shape: recovery)  ·  Build: 1.9.1 finish (fresh review R5, drift D191-03)
+Steps: a calorie cup from the widget or the tile on a closed day → the notice → tap it (also after a process death).
+Expected: the notice says what the tap does.  Actual: „…הקש כדי לפתוח את היום ולהוסיף אותו.“ / "Tap to open the day and
+add it" — the tap is the plain open intent (no drink carried); the ask exists only while the process keeps it in
+memory.
+Fix: copy en + iw „…הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב.“ / "Tap to open Kalil, then reopen
+the day and add it again."; 011 spec (D-94 bullet) and copy.md describe the notice.
+Regression test F121OutsideOnClosedDayTest „BUG-095 R5 …“.
+
+### BUG-094 Home never loaded on a day whose calories add up to NaN — S3 — status: verified
+Flow: F65 home budget (shape: bad)  ·  Build: 1.9.1 finish (fresh review R4)
+Steps: a damaged row (SQLite keeps ±∞; +∞ and −∞ add up to NaN — not reachable through Kalil's writers, which validate
+every number) → open home.
+Expected: home opens (the sum reads 0, as `toInt()` did before 1.9.1).  Actual: BUG-075's `roundToInt()` throws on NaN —
+the state never leaves loading.
+Fix: TodayViewModel's three BUG-075 sites round through `roundKcal()` (NaN → 0, otherwise `roundToInt()`, half up as the
+tray). The file's `roundToIntSafe` was not reused: it rounds half to even (306.5 → 306), unlike BUG-075.
+Regression test F160NonFiniteKcalTest „BUG-094 R4 …“.
+
+### BUG-093 Each retry of the :50 state run added another run to its chain — S3 — status: verified
+Flow: F07 Claude sync (shape: interruption)  ·  Build: 1.9.1 finish (fresh review R3)
+Steps: sync set up, the network down at :50 → the STATE run asks WorkManager to retry (up to 5 times).
+Expected: one waiting :50 run (the retried one).  Actual: `SyncWorker`'s `finally` appended a new STATE run
+(APPEND_OR_REPLACE) on every attempt, retries and cancellations included — the chain grew and its runs drifted off :50.
+Fix: the next :50 run is chained only on a final outcome (success, or a state run's failure turned success); a retry or
+a cancellation chains nothing; an error still re-arms.
+Regression test F114StatePushChainTest „BUG-093 R3 a state run that will retry adds no second run to the chain“.
+
+### BUG-092 A 1.8.x / 1.9.0 medication notification's Undo silently did nothing — S3 (medication) — status: verified
+Flow: F48 dose notification, F51 medical tasks (shape: recovery)  ·  Build: 1.9.1 finish (fresh review R2)
+Steps: a dose (or task „בוצע“) answered from a notification posted by 1.8.x / 1.9.0 (no change group in its intent) →
+update to 1.9.1 → tap its „בטל“.
+Expected: the answer is taken back (the old inverse, as before 1.9.1).  Actual: nothing changed — the receiver builds
+`MedUndo.Rows(doses = mapOf(id to null))` without stamps (`written = {}`), so F1-17's check `stamps() != written`
+always reported "changed since".
+Fix: an unsealed token (no stamps) skips the F1-17 check and takes the old inverse; every token the repository makes
+is sealed (PT-09 makes that one constructor).
+Regression tests F117MedUndoPreconditionTest „BUG-092 R2 …“ (dose and task).
+
+### BUG-091 Add food's tray took a meal logged on another tab — S2 — status: verified
+Flow: F63 meal tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review R1)
+Steps: Food › „+ הוסף“ (lunch) → the Today tab (the flow's view model stays, saved with the Food tab) → a usual chip
+or a snap's review logs lunch → back on Food.
+Expected: the tray lists only what this flow added.  Actual: it listed the other tab's lunch, line 2 said „נוסף“, and its
+✕ deleted a meal this flow never added (any Undo offer on the shared bus reached `AddFlow.fromStep`; the tray scoped by
+meal only, not by day).
+Fix: `AddFlow` takes a step's log only while a step this flow opened is open (`stepOpened` from the route's method /
+My foods / manual callbacks; `stepsClosed` when the entry leaves the back stack) and only on the flow's day. The meal
+is not compared: a step's picker may move it, and F1-23 already scopes the tray by meal.
+Regression tests F113StepAddsReachTrayTest „BUG-091 R1 …“ (3; F1-13's own test now opens its step first, as the route
+does).
+
+### BUG-090 Notifications turned back on mid-fast: the ongoing fasting notification stays away until the window opens — S3 — status: verified
+Flow: F19 lock screen notifications (shape: recovery)  ·  Build: 1.9.1 finish (flow gap F19-R1)
+Steps: a fast is running with POST_NOTIFICATIONS denied (or notifications off) → he turns them on in the system
+settings → back in Kalil.
+Expected (002 US-D6, catalog F19 R1): the ongoing notification comes back with the right remaining time.
+Actual: `MainActivity.onResume` re-armed FAST_ONGOING only for its next phase edge (`FastingOngoing.nextWake`) — no
+notification until the eating window opened (up to ~16 h on 16:8).
+Fix: `AlarmCoordinator.recompute` tells the planners whose channels' access changed (`onNotifyAccessChanged`, outside
+the lock, never on the process's first recompute); `FastingAlarms` updates the ongoing notification at once.
+Regression test F19FastingLiveTest „F19_R1 notifications back on mid-fast …“ (BUG-090).
+
+### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: deferred to 1.9.2 (D11-10)
+Flow: T609 add flow, ux §13.1, mockup 5 (shapes: good)  ·  Build: 1.9.1 finish (Phase 5 review P5-08)
+Steps: Food → „+ הוסף“ (Add food).
+Expected (ux §13.1, mockup 5): a „צלם לאחר כך“ chip at the top of Add food.
+Actual: no chip here (Food's meals, home and the launcher shortcut have it); with it the barcode-in-field and
+„סרוק עוד“ details of D11-10 are not built either.
+Fix: none in 1.9.1 — deferred with D11-10 to 1.9.2 (owner); `ops/questions.md` › v1.9.1 finish #7.
+
+### BUG-088 „טעות הקלדה“ in the weigh-in warning and its notification — S4 — status: verified
+Flow: F04 weigh-in (unusual value), Constitution IV copy (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review
+P5-12)
+Steps: Hebrew → log a weight more than 2 kg from the trend (in the app, or from the weigh-in notification).
+Expected: calm, non-judging copy — 011's list bans „אופס“, „טעות“, „בטעות“, „שים לב“.
+Actual: weight_unusual „… — טעות הקלדה, או שינוי אמיתי …“ and weigh_unusual_text „… או לתקן טעות הקלדה.“ — the T613
+lint checked only 011's key prefixes.
+Fix: CopyLintTest „BUG-088 P5-12 no oops, mistake or careful in any Hebrew string“ checks every values-iw key (a word
+with a one-letter prefix counts; „ישים לב“ = "will notice" doesn't) — red before on exactly these two keys. Copy:
+„… — אולי ספרה התחלפה בהקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.“ and „לחץ כדי לבדוק בקליל —
+לשמור, או לתקן את המספר.“ (English unchanged: "a typo … fix a typo"). No doc quoted them; goldens unchanged.
+
+### BUG-087 The hero ring: „1,130 / 1,950 kcal“ touching the stroke at 200 %; the over-target caption ~8 sp — S4 — status: verified
+Flow: F65 home hero, US-D over target, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-10)
+Steps: home at 200 % text; home on a day over target at 100 %.
+Expected: the fraction stays inside the ring with a margin; „over target — tomorrow we keep going“ reads at body size.
+Actual: at 200 % the fraction's ends touched the stroke where the ring curves in; over target the two-line caption
+auto-shrank to ~8 sp to fit „over target — tomorrow we keep going“ + the fraction in two lines.
+Fix: KalilRing's hero caption may take three lines (it wraps before it shrinks) and keeps an 8 dp margin more at
+≥ 1.5× text; other rings unchanged. Verified by goldens (the ring's text is under clearAndSetSemantics — TalkBack reads
+one sentence — so no text-layout test reaches it): today_over_*_100pct and the 200 % home goldens re-recorded.
+
+### BUG-086 Food's list end under the FAB (P5-09) — S4 — status: not reproduced (guard test added)
+Flow: T608 Food area, FR-H05 FAB (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-09)
+Steps: Food → scroll to the end (100 % and 200 % text).
+Expected: the last control („סגור את היום“) sits above the FAB.
+Actual: not reproduced. The reviewer read the LazyColumn's `contentPadding(bottom = 16.dp)` (FoodDayScreen.kt:257),
+but the FAB shows exactly when the day footer does (`!ahead && !locked`), and the footer carries `bottom = 96.dp`
+(DayFooter); a selection's bars pad the list themselves.
+Fix: none; guard test P509FoodFabClearanceTest (100 % and 200 %: scrolled to the end, „Close the day“'s bottom ≤ the
+FAB's top) — mutation-checked: with the footer's 96 dp cut to 16 dp the 200 % case fails.
+
+### BUG-085 A signed kg in Hebrew could read „0.4- ק״ג“ — S3 — status: fixed (device check in manual-tests)
+Flow: F04 weight/progress, home Weight card, weekly review, he pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5
+review P5-06)
+Steps: Hebrew → Progress › „משקל“ (7-day change), home's Weight card, the weekly review.
+Expected: the minus stays left of the number: „-0.4 ק״ג“.
+Actual: the reviewer read „0.4- ק״ג“ in progress_light_he_200pct. The value relied on one LRI…PDI isolate only; a
+renderer without isolate support resolves the sign by the RTL paragraph (UAX #9 N1/N2) and moves it after the digits.
+(The Robolectric golden itself draws „-0.4“ left of the digits; a device check is listed.)
+Fix: `signedRun`/`signedLtr` (Format.kt): an LRM before the sign, inside the isolate — even without isolates the
+digits and the sign resolve to L (W7). Used by `signedKg` (Progress tiles, Story), home's Weight card trend and the
+weekly review trend. Regression test SignedKgRtlTest „BUG-085 P5-06 a signed kg in Hebrew …“ (exact string
+„⁦‎-0.4⁩ ק״ג“) — red before, green after; N-11's assertion now names the LRM form. Goldens unchanged.
+
+### BUG-084 „שינויים“ at 200 % text: a row's sentence six lines beside its button; screens without goldens — S3 — status: verified
+Flow: F62 changes sheet, F61 bar docked, T610 Weight area, DR-04 Recently deleted, 200 % pass (shapes: edge)  ·  Build:
+1.9.1 finish (Phase 5 review P5-07)
+Steps: font size 200 %, Hebrew → open „שינויים“ with an edited meal.
+Expected: „עודכן: Rice · 260 קק״ל (היה 180)“ reads in a line or two; its „החזר ל-180 קק״ל“ stays a 48 dp button.
+Actual: the button sat beside the sentence and squeezed it to six lines. The sheet, the Weight area, Recently deleted
+and the bar docked above the tabs had no goldens, so nothing would have caught it.
+Fix: at ≥ 1.5× text a row stacks — time + sentence full width, its button under it at the end; the filter chips are a
+FlowRow (they fitted, now they can wrap). New goldens: changes_sheet (8), changes_sheet_deleted (4, light),
+recently_deleted (8), area_weight (8), change_bar_docked (8; the app's bottomBar: bar, then the tabs, over Food and its
+FAB). The Weight area golden showed the weigh-in days in English under Hebrew (the JVM default locale lags the
+captureMatrix qualifier; on a device AppCompat moves it) — WeighInRow now formats with Kalil's configuration locale like
+formatDay. Regression test P507ChangesLargeTextTest „BUG-084 P5-07 at 200 percent Hebrew a row's sentence …“ — red
+before (6 lines), green after.
+
+### BUG-083 The history calendar's legend at 200 % text: „Planned“ a letter per line — S3 — status: verified
+Flow: T416 history calendar (Food's 📅), 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-05)
+Steps: font size 200 % → Food → 📅.
+Expected: the legend's three words wrap as whole words.
+Actual: one Row held „Complete day“, „Some logging“ and „Planned“; the last got a letter per line (7 lines).
+Fix: the legend is a FlowRow (8 dp between lines); 100 % unchanged. Regression test P5LargeTextLayoutTest „BUG-083
+P5-05 the calendar legend wraps whole words at 200 percent“ — red before (7 lines), green after.
+
+### BUG-082 „שינויים“: TalkBack read a bare „הסר“ / „החזר“ / „פתח“ on each row — S4 — status: verified
+Flow: F62 changes sheet, Q02 TalkBack pass (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review P5-11)
+Steps: TalkBack on → open „שינויים“ → swipe to a row's button.
+Expected: the button says what it acts on (P8: every action named).
+Actual: „Remove“, „Restore“, „Back to 180 kcal“, „Open“ — with five rows, five identical „Remove“ buttons.
+Fix: each row button's content description is „<label> — <the row's sentence>“ (new string changes_row_action_cd in
+both languages); the visible label is unchanged. Regression test ChangesSheetUiTest „BUG-082 P5-11 each row's Remove
+names its subject for TalkBack …“ — red before, green after. Goldens unchanged.
+
+### BUG-081 Food's rows at 200 % text: names a word per line, „520kcal“, a 4–5-line not-logged line — S3 — status: verified
+Flow: F63/T608 Food area, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-03)
+Steps: font size 200 % → Food.
+Expected: an item's name reads in a line or two; „520 kcal“ keeps its space; „Not logged — …“ reads as a sentence.
+Actual: the 48 dp icon tile and the kcal column beside the name squeezed it to a word per line; the unit sat 2 dp from
+the number; the not-logged line shared its row with „Snap in Claude“ and took 4–5 lines.
+Fix: EntryRow at ≥ 1.5× text drops the plain icon tile (a real photo stays) and puts the kcal under the name with
+4 dp before the unit; MealSlotSection puts the not-logged button under its line; 100 % unchanged. Regression test
+P5LargeTextLayoutTest „BUG-081 P5-03 Food's rows keep their words at 200 percent …“ — red before (name 3 lines; the
+line alone red too), green after.
+
+### BUG-080 Home's area cards at 200 % text: „Movem/ent“, a pill squeezing the title — S3 — status: verified
+Flow: F65 home area cards (FR-H02), D-94 closed pill, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review
+P5-02)
+Steps: font size 200 % → home → look at the area cards (worst on a closed day: „Day closed ✓ · Reopen“).
+Expected: the card's title and summary read as words; the pill stays a 48 dp button.
+Actual: the one-line pill had no width cap and took most of the row; the title broke mid-word („Movem/ent“).
+Fix: AreaCard stacks at ≥ 1.5× text (STACK_FONT_SCALE, as Bento/Progress): text full width, the pill under it at the
+end (it may wrap); 100 % unchanged. Regression test P5LargeTextLayoutTest „BUG-080 P5-02 an area card's text keeps the
+card's width …“ — red before (164 dp of 411), green after. New goldens home_closed_*_200pct.
+
+### BUG-079 Home's header at 200 % text: „Good afternoo/n“ and a three-line week chip — S3 — status: verified
+Flow: F65 home, cross-cutting 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-01)
+Steps: font size 200 % → open home.
+Expected: the greeting reads whole words; „This week: 3 of 3“ on one line.
+Actual: the greeting and the chips shared the narrow column between ‹ › and rings ⚙ avatar: the greeting broke mid-word
+over three lines, the week chip took three lines.
+Fix: at ≥ 1.5× text (STACK_FONT_SCALE) the greeting gets its own full-width row (LineBreak.Heading) and the day chips
+(„Tomorrow · planned“, the week chip) and the life-mode chip a full-width row under the header; 100 % unchanged.
+Regression test P5LargeTextLayoutTest „BUG-079 P5-01 home's greeting keeps one line at 200 percent“ — red before (3
+lines), green after. 200 % goldens of home re-recorded.
+
+### BUG-078 A closed day's home still asked „Log Lunch“ — S3 — status: verified
+Flow: F41/F44 close the day, F65 home next step, D-94 (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-04)
+Steps: close today (any state) while a meal window is open or missed → look at home's next-step card.
+Expected: a closed day's food is locked (D-94), so the card asks for no meal; water (open, D-94) or a Claude note may
+still show; „פתח מחדש“ brings the meal ask back.
+Actual: „Lunch — log it when you're ready · Log Lunch“: `TodayRules.nextAction` had no notion of a closed day.
+Fix: `nextAction(…, dayClosed)` skips the meal asks (first meal, now, missed, life-mode offer) and the fast/cut-off
+heads-up; TodayViewModel passes `dayClosed = state != null`. Regression tests TodayRulesTest „BUG-078 P5-04 a closed
+day (D-94) asks for no meal …“ (:core, red before) and F41CloseDaySheetTest „BUG-078 P5-04 D-94 a closed day - home's
+next step asks for no meal, Reopen brings it back“ (red before: SnapFirstMeal). Goldens home_closed_*_100pct
+re-recorded (their sample had the meal ask).
+
+### BUG-077 A copy into another day read „Copied 2 items to 8.11 · from 8.11“ — S4 — status: verified
+Flow: F24 selection, F61/F62 changes, J15 (shapes: mixed)  ·  Build: 1.9.1 finish (Phase 3a journey J15)
+Steps: Food → hold a meal, pick another → Copy → Tomorrow on, Today off → Same meal → the bar / „שינויים“.
+Expected: the sentence names the target day once: „Copied 2 items to 8.11“.
+Actual: „… to 8.11 · from 8.11“ — a copy's rows only know the day they landed on (`day` = `toDay`), and the
+"another day" words (D11-02) were added on top.
+Fix: `ChangeSentence.of` adds no day words to a copy whose summary day is its target day (the sentence already names
+it); its Undo still says „· from 8.11“. Regression test ChangeSentenceTest „BUG-077 a copy into another day names it
+once …“ — red before, green after.
+
+### BUG-076 A move from ⋮ or selection read „Moved  to Dinner“ — no names, no count — S3 — status: verified
+Flow: F24 selection, T404 ⋮ Move, F61 bar, F62 changes, J15 (shapes: good, mixed)  ·  Build: 1.9.1 finish (Phase 3a
+journey J15)
+Steps: Food → hold Apple, tap Bread → Move → Dinner → read the bar and „שינויים“.
+Expected: „Moved 2 items to Dinner“ (one item: „Moved Apple to Dinner“), like data-model §2.
+Actual: „Moved  to Dinner“ (two spaces): a move writes the meals as ROW and their items as TOUCH (only `updatedAt`),
+and `SummaryOf.food` named a group only from ROW items — none, so no names and a count of 1.
+Fix: a MOVE with no changed items is named and counted from its touched items. Regression tests SummaryOfTest
+„BUG-076 a move of two meals names their items …“ (:core, red before) and T608FoodAreaTest „J15 …“ („Moved 2 items to
+Dinner“). Groups journaled before the fix keep their stored sentence.
+
+### BUG-075 Home and Food showed one calorie less than the meal tray (307 vs 308) — S4 — status: verified
+Flow: F63 meal tray, F65 home budget, J4 lunch from three sources (shapes: mixed)  ·  Build: 1.9.1 finish (Phase 3a
+journey J4)
+Steps: Add food for lunch → two searched foods + quick calories + a barcode product whose kcal ends in .5 (307.5 in all)
+→ „סיום“ → look at home's Food card and Food's day total.
+Expected: one number everywhere — the tray, the edit sheet and History round (308).
+Actual: the tray said „308 kcal“, home and Food „307“: Today cut the fraction (`toInt`) while the tray rounded.
+Fix: TodayViewModel rounds (`roundToInt`) the day's eaten total, the meal totals and each row, like `MealTray.summary`.
+Regression test F65HomeBudgetTest „J4 F63_U1 BUG-075 lunch - search x2, quick kcal, a barcode …“ — red before
+(home 307), green after; screenshot goldens unchanged.
+
+### BUG-074 The change bar kept yesterday's sentence on screen with Kalil left open across 04:00 — S4 — status: verified
+Flow: F61 change bar, J19 day rollover (shapes: edge, interruption)  ·  Build: 1.9.1 finish (Phase 3a journey J19)
+Steps: home open in the evening → log a snack (the bar: „נוסף: …“) → leave the screen on, Kalil in front, past 04:00.
+Expected: a new logical day hides the bar (ux §6.3 „new logical day ──▶ HIDDEN“), like a ✕.
+Actual: home moved to the new day (its minute tick), but the bar still read yesterday's „נוסף: …“ with „בטל“ and
+„שינויים (1)“ until the next change, a tap or a resume — nothing re-read the day. F1-10 had made its Undo safe (it
+hides instead of reverting yesterday's change), not gone.
+Fix: while the bar's host is resumed it ticks once a minute (`ChangeBarViewModel.dayTicks`, off the main thread) and
+calls `refreshDay()`; the day flow only emits when the day really changed. Regression test F65HomeBudgetTest „J19
+BUG-074 04-00 with home open …“ — red before (the bar's „Biscuit“ stayed 10 s after the day moved), green after.
+
+### BUG-073 Day-lock polish: a silent „פתח והוסף“, a lost „בטל“ line, a question without its day — S3 — status: verified
+Flow: F63 meal tray, T612a closed day (D-94) (shapes: interruption, recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunts
+H2-8, H2-9)
+Steps: (a) a closed day → „צלם ארוחה“ → the question → leave that screen (back) → „פתח והוסף“; (b) Add food → "+" a
+food → close the day (another surface) → tray line 2 „בטל“ → „ביטול“; (c) Claude or a notification adds to Friday
+(closed) while he is on Saturday.
+Expected: (a) the day opens and he hears that nothing was added; (b) line 2 and its „בטל“ stay until the undo lands
+(after „פתח והוסף“); (c) the question says which day.
+Actual: (a) the day reopened and nothing happened, without a word; (b) line 2 was gone at the tap — „ביטול“ lost the
+undo; (c) „היום סגור. לפתוח ולהוסיף?“ — reads as „today is closed“.
+Fix: a keyed in-app ask with no screen showing fails into the „didn't save“ line; „בטל“ keeps line 2 until the revert
+ran (one revert per double tap; a closed day asks through `instead`, line 2 goes when it lands); the question is
+„<weekday · d.M> סגור. לפתוח אותו ולהוסיף?“. Not a bug: a queued ask stays until answered, however old (D-94: never lost,
+never saved silently) — named by day now; one whose day was reopened meanwhile writes once and journals no second
+reopen (test d). DayLockAsks KDoc no longer claims a write's ask "holds only data". Regression test
+F137DayLockPolishTest — red before, green after.
+
+### BUG-072 Home polish: dialogs closed on rotation, tip 2 pointed at „this card“, a stale History opened today — S4 — status: verified
+Flow: F60 home, F65 navigation, T416 History (shapes: interruption, first-time, edge)  ·  Build: 1.9.0 (finish-1.9.1
+hunts H4-9, H4-10, H4-13)
+Steps: (a) home → tap the rings (or a weigh-in, the weight dialog, the break-fast question) → rotate; (b) the first
+tips → tip 2; (c) Food 📅 › the day list open past 04:00 → tap yesterday.
+Expected: (a) the dialog stays; (b) the tip says where the card is (tips show in place, no arrows); (c) yesterday opens.
+Actual: (a) the dialog closed; (b) „This card always shows…“ — the tip is itself a card, and „always“ isn't so on
+other days; (c) home showed today.
+Fix: those dialogs are saveable; tip 2 reads „The card below shows…“ / „הכרטיס למטה מראה…“; History picks against the
+clock's day now. Regression test F136HomePolishTest — red before, green after.
+
+### BUG-071 Food entry polish: field vs results after a process death, a lost Undo line, "1,200" as 1.2, a double „מחק“ — S4 — status: verified
+Flow: F63 Add food, F04 manual, F05 edit sheet (shapes: interruption, recovery, bad, edge)  ·  Build: 1.9.0 (finish-1.9.1
+hunts H3-4, H3-6, H3-10)
+Steps: (a) Add food → "+" a food → type "Ric" → the phone kills Kalil → back; (b) quick calories → tray „שמור לאוכל
+שלי“ → Cancel; (c) English, manual entry, calories "1,200"; (d) edit a meal → tap „מחק“ twice quickly.
+Expected: (a) the field shows what the results are for; (b) line 2 and its Undo stay until the food is saved;
+(c) 1,200 kcal; (d) one delete, one Undo.
+Actual: (a) an empty field over "Ric" results; (b) line 2 was gone as the dialog opened; (c) 1.2 kcal was saved;
+(d) two Undo offers for one delete.
+Fix: the log counter survives with the query; line 2 clears on Save; a comma in the thousands shape groups thousands
+in every food field ("12,5" is still 12.5); the delete runs once. Regression test F135FoodEntryPolishTest — red before,
+green after.
+
+### BUG-070 Gradle built the public app signed with the debug key when asked — S4 — status: verified
+Flow: release path D-92 (shapes: bad)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-3)
+Steps: `KALIL_CHANNEL=release ./gradlew :app:assembleRelease -Pkalil.allowDebugSignedRelease=true`, or the signing
+secrets set to the committed alpha keystore.
+Expected (D-92, defense in depth): app.kalil is never built with the public debug key (release.yml's apksigner step
+is the last line; Gradle is the first).
+Actual: the build went ahead; only release.yml's check would have stopped the publish.
+Fix: `preReleaseBuild` reads the cert it will sign with and refuses the debug cert for `KALIL_CHANNEL=release`; beta
+and the local smoke release are unchanged. Regression test F139SigningGuardTest (buildSrc) — red before, green after.
+
+### BUG-069 A clock set far ahead let the daily prune wipe the change journal; a clock set back misordered it — S4 — status: verified
+Flow: F62 „שינויים“ retention (shapes: edge, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunts H5-5, H1-11)
+Steps: a few changes → the phone's clock jumps a year ahead (or is set back two hours, then a change).
+Expected (FR-H45, P14): the 30-day window keeps his changes; the newest change is the one he just made.
+Actual: the next daily prune deleted every group; after a clock set back, the new change sorted behind the older
+one (the bar and a notification's Undo picked the older).
+Fix: `at` never goes behind the newest group; the prune waits while the clock is more than 60 days past the newest
+change. Regression test F138JournalClockTest — red before, green after.
+
+### BUG-068 An undo that changed nothing reported „undone“ — S4 — status: verified
+Flow: F61 „שינויים“ undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-8)
+Steps: close-the-day › skip lunch → unskip lunch → „שינויים“ › undo the skip.
+Expected (FR-H41): the change is no longer as it left it → „נערך אחרי זה“, nothing written.
+Actual: the undo „succeeded“ with nothing journaled (only a new stamp); the skip kept its „בטל“, which did the same
+again.
+Fix: a revert that leaves every row as it was rolls back and answers „changed since“. Regression test
+F134NoOpUndoTest — red before, green after.
+
+### BUG-067 Undoing the close of a day with no earlier row wrote TEXT 'false' into `markedComplete` — S4 — status: verified
+Flow: F61 „שינויים“ undo × F41 close the day (shapes: recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-6)
+Steps: a day with no day row → close it → „שינויים“ › undo.
+Expected: the day row back to „no state“, `markedComplete` the INTEGER 0 (schema 6).
+Actual: the column held the TEXT 'false' (Room read it as false; SQL `markedComplete = 0` would miss it).
+Fix: the revert writes a JSON boolean as 1/0. Regression test F133DayStatusRevertTypeTest — red before, green after.
+
+### BUG-066 After a process death the next "+" in Add food was dropped; a double „סיום“ landed on Today — S3 — status: verified
+Flow: F63 Add food stays open (shapes: interruption, recovery, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunts H3-7, H3-8)
+Steps: Add food → "+" Apple → the process is killed before the next id was saved → back in → "+" Rice. Or: Add food
+from Food → tap ✕ „סיום“ twice quickly.
+Expected: Rice is logged and in the tray; „סיום“ returns to Food once.
+Actual: Rice met Apple's id („already saved“) — nothing logged, no tray line, no message; the second „סיום“ popped
+Food as well and landed on Today.
+Fix: an „already saved“ "+" gets a new id and is written; „סיום“ / Back act only while Add food is in front.
+Regression tests F132AlreadySavedNextTapTest, F132DoubleDoneTest — red before, green after.
+
+### BUG-065 The restore safety copies counted toward the Auto Backup quota — S3 — status: verified
+Flow: F03 backup / restore × Android Auto Backup (shapes: edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-4)
+Steps: a few Replace restores (each keeps `files/restore-safety/kalil-before-restore-….json`, a full backup).
+Expected (010 A-25, S-3): the copies stay on the phone and in the backup folder, outside Auto Backup.
+Actual: they were in the cloud backup and device transfer; past 25 MB Android stops the app's cloud backup silently.
+Fix: `restore-safety/` excluded in both rule files. (Pruning to the newest 3: not done — the contract keeps every
+copy; ops/questions.md.) Regression test F131RestoreSafetyAutoBackupTest — red before, green after.
+
+### BUG-064 The retired `publish_release.py` still published a beta as Latest — S3 — status: verified
+Flow: release path D-92 (shapes: bad)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-2)
+Steps: `python3 android/scripts/publish_release.py --version … --run … --sha …` with a token.
+Expected (D-92): only Actions › release publishes `app.kalil`; the old local path refuses.
+Actual: the script called the API and would create `beta-…` with `make_latest: true`, taking Latest from the signed
+public app.
+Fix: the script refuses (exit 3, „retired (D-92)“), no network call. Regression test F130PublishScriptRetiredTest —
+red before, green after.
+
+### BUG-063 Undoing a Health Connect weight update came back on the next sync — S3 — status: verified
+Flow: F09 Health Connect weights × F61 „שינויים“ undo (shapes: recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-3)
+Steps: the scale writes 80.0, then 79.5 the same day (Kalil's sync updates the day) → „שינויים“ › undo that sync.
+Expected (P14): the day stays 80.0; only a newer weigh-in changes it again.
+Actual: the next sync read the same 79.5 record and wrote it again; the Undo did not hold.
+Fix: a day whose row changed in Kalil after Health Connect last changed the record is left as it is. Regression test
+F129HealthUpdateUndoTest — red before, green after.
+
+### BUG-062 A micro-workout's Done / Skip from the notification was not once per firing — S3 — status: verified
+Flow: F10 micro-workouts from the notification (shapes: interruption, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-2)
+Steps: a micro prompt → tap „בוצע“ twice quickly (or the system delivers the broadcast again; or „בוצע“ then „דלג“).
+Expected: one row for that prompt (as water's +250, NEW-13).
+Actual: each tap wrote a row — two „בוצע“, or a „בוצע“ and a „דלג“; the tally counted twice.
+Fix: each prompt carries its firing id; the row id is derived from it and written only when absent. Regression test
+F128MicroOncePerFiringTest — red before, green after.
+
+### BUG-061 On a closed earlier day, home's „Add a meal to this day“ skipped the closed-day question — S3 — status: verified
+Flow: F04 past days × D-94 closed day (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-6)
+Steps: home ‹ to yesterday (closed) → „הוסף ארוחה ליום הזה“.
+Expected (ux §2.3, D-94): the same „היום סגור. לפתוח ולהוסיף?“ as the Food card's „+ הוסף“.
+Actual: manual entry opened straight away; its Save then met the lock.
+Fix: the past-day card opens manual entry for that day through home's gated capture (asks first on a closed day).
+Regression test F127PastDayCardAskTest — red before, green after.
+
+### BUG-060 Two quick taps on a home area card or ⚙ opened the screen twice — S3 — status: verified
+Flow: F60 home area cards, F65 navigation (shapes: interruption, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-4)
+Steps: home → tap the Water card (or ⚙) twice quickly.
+Expected: the area opens once; one Back returns home.
+Actual: the screen was pushed twice; the first Back showed the same screen again.
+Fix: home opens a screen only while it is in front (`ifFront`, RESUMED) — the second tap during the transition opens
+nothing. Regression test F126DoubleTapNavTest — red before, green after.
+
+### BUG-059 Create from the label on a closed day: a second Save clashed with its own product — S3 — status: verified
+Flow: T413 create from the label × D-94 closed day (shapes: bad, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-9)
+Steps: close today → scan a miss → „צור מהתווית“ → fill → Save → „היום סגור. לפתוח ולהוסיף?“ › „לא עכשיו“ → open the
+day → Save again.
+Expected: the product he just saved is logged once; no second row.
+Actual: „השם כבר קיים“ for the product this form had saved; „שמור כחדש“ made „Bar (2)“.
+Fix: the form keeps the saved row's id (saved state); a second Save updates and logs that row. Regression test
+F125LabelClosedDayTest — red before, green after.
+
+### BUG-058 One item could go far above the per-item caps (amount step, barcode, manual macros) — S3 — status: verified
+Flow: F04 manual, T407 amount step, F40 barcode (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-5)
+Steps: My foods / Add food › a 700 kcal food › 40 servings › Log; or a scanned product 500 kcal/100 g › 2000 g ›
+Log; or manual entry › protein 5000 › Save.
+Expected (FR-L53, NutritionValidator): one item ≤ 2,500 kcal and ≤ 1,000 g of each macro; the field says the limit.
+Actual: 28,000 kcal / 10,000 kcal items were logged; 5,000 g of protein was saved.
+Fix: the amount step and the barcode refuse an amount above the caps (Log off, „Calories for this food, between 0 and
+2,500“); manual macros are checked against 1,000 g („Protein, carbs and fat: up to 1,000 g each“). Regression test
+F124ItemCapTest — red before, green after.
+F1-24b (Batch D): the meal's edit sheet and My foods' parts (meal / recipe) follow the same 1,000 g rule and message.
+Regression test F124bMacroCapTest — red before, green after.
+
+### BUG-057 Changing the meal mid-flow left the tray on the first meal — S3 — status: verified
+Flow: F63 Add food stays open, the meal tray (shapes: mixed, edge)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H3-3)
+Steps: Add food „לצהריים“ → "+" Apple → change the meal picker to „לארוחת ערב“ → "+" Rice.
+Expected (ux §13.1 „changing it re-scopes the flow“, §13.4): the tray speaks for dinner — „ערב: נוסף 1 · 130“, its
+items, its ✓/×N marks and „בערב עכשיו 130“; the lunch add stays saved and is back when lunch is picked again.
+Actual: the tray kept the lunch items and ✓ marks, then counted both meals under the newest one's name
+(„ערב: נוספו 2 · 182“).
+Fix: `AddFlow` takes the picked meal and shows only its entries (line, items, marks, total); line 2 for another meal's
+change waits for that meal. Regression test F123TraySlotScopeTest — red before, green after.
+
+### BUG-056 The evening check's actions after 04:00 acted on the new day; „כמו אתמול“ copied the wrong day — S3 — status: verified
+Flow: F41 close the day notification, F35 repeat yesterday (shapes: edge, interruption)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H2-7, H5-4)
+Steps: 21:00 „לסגור את היום?“ → tap „לא אכלתי“ / „בערך: רגילה“ / the known meal the next morning. Or: Add food open
+over 04:00 → „כמו אתמול“.
+Expected: the evening's question answers the evening's day; „כמו אתמול“ copies what it showed onto the day it showed.
+Actual: the actions read the day at the tap — the new day (nothing open yet, so nothing happened, or the wrong day was
+marked); „כמו אתמול“ copied the day before yesterday onto yesterday.
+Fix: each close-day action carries `EXTRA_DAY` (the notification's day; `CloseDayPlanner.handle`); „כמו אתמול“ reads
+the row again at the tap and copies nothing when the day changed. Regression tests F122CloseDayActionDayTest,
+F122RepeatYesterdayDayTest — red before, green after.
+
+### BUG-055 Claude's Accept from the notification / a calorie cup from the widget on a closed day left only an in-memory question — S3 — status: verified
+Flow: F07 Claude notification, T414e widget/tile cup × D-94 closed day (shapes: interruption, recovery)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H2-6)
+Steps: close the day → a Claude correction's „אשר“ on the notification; or a „קפה עם חלב“ cup on the widget / tile.
+Expected: nothing written, and a question that outlives the process (the notification keeps its question, D-94).
+Actual: Accept cancelled the notification before the write was refused — the question lived only in memory (gone
+with the process); the widget/tile cup showed nothing at all.
+Fix: Accept keeps the notification when the day is closed (`acceptFromNotification`); the widget/tile cup posts
+„היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את היום ולהוסיף אותו.“ (opens Kalil, `ReminderScheduler.drinkNotSaved`).
+Regression test F121OutsideOnClosedDayTest — red before, green after.
+
+### BUG-054 After „פתח והוסף“ the edit sheet, manual form, label form and move/copy never learned the save — S3 — status: verified
+Flow: D-94 closed day × F05 edit, F04 manual, T413 label form, T404 move/copy (shapes: bad, recovery)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H2-5)
+Steps: a closed day → edit a meal and Save (or manual entry › Save, create from the label › Save, copy a meal onto it)
+→ „היום סגור. לפתוח ולהוסיף?“ › „פתח והוסף“.
+Expected: the save lands and the screen closes with its Undo (or shows „the meal changed“).
+Actual: the writer's plain re-run saved, but the screen never knew — it stayed open as if nothing was saved, no Undo
+was offered, and a second Save met its own write („the meal changed“, a second entry or a name clash).
+Fix: each catches DayClosedException and asks with its own continuation (`DayLockAsks.instead`), as Add food and the
+review do. Regression test F120RerunResultTest — red before, green after.
+
+### BUG-053 A rotation dropped the „היום סגור“ question asked in the app — S3 — status: verified
+Flow: D-94 closed day × F42 „צלם ארוחה“ / Add food (shapes: interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-4)
+Steps: close today → „צלם ארוחה“ (or a food capture on the closed day) → „היום סגור. לפתוח ולהוסיף?“ → rotate.
+Expected: the question stays; „פתח והוסף“ reopens the day and opens the camera / the screen.
+Actual: the question vanished (the in-app ask held the old screen's navigation and was dropped with it); he had to
+tap again.
+Fix: in-app asks are keyed by what was tapped (`DayLockViewModel.ask(day, kind, key)`); the screen showing binds the
+kind (`rememberDayLockAsk`, `rememberDayCapture`) and runs it once answered; keyed asks survive `dropInApp`.
+Regression test F119DayLockAskRotationTest — red before, green after.
+
+### BUG-052 The Claude round did not start on a day closed as partial — S3 — status: verified
+Flow: F42 Claude round × D-94 closed day (shapes: edge, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-3)
+Steps: „צלם לאחר כך“ at lunch → close the day („חלקי“) → yesterday card / close-day sheet › „שלח ל-Claude“.
+Expected: the round starts (its refs are bookkeeping, 011 review R16); only Claude's answer, when confirmed, asks
+„היום סגור“. Actual: writing the round's `claudeRef` stamps counted as food on a closed day — the round failed and a
+„היום סגור. לפתוח ולהוסיף?“ question appeared for a stamp.
+Fix: `DayLock.lockedDay` skips TOUCH rows (bookkeeping only). Regression test F118RoundOnClosedDayTest — red before,
+green after.
+
+### BUG-051 The medication snackbar's „בטל“ erased a later edit — S3 — status: verified
+Flow: F47 dose log, F46 medication edit (shapes: mixed, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-9)
+Steps: Today's medication card › „נלקח“ (snackbar with „בטל“) → edit the dose (a note, the time) → „בטל“ on the
+snackbar still showing. Or: edit a medication → edit it again → „בטל“ of the first.
+Expected: P9 + FR-H41 — an Undo puts back only its own write; a row changed since is kept.
+Actual: the Undo put the old rows back unconditionally — the dose (with his note) became a tombstone; the second
+medication edit was overwritten by the first one's „before“.
+Fix: `MedUndo.Rows.written` keeps each row's stamp as the write left it; `MedicationRepository.undo` writes nothing
+when a row changed since. Regression test F117MedUndoPreconditionTest — red before, green after.
+
+### BUG-050 „שינויים“ offered a verb that could not work after undo → redo — S3 — status: verified
+Flow: F64 „שינויים“ (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-7)
+Steps: log a meal → „בטל“ → „הוסף שוב“ → „בטל“ → open „שינויים“ (or: delete a meal → „בטל“ → „מחק שוב“).
+Expected: one working verb for the change (ux §13.7).
+Actual: an older link of the chain also offered its verb; it compared the meal's `deletedAt` stamp that the later
+links had rewritten, so the tap said „נערך אחרי זה“ and wrote nothing.
+Fix: `ChangeGroups.sheet` — a group that was reverted at all carries no verb; the chain's newest link does.
+Regression test F116SheetChainActionTest — red before, green after.
+
+### BUG-049 Undo of a My foods edit edited again since „worked“ but changed nothing — S3 — status: verified
+Flow: F25 My foods × F64 „שינויים“ (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-4)
+Steps: My foods › rename „אורז“ → „אורז מלא“ → rename again → „שינויים“ › the first rename › „בטל“.
+Expected: „נערך אחרי זה“ (FR-H41: reversed only while unchanged since); nothing written.
+Actual: library rows (DELTA) were never refused: the revert wrote only a new stamp, was journaled as a REVERT and the
+sheet showed the first rename as undone while the name stayed.
+Fix: `Revert.plan` — a group of library rows only (a My foods edit) needs every definition field it changed to be
+as it left it (use counts and the remembered amount stay an inverse, a log's side effect unchanged). Regression tests
+F115DeltaPreconditionTest (:core), F115MyFoodsUndoTest — red before, green after.
+
+### BUG-048 The hourly :50 state push cancelled itself — S2 — status: verified
+Flow: F07 Claude companion sync (shapes: good, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H5-1)
+Steps: Claude sync set up → wait for :50.
+Expected: `state/now.json` is pushed (and pulled after) every hour at :50; the next :50 run waits.
+Actual: the run re-armed the next one first with REPLACE on its own unique name, which cancelled and deleted the
+running run — the hourly state never reached the data repo (Claude's hourly review read a stale state).
+Fix: the next :50 run is chained after this one (APPEND_OR_REPLACE, in a `finally`); a STATE run out of retries
+ends SUCCEEDED so the chain lives. Regression test F114StatePushChainTest — red before, green after.
+
+### BUG-047 Items saved on a step of Add food never reached the meal tray — S2 — status: verified
+Flow: F63 add flow + meal tray (shapes: good, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-2)
+Steps: Add food › My foods (or manual entry, barcode, create from the label, a review) › save → back in Add food.
+Expected: the item is in the tray („צהריים: 1 פריט · …“ with „בטל“) — ux §9. Actual: saved, but the tray did not
+show it (only the search's own "+" logs were counted), so the tray's count and total were short.
+Fix: Add food takes the logs its steps offer while the flow is open into the tray (`AddFlow.fromStep`, never twice).
+Regression test F113StepAddsReachTrayTest — red before, green after.
+
+### BUG-046 My foods and „צור מהתווית“ logged onto today from an earlier day's Add food — S2 — status: verified
+Flow: F25 My foods, F06 barcode miss, T408 earlier day (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H3-1)
+Steps: Today › ‹ (an earlier day) › Add food › My foods › a food › Log; or › barcode › not found › create from the label
+› Save.
+Expected: the food lands on the earlier day (T408: every way of logging keeps the day). Actual: it landed on today.
+Fix: `MyFoodsDest` and `MyFoodEditDest` carry `day`; Add food / the barcode miss pass it; both view models log with it.
+Regression test F112MyFoodsOnPastDayTest — red before, green after.
+
+### BUG-045 Right after onboarding the tabs stacked on each other — S2 — status: verified
+Flow: F01 first launch → F60 tabs (shapes: first-time, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-3)
+Steps: finish onboarding → Today → tap Food → Progress → Back.
+Expected: one tab over Today; Back from any tab → Today. Actual: Food, Progress… piled up (Back walked through every
+tab), because the tabs popped up to the graph's start — the onboarding route, no longer on the stack.
+Fix: tab switches and jumps to Today pop up to Today itself (`popUpToToday`). Regression test
+F111TabsAfterOnboardingTest — red before, green after.
+
+### BUG-044 The change bar showed and undid yesterday's change after 04:00 — S2 — status: verified
+Flow: F61 change bar (shapes: edge, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H4-2)
+Steps: log a meal in the evening → keep Kalil open past the day start (04:00) → tap „בטל“; or log something new.
+Expected: a new logical day hides the bar (ux §6.3); today's first change shows; yesterday is never undone from it.
+Actual: the bar's day was read only when the app came back to the foreground — „בטל“ deleted yesterday's meal, and the
+new change stayed hidden behind yesterday's.
+Fix: `ChangeBarViewModel` reads the day from the clock on each update; `act` hides a group made on another day
+instead of reverting it. Regression test F110ChangeBarDayBoundaryTest — red before, green after.
+
+### BUG-043 A widget / shortcut / evening-check tap was ignored after a rotation (and the weight tap on Today) — S2 — status: verified
+Flow: F08 weigh-in widget, F41 evening check, F42 „צלם ארוחה“ shortcut (shapes: interruption, edge)  ·  Build: 1.9.0
+(finish-1.9.1 hunt H4-1)
+Steps: tap the evening check (sheet opens) → close it → rotate the phone (or switch language/theme) → tap it again.
+Also: Today showing → tap the weight widget.
+Expected: each tap opens its sheet/dialog/camera once. Actual: after the recreate nothing opened (MainActivity's counters
+restarted at 0, Today's saved "handled" value was higher); the weight tap on Today showed nothing (the navigate to
+Today replaced its entry and the dialog flag was lost).
+Fix: MainActivity saves the three counters; KalilApp handles each new value once (`OnNewRequest`, saved) and does not
+navigate when Today is already showing. Regression test F109RequestCountersTest — red before, green after.
+
+### BUG-042 An Undo racing a restore wrote old rows over the restored data — S3 — status: verified
+Flow: F02 restore × F62 Undo (shapes: interruption, mixed)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-5)
+Steps: tap Undo (bar or notification) while a Replace restore is committing.
+Expected: the restore wins — data as in the backup, the journal empty; no question or Undo from before it stays.
+Actual: the revert read its group before the restore and applied it after (stale rows over the restored data, a REVERT
+journaled for a group the restore removed); pending „היום סגור“ asks and the app-wide Undo offer survived the restore.
+Fix: `ChangeWriter.revert` reads the group inside its transaction (missing → nothing written); `RestoreService` clears
+`DayLockAsks` and `UndoEvents` when a restore completes. Regression test F108RevertDuringRestoreTest — red before,
+green after.
+
+### BUG-041 „פתח והוסף“ could crash the app when the waiting write failed — S2 — status: verified
+Flow: D-94 closed day ask (shapes: bad, interruption)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-5b)
+Steps: a write waits for a closed day → meanwhile its row is gone (or the save is refused) → „פתח והוסף“.
+Expected: nothing half-written, a kind line, the app keeps running. Actual: the exception from the re-run was uncaught
+in `viewModelScope` — Kalil crashed.
+Fix: `DayLockViewModel.openAndAdd` catches it (the writer already rolled back), the day stays open, the next ask shows,
+and the snackbar says „היום נפתח מחדש, אבל זה לא נשמר. אפשר להוסיף שוב.“. Regression test F107DayLockRerunFailsTest —
+red before, green after.
+
+### BUG-040 The photo review froze after Confirm on a closed day — S2 — status: verified
+Flow: F42 pending review + D-94 closed day (shapes: bad, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-2)
+Steps: a photo waiting for details on today → close the day → the review › Confirm → „ביטול“ (or „פתח והוסף“).
+Expected: „ביטול“ → the review works again; „פתח והוסף“ → saved and the review closes.
+Actual: `saving` stayed true (no finally) — the screen was dead after „ביטול“, and after „פתח והוסף“ the writer's plain
+re-run saved the meal but the review never reached `done`.
+Fix: `confirm` asks with this screen's own continuation (`DayLockAsks.instead`) and resets `saving` in `finally`.
+Regression test F106ReviewClosedDayTest — red before, green after.
+
+### BUG-039 Undo of a meal add went through after an item was added to the meal — S2 — status: verified
+Flow: F62 change journal Undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-2)
+Steps: log a meal (E + I1) → add I2 to it → „שינויים“ › undo the meal add.
+Expected: „נערך אחרי זה“ (the meal changed since) — nothing written. Actual: E and I1 tombstoned, I2 left live under a
+deleted meal; the revert compared only the rows the group itself touched (E's content had not changed, only its stamp).
+Fix (:core, test-first): `Revert.plan(group, current, later)` — a row the group wrote that a later group still in effect
+TOUCHed (with a real change of its own) counts as changed since; a later group that was undone, a bookkeeping-only one
+(R16) and the newest group never block. Regression tests F105RevertTouchedSinceTest (core),
+F105UndoAfterItemAddedTest (app) — red before, green after.
+
+### BUG-038 „נמחקו לאחרונה“ restore reverted a group that only touched the meal — S2 — status: verified
+Flow: F61 recently deleted / F64 notification Undo (shapes: mixed, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-1)
+Steps: log a meal (E + I1) → add I2 to it → „הסר“ the meal add in „שינויים“ → „נמחקו לאחרונה“ › restore E.
+Expected: E, I1, I2 live again. Actual: the restore reverted the item-add group (E was only TOUCHed there) — I2 was
+removed, E stayed deleted, and the screen said "restored".
+Fix: `ChangeJournalDao.latestGroupOf` only returns groups where that row's role is ROW. Regression test
+F104LatestRowGroupTest — red before, green after.
+
+### BUG-037 Undo forced through after the journal refused it (edited since / fingerprint clash) — S2 — status: verified
+Flow: F62 change journal Undo (shapes: mixed, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H1-3)
+Steps: log a meal → edit it → Undo the log; or delete a Claude meal → share the same answer again → Undo the delete.
+Expected: „נערך אחרי זה“ — nothing written. Actual: the refused revert (`Changed`) fell back to the 1.8 per-event inverse,
+which deleted the edited meal / revived the old Claude meal beside its re-import (double calories).
+Fix: `FoodRepository.undo` — legacy only when the event has no group or the group is `Missing`; `Changed` → false.
+Regression test F103UndoRefusedTest — red before, green after.
+
+### BUG-036 „שמור לאחר כך“ / „צלם לאחר כך“ on a closed day lost the photo on „ביטול“ — S1 — status: verified
+Flow: F42 snap later + D-94 closed day (shapes: interruption, recovery)  ·  Build: 1.9.0 (finish-1.9.1 hunt H2-1)
+Steps: close today → Snap › preview › „שמור לאחר כך“ (or a „צלם לאחר כך“ shot landing on the closed day) → „ביטול“.
+Expected: nothing written and the photo stays where it came from; „פתח והוסף“ saves it once.
+Actual: the photo was moved into files/photos (and the capture copy deleted) before the write; the write met the closed
+day, the preview had already closed, and „ביטול“ left an unreachable photo for retention to delete.
+Fix: `FoodRepository.snapPhoto` — copy in, write, only then delete the capture file; on a closed day the copy goes and the
+ask re-runs from the capture file; the preview closes only once saved. Regression test F102SnapClosedDayTest — red
+before, green after.
+
+### BUG-035 A crafted backup's photo path could read or write any app file — S1 — status: verified
+Flow: F02 restore / F07 sync (shapes: bad, edge)  ·  Build: 1.9.0 (finish-1.9.1 hunt H6-1)
+Steps: restore a backup / GitHub snapshot with an entry `photoPath = "../databases/<db>"`, photo sharing on, next push.
+Expected: only photos under files/photos are ever read, written or uploaded; the meal is kept.
+Actual: the path was used as is — the push uploaded the file it named (the Room DB, medication tables included), the
+GitHub photo restore wrote repo bytes to it, and a malformed `logicalDay` crashed the photo step after the restore.
+Fix: `PhotoStore.isSafePath` at parse (a bad path → null, the row kept) + `PhotoStore.resolve` (canonical, inside
+files/photos) at every use; malformed days skipped. Regression test F101PhotoPathTraversalTest — red before, green after.
+
 ### BUG-034 The weigh-in reminder never rang when he wakes after 07:30 — S2 — status: verified
 Flow: F31 (shapes: good G3, edge E2)  ·  Build: 1.4.3-beta.107 (owner's phone, 2026-11-30)
 Steps: My day with a wake-up after 07:30 (quiet hours end e.g. 08:00), the weigh-in time never changed → Settings ›

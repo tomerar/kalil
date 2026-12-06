@@ -479,14 +479,19 @@ class MovementRepository
             return list[Math.floorMod(day * PROMPTS_PER_DAY_HINT + promptIndex, list.size)]
         }
 
-        suspend fun logMicro(exerciseId: String, status: MicroStatus): String? =
-            changes.record { logMicroNow(exerciseId, status) }
+        /**
+         * [firing] (F1-28, H5-2): the notification prompt the answer belongs to — the row id is derived from it, so a
+         * double tap, a broadcast delivered again or Done then Skip of one prompt writes once (null = a new row).
+         */
+        suspend fun logMicro(exerciseId: String, status: MicroStatus, firing: String? = null): String? =
+            changes.record { logMicroNow(exerciseId, status, firing) }
 
-        private suspend fun logMicroNow(exerciseId: String, status: MicroStatus): String? {
+        private suspend fun logMicroNow(exerciseId: String, status: MicroStatus, firing: String?): String? {
             val s = clock.stamp()
             val ex = db.microExerciseDao().all().firstOrNull { it.id == exerciseId } ?: return null
-            val id = DayClock.newId()
-            db.microWorkoutLogDao().upsert(
+            val id = firing?.let { java.util.UUID.nameUUIDFromBytes("micro-action:$it".toByteArray()).toString() }
+                ?: DayClock.newId()
+            val row =
                 MicroWorkoutLogEntity(
                     id,
                     s.epochMillis,
@@ -497,8 +502,12 @@ class MovementRepository
                     ex.id,
                     ex.amount,
                     status,
-                ),
-            )
+                )
+            if (firing == null) {
+                db.microWorkoutLogDao().upsert(row)
+            } else if (db.microWorkoutLogDao().insertIfAbsent(row) == -1L) {
+                return null
+            }
             return id
         }
 

@@ -318,7 +318,7 @@ class F41CloseDayNotificationTest : FlowTest() {
         }
 
     @Test
-    fun `F41_E2 A-6 close-day posted at 21-00 - the weekly summary due 21-05 waits until 21-30`() = runTest {
+    fun `F41_E2 F11_M1 A-6 close-day posted at 21-00 - the weekly summary due 21-05 waits until 21-30`() = runTest {
         goTo(21)
         val c = coordinator()
         val p = planners(c).first

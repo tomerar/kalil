@@ -70,6 +70,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.food.FoodBasis
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.food.MyFoodFilter
@@ -78,7 +79,6 @@ import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.theme.KalilTheme
-import kotlin.math.roundToInt
 
 /** What the My foods screen can ask for (one callback for the stateless screen). */
 sealed interface MyFoodsEvent {
@@ -378,14 +378,14 @@ private data class MenuLabels(val edit: String, val rename: String, val duplicat
 @Composable
 private fun subtitle(f: LibraryFoodEntity): String {
     val def = MyFoods.definition(f)
-    val kcal = formatNumber(f.kcalPerServing.roundToInt())
+    val kcal = formatNumber(f.kcalPerServing.roundKcal())
     return when {
         f.totalGrams != null ->
-            stringResource(R.string.my_foods_recipe_line, formatNumber((def.per100g()?.kcal ?: 0.0).roundToInt()))
+            stringResource(R.string.my_foods_recipe_line, formatNumber((def.per100g()?.kcal ?: 0.0).roundKcal()))
         f.isMeal -> stringResource(R.string.my_foods_meal_line, kcal)
         def.basis == FoodBasis.PER_100G -> stringResource(R.string.my_foods_per100, kcal)
         f.servingGrams != null ->
-            stringResource(R.string.my_foods_per_portion_g, kcal, formatNumber(f.servingGrams.roundToInt()))
+            stringResource(R.string.my_foods_per_portion_g, kcal, formatNumber(f.servingGrams.roundKcal()))
         else -> stringResource(R.string.my_foods_per_portion, kcal)
     }
 }
@@ -467,6 +467,20 @@ fun AmountStepContent(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent)
                 },
                 label = { Text(stringResource(R.string.edit_amount_of, step.food.name)) },
                 suffix = { Text(unitLabel(draft.unit)) },
+                // F1-24 (FR-L53): above the per-item cap — say the limit (Log stays off).
+                isError = step.overCap,
+                supportingText = if (step.overCap) {
+                    {
+                        Text(
+                            stringResource(
+                                R.string.error_item_kcal,
+                                formatNumber(app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM.toInt()),
+                            ),
+                        )
+                    }
+                } else {
+                    null
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (step.preview != null) onEvent(MyFoodsEvent.Log) }),
@@ -476,7 +490,7 @@ fun AmountStepContent(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent)
         }
         // FR-M23: the amount step is a later step — the meal shows as „לארוחת X ▾“.
         app.kalil.ui.components.MealPickerCompact(slot, { onEvent(MyFoodsEvent.Slot(it)) })
-        val kcal = step.preview?.kcal?.roundToInt() ?: 0
+        val kcal = step.preview?.kcal?.roundKcal() ?: 0
         Button(
             onClick = { onEvent(MyFoodsEvent.Log) },
             enabled = step.preview != null,

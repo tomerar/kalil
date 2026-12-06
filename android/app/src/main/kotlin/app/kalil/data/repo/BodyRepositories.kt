@@ -46,34 +46,22 @@ class WaterRepository
 
         /** Logs [ml] now; returns the new entry id (for undo). */
         suspend fun add(ml: Int): String = changes.record {
-            val id = DayClock.newId()
-            dao.upsert(newEntry(id, ml))
-            id
-        }
-
-        /**
-         * NEW-13: +250 / +500 from a reminder — once per firing. [actionId] travels in the notification's intent; the
-         * row id is derived from it, so a double tap or a broadcast delivered again adds nothing (and an Undone one
-         * never comes back). Returns the new id, or null when this firing's water was already saved.
-         */
-        suspend fun addOnce(actionId: String, ml: Int): String? {
-            val id = java.util.UUID.nameUUIDFromBytes("water-action:$actionId".toByteArray()).toString()
-            return changes.record { id.takeIf { dao.insertIfAbsent(newEntry(id, ml)) != -1L } }
-        }
-
-        private suspend fun newEntry(id: String, ml: Int): WaterEntryEntity {
             require(ml in 1..MAX_ML_PER_ENTRY) { "ml out of range: $ml" }
+            val id = DayClock.newId()
             val s = clock.stamp()
-            return WaterEntryEntity(
-                id,
-                s.epochMillis,
-                stamps.stamp(),
-                null,
-                s.epochMillis,
-                s.tzOffsetMin,
-                s.logicalDay,
-                ml,
+            dao.upsert(
+                WaterEntryEntity(
+                    id,
+                    s.epochMillis,
+                    stamps.stamp(),
+                    null,
+                    s.epochMillis,
+                    s.tzOffsetMin,
+                    s.logicalDay,
+                    ml,
+                ),
             )
+            id
         }
 
         suspend fun softDelete(id: String) = changes.record {
@@ -147,22 +135,13 @@ class WeightRepository
 
         suspend fun logToday(kg: Double): WeightEntryEntity = logForDay(clock.today(), kg)
 
-        /** A-05: removes a past weigh-in (soft delete, recoverable; Undo = [restoreWeight]). */
+        /** A-05: removes a past weigh-in (soft delete, recoverable; the change bar or Recently deleted undo it). */
         suspend fun deleteWeight(id: String) = writeLock.withLock {
             changes.record {
                 val row = dao.get(id) ?: return@record
                 if (row.deletedAt != null) return@record
                 val at = stamps.stamp(row.updatedAt)
                 dao.upsert(row.copy(deletedAt = at, updatedAt = at))
-            }
-        }
-
-        /** Undo of [deleteWeight]; skipped if that day got a new live weigh-in meanwhile (one live row per day). */
-        suspend fun restoreWeight(id: String) = writeLock.withLock {
-            changes.record {
-                val row = dao.get(id) ?: return@record
-                if (row.deletedAt == null || dao.forDay(row.logicalDay) != null) return@record
-                dao.upsert(row.copy(deletedAt = null, updatedAt = stamps.stamp(row.updatedAt)))
             }
         }
 

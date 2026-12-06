@@ -9,24 +9,36 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.MainActivity
+import app.kalil.core.journal.Area
+import app.kalil.core.journal.Kind
+import app.kalil.core.journal.Source
 import app.kalil.core.target.ActivityLevel
 import app.kalil.core.target.Sex
 import app.kalil.core.target.TargetCalculator
@@ -278,6 +290,131 @@ class F01OnboardingFlowTest {
         ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").performScrollTo().assertIsDisplayed().assertIsEnabled()
     }
+
+    /** The activity's own words (they follow the language he picked on Welcome). */
+    private fun str(id: Int, vararg args: Any): String = compose.activity.getString(id, *args)
+
+    /** Typed one character at a time (the 1.0.1 lesson), into an empty field. */
+    private fun typeChars(label: String, value: String) {
+        field(label).scrolled().performTextClearance()
+        value.forEach { field(label).performTextInput(it.toString()) }
+    }
+
+    /**
+     * J1: a fresh install with no Claude app, GitHub never touched and notifications denied at Android's dialog — from
+     * Welcome to the 1.9 home, in [hebrew] or English. Home: the hero with the computed target, the area cards, no "+"
+     * (it lives in Food), a status line whose sheet says reminders can't reach him with its fix; More has no Claude
+     * row. The database: one profile with what he typed, one target, no food, no change in the journal, no water alarm.
+     */
+    private fun firstRun(hebrew: Boolean) {
+        val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        shadowOf(application).denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        waitFor(str(app.kalil.R.string.onb_welcome_title))
+        if (hebrew) {
+            tap("עברית")
+            RuntimeEnvironment.setQualifiers("+iw")
+            compose.activityRule.scenario.recreate()
+            waitFor("ברוך הבא לקליל")
+        }
+        tap(str(app.kalil.R.string.onb_start_fresh))
+        waitFor(str(app.kalil.R.string.onb_folder_pick))
+        tap(str(app.kalil.R.string.onb_folder_pick))
+        answerFolderPicker(treeUri)
+        waitFor(str(app.kalil.R.string.onb_folder_chosen_named, "Documents/Kalil"))
+        tap(str(app.kalil.R.string.action_continue))
+        waitFor(str(app.kalil.R.string.setup_profile_title))
+        typeChars(str(app.kalil.R.string.setup_birth_year), "1988")
+        typeChars(str(app.kalil.R.string.setup_height), "178")
+        typeChars(str(app.kalil.R.string.setup_weight), "92")
+        tap(str(app.kalil.R.string.action_continue))
+        waitFor(str(app.kalil.R.string.setup_goal_title))
+        typeChars(str(app.kalil.R.string.setup_goal_weight), "80")
+        tap(str(app.kalil.R.string.setup_finish))
+        waitFor(str(app.kalil.R.string.onb_day_title))
+        tap(str(app.kalil.R.string.action_continue))
+        waitFor(str(app.kalil.R.string.onb_reminders_title))
+        // „אפשר התראות“ → Android's dialog → he denies it
+        tap(str(app.kalil.R.string.onb_notifications_allow))
+        compose.runOnUiThread {
+            val asked = shadowOf(compose.activity).lastRequestedPermission
+            assertThat(asked.requestedPermissions).asList().contains(android.Manifest.permission.POST_NOTIFICATIONS)
+            compose.activity.onRequestPermissionsResult(
+                asked.requestCode,
+                asked.requestedPermissions,
+                IntArray(asked.requestedPermissions.size) { android.content.pm.PackageManager.PERMISSION_DENIED },
+            )
+        }
+        compose.waitForIdle()
+        tap(str(app.kalil.R.string.onb_reminders_later))
+        waitFor(str(app.kalil.R.string.onb_claude_title))
+        tap(str(app.kalil.R.string.action_continue))
+        // The 1.9 home
+        val target = expectedTarget()
+        // „נשארו 1,990 קילוקלוריות מתוך 1,990“: the hero says the target he was promised, in his language (numbers
+        // in LTR isolates inside Hebrew, so they're matched without the bidi marks).
+        val hero = SemanticsMatcher("hero says $target") { n ->
+            n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any {
+                it.filterNot { c -> c in "\u200e\u200f\u202a\u202b\u202c\u2066\u2067\u2068\u2069" } ==
+                    str(app.kalil.R.string.today_ring_cd, fmt(target), fmt(target))
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hero, timeoutMillis = WAIT_MS)
+        listOf(
+            app.kalil.R.string.area_food,
+            app.kalil.R.string.area_water,
+            app.kalil.R.string.area_weight,
+        ).forEach {
+            // QA-21: home is a lazy list — in a meal window („Breakfast time“ card) the area cards start below the
+            // fold and are not composed yet, so each is scrolled to before it is checked (failed 08:14 UTC).
+            val card = hasContentDescription(str(it) + ",", substring = true)
+            compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(card)
+            compose.onNode(card).assertExists()
+        }
+        compose.onAllNodes(hasContentDescription(str(app.kalil.R.string.capture_open_menu))).assertCountEquals(0)
+        // The status line sits below the area cards in home's lazy list: scroll the list to it.
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG))
+        compose.onNodeWithTag(app.kalil.ui.today.STATUS_LINE_TAG).performClick()
+        waitFor(str(app.kalil.R.string.reminders_blocked_banner))
+        compose.onNodeWithText(str(app.kalil.R.string.action_fix)).assertExists()
+        Espresso.pressBack() // the sheet
+        compose.waitUntilDoesNotExist(hasText(str(app.kalil.R.string.reminders_blocked_banner)), WAIT_MS)
+        compose.onNode(hasText(str(app.kalil.R.string.nav_more)) and isSelectable()).performClick()
+        compose.waitUntilAtLeastOneExists(
+            androidx.compose.ui.test.hasTestTag(app.kalil.ui.more.moreTag(app.kalil.ui.more.MoreItem.SETTINGS)),
+            WAIT_MS,
+        )
+        compose.onNodeWithTag(app.kalil.ui.more.moreTag(app.kalil.ui.more.MoreItem.CLAUDE)).assertDoesNotExist()
+        // What was saved
+        val db = app.kalil.data.KalilDatabaseFactory.create(application)
+        try {
+            kotlinx.coroutines.runBlocking {
+                val profile = db.profileDao().all().single()
+                assertThat(profile.birthYear).isEqualTo(1988)
+                assertThat(profile.heightCm).isEqualTo(178.0)
+                assertThat(profile.goalWeightKg).isEqualTo(80.0)
+                assertThat(profile.manualTargetKcal).isNull() // the target is computed from what he typed
+                assertThat(profile.paceKgPerWeek).isEqualTo(0.5)
+                assertThat(db.foodEntryDao().all()).isEmpty()
+                // The one change is the first weigh-in he typed (FR-H40: every write is journaled; WhatMoved A-16).
+                assertThat(db.weightEntryDao().all().map { it.kg }).containsExactly(92.0)
+                val journal = db.journalGroups()
+                assertThat(journal.map { Triple(it.kind, it.area, it.source) })
+                    .containsExactly(Triple(Kind.ADD, Area.WEIGHT, Source.APP))
+            }
+        } finally {
+            db.close()
+        }
+        assertThat(FakeAlarms.keys()).doesNotContainKey("WATER")
+    }
+
+    @Test
+    fun `J1 F20_M1 F01_G1 F01_B3 no Claude or GitHub, notifications denied - 1_9 home, one weigh-in journaled`() =
+        firstRun(hebrew = false)
+
+    @Test
+    fun `J1 F01_M1 F01_G2 F01_B3 first run in Hebrew, no Claude, no GitHub, notifications denied - the 1_9 home`() =
+        firstRun(hebrew = true)
 
     private fun hasSetProgressAction() = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
         SemanticsActions.SetProgress,

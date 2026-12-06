@@ -121,6 +121,18 @@ class T473LoopStatsAppTest {
 
     private fun snap() = compose.onNodeWithContentDescription("Log something").performTouchInput { longClick() }
 
+    /**
+     * B41: the app reads the handoff flag on Dispatchers.IO (`ClaudeFoodViewModel.handoffEnabled`); waitForIdle does
+     * not wait for that read. A Snap before the app has the flag goes down the other route (or, while it is still
+     * null, is ignored by design — R1-06), so the test waited 10 s for a route that never came under full-run load.
+     */
+    private fun appSees(handoff: Boolean) {
+        val claude = androidx.lifecycle.ViewModelProvider(compose.activity)[
+            app.kalil.ui.claudemeal.ClaudeFoodViewModel::class.java,
+        ]
+        compose.eventually { claude.handoffEnabled.value == handoff }
+    }
+
     private fun waitClock(done: () -> Boolean) = compose.eventually {
         compose.mainClock.advanceTimeBy(500)
         done()
@@ -136,11 +148,22 @@ class T473LoopStatsAppTest {
             "{\"name\":\"apple\",\"kcal\":$kcal,\"proteinG\":2,\"carbsG\":90,\"fatG\":1,\"confidence\":0.85}]," +
             "\"notes\":\"$note\"}\n```"
 
-    private fun importAndConfirm(request: androidx.compose.runtime.MutableIntState, note: String, kcal: Int) {
+    /**
+     * QA-21: [asks] = this import must ask "Did it work?" (A-15: the first import after a send). The test says which
+     * import asks instead of reading the stored flag at that moment — the app stores the send off the main thread
+     * (`SnapLoop.handoffSent`), so under load that read came too early, the question was skipped, the dialog then
+     * opened on the import and stayed up, and the next Snap was (rightly) ignored behind it.
+     */
+    private fun importAndConfirm(
+        request: androidx.compose.runtime.MutableIntState,
+        note: String,
+        kcal: Int,
+        asks: Boolean,
+    ) {
         backFromClaude()
         inbox.put(meal(note, kcal))
         compose.runOnIdle { request.intValue++ }
-        if (runBlocking { local.handoffAskPending() }) {
+        if (asks) {
             waitFor("Did it work?")
             compose.onNodeWithText("Yes").performTouchInput { click() }
             compose.eventually { gone("Did it work?") }
@@ -150,23 +173,32 @@ class T473LoopStatsAppTest {
         compose.onNode(confirm).performTouchInput { click() }
         compose.eventually { runBlocking { db.foodEntryDao().all() }.any { it.note == note } }
         compose.eventually { gone("Meal from Claude") }
+        if (!asks) assertThat(gone("Did it work?")).isTrue()
     }
+
+    /**
+     * QA-21: the send is stored (HANDOFF_SENT and "ask at the next import") on Dispatchers.IO after the share. He is
+     * in Claude for far longer than that write takes; the test comes back at once, so it waits for the stored send.
+     */
+    private fun sendStored() = compose.eventually { runBlocking { local.handoffAskPending() } }
 
     @Test
     fun `T473 F33_G1 F30_G1 F30_G4 the loop is recorded - ON 5 Kalil events (handoff), OFF 3 (clipboard)`() {
         val request = androidx.compose.runtime.mutableIntStateOf(0)
         runBlocking { local.setHandoffEnabled(true) }
         app(request)
+        appSees(handoff = true)
         snap()
         tap("Take a photo")
         tap("Send to Claude")
         waitClock { sent.size == 1 }
-        importAndConfirm(request, "T473 on", 380)
+        sendStored()
+        importAndConfirm(request, "T473 on", 380, asks = true)
         runBlocking { local.setHandoffEnabled(false) }
-        compose.waitForIdle()
+        appSees(handoff = false)
         snap()
         waitClock { opened.size == 1 }
-        importAndConfirm(request, "T473 off", 300)
+        importAndConfirm(request, "T473 off", 300, asks = false)
         val loops = SnapLoopStats.loops(events())
         println(
             "A-16 recorded loops: " + loops.joinToString { "${it.route} ${it.kalilEvents} events ${it.durationMs} ms" },
@@ -220,6 +252,7 @@ class T473LoopStatsAppTest {
             ) { KalilTheme { KalilApp(startInOnboarding = false) } }
         }
         compose.toFoodTab()
+        appSees(handoff = true)
         snap()
         tap("Take a photo")
         waitFor("Only this photo")

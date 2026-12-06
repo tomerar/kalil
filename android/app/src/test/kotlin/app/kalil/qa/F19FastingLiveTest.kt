@@ -8,8 +8,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.core.habits.FastingPlan
 import app.kalil.core.model.FastingMode
+import app.kalil.habits.FastingAlarms
 import app.kalil.habits.FastingOngoing
 import app.kalil.habits.HabitsRepository
+import app.kalil.notify.AlarmCoordinator
+import app.kalil.notify.ReminderRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -102,4 +105,25 @@ class F19FastingLiveTest : FlowTest() {
         assertThat(n.actions.map { it.title.toString() }).containsExactly("End fast", "+250 ml").inOrder()
         assertThat(n.`when`).isEqualTo(t.clock.millis() + 60 * 60_000L)
     }
+
+    @Test
+    fun `F19_R1 notifications back on mid-fast - the ongoing notification returns on resume with the right time`() =
+        runTest {
+            fastingUntil14()
+            val c = AlarmCoordinator.local(ctx, t.db, t.dayClock)
+            val live = FastingOngoing(ctx, plans, t.dayClock, c)
+            FastingAlarms(ctx, plans, ReminderRepository(t.db, t.dayClock), t.dayClock, c, live).createChannel()
+            shadowOf(ctx as android.app.Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            c.recompute() // the fast runs with notifications off: nothing shown
+            live.update()
+            assertThat(posted()).isNull()
+            t.advance(10 * 60_000L)
+            shadowOf(ctx as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            c.recompute(onlyIfNotifyChanged = true) // MainActivity.onResume, back from the settings
+            val n = posted()
+            assertThat(n).isNotNull()
+            assertThat(n!!.`when`).isEqualTo(t.clock.millis() + 50 * 60_000L) // the window opens at 14:00
+            assertThat(shadowOf(nm).allNotifications).hasSize(1) // no burst
+            assertThat(t.db.fastLogDao().all().count { it.actualEndAt == null }).isEqualTo(1) // no second fast
+        }
 }

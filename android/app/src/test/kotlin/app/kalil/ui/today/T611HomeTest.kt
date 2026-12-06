@@ -229,6 +229,25 @@ class T611HomeTest {
         }
     }
 
+    /**
+     * D15 (owner decision, P6): a broken backup is the first thing on home — shown without scrolling, above the hero
+     * and the next step.
+     */
+    @Test
+    fun `D15 a broken backup is at the top of home - above the next step, no scrolling`() {
+        home(TodaySamples.lunchtime.copy(backupBroken = true))
+        val banner = compose.onNode(hasText("Backup paused", substring = true))
+        banner.assertIsDisplayed()
+        val top = banner.fetchSemanticsNode().boundsInRoot.top
+        val next = compose.onNodeWithTag(NEXT_STEP_TAG).fetchSemanticsNode().boundsInRoot.top
+        assertThat(top).isLessThan(next)
+        listOf("Food", "Water", "Weight").forEach { area ->
+            val card = compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("$area, ", substring = true))
+                .fetchSemanticsNodes()
+            card.forEach { assertThat(top).isLessThan(it.boundsInRoot.top) }
+        }
+    }
+
     @Test
     fun `F65_G4 P6 backup-broken stays an inline banner on home, never in the sheet`() {
         home(TodaySamples.lunchtime.copy(backupBroken = true))

@@ -7,7 +7,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -28,6 +27,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
+import app.kalil.ui.clickOnScreen
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +70,24 @@ class TodayRig(dir: File) {
             t.dayClock,
         ).also { it.tapWindowMs = 0 } // scripted taps follow each other at once (R11's window: its own tests)
     }
+
+    /**
+     * B41: Today's first full state is in. Before its view model has loaded, the list holds only part of the screen
+     * (the med card can be there already); the header, a banner and the area cards arrive with the load and push what
+     * the test scrolled to off screen — and out of composition, taking an open dose sheet with it. Tap after this.
+     */
+    fun screenLoaded(): Boolean = !(restarted ?: vm).state.value.loading
+
+    /**
+     * B41: the bar shows the newest change in the journal — the one the test just made. Until the journal's flow
+     * re-emits, the bar can still show an earlier group (the medication saved in the set-up), and [bar]'s `act()`
+     * would revert that one (F47_G1 waited 30 s for a dose Undo that never came, full run only).
+     */
+    fun barOnNewest(): Boolean {
+        val newest = runBlocking { t.db.changeJournalDao().all().lastOrNull()?.groupId } ?: return false
+        return bar.state.value?.group?.groupId == newest
+    }
+
     val library = LibraryRepository(t.db.libraryFoodDao(), food, t.dayClock)
     val selected = SelectedDay(t.dayClock)
     var taps = 0
@@ -98,8 +116,9 @@ class TodayRig(dir: File) {
             t.dayClock,
             app.kalil.data.repo.ProfileRepository(t.db.profileDao(), t.dayClock),
             food,
-            app.kalil.data.repo.WaterRepository(t.db.waterEntryDao(), t.dayClock),
-            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock),
+            // As Hilt wires them: one stamper, one journal writer (J2: a weigh-in from home takes the change bar).
+            app.kalil.data.repo.WaterRepository(t.db.waterEntryDao(), t.dayClock, food.writeClock, food.changes),
+            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock, food.writeClock, food.changes),
             t.db.mealWindowDao(),
             settings,
             undo,
@@ -221,6 +240,15 @@ class TodayRig(dir: File) {
 
     private val made = mutableListOf<androidx.lifecycle.ViewModel>()
 
+    /** J20: the close-day sheet's view model after a process death ([restartClose]); null = [closeVm]. */
+    var closeRestarted by androidx.compose.runtime.mutableStateOf<app.kalil.ui.closeday.CloseDayViewModel?>(null)
+        private set
+
+    /** A process death under the open sheet: a new close-day view model on the same saved state. */
+    fun restartClose() {
+        closeRestarted = newCloseVm()
+    }
+
     /** 009 T568: the medication module on the same data; [Today] shows its card when [withMed] is set. */
     val med = app.kalil.med.MedicationRepository(t.db, t.dayClock)
     val symptoms = app.kalil.med.SideEffectWrites(med, local, t.dayClock)
@@ -285,7 +313,7 @@ class TodayRig(dir: File) {
                     onDismiss = { sheet = null },
                     onDetails = { slot, on -> details += slot to on },
                     onOpenPhoto = {},
-                    viewModel = closeVm,
+                    viewModel = closeRestarted ?: closeVm,
                     header = header,
                 )
             }
@@ -320,6 +348,8 @@ class TodayRig(dir: File) {
         onOpenFood: () -> Unit = {},
         onOpenWater: () -> Unit = {},
         onOpenChanges: (() -> Unit)? = null,
+        /** J11: the craving chip („בא לי לנשנש“, from 14:00), as `TodayRoute` opens its sheet. */
+        onCraving: () -> Unit = {},
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
@@ -348,6 +378,7 @@ class TodayRig(dir: File) {
                             onReopenDay = { vm.reopenDay() },
                             onCoachNext = { vm.coachNext() },
                             onRingsHintSeen = { vm.ringsHintSeen() },
+                            onCraving = onCraving,
                             medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
                         )
                     }
@@ -408,10 +439,10 @@ class TodayRig(dir: File) {
     /** How often the card opened the module's place. */
     var medOpened = 0
 
-    /** One performed action (P10). */
+    /** One performed action (P10) — on screen (B41: [app.kalil.ui.clickOnScreen]). */
     fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction = also {
         taps++
-        performClick()
+        clickOnScreen()
     }
 
     /** One long-press (≈ 500 ms, FR-L04) — one action. */

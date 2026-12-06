@@ -1,5 +1,7 @@
 package app.kalil.ui.today
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -117,6 +119,37 @@ class F60NoSwipeDeleteTest {
             .fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
         assertThat(actions).contains("Delete")
         assertThat(compose.onAllNodesWithText("Tea").fetchSemanticsNodes()).isNotEmpty()
+    }
+
+    /**
+     * F60 R1 (added 1.9.1 finish): after the fling session the process dies — Food reopens with the same 20 entries,
+     * the journal has nothing new, and the bar (rebuilt) shows the same newest add, never a delete.
+     */
+    @Test
+    fun `F60_R1 flings then a process death - the same 20 entries, nothing journaled, the bar on the same add`() {
+        logTwenty()
+        var alive by androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent { if (alive) rig.Food() }
+        compose.scrollTo("Food 1")
+        val before = journalRows()
+        compose.eventually { rig.barOnNewest() }
+        val shown = rig.bar.state.value!!.group.groupId
+        flingList()
+        settle()
+        alive = false // the process dies: the screen and its view models go
+        compose.waitForIdle()
+        rig.restart()
+        val bar = app.kalil.ui.changes.ChangeBarViewModel(
+            app.kalil.data.journal.ChangeJournalRepository(rig.t.db, rig.food.changes),
+            rig.t.dayClock,
+        )
+        alive = true
+        compose.scrollTo("Food 20")
+        assertThat(rig.live()).hasSize(20)
+        assertThat(journalRows()).isEqualTo(before)
+        compose.eventually { bar.state.value != null }
+        assertThat(bar.state.value!!.group.groupId).isEqualTo(shown)
+        assertThat(bar.state.value!!.group.kind).isEqualTo(app.kalil.core.journal.Kind.ADD)
     }
 
     private fun journalRows() = runBlocking { rig.t.db.changeJournalDao().count() }

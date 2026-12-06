@@ -1,7 +1,5 @@
 package app.kalil.core.food
 
-import kotlin.math.roundToInt
-
 /**
  * 011 T609 (FR-H31, ux §13.4): the add flow's meal tray — its line („צהריים: נוספו 2 · 450 קק״ל“) and the "+" ×N
  * marks, from the entries the flow added. Pure: the screen keeps [Add]s in its saved state ([encode]/[decode]).
@@ -17,7 +15,7 @@ object MealTray {
 
     /** null = nothing live (the tray's line hides). */
     fun summary(items: List<Item>): Summary? =
-        items.takeIf { it.isNotEmpty() }?.let { Summary(it.size, it.sumOf { i -> i.kcal }.roundToInt()) }
+        items.takeIf { it.isNotEmpty() }?.let { Summary(it.size, it.sumOf { i -> i.kcal }.roundKcal()) }
 
     /** How many live adds each row has (✓ at 1, „×2“ from 2); a removed or undone add no longer counts. */
     fun times(adds: List<Add>, live: Set<String>): Map<String, Int> =

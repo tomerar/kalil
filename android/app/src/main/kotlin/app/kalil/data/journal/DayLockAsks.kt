@@ -7,23 +7,31 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * D-94 (011 T612a): the open questions „היום סגור. לפתוח ולהוסיף?“. A food write that met a closed day (any entry
+ * D-94 (011 T612a): the open questions „<day> סגור. לפתוח אותו ולהוסיף?“. A food write that met a closed day (any entry
  * point: the app, Claude, a notification, the widget) leaves its [Ask] here instead of being lost; the app shows the
  * first one while it is open, and „פתח והוסף“ reopens [Ask.day] (its own change) and runs [Ask.then] — the same write
  * again. „ביטול“ drops that ask; what was being added stays where it came from (the Claude block, the photo, the
  * favorite, the notification).
  *
- * 011 review R13: a queue — a second write never replaces the first. An in-app ask ([Ask.inApp]: a screen to open,
- * whose lambda holds that activity's navigation) leaves with the screen that posted it ([dropInApp]); a write's ask
- * holds only data and stays. A process death drops the queue: an in-app write is asked again when it is retried, and
- * a notification keeps its question (its action can be tapped again).
+ * 011 review R13: a queue — a second write never replaces the first. An in-app ask (a screen to open) is keyed
+ * (F1-19): the screen showing when it is answered runs it, or he is told nothing was added — it never holds the
+ * navigation of a screen that went away. A write's ask stays: its [Ask.then] runs the write again (the writer's
+ * re-run, or a screen's [instead], which may also update that screen's state — never navigate). A process death drops
+ * the queue: an in-app write is asked again when it is retried, and
+ * a notification keeps its question (its action can be tapped again). F1-37: an ask stays until answered, however old;
+ * the dialog names its day, and answering one whose day is already open writes once (an open day's reopen changes
+ * nothing and journals nothing).
  */
 @Singleton
 class DayLockAsks
     @Inject
     constructor() {
-        /** A write waiting for [day] to open; [then] is the write itself (or, [inApp], the screen it was going to). */
-        class Ask(val day: String, val inApp: Boolean = false, val then: suspend () -> Unit)
+        /**
+         * A write waiting for [day] to open; [then] is the write itself (or, for an in-app ask, the screen it was
+         * going to). F1-19: an in-app ask with a [key] is run by whichever screen shows when it is answered — it stays
+         * through a rotation.
+         */
+        class Ask(val day: String, val key: String? = null, val then: suspend () -> Unit)
 
         private val queue = ArrayDeque<Ask>()
         private val state = MutableStateFlow<Ask?>(null)
@@ -51,9 +59,9 @@ class DayLockAsks
             edit { queue.removeFirstOrNull() }
         }
 
-        /** The screen that posted in-app asks went away (its activity was recreated): those can't navigate any more. */
-        fun dropInApp() {
-            edit { queue.removeAll { it.inApp } }
+        /** F1-08: a restore replaced the data these writes were for — every waiting question goes. */
+        fun clear() {
+            edit { queue.clear() }
         }
 
         private fun <T> edit(block: () -> T): T = synchronized(this) {

@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import app.kalil.core.journal.Area
 import app.kalil.core.journal.ChangeSummary
 import app.kalil.core.journal.JournalTables
+import app.kalil.core.journal.LaterGroup
 import app.kalil.core.journal.Revert
 import app.kalil.core.journal.RevertPlan
 import app.kalil.core.journal.RowChange
@@ -20,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import java.util.UUID
@@ -141,31 +143,67 @@ class ChangeWriter
             val original = ChangeSummary.decode(rows.first().summaryJson)
             val recompute = revertHooks.values.mapNotNull { it.prepare(rows.first().area) }
             var outcome: RevertResult = RevertResult.Missing
-            change(ChangeHint(summary = SummaryOf.revertOf(original), revertsGroupId = groupId)) {
-                val group = rows.map { it.toRowChange() }
-                val sql = db.openHelper.writableDatabase
-                val current = group.groupBy { it.table }.flatMap { (table, changes) ->
-                    val found = JournalRecorder.read(sql, table, changes.map { it.rowId })
-                    changes.map { it.key to found[it.rowId] }
-                }.toMap()
-                outcome = when (val plan = Revert.plan(group, current)) {
-                    is RevertPlan.Changed -> RevertResult.Changed(plan.rows)
-                    is RevertPlan.Ready -> liveClash(sql, plan, current)?.let {
-                        RevertResult.Changed(listOf(it))
-                    } ?: run {
-                        // One stamp for the whole revert, newer than every row it writes (B1; CR3-07).
-                        val stamp = stamps.stampAll(current.values.mapNotNull { it?.long(JournalTables.UPDATED_AT) })
-                        val byKey = group.associateBy { it.key }
-                        plan.writes.forEach {
-                            apply(it, current[RowKey(it.table, it.rowId)], stamp, byKey[RowKey(it.table, it.rowId)])
+            try {
+                change(ChangeHint(summary = SummaryOf.revertOf(original), revertsGroupId = groupId)) {
+                    // F1-08 (H1-5): the group as it is inside this transaction — a restore that landed since the read
+                    // above emptied the journal: nothing is written (never the old rows over the restored data).
+                    val fresh = db.changeJournalDao().group(groupId)
+                    if (fresh.map { it.id }.toSet() != rows.map { it.id }.toSet()) return@change
+                    val group = fresh.map { it.toRowChange() }
+                    val sql = db.openHelper.writableDatabase
+                    val current = group.groupBy { it.table }.flatMap { (table, changes) ->
+                        val found = JournalRecorder.read(sql, table, changes.map { it.rowId })
+                        changes.map { it.key to found[it.rowId] }
+                    }.toMap()
+                    // F1-05: a row this group wrote that a later change (still in effect) TOUCHed is changed since.
+                    val later = db.changeJournalDao().after(groupId).groupBy { it.groupId }.map { (id, rs) ->
+                        LaterGroup(id, rs.first().revertsGroupId, rs.map { RowKey(it.tableName, it.rowId) to it.role })
+                    }
+                    outcome = when (val plan = Revert.plan(group, current, later)) {
+                        is RevertPlan.Changed -> RevertResult.Changed(plan.rows)
+                        is RevertPlan.Ready -> liveClash(sql, plan, current)?.let {
+                            RevertResult.Changed(listOf(it))
+                        } ?: run {
+                            // One stamp for the whole revert, newer than every row it writes (B1; CR3-07).
+                            val stamp = stamps.stampAll(
+                                current.values.mapNotNull { it?.long(JournalTables.UPDATED_AT) },
+                            )
+                            val byKey = group.associateBy { it.key }
+                            plan.writes.forEach {
+                                apply(it, current[RowKey(it.table, it.rowId)], stamp, byKey[RowKey(it.table, it.rowId)])
+                            }
+                            if (unchangedBy(sql, current)) {
+                                throw NothingToRevert(
+                                    group.filter { it.role != app.kalil.core.journal.Role.TOUCH }.map { it.key },
+                                )
+                            }
+                            recompute.forEach { it() }
+                            RevertResult.Reverted(currentGroupId()!!)
                         }
-                        recompute.forEach { it() }
-                        RevertResult.Reverted(currentGroupId()!!)
                     }
                 }
+            } catch (e: NothingToRevert) {
+                // F1-34 (H1-8): the group's rows are already as it found them (a later change put them back): no
+                // phantom REVERT and no stamp (rolled back) — changed since (FR-H41: they no longer match `after`).
+                outcome = RevertResult.Changed(e.rows)
             }
             return outcome
         }
+
+        /** F1-34: every row of [before] reads as it did, bookkeeping aside — the revert's writes changed nothing. */
+        private fun unchangedBy(
+            sql: androidx.sqlite.db.SupportSQLiteDatabase,
+            before: Map<RowKey, JsonObject?>,
+        ): Boolean =
+            before.keys.groupBy { it.table }.all { (table, keys) ->
+                val now = JournalRecorder.read(sql, table, keys.map { it.rowId })
+                keys.all { key -> now[key.rowId]?.content() == before[key]?.content() }
+            }
+
+        private fun JsonObject.content() = JsonObject(filterKeys { it !in JournalTables.BOOKKEEPING })
+
+        /** F1-34: thrown inside a revert's transaction to roll back a revert that changed nothing. */
+        private class NothingToRevert(val rows: List<RowKey>) : RuntimeException()
 
         /**
          * 011 review R4, R9: a revert that would bring a row back to life while another live row holds its key (a
@@ -264,6 +302,17 @@ class ChangeWriter
             }
         }
 
+        /**
+         * F1-38: a new change's `at` — just after the newest group when the clock reads at or before it (a clock set
+         * back). F1-63 (BUG-097): a newest group further ahead than [JournalRetention.WAIT_MS] came from a clock set
+         * far ahead once; trusting it would date every later change in that future, so the time now is used.
+         */
+        private fun changeAt(now: Long, newest: Long?): Long = when {
+            newest == null || now > newest -> now
+            newest - now > JournalRetention.WAIT_MS -> now
+            else -> newest + 1
+        }
+
         // A row that ends as it began (inserted and removed, or written with the same values) isn't a change.
         private fun rowsOf(touched: List<JournalRecorder.Touched>) = touched.filter { it.before != it.after }.map { t ->
             RowChange(t.key.table, t.key.rowId, JournalTables.roleOf(t.key.table, t.before, t.after), t.before, t.after)
@@ -278,7 +327,9 @@ class ChangeWriter
             val summary = (hint.summary ?: SummaryOf.rows(rows, hint.area, names)).let {
                 if (it.area == Area.MED && names.isEmpty()) it.copy(names = emptyList()) else it
             }
-            val at = clock.nowMillis()
+            // F1-38 (H1-11): never behind the newest group — a clock set back can't put this change behind older ones
+            // (the bar, „שינויים“ and a notification's Undo read the newest group by `at`).
+            val at = changeAt(clock.nowMillis(), db.changeJournalDao().newestAt())
             val madeDay = clock.today()
             val source = coroutineContext[ChangeSource]?.source ?: Source.APP
             val summaryJson = summary.encode()
@@ -342,6 +393,8 @@ class ChangeWriter
             private fun kotlinx.serialization.json.JsonElement.sqlValue(): Any? {
                 if (this == JsonNull || this !is JsonPrimitive) return null
                 if (isString) return content
+                // F1-33 (H1-6): a JSON boolean (the field-wise default „no state“) is SQLite's INTEGER 0/1, never TEXT.
+                booleanOrNull?.let { return if (it) 1L else 0L }
                 return longOrNull ?: doubleOrNull ?: content
             }
         }

@@ -201,6 +201,11 @@ Android project lives in `android/`.
 - 2026-12-05: 013 specced (1.9.3, after 1.9.2): the Kalil bubble replaces the aperture mark (D-99, P16 D-100; tagline „קליל. ושבע.“; all art from ChatGPT,
   approved preview), „על קליל“ with „איך קליל מחשבת“ + `docs/nutrition-method.md` (D-101; no dietitian claim until reviewed), safer calculations
   never enforced (D-102). No schema/backup change. Owner answers Q1–Q4 (calm places, brand theme, tagline, everything in 1.9.3). Builder: `ops/brand-prompt.md`.
+- 2026-12-06: 1.9.1 finish pass (fixes only, no features; `ops/qa/finish-1.9.1.json`): 69 bugs fixed with regression
+  tests (BUG-035…BUG-105; BUG-089 → 1.9.2, BUG-086 not reproduced), journeys J1–J20, flow × shape pass, four fresh
+  reviews + EGM drift + ponytail, dead 1.8 code removed; flaky tests root-caused (T473, T610 deadlock, F07, F01, T608),
+  test task timeout 30 min. Schema 6 / backup format 4 unchanged. Deferred to 1.9.2: D11-06, D11-10, the day list under
+  the calendar, journaling the fast, „אל תציע“ in the bar (`ops/questions.md`). Local beta 1.9.1-beta.115; next run 116.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.

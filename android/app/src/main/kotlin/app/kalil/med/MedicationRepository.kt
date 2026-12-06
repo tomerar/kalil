@@ -139,6 +139,11 @@ sealed interface MedUndo {
         val doses: Map<String, MedDoseEntity?> = emptyMap(),
         val sideEffects: Map<String, MedSideEffectEntity?> = emptyMap(),
         val tasks: Map<String, MedTaskEntity?> = emptyMap(),
+        /**
+         * F1-17 (H1-9): each module row's `updatedAt` as this write left it (null = no row) — the Undo puts the rows
+         * back only while they are still so (FR-H41); the switch's settings are not compared.
+         */
+        val written: Map<String, Long?> = emptyMap(),
     ) : MedUndo
 }
 
@@ -242,7 +247,7 @@ class MedicationRepository
         suspend fun setEnabled(on: Boolean): MedUndo = db.withTransaction {
             val old = db.medSettingsDao().all().firstOrNull()
             val live = old?.takeIf { it.deletedAt == null }
-            if (live != null && live.enabled == on) return@withTransaction MedUndo.Rows()
+            if (live != null && live.enabled == on) return@withTransaction undoOf()
             val now = clock.nowMillis()
             val at = stamps.stamp(old?.updatedAt ?: Long.MIN_VALUE)
             val ranges = decodeRanges(live?.offRangesJson)
@@ -258,7 +263,7 @@ class MedicationRepository
                 offRangesJson = encodeRanges(nextRanges),
             )
             db.medSettingsDao().upsert(row)
-            MedUndo.Rows(settings = old, settingsTouched = true)
+            undoOf(settings = old, settingsTouched = true)
         }
 
         /** The intro statement was read (FR-RX03): shown once, again only from the module's ⋮. */
@@ -330,7 +335,7 @@ class MedicationRepository
             )
             db.medicationDao().upsert(row)
             refreshNames()
-            MedSave.Saved(row.id, MedUndo.Rows(medications = mapOf(row.id to old)))
+            MedSave.Saved(row.id, undoOf(medications = mapOf(row.id to old)))
         }
 
         private fun firstTimeline(draft: MedDraft, today: String) =
@@ -368,9 +373,9 @@ class MedicationRepository
         /** „הסתיים“: kept in history, no more reminders (FR-RX10). */
         suspend fun endMedication(id: String): MedUndo = db.withTransaction {
             val old =
-                db.medicationDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+                db.medicationDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction undoOf()
             db.medicationDao().upsert(old.copy(endedDay = clock.today(), updatedAt = stamps.stamp(old.updatedAt)))
-            MedUndo.Rows(medications = mapOf(id to old))
+            undoOf(medications = mapOf(id to old))
         }
 
         // ---- doses ---------------------------------------------------------------------------------------------
@@ -421,7 +426,7 @@ class MedicationRepository
                 site = site.takeIf { status == DoseStatus.TAKEN && med?.form == MedForm.INJECTION },
             )
             db.medDoseDao().upsert(row)
-            DoseWrite.Written(id, MedUndo.Rows(doses = mapOf(id to old)))
+            DoseWrite.Written(id, undoOf(doses = mapOf(id to old)))
         }
 
         /**
@@ -458,7 +463,8 @@ class MedicationRepository
                 val taken = takenAt.coerceAtMost(clock.nowMillis())
                 when (val w = answer(medicationId, due.date, due.at, DoseStatus.TAKEN, taken)) {
                     is DoseWrite.Written -> moved?.let {
-                        w.copy(undo = (w.undo as MedUndo.Rows).copy(medications = mapOf(medicationId to it)))
+                        val doses = (w.undo as MedUndo.Rows).doses
+                        w.copy(undo = undoOf(doses = doses, medications = mapOf(medicationId to it)))
                     } ?: w
                     is DoseWrite.AlreadyMarked -> w
                 }
@@ -499,7 +505,7 @@ class MedicationRepository
                 site = site.takeIf { med?.form == MedForm.INJECTION },
             )
             db.medDoseDao().upsert(row)
-            DoseWrite.Written(id, MedUndo.Rows(doses = mapOf(id to null)))
+            DoseWrite.Written(id, undoOf(doses = mapOf(id to null)))
         }
 
         /**
@@ -514,7 +520,7 @@ class MedicationRepository
             ) { editDoseNow(id, takenAt, note) }
 
         private suspend fun editDoseNow(id: String, takenAt: Long?, note: String?): MedUndo = db.withTransaction {
-            val old = db.medDoseDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+            val old = db.medDoseDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction undoOf()
             val taken = if (old.status == DoseStatus.TAKEN) {
                 (takenAt ?: old.takenAt)?.coerceAtMost(clock.nowMillis())
             } else {
@@ -534,7 +540,7 @@ class MedicationRepository
             )
             db.medDoseDao().upsert(row)
             refreshNames()
-            MedUndo.Rows(doses = mapOf(id to old))
+            undoOf(doses = mapOf(id to old))
         }
 
         // ---- side effects --------------------------------------------------------------------------------------
@@ -584,7 +590,7 @@ class MedicationRepository
             )
             db.medSideEffectDao().upsert(row)
             refreshNames()
-            id to MedUndo.Rows(sideEffects = mapOf(id to old))
+            id to undoOf(sideEffects = mapOf(id to old))
         }
 
         // ---- tasks ---------------------------------------------------------------------------------------------
@@ -603,7 +609,7 @@ class MedicationRepository
                 ),
             )
             refreshNames()
-            MedUndo.Rows(tasks = mapOf(task.id to old))
+            undoOf(tasks = mapOf(task.id to old))
         }
 
         /** A new task row with defaults (2 taps: kind › save). */
@@ -631,14 +637,14 @@ class MedicationRepository
         private suspend fun setDoneNow(id: String, done: Boolean, next: MedTaskEntity? = null): MedUndo =
             db.withTransaction {
                 val old =
-                    db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction MedUndo.Rows()
+                    db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction undoOf()
                 // 010 FR-L45: already in the asked state (a 2nd „בוצע“ from the notification) → nothing, no 2nd repeat.
-                if ((old.doneAt != null) == done) return@withTransaction MedUndo.Rows()
+                if ((old.doneAt != null) == done) return@withTransaction undoOf()
                 val at = stamps.stamp(old.updatedAt)
                 db.medTaskDao().upsert(old.copy(doneAt = if (done) clock.nowMillis() else null, updatedAt = at))
                 val created = next?.takeIf { done }?.copy(createdAt = clock.nowMillis(), updatedAt = at)
                 created?.let { db.medTaskDao().upsert(it) }
-                MedUndo.Rows(tasks = mapOf(id to old) + (created?.let { mapOf(it.id to null) } ?: emptyMap()))
+                undoOf(tasks = mapOf(id to old) + (created?.let { mapOf(it.id to null) } ?: emptyMap()))
             }
 
         // ---- delete (FR-RX06, A-8) ----------------------------------------------------------------------------
@@ -715,12 +721,17 @@ class MedicationRepository
          * P9: puts every row back as it was (a row that didn't exist becomes a tombstone). Idempotent. 010 A-20: a
          * medication that comes back active re-checks its notification slot — a live one holding it → the lowest free
          * slot; 5 already active → it stays ended. Returns false when a medication stayed ended (the screen says so).
+         * F1-17: a row changed since the write (his later edit) → nothing is written (true: nothing to say).
          */
         suspend fun undo(token: MedUndo): Boolean =
             changes.record(ChangeHint(area = Area.MED)) { undoNow(token) }
 
         private suspend fun undoNow(token: MedUndo): Boolean = db.withTransaction {
             val given = token as MedUndo.Rows
+            // F1-17 (H1-9): a row changed since this write (his later edit) — nothing is written, the edit stays.
+            // F1-58 (BUG-092): a legacy token (a 1.8.x / 1.9.0 notification's Undo, built by the receiver, never
+            // sealed) has no stamps — it takes the old inverse unchecked, as before 1.9.1.
+            if (given.written.isNotEmpty() && given.stamps() != given.written) return@withTransaction true
             val meds = reactivatedSlots(given.medications)
             val keptEnded = meds.size < given.medications.size
             val rows = given.copy(medications = meds)
@@ -756,6 +767,29 @@ class MedicationRepository
             }
             refreshNames()
             !keptEnded
+        }
+
+        /** F1-17: each module row of [this] with its `updatedAt` now (null = no row). */
+        private suspend fun MedUndo.Rows.stamps(): Map<String, Long?> =
+            medications.keys.associateWith { db.medicationDao().get(it)?.updatedAt } +
+                doses.keys.associateWith { db.medDoseDao().get(it)?.updatedAt } +
+                sideEffects.keys.associateWith { db.medSideEffectDao().get(it)?.updatedAt } +
+                tasks.keys.associateWith { db.medTaskDao().get(it)?.updatedAt }
+
+        /**
+         * F1-17: the Undo of a write — the rows as they were, sealed with their stamps as the write left them. Every
+         * Undo the repository hands out is made here (F1-58: an unsealed one is a pre-1.9.1 notification's).
+         */
+        @Suppress("LongParameterList") // the five tables' rows, as MedUndo.Rows holds them
+        private suspend fun undoOf(
+            settings: MedSettingsEntity? = null,
+            settingsTouched: Boolean = false,
+            medications: Map<String, MedicationEntity?> = emptyMap(),
+            doses: Map<String, MedDoseEntity?> = emptyMap(),
+            sideEffects: Map<String, MedSideEffectEntity?> = emptyMap(),
+            tasks: Map<String, MedTaskEntity?> = emptyMap(),
+        ): MedUndo.Rows = MedUndo.Rows(settings, settingsTouched, medications, doses, sideEffects, tasks).let {
+            it.copy(written = it.stamps())
         }
 
         /** Each row back as it was ([before] null → the current row becomes a tombstone), stamped after both. */

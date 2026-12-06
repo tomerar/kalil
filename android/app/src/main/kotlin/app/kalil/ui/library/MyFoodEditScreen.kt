@@ -44,6 +44,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.food.NutritionValidator
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.food.MyFoods
@@ -53,8 +54,8 @@ import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.shakeOn
+import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.theme.KalilTheme
-import kotlin.math.roundToInt
 
 /** Everything the form can do, for the stateless screen. */
 class MyFoodEditActions(
@@ -342,12 +343,12 @@ private fun PartFields(state: MyFoodEditUiState, actions: MyFoodEditActions) {
     state.total?.let { total ->
         Column(Modifier.padding(horizontal = 16.dp).semantics(mergeDescendants = true) {}) {
             Text(
-                stringResource(R.string.my_recipe_total, formatNumber(total.kcal.roundToInt())),
+                stringResource(R.string.my_recipe_total, formatNumber(total.kcal.roundKcal())),
                 style = MaterialTheme.typography.titleSmall,
             )
             state.totalPer100?.let {
                 Text(
-                    stringResource(R.string.my_recipe_per100, formatNumber(it.kcal.roundToInt())),
+                    stringResource(R.string.my_recipe_per100, formatNumber(it.kcal.roundKcal())),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -399,6 +400,8 @@ private fun PartEditor(
         modifier = Modifier.padding(horizontal = 16.dp),
         problem = when {
             bad && part.name.isBlank() -> app.kalil.ui.components.EditorField.NAME
+            bad && app.kalil.ui.components.macrosAboveMax(part.protein, part.carbs, part.fat) ->
+                app.kalil.ui.components.EditorField.MACROS
             bad -> app.kalil.ui.components.EditorField.KCAL
             else -> null
         },
@@ -414,6 +417,10 @@ private fun Problem(problem: FormProblem?) {
         FormProblem.NAME -> stringResource(R.string.error_item_name)
         FormProblem.KCAL -> stringResource(R.string.my_food_err_kcal)
         FormProblem.MACROS -> stringResource(R.string.error_item_macros)
+        FormProblem.MACROS_MAX -> stringResource(
+            R.string.error_item_macros_max,
+            formatNumber(NutritionValidator.MAX_MACRO_G.toInt()),
+        )
         FormProblem.WEIGHT, FormProblem.EATEN -> stringResource(R.string.error_range_grams, maxGrams)
         FormProblem.BARCODE_WEIGHT -> stringResource(R.string.my_food_err_barcode_weight)
         FormProblem.PORTIONS -> stringResource(R.string.my_food_err_portions)
@@ -466,7 +473,7 @@ private const val MAX_CHARS = 7
 
 /** A macro as typed: empty, or a number of grams ≥ 0 ("," is a decimal separator) — the form's own rule. */
 private fun macroOk(v: String) =
-    v.isBlank() || v.replace(',', '.').trim().toDoubleOrNull()?.let { it.isFinite() && it >= 0 } == true
+    v.isBlank() || typedDecimal(v).toDoubleOrNull()?.let { it.isFinite() && it >= 0 } == true
 
 @KalilPreviews
 @Composable

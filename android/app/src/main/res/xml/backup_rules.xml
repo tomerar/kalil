@@ -13,4 +13,6 @@
     <!-- G26: crash reports never travel. NEW-01 (T449): nor does a restore's own copy (restore-pending/). -->
     <exclude domain="file" path="crash/" />
     <exclude domain="file" path="restore-pending/" />
+    <!-- F1-31 (010 A-25): the safety copies before a Replace restore stay on the phone and in the folder. -->
+    <exclude domain="file" path="restore-safety/" />
 </full-backup-content>

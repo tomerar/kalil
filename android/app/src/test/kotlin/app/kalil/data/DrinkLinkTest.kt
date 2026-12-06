@@ -209,13 +209,4 @@ class DrinkLinkTest {
         assertThat(dayMl("2026-11-06")).isEqualTo(200)
         assertThat(dayKcal("2026-11-06")).isWithin(1e-9).of(90.0)
     }
-
-    @Test
-    fun `T414b L11 the same drink within a few minutes is a possible duplicate`() = runTest {
-        log("coffee", 200)
-        assertThat(food.possibleDuplicateDrink("coffee")).isTrue()
-        assertThat(food.possibleDuplicateDrink("tea")).isFalse()
-        t.advance(4 * 60_000L)
-        assertThat(food.possibleDuplicateDrink("coffee")).isFalse()
-    }
 }

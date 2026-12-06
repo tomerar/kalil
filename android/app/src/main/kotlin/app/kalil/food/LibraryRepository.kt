@@ -490,13 +490,10 @@ class LibraryRepository
 
         /**
          * 007 T520 (FR-M11, A-9): "save to My foods" on its own (selection, the quick-calories snackbar) — the one
-         * writer in its own transaction. Null = nothing saved. The delta is its Undo ([revertSave]).
+         * writer in its own transaction, one journal group (the change bar undoes it). Null = nothing saved.
          */
         suspend fun saveOwner(save: OwnerSave, used: Boolean = false): LibraryDelta? =
             food.transaction { writes.saveOwner(save, used) }
-
-        /** Undo of [saveOwner]: a new row is tombstoned, an updated one gets its values back (G20 revert rules). */
-        suspend fun revertSave(delta: LibraryDelta) = food.transaction { writes.revert(delta) }
 
         /** D-94: where a log through the library on a closed day leaves its ask (011 review R7). */
         val dayLockAsks: app.kalil.data.journal.DayLockAsks get() = food.changes.dayLockAsks
@@ -639,7 +636,7 @@ class LibraryRepository
         suspend fun setArchived(id: String, archived: Boolean): Boolean =
             food.transaction { writes.setArchived(id, archived) }
 
-        /** 007 A-33: restore through the clash rule ([LibraryWrites.restore]); its delta is the Undo ([revertSave]). */
+        /** 007 A-33: restore through the clash rule ([LibraryWrites.restore]); the change bar undoes it. */
         suspend fun restore(id: String): LibraryDelta? = food.transaction { writes.restore(id) }
 
         /**

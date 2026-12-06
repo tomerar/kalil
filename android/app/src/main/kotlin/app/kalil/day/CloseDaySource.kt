@@ -148,7 +148,7 @@ class CloseDaySource
             .sortedBy { rel(it.startMin) }
 
         /** A-14: a pending photo whose file is gone (no store at hand = not checked). */
-        private fun exists(path: String): Boolean = photos?.file(path)?.isFile ?: true
+        private fun exists(path: String): Boolean = photos?.let { it.file(path)?.isFile == true } ?: true
 
         private suspend fun sizesFor(date: LocalDate): (MealSlot) -> List<SizeChip> {
             val from = date.minusDays(RoughSize.WINDOW_DAYS)

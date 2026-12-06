@@ -742,8 +742,9 @@ private fun kg(value: Double) =
     ltr(String.format(LocalConfiguration.current.locales[0], "%.1f", value)) + " " + stringResource(R.string.unit_kg)
 
 @Composable
-internal fun signedKg(value: Double) =
-    ltr(String.format(LocalConfiguration.current.locales[0], "%+.1f", value)) + " " + stringResource(R.string.unit_kg)
+internal fun signedKg(value: Double) = app.kalil.ui.components.signedLtr(
+    String.format(LocalConfiguration.current.locales[0], "%+.1f", value),
+) + " " + stringResource(R.string.unit_kg)
 
 private const val DAYS_PER_LABEL = 7
 

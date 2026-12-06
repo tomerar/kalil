@@ -21,6 +21,8 @@ import app.kalil.food.MyFoods
 import app.kalil.food.SaveShape
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.AddFoodViewModel
+import app.kalil.ui.components.macrosAboveMax
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -81,7 +83,21 @@ data class MyFoodForm(
 )
 
 /** The first thing wrong with the form, for the one message under it (re-audit R-03 style). */
-enum class FormProblem { NAME, KCAL, MACROS, WEIGHT, BARCODE_WEIGHT, PORTIONS, PARTS, COOKED, EATEN, GONE }
+enum class FormProblem {
+    NAME,
+    KCAL,
+    MACROS,
+
+    /** F1-24b: a part's protein, carbs or fat above [NutritionValidator.MAX_MACRO_G]. */
+    MACROS_MAX,
+    WEIGHT,
+    BARCODE_WEIGHT,
+    PORTIONS,
+    PARTS,
+    COOKED,
+    EATEN,
+    GONE,
+}
 
 data class MyFoodEditUiState(
     val form: MyFoodForm = MyFoodForm(),
@@ -336,7 +352,12 @@ class MyFoodEditViewModel
                 return@launch
             }
             // FR-M11/M12 (A-9): My foods „חדש“ meets a taken name like every other save — it asks first
-            val clash = if (id == null || copy) library.clash(s.form.name, SaveShape.ITEM) else null
+            // F1-25: the row this form already saved (its log met a closed day) is his own — never a clash with it
+            val clash = if ((id == null || copy) && savedId() == null) {
+                library.clash(s.form.name, SaveShape.ITEM)
+            } else {
+                null
+            }
             if (clash != null && !asNew) {
                 setClash(ClashPrompt(clash.row.name, canUpdate = false, rowId = clash.row.id))
                 return@launch
@@ -351,7 +372,7 @@ class MyFoodEditViewModel
 
         private suspend fun persist(s: MyFoodEditUiState, asNew: Boolean) {
             val f = s.form
-            val target = id.takeUnless { copy }
+            val target = savedId() ?: id.takeUnless { copy }
             val saved = when (f.kind) {
                 MyFoodKind.FOOD ->
                     library.saveFood(MyFoodDraft(definition(f)!!, target, f.barcode, f.favorite), asNew)
@@ -364,14 +385,32 @@ class MyFoodEditViewModel
                 return
             }
             handle.remove<String>(FORM)
+            // F1-25 (H3-9): saved once — a second Save (its log met a closed day) updates and logs this row.
+            if (f.barcode != null) handle[SAVED_ID] = saved.id
             // T413: a food made from the label is what he is eating now — log it.
             val logged = if (f.barcode != null) {
-                library.logMyFood(saved.id, FoodAmount.Grams(f.eatenGrams.num()!!), s.slot, entryId)
-                    ?.also(undo::emit) != null
+                try {
+                    logLabel(saved.id, f, s)
+                } catch (e: app.kalil.data.journal.DayClosedException) {
+                    // F1-20 (D-94): once reopened, this same log runs here and the form closes.
+                    library.dayLockAsks.instead(e) {
+                        val again = logLabel(saved.id, f, s)
+                        _state.update { it.copy(done = true, logged = again) }
+                    }
+                    throw e
+                }
             } else {
                 false
             }
             _state.update { it.copy(done = true, logged = logged) }
+        }
+
+        private fun savedId(): String? = handle.get<String>(SAVED_ID)
+
+        private suspend fun logLabel(foodId: String, f: MyFoodForm, s: MyFoodEditUiState): Boolean {
+            val day = handle.get<String>("day") // F1-12: the scan's day (an earlier day from Add food)
+            return library.logMyFood(foodId, FoodAmount.Grams(f.eatenGrams.num()!!), s.slot, entryId, day = day)
+                ?.also(undo::emit) != null
         }
 
         /** Name, values, weights, portions / parts; the first problem plus the bad rows. */
@@ -424,6 +463,8 @@ class MyFoodEditViewModel
             val bad = f.parts.indices.filter { part(f.parts[it]) == null }.toSet()
             val cooked = f.cookedGrams.num()
             val problem = when {
+                bad.any { i -> f.parts[i].let { macrosAboveMax(it.protein, it.carbs, it.fat) } } ->
+                    FormProblem.MACROS_MAX
                 f.parts.isEmpty() || bad.isNotEmpty() -> FormProblem.PARTS
                 f.kind == MyFoodKind.RECIPE && (cooked == null || cooked <= 0 || cooked > MAX_POT_GRAMS) ->
                     FormProblem.COOKED
@@ -465,7 +506,7 @@ class MyFoodEditViewModel
             val macros = listOf(p.protein, p.carbs, p.fat).map { if (it.isBlank()) 0.0 else it.num() ?: return null }
             val ok = p.name.isNotBlank() &&
                 kcal in 0.0..NutritionValidator.MAX_KCAL_PER_ITEM &&
-                macros.all { it >= 0 } &&
+                macros.all { it in 0.0..NutritionValidator.MAX_MACRO_G } &&
                 (grams == null || grams in 0.0..NutritionValidator.MAX_GRAMS_PER_ITEM)
             return if (ok) LibraryComponent(p.name.trim(), grams, kcal, macros[0], macros[1], macros[2]) else null
         }
@@ -522,13 +563,14 @@ class MyFoodEditViewModel
             )
         }
 
-        private fun String.num(): Double? = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+        private fun String.num(): Double? = typedDecimal(this).toDoubleOrNull()?.takeIf { it.isFinite() }
 
         private fun fmt(x: Double): String = AmountDraft.fmt(x)
 
         private companion object {
             const val FORM = "my_food_form"
             const val CLASH = "my_food_clash"
+            const val SAVED_ID = "my_food_saved_id"
             const val ENTRY_ID = "new_entry_id"
             const val HUNDRED = 100.0
             const val SUGGESTIONS = 5

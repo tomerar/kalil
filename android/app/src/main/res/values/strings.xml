@@ -4,12 +4,10 @@
 
     <!-- Navigation (ux-flows §1) -->
     <string name="nav_today">Today</string>
-    <string name="nav_diary">Diary</string>
     <string name="nav_progress">Progress</string>
     <string name="nav_claude">Claude</string>
     <string name="settings_title">Settings</string>
     <string name="cd_back">Back</string>
-    <string name="coming_soon">Coming in a next version.</string>
 
     <!-- Settings › Language -->
     <string name="settings_language">Language</string>
@@ -24,7 +22,6 @@
 
     <!-- Components (design-system §8) -->
     <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
-    <string name="ring_water">Water</string>
     <string name="metric_of_goal">of %1$s</string>
     <!-- Accessibility sentence parts (translators may reorder) -->
     <string name="a11y_pair">%1$s, %2$s</string>
@@ -213,13 +210,9 @@
     <!-- Add food / manual entry (T037–T038) -->
     <string name="add_food_title">Add food</string>
     <string name="add_food_search">Search your foods</string>
-    <string name="add_food_search_all">Search foods</string>
-    <string name="add_food_favorites">Favorites</string>
-    <string name="add_food_recents">Recent</string>
     <string name="add_food_results">Results</string>
     <string name="add_food_no_favorites">A meal you mark as a favorite shows up here</string>
     <string name="manual_title">Manual entry</string>
-    <string name="edit_entry_title">Edit entry</string>
     <string name="manual_name">Food</string>
     <string name="manual_kcal">Calories</string>
     <string name="manual_grams">Amount</string>
@@ -257,6 +250,7 @@
     <!-- Barcode (T045) -->
     <string name="barcode_scanning">Reading the barcode…</string>
     <string name="barcode_none">No barcode found in the photo. Try again closer, with good light.</string>
+    <string name="barcode_camera_off">The camera didn’t open, or no photo was taken. Scan again, or go back and add the food another way.</string>
     <string name="barcode_scan_again">Scan again</string>
     <string name="barcode_offline">No connection to look the product up. Retry, or fill in the values below.</string>
     <string name="barcode_unknown">Product %1$s isn\'t known yet — add it once and Kalil will remember it.</string>
@@ -326,13 +320,7 @@
     <string name="sync_replace_github">Replace GitHub with this phone\'s data</string>
     <string name="sync_error_public">The data folder on GitHub is public, so Kalil sent nothing. Make it private on GitHub (the repo › Settings › Change visibility) or choose another one in Settings › Claude.</string>
     <string name="sync_error_repo">We couldn\'t find Claude\'s folder on GitHub. Check its name in Settings › Claude.</string>
-    <string name="water_sheet_title">Water today</string>
     <string name="water_progress">%1$s / %2$s %3$s</string>
-    <string name="water_custom">Other amount (%1$s)</string>
-    <string name="water_empty">No water logged yet today</string>
-    <string name="water_remove">Remove %1$s ml from %2$s</string>
-    <string name="snack_water_added">Water added</string>
-    <string name="snack_water_removed">Water removed</string>
     <string name="channel_water">Drinks</string>
     <string name="channel_meals">Meals</string>
     <string name="channel_weigh">Weigh-in</string>
@@ -379,8 +367,6 @@
     <string name="reminder_shorter_interval">Remind more often (shorter interval)</string>
     <string name="reminder_longer_interval">Remind less often (longer interval)</string>
     <string name="reminder_in_quiet">This time is inside quiet hours, so it won\'t show — pick a time outside them.</string>
-    <string name="day_complete">I logged everything I ate today</string>
-    <string name="day_complete_hint">Everything you ate today is logged. Days you log fully make your weekly target more accurate.</string>
     <string name="channel_target">Weekly target</string>
     <string name="weekly_title">Your target this week: %1$s kcal</string>
     <string name="weekly_title_same">Your target stays %1$s kcal</string>
@@ -389,7 +375,7 @@
     <string name="weekly_not_enough">Only %1$d of the last 14 days were complete (%2$d needed), so nothing changed. Log fully or mark days complete — next week will be sharper.</string>
     <string name="weekly_goal_reached">You reached your goal weight 🎉 Switch to maintenance in Progress to keep it.</string>
     <string name="weekly_regain">Your trend has been over 1.5 kg above your goal for a week. A few organized days bring it back — your target is set for that.</string>
-    <string name="weight_unusual">That\'s more than 2 kg from your trend — a typo, or a real change (salty dinner, travel)? Save it if it\'s right.</string>
+    <string name="weight_unusual">That\'s more than 2 kg from your trend — maybe two digits swapped while typing, or a real change (salty dinner, travel)? Save it if it\'s right.</string>
     <string name="weight_save_anyway">Save anyway</string>
     <string name="progress_empty_title">No weigh-ins yet</string>
     <string name="progress_empty_body">Weigh in a few mornings this week — the trend line smooths out daily water swings.</string>
@@ -515,7 +501,6 @@
     <string name="walk_title">A short walk?</string>
     <string name="walk_text_steps">%1$s of %2$s steps so far today. Ten minutes outside helps.</string>
     <string name="walk_text">Ten minutes outside helps.</string>
-    <string name="tile_workouts">Workouts this week</string>
     <string name="tile_micro">Quick exercises</string>
     <string name="tile_steps_enable">Connect steps from your phone</string>
     <string name="tile_log">Log</string>
@@ -567,8 +552,6 @@
     <string name="progress_micro_days_title">Quick exercises per day</string>
     <string name="progress_micro_days_none">No quick exercises done in these days yet. Each one you finish shows here as a bar.</string>
     <string name="progress_micro_days_cd">Quick exercises per day, last %1$s days: %2$s done.</string>
-    <string name="snack_workout_logged">Workout logged</string>
-    <string name="snack_micro_logged">Micro-workout logged</string>
     <string name="exercise_edit">Edit exercise</string>
     <string name="coach_open">Ask Claude</string>
     <string name="channel_weekly">Weekly review</string>
@@ -679,13 +662,6 @@
     <!-- T449 fixes 2 -->
     <string name="restore_held_gone">That restore was already stopped. Your data is as it was.</string>
     <!-- Phase 21 edit -->
-    <string name="snack_edited">Meal updated</string>
-    <string name="snack_moved">Moved</string>
-    <string name="snack_copied">Copy added</string>
-    <plurals name="snack_deleted_many">
-        <item quantity="one">One item deleted</item>
-        <item quantity="other">%1$d items deleted</item>
-    </plurals>
     <string name="edit_sheet_title">Edit meal · %1$d kcal</string>
     <string name="edit_amount_of">Amount of %1$s</string>
     <string name="edit_unit_g">grams</string>
@@ -774,8 +750,6 @@
     <string name="my_recipe_ingredients">Ingredients</string>
     <string name="my_meal_items">What’s in it</string>
     <string name="my_recipe_add_ingredient">+ Type an item</string>
-    <string name="my_recipe_search">Add from My foods</string>
-    <string name="my_recipe_pick">Add %1$s</string>
     <string name="my_recipe_cooked">Total weight after cooking</string>
     <string name="my_recipe_cooked_hint">Weigh all of it once it’s cooked (without the pot). Then log by grams or by part.</string>
     <string name="my_recipe_total">All of it: %1$s kcal</string>
@@ -831,7 +805,6 @@
     <string name="add_to_meal_cd">Add to %1$s</string>
     <string name="relog_amount_label">Choose the amount</string>
     <string name="relog_quick_cd">Log %1$s, the usual amount</string>
-    <string name="quick_kcal">Quick calories</string>
     <string name="quick_kcal_item">Quick calories</string>
     <string name="amount_times_one">×1</string>
     <string name="amount_half_cd">Half the usual amount</string>
@@ -875,7 +848,6 @@
     <string name="drink_other">Other drink</string>
     <string name="drinks_amount">%1$s · %2$s</string>
     <string name="drinks_add_last">+ last · %1$s</string>
-    <string name="drinks_add_last_short">+ last</string>
     <string name="drinks_add_again_cd">Log again: %1$s</string>
     <string name="drinks_add_cup_cd">Log %1$s</string>
     <string name="drinks_other">Other…</string>
@@ -904,8 +876,6 @@
     <string name="drinks_week_cd">Drinks in the last 7 days, oldest first: %1$s ml</string>
     <string name="drinks_on_day">On %1$s</string>
     <string name="drinks_empty">No drinks logged yet on this day</string>
-    <string name="snack_drink_saved">Saved · %1$s</string>
-    <string name="snack_drink_removed">Drink removed</string>
     <string name="fluid_goal_title">Daily drinks goal</string>
     <string name="fluid_goal_value">%1$s ml a day</string>
     <string name="fluid_goal_less_cd">Lower the goal by %1$s ml</string>
@@ -932,7 +902,6 @@
     <string name="history_empty_title">Your days show up here</string>
     <string name="history_empty_body">Each day you log appears here, newest first. Tap a day to see it or add a forgotten meal.</string>
     <!-- Phase 22 claude meals -->
-    <string name="snack_claude_updated">Meal updated</string>
     <string name="claude_update_diff">Was %1$s → now %2$s kcal</string>
     <string name="claude_update_diff_day">On %1$s: was %2$s → now %3$s kcal</string>
     <string name="claude_update_replace">Update the meal</string>
@@ -960,15 +929,9 @@
     <string name="meal_move_yes">Move to %1$s</string>
     <string name="meal_move_no">Keep the time</string>
     <!-- T419 fixes B -->
-    <string name="drinks_more">More drinks</string>
     <string name="edit_whole_meal">Whole meal:</string>
     <string name="ahead_day_text">This day hasn\'t come yet. Meals you copied here are planned — tap one to change or delete it. “Same as today” copies today\'s meal here; anything else you add goes to today.</string>
     <string name="ahead_day_today">Back to today</string>
-    <plurals name="snack_deleted_meal">
-        <item quantity="one">Meal deleted · %1$d item</item>
-        <item quantity="other">Meal deleted · %1$d items</item>
-    </plurals>
-    <string name="snack_meal_time_moved">Meal time moved</string>
     <string name="snack_moved_to">Moved to %1$s</string>
     <string name="claude_meal_open_it">Open the meal you saved</string>
     <string name="claude_update_which">Meal being updated: %1$s · %2$s · %3$s</string>
@@ -977,14 +940,9 @@
     <string name="claude_drink_same_no">No, another %1$s</string>
     <string name="claude_drink_word">drink</string>
     <!-- v1.4.1 sheets -->
-    <string name="tile_open_week">Show the last 7 days</string>
     <string name="tile_sheet_now">Now</string>
     <string name="week_none">none</string>
-    <string name="weight_open_chart">Open weight chart</string>
-    <string name="weight_week_cd">Weight in the last 7 days, oldest first: %1$s kg</string>
     <string name="steps_week_cd">Steps in the last 7 days, oldest first: %1$s</string>
-    <string name="workouts_week_cd">Workouts per day in the last 7 days, oldest first: %1$s</string>
-    <string name="micro_week_cd">Quick exercises per day in the last 7 days, oldest first: %1$s</string>
     <string name="progress_past_fasts">Past fasts</string>
     <string name="progress_more">More</string>
     <!-- v1.4.1 Snap -->
@@ -1054,7 +1012,7 @@
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
     <string name="whats_new_version" translatable="false">1.8.0</string>
     <string-array name="whats_new_items">
-        <item>Walking this week: minutes of brisk walking from your steps (and the walks and runs you log), with a weekly goal that grows step by step. In Progress › Workouts and in the steps details on Today.</item>
+        <item>Walking this week: minutes of brisk walking from your steps (and the walks and runs you log), with a weekly goal that grows step by step. In Progress › Workouts and in the Movement area.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
     <string-array name="whats_new_items_med">
@@ -1109,7 +1067,7 @@
     <string name="onb_day_skip">Continue with the automatic fix</string>
     <string name="coach_step">Tip %1$s of %2$s</string>
     <string name="coach_ring">The ring shows how much you can still eat today. It fills as you log.</string>
-    <string name="coach_next">This card always shows the one thing worth doing now — tap it.</string>
+    <string name="coach_next">The card below shows the one thing worth doing now. Tap it to start.</string>
     <string name="coach_next_tip">Next</string>
     <string name="coach_done">Got it</string>
     <string name="coach_skip">Skip tips</string>
@@ -1142,7 +1100,6 @@
     <string name="confidence_medium">Check portion</string>
     <string name="confidence_low">Not sure — please edit</string>
     <string name="cd_open_progress">Open progress</string>
-    <string name="cd_open_water">Open drinks</string>
     <string name="channel_fasting_live">Fast in progress</string>
     <string name="live_fasting_title">Fasting</string>
     <string name="live_kitchen_title">Kitchen closed</string>
@@ -1333,6 +1290,7 @@
     <string name="error_item_name">Write what you ate — for example “omelette”</string>
     <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
     <string name="error_item_macros">Protein, carbs and fat: a number of grams, or leave empty</string>
+    <string name="error_item_macros_max">Protein, carbs and fat: up to %1$s g each</string>
     <string name="keys_prompt_both">Restore done ✓. For security, paste your GitHub key for Claude again.</string>
     <string name="claude_wiz_step1">1. Create a key on GitHub</string>
     <string name="claude_wiz_step1_how">The page opens filled in. Under “Repository access” choose only your kalil-data repository, then tap “Generate token” and copy it.</string>
@@ -1448,7 +1406,7 @@
     <string name="claude_wiz_step0">0. Only once: a private place for your data on GitHub (skip if you already have kalil-data)</string>
     <string name="claude_wiz_create_repo">Create kalil-data on GitHub</string>
     <string name="weigh_unusual">Not saved yet: %1$s is far from your last weight (%2$s)</string>
-    <string name="weigh_unusual_text">Tap to check it in Kalil — save it, or fix a typo.</string>
+    <string name="weigh_unusual_text">Tap to check it in Kalil — save it, or fix the number.</string>
     <string name="claude_meal_fat_included">The oil or sauce Claude assumed is already in these numbers — add more only if there was extra.</string>
     <string name="weigh_ins_title">Weigh-ins</string>
     <string name="weigh_ins_open">All weigh-ins — fix or remove</string>
@@ -1547,8 +1505,6 @@
     <string name="photo_missing">Photo not found</string>
     <string name="snap_later">Snap for later</string>
     <string name="snap_later_cd">Snap %1$s now, details later</string>
-    <string name="snap_saved">Photo saved for %1$s</string>
-    <string name="snap_saved_other">Photo saved</string>
     <string name="snap_failed">Couldn\'t save the photo. You can try again, or log it without one.</string>
     <string name="snap_shortcut">Snap a meal</string>
     <string name="pending_photo_name">Photo · %1$s</string>
@@ -1602,7 +1558,6 @@
     <string name="snack_close_logged">Logged: %1$s</string>
     <string name="snack_close_logged_size">Logged: %1$s · %2$s</string>
     <string name="snack_close_skipped">Marked: didn\'t eat %1$s</string>
-    <string name="snack_close_unskipped">Back: %1$s</string>
     <string name="close_day_notification_title">Close the day?</string>
     <string name="close_day_action_regular">About: regular</string>
     <string name="close_day_action_skip_rest">Didn\'t eat more</string>
@@ -1613,14 +1568,10 @@
     <string name="close_day_round_next">Send photo %1$d of %2$d</string>
     <string name="close_day_round_missing">Photos whose file is gone stay out</string>
     <string name="close_day_round_ask">Answer with a separate kalil block for each photo, with its ref</string>
-    <string name="close_day_round_failed">Couldn\'t open Claude. The text is copied; send the photos from Claude.</string>
     <string name="claude_round_progress">Photo %1$d of %2$d</string>
     <string name="claude_complete_pending">This is the photo from %1$s — complete it</string>
     <string name="round_multi_share">Send several photos at once (experiment)</string>
     <string name="round_multi_share_note">„Send all to Claude“ shares every photo in one go. Off: one photo at a time.</string>
-    <string name="snack_day_closed">Day closed ✓</string>
-    <string name="snack_day_partial">Closed as partial — it won\'t be used for your target</string>
-    <string name="snack_day_fasted">Marked: didn\'t eat today</string>
     <string name="snack_day_reopened">Day reopened</string>
     <string name="badge_estimate">Estimate</string>
     <!-- 008 T551: the yesterday card and the kind lines (FR-E50, FR-E71, A-13) -->
@@ -1736,7 +1687,6 @@
     <string name="med_form_title_edit">Edit medication</string>
     <string name="med_form_name">Name</string>
     <string name="med_form_name_hint">As on the box</string>
-    <string name="med_form_suggestions">Names you can pick</string>
     <string name="med_form_form">Form</string>
     <string name="med_form_INJECTION">Injection</string>
     <string name="med_form_PILL">Pill</string>
@@ -1796,9 +1746,7 @@
     <!-- 009 T568: the Today card and dose answers -->
     <string name="med_card_title">My medication</string>
     <string name="med_card_due">Today · %1$s · %2$s</string>
-    <string name="med_card_due_cd">My medication: %1$s, today at %2$s, not marked yet.</string>
     <string name="med_card_due_day">%1$s · %2$s · %3$s</string>
-    <string name="med_card_due_day_cd">My medication: %1$s, %2$s at %3$s, not marked yet.</string>
     <string name="med_card_taken_line">Taken %1$s</string>
     <string name="med_card_skipped_line">Marked: not taken</string>
     <string name="med_card_next">Next: %1$s</string>
@@ -1957,7 +1905,6 @@
     <string name="sum_dose_unmarked">not marked</string>
     <string name="sum_dose_unknown">unknown</string>
     <string name="sum_dose_extra">extra dose</string>
-    <string name="sum_no_doses">No doses logged in this period</string>
     <string name="sum_off_from">Medication support was off from %1$s</string>
     <string name="sum_off_range">Medication support was off %1$s–%2$s</string>
     <string name="sum_weight">Trend %1$s → %2$s kg (%3$s kg, %4$s%%)</string>
@@ -2082,6 +2029,7 @@
     <string name="changes_empty">No changes on this day</string>
     <string name="changes_after_restore">The restore replaced your data — changes from before it aren\'t listed here</string>
     <string name="changes_kept_days">Changes are kept for 30 days</string>
+    <string name="changes_row_action_cd">%1$s — %2$s</string>
     <string name="nav_food">Food</string>
     <string name="food_title">Food</string>
     <string name="food_day_total">%1$s · %2$s kcal</string>
@@ -2108,7 +2056,6 @@
     <string name="tray_quick">Logged %1$s kcal</string>
     <string name="tray_expand_cd">Show the items added</string>
     <string name="tray_collapse_cd">Hide the items added</string>
-    <string name="add_row_added">Added</string>
     <string name="add_close">Done</string>
     <string name="area_water">Water</string>
     <string name="area_weight">Weight</string>
@@ -2156,10 +2103,12 @@
     <!-- 011 T612a (D-94): a closed day locks food -->
     <string name="day_locked_line">Day closed ✓</string>
     <string name="day_locked_pill">Day closed ✓ · Reopen</string>
-    <string name="day_locked_ask">This day is closed. Reopen it and add?</string>
+    <string name="day_locked_ask">%1$s is closed. Reopen it and add?</string>
     <string name="day_locked_open_add">Reopen and add</string>
     <string name="day_locked_cancel">Cancel</string>
     <string name="day_locked_cd">Day closed. Reopen to change food</string>
+    <string name="day_locked_not_saved">The day is open again, but this didn’t save. You can add it again.</string>
+    <string name="drink_not_saved_day_closed">The day is closed, so the drink wasn’t saved. Tap to open Kalil, then reopen the day and add it again.</string>
     <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
     <string name="locked_reopen_to_edit">Reopen to edit</string>
     <!-- 011 T613 (A-19): change sentences for the other areas -->

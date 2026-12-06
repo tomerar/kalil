@@ -35,7 +35,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.time.LocalDate
-import java.util.Locale
 
 /**
  * T419 round 2 on Today: a day ahead says it is ahead (FT2-02, FT2-09), the meal-move card at 200 % and its copy
@@ -184,15 +183,6 @@ class TodayRound2FixesTest {
     fun `FT2-06 Hebrew - יותר for the steppers, עוד אפשרויות for the menu`() {
         assertThat(res().getString(R.string.cd_more, "3")).isEqualTo("יותר: 3")
         assertThat(res().getString(R.string.cd_more_options, "טוסט")).isEqualTo("עוד אפשרויות: טוסט")
-    }
-
-    // ---- FT2-15: the moved-to date -------------------------------------------------------------------------------
-
-    @Test
-    fun `FT2-15 the moved snackbar names the day in words - Nov 8, not 8_11`() {
-        assertThat(movedDay("2026-11-08", Locale.US)).isEqualTo("Nov 8")
-        assertThat(movedDay("2026-11-08", Locale.forLanguageTag("iw"))).contains("נוב")
-        assertThat(movedDay("2026-11-08", Locale.forLanguageTag("iw"))).doesNotContain("8.11")
     }
 
     // ---- FT2-14: days ahead in the calendar ----------------------------------------------------------------------

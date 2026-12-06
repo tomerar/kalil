@@ -51,31 +51,31 @@ class F18WeeklyStoryTest {
 
     @After fun close() = t.close()
 
-    private fun stories() = WeeklyStories(
-        t.db,
+    private fun stories(x: TestDb = t) = WeeklyStories(
+        x.db,
         CoachContextLoader(
-            t.db,
-            FoodRepository(t.db, t.dayClock),
-            HabitsRepository(t.db, t.dayClock),
-            MovementRepository(t.db, t.dayClock),
-            InsightsLoader(t.db, t.dayClock),
+            x.db,
+            FoodRepository(x.db, x.dayClock),
+            HabitsRepository(x.db, x.dayClock),
+            MovementRepository(x.db, x.dayClock),
+            InsightsLoader(x.db, x.dayClock),
             FoodKnowledge(ctx),
-            t.dayClock,
+            x.dayClock,
         ),
         WeeklySummary(
-            t.db,
+            x.db,
             CoachContextLoader(
-                t.db,
-                FoodRepository(t.db, t.dayClock),
-                HabitsRepository(t.db, t.dayClock),
-                MovementRepository(t.db, t.dayClock),
-                InsightsLoader(t.db, t.dayClock),
+                x.db,
+                FoodRepository(x.db, x.dayClock),
+                HabitsRepository(x.db, x.dayClock),
+                MovementRepository(x.db, x.dayClock),
+                InsightsLoader(x.db, x.dayClock),
                 FoodKnowledge(ctx),
-                t.dayClock,
+                x.dayClock,
             ),
-            t.dayClock,
+            x.dayClock,
         ),
-        t.dayClock,
+        x.dayClock,
     )
 
     private val good = WeeklyStats(6, 1980, 5, 120, 3, "3/3", 8400, -0.4)
@@ -153,4 +153,81 @@ class F18WeeklyStoryTest {
         compose.onNodeWithText("How eating went").assertIsDisplayed()
         assertThat(story.cards[1]).isInstanceOf(StoryCard.Calories::class.java)
     }
+
+    /**
+     * F18 R1 (added 1.9.1 finish): the phone was off on Monday morning — on the next start (Tuesday) the story of the
+     * week just ended is built once, five cards, never twice across starts, and waits unseen for the status line.
+     */
+    @Test
+    fun `F18_R1 Monday missed - built once on Tuesday's start, five cards, not again on the next start`() = runTest {
+        val tue = TestDb(Instant.parse("2026-11-10T03:00:00Z")) // Tue 11-10 10:00 Bangkok
+        try {
+            BackupSeed.seed(tue.db)
+            val row = stories(tue).runIfDue()!! // the first start since Sunday
+            assertThat(row.weekStart).isEqualTo("2026-11-02")
+            assertThat(WeeklyStories.parse(row)!!.cards).hasSize(5)
+            assertThat(stories(tue).runIfDue()).isNull() // the next start: a new object, the same stored story
+            val stored = tue.db.weeklyStoryDao().all().filter { it.weekStart == "2026-11-02" }
+            assertThat(stored).hasSize(1)
+            assertThat(stored.single().viewedAt).isNull() // home's status line offers an unseen story
+        } finally {
+            tue.close()
+        }
+    }
+
+    /**
+     * F18 U1 (added 1.9.1 finish): the first story ever. Installed on Thursday: on Monday there is no story about the
+     * part-week before he started (never "rough" about days he wasn't here). After his first full week (two days
+     * logged) the first story is the kind rough-week variant, never "you missed", each card one readable node; en + he.
+     */
+    private fun firstStory(kind: String, position: String, rtl: Boolean = false) = runTest {
+        BackupSeed.seed(t.db)
+        val profile = t.db.profileDao().get()!!
+        t.db.profileDao().upsert(profile.copy(createdAt = Instant.parse("2026-11-05T02:00:00Z").toEpochMilli()))
+        assertThat(stories().runIfDue()).isNull() // Mon 11-09: the week he installed in is not told
+        val food = FoodRepository(t.db, t.dayClock)
+        listOf("2026-11-10", "2026-11-11").forEach { day ->
+            t.advance(24 * 60 * 60_000L)
+            food.log(
+                app.kalil.data.repo.LogRequest(
+                    app.kalil.core.model.FoodSource.MANUAL,
+                    listOf(
+                        app.kalil.data.repo.NewItem(
+                            "Soup",
+                            300.0,
+                            400.0,
+                            20.0,
+                            40.0,
+                            10.0,
+                            app.kalil.core.model.ItemOrigin.MANUAL,
+                        ),
+                    ),
+                    app.kalil.core.model.MealSlot.LUNCH,
+                    day = day,
+                ),
+            )
+        }
+        t.advance(5 * 24 * 60 * 60_000L) // Mon 11-16 06:30
+        val row = stories().runIfDue()!!
+        assertThat(row.weekStart).isEqualTo("2026-11-09")
+        val s = WeeklyStories.parse(row)!!
+        assertThat(s.rough).isTrue()
+        assertThat(s.cards).hasSize(5)
+        assertThat(t.db.weeklyStoryDao().all().filter { it.deletedAt == null }.map { it.weekStart })
+            .doesNotContain("2026-11-02")
+        compose.setContent { KalilTheme { StoryScreen(s, null, onClose = {}) } }
+        compose.onNodeWithContentDescription(position).assertExists()
+        compose.onRoot().performTouchInput { if (rtl) swipeRight() else swipeLeft() } // forward (RTL mirrors it)
+        compose.waitForIdle()
+        compose.onNodeWithText(kind).assertIsDisplayed()
+    }
+
+    @Test
+    fun `F18_U1 the first story after a short first week - the kind variant, one node a card`() =
+        firstStory("Every logged meal helps", "Card 1 of 5. Swipe to move.")
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F18_U1 Hebrew - the first story after a short first week`() =
+        firstStory("כל ארוחה שתיעדת עוזרת", "כרטיס 1 מתוך 5. החלק כדי לעבור.", rtl = true)
 }

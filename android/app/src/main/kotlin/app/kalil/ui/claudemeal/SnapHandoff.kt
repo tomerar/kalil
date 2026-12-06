@@ -407,10 +407,10 @@ fun SnapHandoffHost(
                     state.preview = null
                 },
                 // 008 FR-E20: kept for later — the same writer as Today's „צלם לאחר כך“; nothing goes to Claude.
+                // F1-02: the preview closes once the photo is saved; on a closed day „ביטול“ keeps it open.
                 onSaveLater = {
                     state.dropUndo()
-                    state.preview = null
-                    claudeFood.saveForLater(file)
+                    claudeFood.saveForLater(file) { if (state.preview == path) state.preview = null }
                 },
                 // R1-12 (P9): Back only closes — the photo stays until the 24 h sweep, nothing is deleted on Back.
                 // R2-06 (P9): "Photo closed · Undo" for 6 s brings the preview back; after that it waits for the sweep.

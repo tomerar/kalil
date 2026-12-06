@@ -200,14 +200,15 @@ class MovementAlarms
             val count = NotificationIntensityRules.microWorkoutsPerDay(s.microPerDay, coordinator.intensity())
             val index = MicroWorkouts.promptTimes(count, s.microStartMin, s.microEndMin).count { it <= minute }
             val ex = movement.suggestion(index) ?: return null
+            val firing = java.util.UUID.randomUUID().toString() // F1-28: Done / Skip once per firing
             return builder(
                 context.getString(R.string.micro_title),
                 exerciseLabel(context, ex.name, ex.amount, ex.unit),
                 CHANNEL_MICRO,
             )
-                .addAction(0, context.getString(R.string.micro_done), micro(ACTION_MICRO_DONE, ex.id))
-                .addAction(0, context.getString(R.string.reminder_later), micro(ACTION_MICRO_LATER, ex.id))
-                .addAction(0, context.getString(R.string.micro_skip), micro(ACTION_MICRO_SKIP, ex.id))
+                .addAction(0, context.getString(R.string.micro_done), micro(ACTION_MICRO_DONE, ex.id, firing))
+                .addAction(0, context.getString(R.string.reminder_later), micro(ACTION_MICRO_LATER, ex.id, firing))
+                .addAction(0, context.getString(R.string.micro_skip), micro(ACTION_MICRO_SKIP, ex.id, firing))
         }
 
         /** Only while behind the step goal's pace (DR-06), or when steps aren't known. */
@@ -234,17 +235,9 @@ class MovementAlarms
         suspend fun onAction(action: String, intent: Intent) = actionLock.withLock {
             when (action) {
                 ACTION_MICRO_DONE, ACTION_MICRO_SKIP -> {
+                    val status = if (action == ACTION_MICRO_DONE) MicroStatus.DONE else MicroStatus.SKIPPED
                     intent.getStringExtra(EXTRA_ID)?.let {
-                        movement.logMicro(
-                            it,
-                            if (action ==
-                                ACTION_MICRO_DONE
-                            ) {
-                                MicroStatus.DONE
-                            } else {
-                                MicroStatus.SKIPPED
-                            },
-                        )
+                        movement.logMicro(it, status, intent.getStringExtra(EXTRA_FIRING))
                     }
                     cancel(MovementKind.MICRO)
                 }
@@ -319,7 +312,10 @@ class MovementAlarms
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun micro(name: String, id: String) = action(name) { putExtra(EXTRA_ID, id) }
+        private fun micro(name: String, id: String, firing: String) = action(name) {
+            putExtra(EXTRA_ID, id)
+            putExtra(EXTRA_FIRING, firing)
+        }
 
         /** One PendingIntent per kind: the nudge's 15 min never replaces the workout's own Done (review L1). */
         private fun workoutDone(
@@ -355,6 +351,9 @@ class MovementAlarms
             const val ACTION_MUTE = "app.kalil.MOVEMENT_MUTE"
             const val EXTRA_KIND = "kind"
             const val EXTRA_ID = "id"
+
+            /** F1-28: the prompt firing a Done / Skip belongs to (written once per firing). */
+            const val EXTRA_FIRING = "firing"
             const val EXTRA_TYPE = "type"
             const val EXTRA_MIN = "min"
             private const val TAG = "KalilMovement"

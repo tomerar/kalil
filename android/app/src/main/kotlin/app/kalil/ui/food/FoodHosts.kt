@@ -16,19 +16,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
-import app.kalil.core.model.MealSlot
 import app.kalil.food.UndoEvent
 import app.kalil.food.collectLatestWhileResumed
 import app.kalil.ui.today.QuickChoice
 import app.kalil.ui.today.QuickSaveDialog
 import app.kalil.ui.today.TodayNotice
 import app.kalil.ui.today.TodayViewModel
-import app.kalil.ui.today.dayChangedText
-import app.kalil.ui.today.drinkNameRes
-import app.kalil.ui.today.movedDay
 import app.kalil.ui.today.showQuickUndo
 import app.kalil.ui.today.showUndo
-import app.kalil.ui.today.slotName
 import app.kalil.ui.today.talkBackOn
 import kotlinx.coroutines.launch
 
@@ -125,7 +120,7 @@ class EntryFocus {
 }
 
 /**
- * The day's change events for a screen that lists meals: Undo offers (the change bar for journaled ones; the
+ * The day's change events for a screen that lists meals: Undo offers (the change bar for every change; the
  * snackbar only for quick calories), the check-in after an off-schedule log, the selection's notices, „שמור לאוכל
  * שלי“, and the scroll-and-tint to a logged or restored entry.
  */
@@ -140,17 +135,9 @@ fun EntryEvents(viewModel: TodayViewModel, snackbar: SnackbarHostState): EntryFo
     }
     val logged = stringResource(R.string.snack_logged)
     val snapFailed = stringResource(R.string.snap_failed)
-    val deleted = stringResource(R.string.snack_deleted)
     val undoLabel = stringResource(R.string.action_undo)
-    val waterRemoved = stringResource(R.string.snack_drink_removed)
-    val mlUnit = stringResource(R.string.unit_ml)
-    val edited = stringResource(R.string.snack_edited)
-    val moved = stringResource(R.string.snack_moved)
-    val copied = stringResource(R.string.snack_copied)
-    val replaced = stringResource(R.string.snack_claude_updated)
     val saveToMyFoods = stringResource(R.string.quick_save_action)
     var quickSave by rememberSaveable { mutableStateOf<Double?>(null) }
-    val resources = androidx.compose.ui.platform.LocalResources.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     // NEW-10, R2-08: an Undo offered again (Today left RESUMED while its snackbar showed, or was recreated by a
     // rotation) does its one-time steps once.
@@ -162,70 +149,24 @@ fun EntryEvents(viewModel: TodayViewModel, snackbar: SnackbarHostState): EntryFo
                 viewModel.onLogged(event.entryId) // off-schedule → check-in
                 focus.show(event.entryId) // F16 M1: the list scrolls to the new entry, DR-35 tint
             }
-            // 011 T605 (A-10): a journaled change offers its Undo in the change bar, which never times out — no
-            // snackbar. A quick-calories log keeps its own (its „שמור לאוכל שלי“; the meal tray takes it in T608).
-            if (event.groupId != null && (event as? UndoEvent.Logged)?.quickKcal == null) {
+            // 011 T605 (A-10, R3): every change offers its Undo in the change bar, which never times out — each event
+            // carries its change's group (R3OneUndoSurfaceTest). Only a quick-calories log keeps a snackbar, for its
+            // „שמור לאוכל שלי“ (007 T525, A-16). Consumed once the snackbar ended — never before it was seen (NEW-10).
+            val quick = (event as? UndoEvent.Logged)?.quickKcal
+            if (quick == null) {
                 viewModel.offerUndo(event) { false }
                 return@collectLatestWhileResumed
             }
-            val text = when (event) {
-                is UndoEvent.Logged -> event.snapSlot?.let { slot ->
-                    if (slot == MealSlot.OTHER) {
-                        resources.getString(R.string.snap_saved_other)
-                    } else {
-                        resources.getString(R.string.snap_saved, resources.getString(slotName(slot)))
-                    }
-                } ?: logged
-                // CR-13 / FT-03 (G11): "Item deleted", or "Meal deleted · 3 items".
-                is UndoEvent.Deleted -> viewModel.deletedItemCount(listOf(event.entryId)).let { n ->
-                    if (n > 1) resources.getQuantityString(R.plurals.snack_deleted_meal, n, n) else deleted
-                }
-                // T414e: "נשמר · בטל" — Saved · Coffee · 200 ml, with Undo.
-                is UndoEvent.WaterLogged -> resources.getString(
-                    R.string.snack_drink_saved,
-                    resources.getString(
-                        R.string.drinks_amount,
-                        resources.getString(drinkNameRes(event.drink)),
-                        app.kalil.ui.components.ltrRun("${event.ml} $mlUnit"),
-                    ),
-                )
-                is UndoEvent.WaterDeleted -> waterRemoved
-                is UndoEvent.DrinkEdited -> edited
-                is UndoEvent.Edited -> edited
-                // FT-21: says where — "Moved to Lunch", with the day when it is another one.
-                is UndoEvent.Moved -> viewModel.movedTo(event)?.let { (slot, day) ->
-                    val meal = resources.getString(slotName(slot))
-                    val locale = resources.configuration.locales[0]
-                    val where = if (day == viewModel.state.value.day) meal else "$meal · ${movedDay(day, locale)}"
-                    resources.getString(R.string.snack_moved_to, where)
-                } ?: moved
-                is UndoEvent.Copied -> copied
-                is UndoEvent.Replaced -> replaced // T420b: a Claude correction updated the meal (G10)
-                // 008 FR-E06, FR-E09: the day's state or a skip changed — what changed, with Undo.
-                is UndoEvent.DayChanged -> dayChangedText(resources, event)
-                is UndoEvent.DeletedMany -> viewModel.deletedItemCount(
-                    event.entryIds,
-                ).coerceAtLeast(event.entryIds.size)
-                    .let { n -> resources.getQuantityString(R.plurals.snack_deleted_many, n, n) }
+            var choice = QuickChoice.NONE
+            viewModel.offerUndo(event) {
+                choice = snackbar.showQuickUndo(logged, undoLabel, saveToMyFoods, talkBackOn(context))
+                choice == QuickChoice.UNDO
             }
-            // Consumed once the snackbar ended (dismissed, timed out, Undo) — never before it was seen (NEW-10).
-            val quick = (event as? UndoEvent.Logged)?.quickKcal
-            if (quick != null) {
-                // 007 T525 (A-16): a quick-calories log also offers „שמור לאוכל שלי“.
-                var choice = QuickChoice.NONE
-                viewModel.offerUndo(event) {
-                    choice = snackbar.showQuickUndo(text, undoLabel, saveToMyFoods, talkBackOn(context))
-                    choice == QuickChoice.UNDO
-                }
-                when (choice) {
-                    QuickChoice.UNDO -> viewModel.undo(event)
-                    QuickChoice.SAVE -> quickSave = quick
-                    QuickChoice.NONE -> Unit
-                }
-                return@collectLatestWhileResumed
+            when (choice) {
+                QuickChoice.UNDO -> viewModel.undo(event)
+                QuickChoice.SAVE -> quickSave = quick
+                QuickChoice.NONE -> Unit
             }
-            val undo = viewModel.offerUndo(event) { snackbar.showUndo(text, undoLabel, talkBackOn(context)) }
-            if (undo) viewModel.undo(event)
         }
     }
     val selectionCleared = stringResource(R.string.select_cleared)

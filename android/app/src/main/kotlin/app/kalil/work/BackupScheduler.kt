@@ -64,20 +64,10 @@ class BackupScheduler
             workManager.enqueueUniqueWork(DEBOUNCED, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
-        /** "Back up now" from Settings. */
-        fun runNow() {
-            workManager.enqueueUniqueWork(
-                NOW,
-                ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<BackupWorker>().build(),
-            )
-        }
-
         companion object {
             private const val TAG = "KalilBackup"
             const val DEBOUNCED = "backup-debounced"
             const val DAILY = "backup-daily"
-            const val NOW = "backup-now"
             const val DEBOUNCE_MINUTES = 15L
             private const val WM_TIMEOUT_MS = 5_000L
 

@@ -46,6 +46,16 @@ class F07ConcurrentEditTest : FlowTest() {
     private suspend fun EditEntryViewModel.awaitDone() =
         withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.done } } }
 
+    /**
+     * QA-21: the conflict as the sheet shows it — flagged and the save finished. `conflict` and `saving = false` are
+     * two state updates; with this test's Unconfined Main they run on Room's thread, so a "Keep mine" sent between
+     * them found the save still running and did nothing (awaitDone timed out under load). In the app both run in
+     * one main-thread pass, before the conflict dialog can be drawn.
+     */
+    private suspend fun EditEntryViewModel.awaitConflict(deleted: Boolean = false) = withContext(Dispatchers.Default) {
+        withTimeout(10_000) { state.first { it.conflict && !it.saving && it.entryDeleted == deleted } }
+    }
+
     private suspend fun claudeProposes(change: String): String {
         val text = """
             {"id":"c-${System.nanoTime()}","type":"CORRECTION","title":"Fix","bodyMd":"x",
@@ -74,7 +84,7 @@ class F07ConcurrentEditTest : FlowTest() {
 
         form.onAmount(0, "150") // 200 g → 150 g: 260 → 195 kcal (live rescale)
         form.save() // the meal changed meanwhile → nothing written, the owner's draft is kept and he chooses
-        withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict } } }
+        form.awaitConflict()
         assertThat(form.state.value.form!!.items.single().amount).isEqualTo("150") // his typing is kept (A10)
         assertThat(form.state.value.done).isFalse()
         assertThat(food.get(id)!!.items.map { it.name }).containsExactly("Rice", "Oil (estimate)")
@@ -100,7 +110,7 @@ class F07ConcurrentEditTest : FlowTest() {
         actions().accept(msg)
         form.onAmount(0, "150")
         form.save()
-        withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict } } }
+        form.awaitConflict()
 
         form.keepMine()
         form.awaitDone()
@@ -197,7 +207,7 @@ class F07ConcurrentEditTest : FlowTest() {
         food.softDelete(id) // deleted elsewhere (another screen, a restore)
         form.onAmount(0, "150")
         form.save()
-        withContext(Dispatchers.Default) { withTimeout(10_000) { form.state.first { it.conflict && it.entryDeleted } } }
+        form.awaitConflict(deleted = true)
         form.keepMine()
         form.awaitDone()
         val live = t.db.foodEntryDao().all().filter { it.deletedAt == null }

@@ -80,7 +80,10 @@ class QuickDrink
         }
 
         companion object {
-            /** NEW-13: the row id of a firing's drink (same as 1.4's water-only `addOnce`). */
+            /**
+             * NEW-13: the row id of a firing's drink — one row per firing, so a double tap or a broadcast delivered
+             * again adds nothing (`FoodRepository.logDrink` writes an id once).
+             */
             fun idFor(actionId: String): String =
                 java.util.UUID.nameUUIDFromBytes("water-action:$actionId".toByteArray()).toString()
         }

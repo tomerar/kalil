@@ -30,4 +30,22 @@ class AreasScreenshotTest {
     fun movementArea() = captureMatrix("area_movement", MATRIX.filter { it.fontScale == 1f }) {
         MovementAreaScreen(MovementSamples.week, {}, {}, {}) { _, _, _, _ -> }
     }
+
+    /** P5-07 (BUG-084): the Weight area had no golden — the chart, „שקילה“ and the weigh-ins with their signed days. */
+    @Test
+    fun weightArea() = captureMatrix("area_weight") {
+        app.kalil.ui.areas.WeightAreaScreen(
+            app.kalil.ui.progress.ProgressSamples.sample,
+            listOf(
+                app.kalil.data.entity.WeightEntryEntity("w1", 0, 0, logicalDay = "2026-11-07", kg = 91.4),
+                app.kalil.data.entity.WeightEntryEntity("w2", 0, 0, logicalDay = "2026-11-05", kg = 91.8),
+                app.kalil.data.entity.WeightEntryEntity("w3", 0, 0, logicalDay = "2026-11-03", kg = 92.1),
+            ),
+            onBack = {},
+            onOpenChanges = {},
+            onWeigh = {},
+            onEdit = { _, _ -> },
+            onDelete = {},
+        )
+    }
 }

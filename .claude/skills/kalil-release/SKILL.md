@@ -32,7 +32,9 @@ The public app is `app.kalil`, signed only on GitHub Actions with the owner's pr
    and the public debug certificate, then tests, builds, signs, smoke-tests and publishes `v<version>` as **Latest**
    with `kalil.apk` + `kalil.apk.sha256` (fixed names — the README and the in-app Update link point to
    `releases/latest`), `kalil-<version>.apk` + its SHA-256 and `kalil-<version>-mapping.txt`. Release notes = the
-   CHANGELOG section for this version.
+   CHANGELOG section for this version. Before that, Gradle's `SigningGuard` (`buildSrc/SigningGuard.kt`, 1.9.1
+   F1-39) refuses `KALIL_CHANNEL=release` signed with the debug certificate even with
+   `-Pkalil.allowDebugSignedRelease=true`, so a debug-signed public APK can't be built locally either.
 2. Confirm the run is green and `releases/latest` is `v<version>` with `kalil.apk` and `kalil.apk.sha256`. README ›
    Download still resolves; README › Status describes the new version in 2–3 lines.
 3. `beta-build` (`app.kalil.beta`, the fixed debug key) and `dev-build` (`app.kalil.dev`) are **internal Actions

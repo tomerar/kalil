@@ -115,14 +115,18 @@ fun KalilRing(
                     )
                 }
             }
-            // FT-19: the caption and its fraction shrink to fit their two lines (never clipped, never over the stroke).
+            // FT-19: the caption and its fraction shrink to fit their lines (never clipped, never over the stroke).
+            // P5-10 (BUG-087): the hero's caption may take three lines, so „over target — tomorrow we keep going“ wraps
+            // instead of shrinking to ~8 sp; at large text it keeps a margin more, where the ring curves in under it.
+            val large = fontScale >= STACK_FONT_SCALE
             androidx.compose.foundation.text.BasicText(
                 caption,
                 style = captionStyle.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 ),
-                maxLines = 2,
+                modifier = if (hero && large) Modifier.padding(horizontal = RING_TEXT_MARGIN) else Modifier,
+                maxLines = if (hero) HERO_CAPTION_LINES else 2,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
                     minFontSize = captionStyle.fontSize * MIN_CAPTION_SHRINK,
                     maxFontSize = captionStyle.fontSize,
@@ -135,6 +139,7 @@ fun KalilRing(
 private const val MAX_RING_FONT_SCALE = 1.3f
 private const val MIN_HERO_SHRINK = 0.6f
 private const val MIN_CAPTION_SHRINK = 0.45f
+private const val HERO_CAPTION_LINES = 3
 
 /**
  * FT-19: the text block's margin — the inscribed square's (1 − 1/√2) / 2 ≈ 0.146 plus room for the stroke, so the

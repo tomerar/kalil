@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class T581UpdateLinkTest {
     @Test
-    fun `F57_G2 T581 the update link is the Latest release page of the public repo`() {
+    fun `F57_G2 F13_U1 T581 the update link is the Latest release page of the public repo`() {
         assertThat(SystemIntents.UPDATE_URL).isEqualTo("https://github.com/tomerar/kalil/releases/latest")
     }
 

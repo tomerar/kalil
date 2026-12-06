@@ -250,7 +250,7 @@ Goes into design-system §P with D-86.
 | Next action „צלם את <ארוחה>“ → Snap in Claude | Next-step „רשום <ארוחה>“ → Add food, „צלם ב-Claude“ as a small extra when Claude is installed (round 5 Q3); Food card „+ הוסף“ → Claude split row; Food FAB long-press | 1 → 1 (extra) / 2; launcher shortcut 0 |
 | Next action `LogMissed(slot)` „רשום <ארוחה>“ | Next-step card, same rule; action = Add food for that slot | 1 → 1 |
 | Next action `FastClosesSoon`, `DrinkWater`, `ClaudeNudge`, `Yesterday` (+ lapse card), `SuggestLifeMode` | Next-step card, unchanged (while one of these is the next step the usual is not on home, A-9) | 1 → 1 |
-| Avatar menu: Settings, Life mode, Coach, My foods | ⚙ on the Today top bar; Life mode: header chip when on + More; Coach → More › Claude; My foods → More | 1 → 1; 2 → 2 |
+| Avatar menu: Settings, Life mode, Coach, My foods | ⚙ on the Today top bar; Life mode: header chip when on + More; Coach → More › Claude; My foods → More. **As built (1.9.0/1.9.1, drift D191-09):** the avatar menu stays on home as a second way (P8) and is life mode's only entry; More has no life-mode row (questions 2026-12-05 #2, assumed (a), owner to confirm) | 1 → 1; 2 → 2 |
 | Life-mode chip on the header | Today top bar when a mode is active | 1 → 1 |
 | Consistency chip „השבוע: X מתוך Y“ + sheet (D-77) | Hero | 1 → 1 |
 | Rings legend (tap) + day timeline (long-press ring) | Hero, unchanged | same |
@@ -364,20 +364,25 @@ Goes into design-system §P with D-86.
     again. The close itself can be undone (in the sheet and in the bar).
   - Food arriving from outside for a closed day (Claude import, „צלם לאחר כך“, a notification, the widget, „העתק
     להיום“, the launcher shortcut, a move/copy from another day) is never saved silently and never lost: Kalil asks
-    „היום סגור. לפתוח ולהוסיף?“ (open and add / cancel); cancel keeps the item where it was (a pending photo stays
-    pending, a Claude block stays importable).
+    „‹יום› סגור. לפתוח אותו ולהוסיף?“ (open and add / cancel); cancel keeps the item where it was (a pending photo
+    stays pending, a Claude block stays importable). F1-37 (1.9.1): the question always names its day, e.g. „יום שבת ·
+    7.11 סגור. לפתוח אותו ולהוסיף?“.
+    The widget and the quick-settings tile cannot ask: a calorie cup there on a closed day writes nothing and posts a
+    notice „היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב.“
+    (`drink_not_saved_day_closed`, F1-21 / F1-61); its tap opens Kalil — the ask shows there while the phone still
+    keeps it in memory, else he adds the cup again (1.9.1 finish, D191-03).
   - Only food locks: plain water, weight and movement stay open (a drink with calories locks — see the follow-ups below).
   - Enforced in one place (the food write path) plus the UI, so no entry point bypasses it. Task T612a.
 
 ### 2026-12-04 (owner, binding: D-94 follow-ups)
 - A drink with calories (juice, milk, a latte — the water row's linked food entry) **locks like food** on a closed day
-  and asks „היום סגור. לפתוח ולהוסיף?“; plain water stays open. This also covers a meal that holds a drink item.
+  and asks „‹יום› סגור. לפתוח אותו ולהוסיף?“; plain water stays open. This also covers a meal that holds a drink item.
 - A meal action inside a notification on a closed day writes nothing; the ask waits until Kalil opens while the phone
   still keeps it in memory — else he taps the action again (owner (a) 2026-12-04; drift D11-16).
 
 ### 2026-12-04 (owner, binding: drift rulings D11-03, D11-05, D11-07, D11-08; D-94 follow-ups 2)
 - **D11-03 Undo, redo and restore into a closed day ask.** An undo, a redo („הוסף שוב“) or a restore from „נמחקו
-  לאחרונה“ that would put food into a closed day asks „היום סגור. לפתוח ולהוסיף?“ like any food entering a closed day.
+  לאחרונה“ that would put food into a closed day asks „‹יום› סגור. לפתוח אותו ולהוסיף?“ like any food entering a closed day.
   The rule (`DayLock.lockedDay`): a revert is blocked only when the day **remains closed at the end of its group**. A
   revert that opens the day (the undo of a close, including a close that logged estimated food in the same group)
   always passes, and so does the redo of a close. After „פתח והוסף“ the revert runs once.
@@ -394,9 +399,9 @@ Goes into design-system §P with D-86.
 
 ### 2026-12-05 (owner, multiple choice, binding)
 - D11-06 Food rows: **(a)** one row per meal entry in 1.9.0; one row per item in 1.9.1 (its own task, screenshots to
-  approve).
+  approve). → Moved to 1.9.2 (owner brief 2026-12-05: 1.9.1 is a finish pass).
 - D11-10 T609 add-flow details (edit inside the tray, barcode in the field, „סרוק עוד“, highlight on return):
-  **(a)** in 1.9.1.
+  **(a)** in 1.9.1. → Moved to 1.9.2 (owner brief 2026-12-05).
 - T611 backup-broken banner: **(a)** at the top of home while backups are broken.
 - T612 the 1.8 day list: **now, in 1.9.0** — Food's 📅 „ימים קודמים“ opens the existing day list (full screen, no
   new design; it keeps its calendar icon; a tapped day opens on Food). No 1.8 job may be lost (SC-H4).

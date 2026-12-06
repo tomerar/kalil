@@ -56,6 +56,10 @@ interface ChangeJournalDao {
     @Query("DELETE FROM change_journal WHERE at < :cutoff")
     suspend fun prune(cutoff: Long): Int
 
+    /** F1-38: the newest group's `at` (null = an empty journal). */
+    @Query("SELECT MAX(at) FROM change_journal")
+    suspend fun newestAt(): Long?
+
     /** A restore replaced the data (A-23): the journal starts empty (round 5 Q5). */
     @Query("DELETE FROM change_journal")
     suspend fun clearAll()
@@ -67,19 +71,33 @@ interface ChangeJournalDao {
     )
     suspend fun deleteMedGroups()
 
-    /** A-10: the newest group (not a revert) that touched a row — what a notification's Undo reverts. */
+    /**
+     * A-10: the newest group (not a revert) that changed a row — what a notification's Undo reverts. F1-04: only a
+     * group where the row itself changed (role ROW), never one that only TOUCHed it (an item added to the meal).
+     * Review 2 RR2: newest = last written (`_rowid_`), not the largest `at` — a clock set far ahead once must not win.
+     */
     @Query(
         "SELECT groupId FROM change_journal WHERE tableName = :table AND rowId = :rowId AND kind != 'REVERT' " +
-            "ORDER BY at DESC, _rowid_ DESC LIMIT 1",
+            "AND role = 'ROW' ORDER BY _rowid_ DESC LIMIT 1",
     )
     suspend fun latestGroupOf(table: String, rowId: String): String?
 
-    /** 011 review R6: the group that created [rowId] (a notification's log); null = none (before 1.9, or pruned). */
+    /**
+     * 011 review R6: the group that created [rowId] (a notification's log); null = none (before 1.9, or pruned).
+     * RR2: the last written such group (`_rowid_`), never by `at`.
+     */
     @Query(
         "SELECT groupId FROM change_journal WHERE tableName = :table AND rowId = :rowId AND beforeJson IS NULL " +
-            "AND kind != 'REVERT' ORDER BY at DESC, _rowid_ DESC LIMIT 1",
+            "AND kind != 'REVERT' ORDER BY _rowid_ DESC LIMIT 1",
     )
     suspend fun createdBy(table: String, rowId: String): String?
+
+    /** F1-05: every journal row written after [groupId]'s rows (the groups that came later), oldest first. */
+    @Query(
+        "SELECT * FROM change_journal WHERE _rowid_ > " +
+            "(SELECT MAX(_rowid_) FROM change_journal WHERE groupId = :groupId) ORDER BY _rowid_",
+    )
+    suspend fun after(groupId: String): List<ChangeJournalEntity>
 
     @Query("SELECT COUNT(*) FROM change_journal")
     suspend fun count(): Int

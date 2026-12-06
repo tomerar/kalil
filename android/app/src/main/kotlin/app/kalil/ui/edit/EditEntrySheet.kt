@@ -416,8 +416,18 @@ private fun ItemCard(
                 }
             }
             if (invalid) {
+                val v = item.values
                 Text(
-                    stringResource(R.string.edit_item_error),
+                    if (app.kalil.ui.components.macrosAboveMax(v.protein, v.carbs, v.fat)) {
+                        stringResource(
+                            R.string.error_item_macros_max,
+                            app.kalil.ui.components.formatNumber(
+                                app.kalil.core.food.NutritionValidator.MAX_MACRO_G.toInt(),
+                            ),
+                        )
+                    } else {
+                        stringResource(R.string.edit_item_error)
+                    },
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )

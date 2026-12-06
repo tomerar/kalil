@@ -1,6 +1,7 @@
 package app.kalil.core.day
 
 import app.kalil.core.journal.JournalTables
+import app.kalil.core.journal.Role
 import app.kalil.core.journal.RowChange
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,9 +31,12 @@ object DayLock {
         entryDay: (String) -> String?,
         closedAtStart: (String) -> Boolean,
         closedAtEnd: (String) -> Boolean,
-    ): String? = rows.asSequence().flatMap { daysOf(it, entryDay) }.distinct().firstOrNull {
-        closedAtStart(it) && (!revert || closedAtEnd(it))
-    }
+    ): String? = rows.asSequence()
+        // F1-18 (H2-3): bookkeeping only (a Claude round's `claudeRef`, a stamp) is no food write (011 review R16).
+        .filter { it.role != Role.TOUCH }
+        .flatMap { daysOf(it, entryDay) }
+        .distinct()
+        .firstOrNull { closedAtStart(it) && (!revert || closedAtEnd(it)) }
 
     private fun daysOf(row: RowChange, entryDay: (String) -> String?): Sequence<String> = when (row.table) {
         JournalTables.FOOD_ENTRY -> sequenceOf(row.before, row.after).mapNotNull { it?.str(LOGICAL_DAY) }

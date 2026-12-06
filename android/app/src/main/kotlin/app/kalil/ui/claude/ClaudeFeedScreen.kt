@@ -66,6 +66,7 @@ import app.kalil.ui.components.ProgressRow
 import app.kalil.ui.components.ProposalCard
 import app.kalil.ui.components.byContent
 import app.kalil.ui.components.ltr
+import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.navigation.ProvideNavScope
 import app.kalil.ui.navigation.SharedKeys
 import app.kalil.ui.navigation.kalilShared
@@ -427,7 +428,7 @@ internal fun proposalOf(
     carbs: String,
     fat: String,
 ): NutritionItem? {
-    fun String.num() = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+    fun String.num() = typedDecimal(this).toDoubleOrNull()?.takeIf { it.isFinite() }
     return kcal.num()?.let { k ->
         NutritionItem(
             name.trim(),

@@ -16,6 +16,8 @@ import app.kalil.ui.add.ItemForm
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -62,9 +64,18 @@ class EditRound3FixesTest {
         runBlocking { food.log(FoodSource.PHOTO, emptyList(), aiStatus = AiStatus.PENDING) }
 
     private fun unsaved(vm: EditEntryViewModel): MutableList<NotSaved> {
-        val seen = mutableListOf<NotSaved>()
+        val seen = java.util.Collections.synchronizedList(mutableListOf<NotSaved>())
         CoroutineScope(Dispatchers.Unconfined).launch { vm.closedUnsaved.collect { seen += it } }
         return seen
+    }
+
+    /**
+     * B41: [closing] (a dismiss) has run and [events] holds [n] answers. The sheet's state flips before its event is
+     * sent, and an Unconfined collector's resume can be queued behind the sender: under a CPU hog FT3-01 read [] here.
+     */
+    private suspend fun settled(closing: Job, events: List<NotSaved>, n: Int) = real {
+        closing.join()
+        while (synchronized(events) { events.size } < n) delay(5)
     }
 
     private fun EditEntryViewModel.typeName(text: String) {
@@ -90,8 +101,9 @@ class EditRound3FixesTest {
         val vm = sheet(emptyMeal())
         val events = unsaved(vm)
         vm.typeName("Ome")
-        vm.dismiss()
+        val closing = vm.dismiss()
         real { vm.state.first { it.newItemInvalid } }
+        settled(closing, events, 1)
         assertThat(events).containsExactly(NotSaved.NEEDS_FIX)
     }
 
@@ -103,8 +115,9 @@ class EditRound3FixesTest {
         vm.typeAmount(0, "150")
         val other = food.get(id)!! // the same meal changed in another place (a notification, a second sheet)
         food.save(other.entry.copy(note = "from elsewhere"), other.items)
-        vm.dismiss()
+        val closing = vm.dismiss()
         real { vm.state.first { it.conflict } }
+        settled(closing, events, 1)
         assertThat(events).containsExactly(NotSaved.MEAL_CHANGED)
         assertThat(food.get(id)!!.items.single().grams).isEqualTo(200.0) // nothing of his written over it
     }
@@ -134,8 +147,9 @@ class EditRound3FixesTest {
         val events = unsaved(vm)
         vm.typeNote("Leftovers")
         vm.onSlot(MealSlot.DINNER)
-        vm.dismiss()
+        val closing = vm.dismiss()
         real { vm.state.first { it.rejects > 0 } }
+        settled(closing, events, 1)
         assertThat(events).containsExactly(NotSaved.NEEDS_FIX) // it closes with "Not saved · Keep editing"
         assertThat(vm.state.value.done).isFalse()
         assertThat(vm.state.value.form!!.note).isEqualTo("Leftovers") // his draft waits for Keep editing
@@ -147,8 +161,9 @@ class EditRound3FixesTest {
     fun `CR3-03 an untouched empty meal still just closes`() = runTest {
         val vm = sheet(emptyMeal())
         val events = unsaved(vm)
-        vm.dismiss()
+        val closing = vm.dismiss()
         real { vm.state.first { it.done } }
+        settled(closing, events, 0)
         assertThat(events).isEmpty()
     }
 
@@ -158,8 +173,9 @@ class EditRound3FixesTest {
     fun `CR3-04 a dismiss before the meal loaded just closes - no false Not saved`() = runTest {
         val vm = EditEntryViewModel(SavedStateHandle(), food, undo, t.dayClock) // nothing loaded yet
         val events = unsaved(vm)
-        vm.dismiss()
+        val closing = vm.dismiss()
         real { vm.state.first { it.done } }
+        settled(closing, events, 0)
         assertThat(events).isEmpty()
     }
 }

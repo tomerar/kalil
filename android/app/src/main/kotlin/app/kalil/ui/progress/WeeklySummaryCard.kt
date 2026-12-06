@@ -49,7 +49,8 @@ fun WeeklySummaryCard(weekStart: String, stats: WeeklyStats, narrative: String?)
             Text(stringResource(R.string.weekly_workouts, ltr(stats.workouts)), style = body)
             stats.avgSteps?.let { Text(stringResource(R.string.weekly_steps, formatNumber(it)), style = body) }
             stats.trendChangeKg?.let {
-                Text(stringResource(R.string.weekly_trend, ltr(String.format(Locale.ROOT, "%+.1f", it))), style = body)
+                val trend = app.kalil.ui.components.signedLtr(String.format(Locale.ROOT, "%+.1f", it))
+                Text(stringResource(R.string.weekly_trend, trend), style = body)
             }
             narrative?.let {
                 Text(
