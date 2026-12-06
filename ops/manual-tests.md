@@ -765,7 +765,7 @@ The automated parts are the `J##` tests (grep the test names). These are what on
 ## QA pass 1.9.1 finish — Phase 5 visual fixes (device checks)
 - **P5-06 [D]** — A signed weight change in Hebrew (BUG-085, F1-52).
   1. On a phone with at least 8 days of weigh-ins whose trend went down: Settings › שפה › „עברית“.
-  2. Look at Progress › „משקל“ (the 7-day and 30-day tiles), home's Weight card („…‎ השבוע“) and the weekly
+  2. Look at Progress › „משקל“ (the 7-day and 30-day tiles), home's Weight card (its week change) and the weekly
      review card on Progress.
   [every change reads with the minus on the left of the number as one run: „-0.4 ק״ג“ / „−0.4“, never „0.4-“; a gain
   reads „+0.3 ק״ג“; switching to English shows „-0.4 kg“]
