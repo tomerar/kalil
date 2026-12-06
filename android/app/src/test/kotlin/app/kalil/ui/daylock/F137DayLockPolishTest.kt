@@ -20,6 +20,7 @@ import app.kalil.data.repo.DayStatusRepository
 import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.food.MyFoodDraft
+import app.kalil.ui.eventuallyIdle
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodayRig
 import com.google.common.truth.Truth.assertThat
@@ -63,15 +64,7 @@ class F137DayLockPolishTest {
 
     private fun days() = DayStatusRepository(rig.t.db.dayStatusDao(), rig.t.dayClock, changes = rig.food.changes)
 
-    private fun until(what: String, check: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
-        while (true) {
-            shadowOf(android.os.Looper.getMainLooper()).idle()
-            if (runCatching(check).getOrDefault(false)) return
-            check(System.currentTimeMillis() < end) { "condition still false after 10000 ms: $what" }
-            Thread.sleep(20)
-        }
-    }
+    private fun until(what: String, check: () -> Boolean) = eventuallyIdle({ what }, check = check)
 
     @Test
     fun `F1-37 Reopen and add for a screen that is gone says it did not add - never a silent no-op`() {

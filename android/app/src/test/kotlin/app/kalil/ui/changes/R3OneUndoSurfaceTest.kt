@@ -8,6 +8,7 @@ import app.kalil.core.model.MealSlot
 import app.kalil.data.repo.NewItem
 import app.kalil.food.UndoEvent
 import app.kalil.ui.edit.EditEntryViewModel
+import app.kalil.ui.eventuallyIdle
 import app.kalil.ui.today.TodayRig
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -59,11 +60,7 @@ class R3OneUndoSurfaceTest {
     private fun newGroup(before: Set<String>): String = (groups() - before).single()
 
     /** Waits for [check] (a view model writes on its own scope). */
-    private fun until(check: () -> Boolean) {
-        val end = System.currentTimeMillis() + 5_000
-        while (!check() && System.currentTimeMillis() < end) Thread.sleep(20)
-        assertThat(check()).isTrue()
-    }
+    private fun until(check: () -> Boolean) = eventuallyIdle(timeoutMs = 5_000, check = check)
 
     private fun dayChange() = (rig.undo.flow.replayCache.lastOrNull() as? UndoEvent.DayChanged)?.change
 

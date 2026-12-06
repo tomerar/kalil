@@ -3324,3 +3324,26 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-63 red: F138JournalClockTest „BUG-097 R7 …“ — expected 1794031200000 (now), but was 1828591200000 (the far-future
   change's time); a clock set back 2 h gave the new change the newest's same `at` (not greater).
 - F1-63 green: `changeAt` (60-day cap from JournalRetention.WAIT_MS, newest + 1 ms); data.journal.*, ui.changes.* green.
+- PT-01 (R9): Revert.plan's comment names the DELTA-only = My foods edit assumption. PT-02 (R10): WaterRepository.add
+  takes in its one-caller `newEntry`; QuickDrink.idFor's comment no longer names the removed `addOnce`.
+- R8 (S4, optional) considered, kept: `error("no screen shows …")` in DayLockViewModel.ask is caught by openAndAdd's
+  generic handler (F1-37 says „not added“); a dedicated exception type would add a class and change nothing.
+- Ponytail must-fix, each verified first: PT-03 PhotoStore.keep (no caller in main or tests since F1-02); PT-04
+  dayCapture(askOpen) (only T612aDayLockUiTest used it — the test now checks the same rule through internal
+  `gated`/`openCapture`, same expectations); PT-05 dropInApp / Ask.inApp / screenGone / KalilApp's DisposableEffect (the
+  one in-app poster, DayLockViewModel.ask, always sets a key, so `removeAll { inApp && key == null }` never removed
+  anything; T612aDayLockTest „R13 an in-app ask leaves with the screen …“ removed — it solely tested dropInApp on a
+  keyless in-app ask production never posts).
+- Ponytail should-consider done: PT-06 NutritionValidator.overItemCap (:core, test-first: compile red → green; barcode
+  and My foods use it); PT-07 macrosAboveMax → ui/components/Format.kt; PT-08 CaptureKey ("METHOD|SLOT") for
+  PendingCaptureSaver and rememberDayCapture; PT-09 MedicationRepository.undoOf — the one sealing constructor (all 13
+  sites); PT-10 `eventuallyIdle` in Eventually.kt replaces the copies in F123, F132AlreadySaved, F136, F137, R8R15 and
+  R3OneUndoSurface (which now idles too). Not replaced (not true copies): F102 checks before it idles (an idle first
+  runs the work that takes the ask — tried, red, reverted); F42 also waits for Compose; F06/F07/F12/T414e/T418 have no
+  such loop (other shapes).
+- Ponytail should-consider considered, kept (one line each): cap error message ×5 — each sits in a different field
+  layout (item card, edit sheet, recipe part, barcode, amount step); a helper would take the layout as parameters.
+  OnNewRequest vs TodayRoute's three handlers — each consumes a different request key with its own side effect.
+  StackOnLargeText ×4 — the four stacks differ in alignment and spacing; a shared composable risks golden changes for
+  no behavior. CloseDayPlanner known/regular/skip(onDay default) — the default is today in every production call.
+  publish_release.py stub + F130PublishScriptRetiredTest — the owner's call, kept as instructed.

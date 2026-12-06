@@ -15,6 +15,7 @@ import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodDraft
 import app.kalil.food.UndoEvents
+import app.kalil.ui.eventuallyIdle
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 
 /**
  * F1-32 (H3-7): Add food restored after a process death with the id its last "+" already used (the write landed, the
@@ -43,15 +43,7 @@ class F132AlreadySavedNextTapTest {
         t.close()
     }
 
-    private fun until(what: String, check: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
-        while (true) {
-            shadowOf(android.os.Looper.getMainLooper()).idle()
-            if (runCatching(check).getOrDefault(false)) return
-            check(System.currentTimeMillis() < end) { "condition still false after 10000 ms: $what" }
-            Thread.sleep(20)
-        }
-    }
+    private fun until(what: String, check: () -> Boolean) = eventuallyIdle({ what }, check = check)
 
     @Test
     fun `F132 the next plus after a restore with a used id logs a new item`() {

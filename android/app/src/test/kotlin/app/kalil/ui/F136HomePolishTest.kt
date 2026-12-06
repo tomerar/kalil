@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.R
+import app.kalil.ui.eventuallyIdle
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodayRig
 import app.kalil.ui.today.TodaySamples
@@ -37,15 +38,7 @@ class F136HomePolishTest {
 
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun until(what: String, check: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
-        while (true) {
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            if (runCatching(check).getOrDefault(false)) return
-            check(System.currentTimeMillis() < end) { "condition still false after 10000 ms: $what" }
-            Thread.sleep(20)
-        }
-    }
+    private fun until(what: String, check: () -> Boolean) = eventuallyIdle({ what }, check = check)
 
     @Test
     fun `F1-36a the rings legend stays open after a rotation`() {

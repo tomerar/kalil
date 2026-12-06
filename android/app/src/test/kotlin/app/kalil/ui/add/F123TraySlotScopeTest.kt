@@ -11,6 +11,7 @@ import app.kalil.data.repo.FoodRepository
 import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodDraft
 import app.kalil.food.UndoEvents
+import app.kalil.ui.eventuallyIdle
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 
 /**
  * F1-23 (H3-3, ux §13.1 „changing it re-scopes the flow“, §13.4): the meal picker changed mid-flow — the tray then
@@ -45,15 +45,7 @@ class F123TraySlotScopeTest {
         )!!.id
     }
 
-    private fun until(what: String, check: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
-        while (true) {
-            shadowOf(android.os.Looper.getMainLooper()).idle()
-            if (runCatching(check).getOrDefault(false)) return
-            check(System.currentTimeMillis() < end) { "condition still false after 10000 ms: $what" }
-            Thread.sleep(20)
-        }
-    }
+    private fun until(what: String, check: () -> Boolean) = eventuallyIdle({ what }, check = check)
 
     @Test
     fun `F1-23 after the meal changes the tray shows only the new meal's items and total`() {

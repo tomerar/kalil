@@ -26,6 +26,22 @@ fun ComposeTestRule.eventually(timeoutMs: Long = 10_000, check: () -> Boolean) {
 private const val POLL_MS = 20L
 
 /**
+ * B41 for view-model tests with no Compose content: idles the Robolectric main looper (where `viewModelScope` runs)
+ * between checks, until [check] holds; a check that throws counts as false. Fails after [timeoutMs] naming [what].
+ */
+fun eventuallyIdle(what: () -> Any? = { null }, timeoutMs: Long = 10_000, check: () -> Boolean) {
+    val end = System.currentTimeMillis() + timeoutMs
+    while (true) {
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        if (runCatching(check).getOrDefault(false)) return
+        check(System.currentTimeMillis() < end) {
+            "condition still false after $timeoutMs ms" + (what()?.let { ": $it" } ?: "")
+        }
+        Thread.sleep(POLL_MS)
+    }
+}
+
+/**
  * 011 T611 (FR-H05): the "+" FAB („Log something“) lives in Food only — an app test that logs through it opens the
  * Food tab first (the +1 tap SC-H4 allows for the tab).
  */
