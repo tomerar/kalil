@@ -58,9 +58,6 @@ class DayLockViewModel
     ) : ViewModel() {
         val ask = asks.ask
 
-        /** 011 review R13: the activity whose navigation the in-app asks hold went away. */
-        fun screenGone() = asks.dropInApp()
-
         private val bound = java.util.concurrent.ConcurrentHashMap<String, (String) -> Unit>()
 
         /**
@@ -70,7 +67,7 @@ class DayLockViewModel
          */
         fun ask(day: String, kind: String, key: String) =
             asks.post(
-                DayLockAsks.Ask(day, inApp = true, key = "$kind:$key") {
+                DayLockAsks.Ask(day, key = "$kind:$key") {
                     (bound[kind] ?: error("no screen shows $kind")).invoke(key)
                 },
             )

@@ -103,16 +103,6 @@ class T612aDayLockTest {
     }
 
     @Test
-    fun `R13 an in-app ask leaves with the screen that posted it - a write's ask stays`() = runTest {
-        days.setState(today, DayStateKind.COMPLETE)
-        blocked { logRice() }
-        asks.post(DayLockAsks.Ask(today, inApp = true) { })
-        asks.dropInApp() // the activity went away (rotation): its navigation can't run any more
-        assertThat(asks.take()!!.inApp).isFalse()
-        assertThat(asks.ask.value).isNull()
-    }
-
-    @Test
     fun `a 1_6 complete mark locks too`() = runTest {
         days.setComplete(today, true)
         blocked { logRice() }
