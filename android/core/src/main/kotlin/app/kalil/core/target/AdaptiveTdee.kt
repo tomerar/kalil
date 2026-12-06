@@ -33,7 +33,21 @@ data class AdaptiveInput(
     val calorieFloorKcal: Int,
     /** Weigh-ins the owner confirmed (typed them): never dropped as outliers (same set as Progress). */
     val confirmedDays: Set<LocalDate> = emptySet(),
+    /**
+     * 013 FR-C01 (A-1): day 0 of the plan, from [AdaptiveTdee.planStart]. Null = an existing plan: nothing is ignored,
+     * the result is exactly the 1.9.2 one (SC-C1).
+     */
+    val planStart: LocalDate? = null,
 )
+
+/** 013 FR-C01 (A-8): why there is no update yet. In memory only; stored as the code of `target_history.reason`. */
+enum class NotEnoughReason {
+    /** Not enough complete days, history or weigh-ins (as before 1.9.3). */
+    DATA,
+
+    /** Before day 28 of a new plan: the first two weeks are mostly water and are not learned from. */
+    EARLY_WEEKS,
+}
 
 /** PACE: the ±150 clamp would have pushed the deficit over the safe pace — the pace cap wins. */
 enum class TargetReason { UPDATED, CLAMPED, PACE, FLOOR }
@@ -46,6 +60,8 @@ sealed interface AdaptiveResult {
         val historyDays: Int = AdaptiveTdee.WINDOW_DAYS,
         /** Weigh-ins in the window: fewer than 2 → the trend can't be measured (not a logging problem). */
         val weighIns: Int = 2,
+        /** 013 A-8: [NotEnoughReason.EARLY_WEEKS] before day 28 of a new plan; it wins over missing weigh-ins. */
+        val reason: NotEnoughReason = NotEnoughReason.DATA,
     ) : AdaptiveResult
 
     data class Updated(
@@ -79,6 +95,29 @@ object AdaptiveTdee {
 
     /** 010 FR-L22: the trend change is measured over at least a week of real weigh-ins. */
     const val MIN_SPAN_DAYS = 7
+
+    /** 013 FR-C01: the first two weeks of a plan (mostly water and glycogen, Hall et al. 2011) are not learned from. */
+    const val EARLY_SKIP_DAYS = 14
+
+    /** 013 A-8/A-34: day 0 = plan start; before day 28 there is no update (14 skipped + 14 of history). */
+    const val EARLY_WEEKS_DAYS = EARLY_SKIP_DAYS + MIN_HISTORY_DAYS
+
+    /**
+     * 013 SC-C1 (owner rule: existing profiles get identical targets): the early-weeks rule is for plans that start
+     * with 1.9.3. A plan whose earliest day is before this date is an existing plan → `planStart` null.
+     */
+    val EARLY_WEEKS_FROM: LocalDate = LocalDate.of(2026, 12, 7)
+
+    /**
+     * 013 A-1: day 0 of the plan = the earliest of the profile's logical creation day, the first live weigh-in and
+     * the first live target week — so a reinstall + Merge restore (a fresh `createdAt`) never restarts the learning.
+     * Null for an existing plan (started before [EARLY_WEEKS_FROM]).
+     */
+    fun planStart(profileDay: LocalDate, firstWeighIn: LocalDate?, firstTargetWeek: LocalDate?): LocalDate? {
+        val earliest = listOfNotNull(profileDay, firstWeighIn, firstTargetWeek).min()
+        return earliest.takeIf { !it.isBefore(EARLY_WEEKS_FROM) }
+    }
+
     private const val COMPLETE_FRACTION = 0.6
     private const val MIN_MEALS = 2
     private const val KEEP = 0.7
@@ -121,8 +160,30 @@ object AdaptiveTdee {
         else -> d.meals >= MIN_MEALS && d.kcal >= COMPLETE_FRACTION * targetKcal
     }
 
-    fun weekly(i: AdaptiveInput): AdaptiveResult {
-        val start = i.today.minusDays(WINDOW_DAYS.toLong())
+    fun weekly(input: AdaptiveInput): AdaptiveResult {
+        val start = input.today.minusDays(WINDOW_DAYS.toLong())
+        val i = withoutEarlyWeeks(input, start)
+        val early = input.planStart != null && input.today < input.planStart.plusDays(EARLY_WEEKS_DAYS.toLong())
+        return when (val r = learn(i, start)) {
+            is AdaptiveResult.NotEnoughData -> if (early) r.copy(reason = NotEnoughReason.EARLY_WEEKS) else r
+            is AdaptiveResult.Updated -> r
+        }
+    }
+
+    /**
+     * 013 FR-C01: while the first two weeks still reach into the 21-day window, their intake and weigh-ins are
+     * dropped before every count (and before the trend, so water loss never seeds it). Once they are out of the
+     * window the input is untouched — the result is exactly the `planStart = null` one (SC-C1, A-1).
+     */
+    private fun withoutEarlyWeeks(i: AdaptiveInput, start: LocalDate): AdaptiveInput {
+        val learnFrom = i.planStart?.plusDays(EARLY_SKIP_DAYS.toLong())?.takeIf { it > start } ?: return i
+        return i.copy(
+            intake = i.intake.filter { it.day >= learnFrom },
+            weights = i.weights.filter { it.day >= learnFrom },
+        )
+    }
+
+    private fun learn(i: AdaptiveInput, start: LocalDate): AdaptiveResult {
         val end = i.today.minusDays(1)
         val days = i.intake.filter { it.day in start..end }
         val history = if (days.isEmpty()) 0 else ChronoUnit.DAYS.between(days.minOf { it.day }, end).toInt() + 1

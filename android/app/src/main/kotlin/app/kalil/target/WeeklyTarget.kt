@@ -4,6 +4,7 @@ import app.kalil.core.target.AdaptiveInput
 import app.kalil.core.target.AdaptiveResult
 import app.kalil.core.target.AdaptiveTdee
 import app.kalil.core.target.DayIntake
+import app.kalil.core.target.NotEnoughReason
 import app.kalil.core.trend.WeightPoint
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.TargetHistoryEntity
@@ -64,6 +65,7 @@ class WeeklyTarget
                     paceKgPerWeek = profile.paceKgPerWeek,
                     calorieFloorKcal = profile.calorieFloorKcal,
                     confirmedDays = ConfirmedWeights.days(rows),
+                    planStart = planStart(profile, weights, history),
                 ),
             )
             val now = clock.nowMillis()
@@ -97,6 +99,17 @@ class WeeklyTarget
             db.targetHistoryDao().upsert(entry)
             return WeeklyOutcome(entry, result, previousTarget)
         }
+
+        /** 013 FR-C01 (A-1): day 0 of the plan survives a reinstall + Merge restore; null for an existing plan. */
+        private suspend fun planStart(
+            profile: app.kalil.data.entity.ProfileEntity,
+            weights: List<WeightPoint>,
+            history: List<TargetHistoryEntity>,
+        ): LocalDate? = AdaptiveTdee.planStart(
+            LocalDate.parse(clock.stamp(profile.createdAt).logicalDay),
+            weights.minOfOrNull { it.day },
+            history.minOfOrNull { it.weekStart }?.let(LocalDate::parse),
+        )
 
         /**
          * This week's starting point: current target and last estimate. Never seeded from a fallback
@@ -206,9 +219,16 @@ object Reason {
         )}" +
             (if (r.proposeMaintenance) ";maintenance" else "") + (if (r.regainAlert) ";regain" else "")
 
+    /** 013 A-8: `EARLY_WEEKS` wins over `NO_WEIGH_INS`; same keys after the code. */
     fun notEnough(r: AdaptiveResult.NotEnoughData) =
-        (if (r.weighIns < 2) "NO_WEIGH_INS;" else "NOT_ENOUGH_DATA;") +
+        notEnoughCode(r) + ";" +
             "weighins=${r.weighIns};complete=${r.completeDays};required=${r.required};history=${r.historyDays}"
+
+    private fun notEnoughCode(r: AdaptiveResult.NotEnoughData) = when {
+        r.reason == NotEnoughReason.EARLY_WEEKS -> "EARLY_WEEKS"
+        r.weighIns < 2 -> "NO_WEIGH_INS"
+        else -> "NOT_ENOUGH_DATA"
+    }
 
     /** Parses [updated]/[notEnough] back: code + key/values + flags. */
     fun parse(text: String): Pair<String, Map<String, String>> {

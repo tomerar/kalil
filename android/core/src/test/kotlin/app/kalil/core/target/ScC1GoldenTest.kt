@@ -122,6 +122,27 @@ class ScC1GoldenTest {
         assertThat(text).isEqualTo(golden.readText())
     }
 
+    /**
+     * 013 T646 (A-28, A-1): the same golden, byte for byte, with the new `planStart` input — null, 400 days ago, and
+     * the reinstall + Merge restore case (profile re-created today, weights from day 0 → [AdaptiveTdee.planStart]).
+     */
+    @Test
+    fun `SC-C1 A-28 planStart null, 400 days ago and the Merge restore case all give the golden, byte for byte`() {
+        val merge = AdaptiveTdee.planStart(end, first, null)
+        listOf(null, end.minusDays(400), merge).forEach { plan ->
+            val text = replay { it.copy(planStart = plan) }.joinToString("\n", postfix = "\n")
+            assertThat(text).isEqualTo(golden.readText())
+        }
+    }
+
+    @Test
+    fun `SC-C1 an existing plan never reads EARLY_WEEKS`() {
+        for (today in generateSequence(first.plusDays(14)) { it.plusDays(1) }.takeWhile { !it.isAfter(end) }) {
+            val r = AdaptiveTdee.weekly(input(today, profiles.first(), 2600, 2050).copy(planStart = end.minusDays(400)))
+            if (r is AdaptiveResult.NotEnoughData) assertThat(r.reason).isEqualTo(NotEnoughReason.DATA)
+        }
+    }
+
     @Test
     fun `SC-C1 the fixture is what the golden says - 60 days, some updates, some not-enough`() {
         assertThat(fixture).hasSize(60)

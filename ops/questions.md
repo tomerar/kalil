@@ -1806,3 +1806,17 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     onboarding; Settings › My day carries FASTING on its title instead (one bubble per screen). Header bubbles (SMALL)
     look small because of the art's margins (see #14). (a) As built. (b) Show them anyway. — status: assumed (a), to
     confirm.
+17. **Early weeks only for plans that start with 1.9.3 (T646, FR-C01, SC-C1, A-1; owner rule "existing profiles get
+    identical targets").** The spec assumed his profile is older than 14 days, but his data starts around 2026-11-08, so
+    the rule would still have reached into the 21-day window (days 28–34 change the measured trend). Safer option taken:
+    `AdaptiveTdee.EARLY_WEEKS_FROM = 2026-12-07` — a plan whose earliest day (profile day / first weigh-in / first
+    target week, A-1) is before that date is an existing plan → `planStart` null → exactly the 1.9.2 targets (SC-C1 goldens
+    byte-identical). New plans: the first two weeks are dropped only while they still reach into the 21-day window (so
+    from day 35 the result equals `planStart` null — the A-1 Merge case never restarts learning). (a) As built.
+    (b) Apply the rule to every profile younger than 35 days. — status: assumed (a), to confirm.
+18. **Activity rows (T646, FR-C02).** Each radio row now shows the copy.md §3 line („יושבני/ת — עבודה מול מחשב…“) instead
+    of the old label + hint; the old `activity_*_hint` strings are removed, the short labels stay for „{level}“ in T648.
+    The hint line sits under the four rows. Note: with SEDENTARY and the 1.8.1 floor (max(1,200, BMR)), an owner-like new
+    profile (92 kg, 178 cm, 38) starts at the floor (1,850) instead of 1,990; the weekly learning corrects it from day 28.
+    (a) As built. (b) Keep the old short label above each example line. —
+    status: assumed (a), to confirm.

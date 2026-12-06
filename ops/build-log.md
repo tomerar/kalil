@@ -3727,3 +3727,28 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   under the fold on a small screen once the bubble was there): failing WelcomeMoreWaysTest A-08 → bring-into-view fix → green;
   the A-08 test now scrolls to "More ways" first (Robolectric 320×470 dp default). Checklist: manual-tests › "QA pass 1.9.3".
   Question #16.
+- T646 `:core` early weeks + activity default (FR-C01/C02, A-1, A-8, A-28, A-33, A-34; commits 88e3088 golden + T646).
+  **Golden first (T646a, 88e3088)** from the unchanged 1.9.2 code: fixture `core/src/test/resources/sc-c1/fixture-60d.csv`
+  (60 owner-like days); `:core` `ScC1GoldenTest` → `adaptive-golden.txt` (75 AdaptiveResult lines: four profiles chained
+  over Sundays + a daily sweep; UPDATED/CLAMPED/FLOOR/not-enough) and app `ScC1TargetHistoryGoldenTest` →
+  `target-history-golden.txt` (32 target_history rows: week, estimate, target, complete, reason text, algorithm 1, for a
+  profile created 400 days ago / on day 0 / re-created today by a Merge restore). Golden evidence: green on the old code
+  (core 2/2, app 1/1) and green, byte-identical, on the new code — plus new variants `planStart` null / 400 days ago /
+  Merge (`AdaptiveTdee.planStart`) all equal the same file; never re-recorded. Code: `AdaptiveInput.planStart`,
+  `NotEnoughReason {DATA, EARLY_WEEKS}`, `EARLY_SKIP_DAYS` 14, `EARLY_WEEKS_DAYS` 28; the first two weeks are dropped
+  (intake + weights, before the trend) only while they reach into the 21-day window, so from day 35 the result is the
+  null one; `AdaptiveTdee.planStart` = earliest of profile day / first weigh-in / first target week (A-1), null before
+  `EARLY_WEEKS_FROM` 2026-12-07 (existing plans keep 1.9.2 targets — question #17); `WeeklyTarget` passes it;
+  `Reason.notEnough` stores `EARLY_WEEKS;weighins=…;complete=…;required=…;history=…` (wins over NO_WEIGH_INS); worker +
+  Progress show `reason_early_weeks` (= calc_early). `ALGORITHM_VERSION` stays 1; no schema/backup change.
+  `Onboarding.DEFAULT_ACTIVITY` = SEDENTARY in `SetupUiState`; rows show copy.md §3 `act_*` + `act_hint` (old
+  `activity_*_hint` removed; labels kept for T648 „{level}“ — question #18). Tests: `EarlyWeeksTest` 11 (day 27
+  EARLY_WEEKS / day 28 Updated, water weeks ignored, D-91 never above maintenance, precedence, null = old = day −35,
+  Merge, gate, default) red (compile) → green; `EarlyWeeksWeeklyTargetTest` 3 (SC-C2 rows, Merge restore day 60, stored
+  code + notification) red with `planStart` unwired (2 of 3 failed) → green; `SetupViewModelTest` +2 (SEDENTARY default
+  saved; A-33 editing LIGHT keeps LIGHT); `CopyLintTest` +1 (act_*/reason_early_weeks = copy.md). Expectation changes
+  justified by FR-C02: `SetupViewModelTest` picks LIGHT explicitly for its LIGHT numbers; `F01OnboardingFlowTest`
+  expects the untouched default (SEDENTARY) with the app's per-body floor (1,850) and taps the new „Sedentary — …“ row.
+  BUG-111 (test harness: F01 clicked a clipped „המשך“ while „היום שלי“ was still growing) red 3/6 → green 8/8.
+  Goldens re-recorded only for `onboarding_setup_profile` ×8 (looked at). Gate: ktlint, detekt, `:core:test` 996/996,
+  `:app:testDebugUnitTest` 2403 (1 skipped, 0 failed), lintDebug, verifyRoborazziDebug — green.

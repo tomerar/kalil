@@ -313,4 +313,28 @@ class CopyLintTest {
         assertThat((en.values + he.values).filter { text -> alarm.any { text.contains(it, ignoreCase = true) } })
             .isEmpty()
     }
+
+    /**
+     * 013 T646 FR-C02 / A-8: the activity examples, the hint line and the early-weeks reason are copy.md word for word
+     * (013 copy.md columns: key | he | en); `reason_early_weeks` is the text of `calc_early`.
+     */
+    @Test
+    fun `T646 FR-C02 A-8 activity examples, hint and early-weeks reason are 013 copy_md word for word`() {
+        val name = Regex("""name="([^"]+)"""")
+
+        fun strings(dir: String) = values(dir).associate { (attrs, text) ->
+            name.find(attrs)?.groupValues?.get(1).orEmpty() to text.replace("\\'", "'")
+        }
+        val row = Regex("""^\| (\w+) \| (.+?) \| (.+?) \|$""")
+        val copy = File("../../specs/013-bubble-brand/copy.md").readLines().mapNotNull { row.find(it) }
+            .associate { it.groupValues[1] to (it.groupValues[2] to it.groupValues[3]) }
+        val en = strings("values")
+        val he = strings("values-iw")
+        val keys = listOf("act_sedentary", "act_light", "act_moderate", "act_active", "act_hint")
+        (keys.map { it to it } + ("reason_early_weeks" to "calc_early")).forEach { (key, source) ->
+            val (hebrew, english) = copy.getValue(source)
+            assertWithMessage("he $key").that(he[key]).isEqualTo(hebrew)
+            assertWithMessage("en $key").that(en[key]).isEqualTo(english)
+        }
+    }
 }

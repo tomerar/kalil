@@ -39,7 +39,9 @@ import app.kalil.MainActivity
 import app.kalil.core.journal.Area
 import app.kalil.core.journal.Kind
 import app.kalil.core.journal.Source
-import app.kalil.core.target.ActivityLevel
+import app.kalil.core.target.Bmr
+import app.kalil.core.target.Onboarding
+import app.kalil.core.target.SafeTarget
 import app.kalil.core.target.Sex
 import app.kalil.core.target.TargetCalculator
 import app.kalil.core.target.TargetInput
@@ -70,7 +72,19 @@ class F01OnboardingFlowTest {
 
     private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = WAIT_MS)
 
-    private fun tap(text: String) = compose.onNodeWithText(text).scrolled().performClick()
+    /**
+     * BUG-111: a step can still grow after it appears (Your day loads its meal list from the database), pushing the
+     * button back under the fold after it was scrolled into view; the click then landed on a clipped 0×0 node and the
+     * step never advanced. Scroll until the button is really on screen, then click.
+     */
+    private fun tap(text: String) {
+        compose.waitUntil(WAIT_MS) {
+            runCatching {
+                compose.onNodeWithText(text).scrolled().fetchSemanticsNode().boundsInRoot.isEmpty.not()
+            }.getOrDefault(false)
+        }
+        compose.onNodeWithText(text).scrolled().performClick()
+    }
 
     /** Scrolls the node into view when it sits in a scrolling column (not every step scrolls). */
     private fun SemanticsNodeInteraction.scrolled() = apply { runCatching { performScrollTo() } }
@@ -120,9 +134,14 @@ class F01OnboardingFlowTest {
             TargetCalculator.ageFrom(1988, LocalDate.now().year),
             178.0,
             92.0,
-            ActivityLevel.LIGHT,
+            Onboarding.DEFAULT_ACTIVITY, // 013 FR-C02: an untouched choice is SEDENTARY now (was LIGHT)
             goal,
             pace,
+            // 010 FR-L20: a new profile's floor is max(1,200, BMR) rounded to 50 — with the 013 SEDENTARY default
+            // this owner-like profile sits on it (1,850), so the expectation uses the same floor as the app.
+            calorieFloorKcal = SafeTarget.defaultFloor(
+                Bmr.mifflinStJeor(Sex.MALE, 92.0, 178.0, TargetCalculator.ageFrom(1988, LocalDate.now().year)),
+            ),
         ),
     ).targetKcal
 
@@ -224,7 +243,7 @@ class F01OnboardingFlowTest {
         type("Birth year", "1960")
         type("Height (cm)", "160")
         type("Weight today (kg)", "60")
-        compose.onNodeWithText("Mostly sitting").performScrollTo().performClick()
+        compose.onNodeWithText("Sedentary — desk work, driving, little walking").performScrollTo().performClick()
         tap("Continue")
         waitFor("Your goal")
         type("Goal weight (kg)", "50")

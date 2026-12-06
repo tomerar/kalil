@@ -57,7 +57,7 @@
   - Screenshot checklist in `ops/manual-tests.md` › "QA pass 1.9.3".
 
 ## Phase 3 — calculations and safety
-- [ ] **T646 `:core` early weeks + activity default** (FR-C01, C02).
+- [x] **T646 `:core` early weeks + activity default** (FR-C01, C02). *Done: golden T646a first (88e3088); `planStart`, `EARLY_WEEKS`, SEDENTARY default; questions #17–#18.*
   - Write the SC-C1 golden first.
   - Then the tests: `planStart` null, old `planStart`, a new profile on day 27 (`EARLY_WEEKS`) and on day 28 (first update), a restore that keeps `createdAt`, and the activity default.
   - Wire `WeeklyTarget.kt`; add the activity hint line and the per-level examples.

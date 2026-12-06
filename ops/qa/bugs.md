@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-111 F01 onboarding tests clicked a clipped „המשך“ on „היום שלי“ and stalled — S4 (test harness) — status: verified
+Flow: F01 (shape: first-time, interruption — timing)  ·  Build: 1.9.3 T646 (full gate)
+Steps: F01 journeys tap „המשך“ right after „היום שלי“ appears. The step still loads its meal list from the database, so
+its column grows after the button was scrolled into view; the click then went to a clipped 0×0 node (bounds logged) and
+the reminders step never came. Surfaced when 013 FR-C02 changed the default activity (timing only; with LIGHT 5/5 green,
+with SEDENTARY 3 of 6 runs red). A person sees the button move down a moment later; nothing is lost.
+Fix: F01OnboardingFlowTest `tap` scrolls until the node is really on screen, then clicks. Evidence: red 3/6 runs
+(J1 F01_M1, J1 F20_M1, F01_B3, F01_E2 timing out on „Reminders that actually arrive“) → green 8/8 runs.
+
 ### BUG-110 „דרכים נוספות“ revealed GitHub restore below the fold on a small screen — S3 — status: verified
 Flow: F01 (shape: first-time, edge — small screen)  ·  Build: 1.9.3 T645 (full gate)
 Steps: a 320×470 dp screen (or a short phone at large text) → Welcome (now WELCOME bubble + „קליל“ + tagline) → scroll

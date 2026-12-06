@@ -134,8 +134,8 @@
  {
   "release": "1.9.3",
   "task": "T646 core early weeks + activity default",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "SC-C1 goldens (core 75 lines, app 32 rows) green on old+new code, byte-identical; EarlyWeeksTest 11, EarlyWeeksWeeklyTargetTest 3, SetupViewModelTest +2, CopyLintTest +1; BUG-111; gate core 996, app 2403/0 failed, lint+roborazzi green"
  },
  {
   "release": "1.9.3",

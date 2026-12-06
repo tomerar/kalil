@@ -149,17 +149,20 @@ private fun ProfileStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = state.activity == level, onClick = null)
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(stringResource(activityLabel(level)), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        stringResource(activityHint(level)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // 013 FR-C02 (copy.md §3): the level with two concrete examples.
+                Text(
+                    stringResource(activityExamples(level)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                )
             }
         }
     }
+    Text(
+        stringResource(R.string.act_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     Button(onClick = { onEvent(SetupEvent.Next) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(stringResource(R.string.action_continue))
     }
@@ -391,18 +394,11 @@ private fun NumberField(
     )
 }
 
-private fun activityLabel(l: ActivityLevel) = when (l) {
-    ActivityLevel.SEDENTARY -> R.string.activity_sedentary
-    ActivityLevel.LIGHT -> R.string.activity_light
-    ActivityLevel.MODERATE -> R.string.activity_moderate
-    ActivityLevel.ACTIVE -> R.string.activity_active
-}
-
-private fun activityHint(l: ActivityLevel) = when (l) {
-    ActivityLevel.SEDENTARY -> R.string.activity_sedentary_hint
-    ActivityLevel.LIGHT -> R.string.activity_light_hint
-    ActivityLevel.MODERATE -> R.string.activity_moderate_hint
-    ActivityLevel.ACTIVE -> R.string.activity_active_hint
+private fun activityExamples(l: ActivityLevel) = when (l) {
+    ActivityLevel.SEDENTARY -> R.string.act_sedentary
+    ActivityLevel.LIGHT -> R.string.act_light
+    ActivityLevel.MODERATE -> R.string.act_moderate
+    ActivityLevel.ACTIVE -> R.string.act_active
 }
 
 private fun limitReason(limit: Limit) = when (limit) {

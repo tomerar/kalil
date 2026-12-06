@@ -14,6 +14,7 @@ import app.kalil.MainActivity
 import app.kalil.R
 import app.kalil.core.notify.NotificationKind
 import app.kalil.core.target.AdaptiveResult
+import app.kalil.core.target.NotEnoughReason
 import app.kalil.notify.AlarmCoordinator
 import app.kalil.notify.HeldNotice
 import app.kalil.widget.num
@@ -72,7 +73,9 @@ class WeeklyTargetWorker
                     R.string.weekly_title_same,
                     num(o.entry.targetKcal),
                 ) to
-                    if (r.weighIns < 2) {
+                    if (r.reason == NotEnoughReason.EARLY_WEEKS) {
+                        context.getString(R.string.reason_early_weeks) // 013 A-8
+                    } else if (r.weighIns < 2) {
                         context.getString(R.string.weekly_no_weigh_ins)
                     } else {
                         context.getString(R.string.weekly_not_enough, r.completeDays, r.required)

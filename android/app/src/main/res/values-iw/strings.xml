@@ -128,13 +128,15 @@
     <string name="unit_cm">ס״מ</string>
     <string name="setup_activity">פעילות יומית (מלבד אימונים)</string>
     <string name="activity_sedentary">בעיקר יושב</string>
-    <string name="activity_sedentary_hint">עבודה משרדית, מעט הליכה</string>
     <string name="activity_light">פעיל קלות</string>
-    <string name="activity_light_hint">קצת הליכה, חלק מהיום על הרגליים</string>
     <string name="activity_moderate">פעיל</string>
-    <string name="activity_moderate_hint">רוב היום על הרגליים</string>
     <string name="activity_active">פעיל מאוד</string>
-    <string name="activity_active_hint">עבודה פיזית או הרבה תנועה</string>
+    <!-- 013 FR-C02 (copy.md §3): each level with two concrete examples, and one hint line. -->
+    <string name="act_sedentary">יושבני/ת — עבודה מול מחשב, נסיעה ברכב, מעט הליכה</string>
+    <string name="act_light">קל — הליכות קצרות רוב הימים, עבודה עם קצת תנועה</string>
+    <string name="act_moderate">בינוני — אימון 3–5 פעמים בשבוע או עבודה פיזית</string>
+    <string name="act_active">פעיל/ה — אימון כמעט כל יום או עבודה פיזית קשה</string>
+    <string name="act_hint">רוב האנשים בוחרים רמה אחת גבוה מדי. אם אינך בטוח/ה — בחר/י את הנמוכה; קליל יתקן לבד אחרי כמה שבועות.</string>
     <string name="setup_goal_title">היעד שלך</string>
     <string name="setup_goal_body">קצב יציב שומר על התוצאה. קליל לעולם לא מתכנן יותר מ-1% מהמשקל בשבוע.</string>
     <string name="setup_goal_weight">משקל יעד (ק״ג)</string>
@@ -396,6 +398,8 @@
     <string name="reason_pace">אתה שורף בערך %1$s קק״ל ביום — נשאר בקצב הבטוח שלך.</string>
     <string name="reason_maintenance">שמירה: היעד שלך הוא מה שאתה שורף, בערך %1$s קק״ל ביום.</string>
     <string name="reason_no_weigh_ins">ללא שינוי: עדיין אין מספיק שקילות כדי לראות מגמה.</string>
+    <!-- 013 A-8: = copy.md calc_early -->
+    <string name="reason_early_weeks">בשבועיים הראשונים רוב הירידה היא מים. קליל מתחיל ללמוד ממך מהשבוע השלישי.</string>
     <string name="weekly_no_weigh_ins">שקול את עצמך כמה בקרים השבוע — עם מגמה, היעד של יום ראשון הבא יתאים לך יותר.</string>
     <string name="weight_field_label">משקל</string>
     <string name="settings_meal_times">זמני ארוחות</string>

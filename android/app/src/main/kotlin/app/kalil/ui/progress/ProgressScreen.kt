@@ -642,6 +642,7 @@ private fun reasonText(row: TargetRow): String {
         "PACE" -> stringResource(R.string.reason_pace, formatNumber(burn(v)))
         "MAINTENANCE" -> stringResource(R.string.reason_maintenance, formatNumber(burn(v)))
         "NO_WEIGH_INS" -> stringResource(R.string.reason_no_weigh_ins)
+        "EARLY_WEEKS" -> stringResource(R.string.reason_early_weeks) // 013 A-8
         "FLOOR" -> stringResource(R.string.reason_floor)
         "NOT_ENOUGH_DATA" -> stringResource(
             R.string.reason_not_enough,

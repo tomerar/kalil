@@ -8,6 +8,7 @@ import app.kalil.core.model.Language
 import app.kalil.core.onboarding.OnboardingStep
 import app.kalil.core.target.ActivityLevel
 import app.kalil.core.target.Bmr
+import app.kalil.core.target.Onboarding
 import app.kalil.core.target.SafeTarget
 import app.kalil.core.target.Sex
 import app.kalil.core.target.TargetCalculator
@@ -42,7 +43,8 @@ data class SetupUiState(
     val birthYear: String = "",
     val heightCm: String = "",
     val weightKg: String = "",
-    val activity: ActivityLevel = ActivityLevel.LIGHT,
+    /** 013 FR-C02: new profiles start at SEDENTARY; editing loads the stored level. */
+    val activity: ActivityLevel = Onboarding.DEFAULT_ACTIVITY,
     val goalWeightKg: String = "",
     val paceKgPerWeek: Double = DEFAULT_PACE,
     val manualTargetOn: Boolean = false,

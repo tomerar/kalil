@@ -133,13 +133,15 @@
     <string name="unit_cm">cm</string>
     <string name="setup_activity">Daily activity (besides workouts)</string>
     <string name="activity_sedentary">Mostly sitting</string>
-    <string name="activity_sedentary_hint">Desk work, little walking</string>
     <string name="activity_light">Lightly active</string>
-    <string name="activity_light_hint">Some walking, on your feet part of the day</string>
     <string name="activity_moderate">Active</string>
-    <string name="activity_moderate_hint">On your feet most of the day</string>
     <string name="activity_active">Very active</string>
-    <string name="activity_active_hint">Physical work or lots of movement</string>
+    <!-- 013 FR-C02 (copy.md §3): each level with two concrete examples, and one hint line. -->
+    <string name="act_sedentary">Sedentary — desk work, driving, little walking</string>
+    <string name="act_light">Light — short walks most days, a job with some movement</string>
+    <string name="act_moderate">Moderate — training 3–5 times a week or a physical job</string>
+    <string name="act_active">Active — training almost daily or hard physical work</string>
+    <string name="act_hint">Most people pick one level too high. If unsure, pick the lower one; Kalil corrects itself after a few weeks.</string>
     <string name="setup_goal_title">Your goal</string>
     <string name="setup_goal_body">A steady pace keeps the weight off. Kalil never plans more than 1 percent of your weight per week.</string>
     <string name="setup_goal_weight">Goal weight (kg)</string>
@@ -404,6 +406,8 @@
     <string name="reason_pace">You burn about %1$s kcal a day — kept within your safe pace.</string>
     <string name="reason_maintenance">Maintenance: your target is what you burn, about %1$s kcal a day.</string>
     <string name="reason_no_weigh_ins">Unchanged: not enough weigh-ins yet to see your trend.</string>
+    <!-- 013 A-8: = copy.md calc_early -->
+    <string name="reason_early_weeks">In the first two weeks most of the loss is water. Kalil starts learning from you in week three.</string>
     <string name="weekly_no_weigh_ins">Weigh in a few mornings this week — with a trend, next Sunday\'s target fits you better.</string>
     <string name="weight_field_label">Weight</string>
     <string name="settings_meal_times">Meal times</string>

@@ -4,8 +4,12 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.Language
 import app.kalil.core.model.MealSlot
+import app.kalil.core.target.ActivityLevel
 import app.kalil.core.target.Limit
+import app.kalil.core.target.Onboarding
+import app.kalil.core.target.Sex
 import app.kalil.data.TestDb
+import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.repo.ProfileRepository
 import app.kalil.data.repo.WeightRepository
 import app.kalil.data.settings.SettingsStore
@@ -64,6 +68,8 @@ class SetupViewModelTest {
         vm.onEvent(SetupEvent.Field(SetupViewModel.BIRTH_YEAR, "1988"))
         vm.onEvent(SetupEvent.Field(SetupViewModel.HEIGHT, "178"))
         vm.onEvent(SetupEvent.Field(SetupViewModel.WEIGHT, "92,0")) // comma decimal accepted
+        // 013 FR-C02: the default is SEDENTARY now; this test's numbers are for a LIGHT choice (TargetCalculatorTest).
+        vm.onEvent(SetupEvent.ActivityChanged(ActivityLevel.LIGHT))
         vm.onEvent(SetupEvent.Next)
         assertThat(vm.state.value.step).isEqualTo(1)
 
@@ -124,5 +130,62 @@ class SetupViewModelTest {
         }
         vm.onEvent(SetupEvent.Field(SetupViewModel.GOAL, "80"))
         assertThat(vm.state.value.weeksToGoal).isEqualTo(24)
+    }
+
+    private fun vm(settingsFile: String, scope: kotlinx.coroutines.CoroutineScope) = SetupViewModel(
+        androidx.lifecycle.SavedStateHandle(),
+        t.db,
+        ProfileRepository(t.db.profileDao(), t.dayClock),
+        WeightRepository(t.db.weightEntryDao(), t.dayClock),
+        SettingsStore(
+            PreferenceDataStoreFactory.create(scope = scope) { tmp.newFile(settingsFile).also { it.delete() } },
+        ),
+        t.dayClock,
+    )
+
+    /** 013 T646 FR-C02: a new profile starts at SEDENTARY and is saved with it when untouched. */
+    @Test
+    fun `FR-C02 a new profile preselects SEDENTARY and saves it`() = runTest {
+        val vm = vm("s3.preferences_pb", backgroundScope)
+        assertThat(vm.state.value.activity).isEqualTo(Onboarding.DEFAULT_ACTIVITY)
+        assertThat(vm.state.value.activity).isEqualTo(ActivityLevel.SEDENTARY)
+        vm.onEvent(SetupEvent.Field(SetupViewModel.BIRTH_YEAR, "1988"))
+        vm.onEvent(SetupEvent.Field(SetupViewModel.HEIGHT, "178"))
+        vm.onEvent(SetupEvent.Field(SetupViewModel.WEIGHT, "92"))
+        vm.onEvent(SetupEvent.Next)
+        vm.onEvent(SetupEvent.Field(SetupViewModel.GOAL, "80"))
+        vm.onEvent(SetupEvent.Finish(Language.EN))
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.done.first() } }
+        assertThat(t.db.profileDao().get()!!.activityLevel).isEqualTo(ActivityLevel.SEDENTARY)
+    }
+
+    /** 013 A-33 (G13-33): the new default never touches an existing profile — editing a LIGHT profile keeps LIGHT. */
+    @Test
+    fun `A-33 editing a LIGHT profile keeps LIGHT, also after saving`() = runTest {
+        val now = t.clock.millis()
+        t.db.profileDao().upsert(
+            ProfileEntity(
+                createdAt = now,
+                updatedAt = now,
+                sex = Sex.MALE,
+                birthYear = 1988,
+                heightCm = 178.0,
+                activityLevel = ActivityLevel.LIGHT,
+                goalWeightKg = 80.0,
+                paceKgPerWeek = 0.5,
+                proteinTargetG = 130,
+            ),
+        )
+        WeightRepository(t.db.weightEntryDao(), t.dayClock).logToday(92.0)
+        val vm = vm("s4.preferences_pb", backgroundScope)
+        vm.editExisting()
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) { while (!vm.state.value.editing) kotlinx.coroutines.delay(10) }
+        }
+        assertThat(vm.state.value.activity).isEqualTo(ActivityLevel.LIGHT)
+        vm.onEvent(SetupEvent.Next)
+        vm.onEvent(SetupEvent.Finish(Language.EN))
+        withContext(Dispatchers.Default) { withTimeout(10_000) { vm.done.first() } }
+        assertThat(t.db.profileDao().get()!!.activityLevel).isEqualTo(ActivityLevel.LIGHT)
     }
 }
