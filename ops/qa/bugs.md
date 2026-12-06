@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-097 One clock set far ahead dated every later change in the future — S3 — status: verified
+Flow: F64 „שינויים“, F61 change bar (shape: edge)  ·  Build: 1.9.1 finish (fresh review R7)
+Steps: the phone's clock set a year ahead once (a change made then) → the clock set right again → new changes.
+Expected: new changes dated now.  Actual: F1-38's `at = maxOf(now, newestAt)` gave each the far-future time (and a
+change made at the same millisecond as the newest tied with it).
+Fix: `ChangeWriter.changeAt` — a newest group more than `JournalRetention.WAIT_MS` (60 days) ahead is not trusted (the
+time now); otherwise newest + 1 ms when the clock reads at or before it.
+Regression tests F138JournalClockTest „BUG-097 R7 …“ (2).
+
 ### BUG-096 A fasted, closed day no longer suggested a life mode — S4 — status: verified
 Flow: F41 close the day, F15 life modes (shape: edge)  ·  Build: 1.9.1 finish (fresh review R6, drift D191-10)
 Steps: a day closed as fasted with no food, a life mode suggested (e.g. a sick day) → home's next-step card.

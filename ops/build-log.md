@@ -3321,3 +3321,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   but was None (and BUG-078's test, updated to the same decision).
 - F1-62 green: `nextAction` keeps SuggestLifeMode on a closed day; :core:test, ktlintCheck, detekt green; F41*,
   TodayViewModelTest, T611* green.
+- F1-63 red: F138JournalClockTest „BUG-097 R7 …“ — expected 1794031200000 (now), but was 1828591200000 (the far-future
+  change's time); a clock set back 2 h gave the new change the newest's same `at` (not greater).
+- F1-63 green: `changeAt` (60-day cap from JournalRetention.WAIT_MS, newest + 1 ms); data.journal.*, ui.changes.* green.

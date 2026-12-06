@@ -302,6 +302,17 @@ class ChangeWriter
             }
         }
 
+        /**
+         * F1-38: a new change's `at` — just after the newest group when the clock reads at or before it (a clock set
+         * back). F1-63 (BUG-097): a newest group further ahead than [JournalRetention.WAIT_MS] came from a clock set
+         * far ahead once; trusting it would date every later change in that future, so the time now is used.
+         */
+        private fun changeAt(now: Long, newest: Long?): Long = when {
+            newest == null || now > newest -> now
+            newest - now > JournalRetention.WAIT_MS -> now
+            else -> newest + 1
+        }
+
         // A row that ends as it began (inserted and removed, or written with the same values) isn't a change.
         private fun rowsOf(touched: List<JournalRecorder.Touched>) = touched.filter { it.before != it.after }.map { t ->
             RowChange(t.key.table, t.key.rowId, JournalTables.roleOf(t.key.table, t.before, t.after), t.before, t.after)
@@ -318,7 +329,7 @@ class ChangeWriter
             }
             // F1-38 (H1-11): never behind the newest group — a clock set back can't put this change behind older ones
             // (the bar, „שינויים“ and a notification's Undo read the newest group by `at`).
-            val at = maxOf(clock.nowMillis(), db.changeJournalDao().newestAt() ?: Long.MIN_VALUE)
+            val at = changeAt(clock.nowMillis(), db.changeJournalDao().newestAt())
             val madeDay = clock.today()
             val source = coroutineContext[ChangeSource]?.source ?: Source.APP
             val summaryJson = summary.encode()

@@ -53,6 +53,26 @@ class F138JournalClockTest {
         assertThat(t.db.changeJournalDao().latestGroupOf(JournalTables.WATER_ENTRY, id)).isEqualTo(delete)
     }
 
+    @Test
+    fun `BUG-097 R7 after a clock set a year ahead and back, a new change takes the time now`() = runBlocking {
+        water.add(250)
+        t.advance(400 * DAY_MS) // set far ahead once
+        water.add(300)
+        t.advance(-400 * DAY_MS) // and back
+        val id = water.add(350)
+        val at = t.db.changeJournalDao().all().filter { it.rowId == id }.map { it.at }.distinct().single()
+        assertThat(at).isEqualTo(t.clock.millis()) // never the far-future change's time
+    }
+
+    @Test
+    fun `BUG-097 R7 a clock set back a little still puts a new change after the newest`() = runBlocking {
+        val first = water.add(250)
+        val newest = t.db.changeJournalDao().all().single { it.rowId == first }.at
+        t.advance(-2 * HOUR_MS)
+        val id = water.add(300)
+        assertThat(t.db.changeJournalDao().all().single { it.rowId == id }.at).isGreaterThan(newest)
+    }
+
     private companion object {
         const val HOUR_MS = 3_600_000L
         const val DAY_MS = 24 * HOUR_MS
