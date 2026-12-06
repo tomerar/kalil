@@ -2,6 +2,13 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-106 The Hebrew TalkBack sentence of a one-minute watch workout could crash its formatter — S3 — status: verified
+Flow: F66 (shape: edge, a11y)  ·  Build: 1.9.2 T625 (caught by the T626 full gate)
+Steps: a watch workout edited to 1 minute, TalkBack on its row in Hebrew.
+Expected: „ריצה, 1 דקה, 5.1 ק״מ, מהשעון“.  Actual: the `one` item said „דקה אחת“ without `%2$d`, so its arguments
+were not consecutive; `StringParityTest.everyFormattedStringFormatsWithDummyArguments` failed.
+Fix: both `workout_watch_a11y*` Hebrew `one` items keep `%2$d` („%2$d דקה“). Regression test: StringParityTest (red → green).
+
 ### BUG-105 The same item read 306 kcal on the review and the planned snacks, 307 in the tray — S4 — status: verified
 Flow: F05 review, F37 add food, F61 tray, craving card (shape: edge)  ·  Build: 1.9.1 finish (fresh review 3 RX3)
 Steps: an item of 306.6 kcal (a scaled portion) on the review screen, its Confirm total or a planned snack.

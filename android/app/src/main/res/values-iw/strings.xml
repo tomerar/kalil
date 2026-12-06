@@ -2189,12 +2189,12 @@
     <string name="workout_edit">ערוך</string>
     <string name="workout_km">%s ק״מ</string>
     <plurals name="workout_watch_a11y">
-        <item quantity="one">%1$s, דקה אחת, %3$s, מהשעון</item>
+        <item quantity="one">%1$s, %2$d דקה, %3$s, מהשעון</item>
         <item quantity="two">%1$s, %2$d דקות, %3$s, מהשעון</item>
         <item quantity="other">%1$s, %2$d דקות, %3$s, מהשעון</item>
     </plurals>
     <plurals name="workout_watch_a11y_plain">
-        <item quantity="one">%1$s, דקה אחת, מהשעון</item>
+        <item quantity="one">%1$s, %2$d דקה, מהשעון</item>
         <item quantity="two">%1$s, %2$d דקות, מהשעון</item>
         <item quantity="other">%1$s, %2$d דקות, מהשעון</item>
     </plurals>

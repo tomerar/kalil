@@ -42,7 +42,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
 - [x] **T625** Imported rows: watch mark + „מהשעון“ in Movement and Progress; TalkBack; editor unchanged (FR-W12).
   Counts in week / ring / Claude / repo unchanged in code — add one test per consumer proving an imported row counts
   (FR-W11).
-- [ ] **T626** `MovementAlarms`: import before the workout reminder and the 19:00 nudge, 5 s timeout, failure = old
+- [x] **T626** `MovementAlarms`: import before the workout reminder and the 19:00 nudge, 5 s timeout, failure = old
   behaviour (FR-W14). Tests: imported workout today → no reminder; read throws → reminder as today.
 
 ## Phase 3 — Sleep

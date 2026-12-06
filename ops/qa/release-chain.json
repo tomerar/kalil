@@ -38,8 +38,8 @@
  {
   "release": "1.9.2",
   "task": "T626 MovementAlarms import-first",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "MovementAlarms imports before WORKOUT/WORKOUT_LATER/NUDGE with a 5 s timeout; T626WatchBeforeReminderTest 5/5; full gate 2153 tests (F41/F01 load flakes green 3/3 alone), lint/ktlint/detekt/roborazzi green"
  },
  {
   "release": "1.9.2",
