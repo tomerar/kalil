@@ -53,6 +53,7 @@ import app.kalil.R
 import app.kalil.core.food.HiddenFat
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
@@ -291,7 +292,7 @@ private fun ItemRow(r: ReviewItem, onGrams: (Double) -> Unit, onEdit: () -> Unit
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "${formatNumber(i.kcal.toInt())} ${stringResource(R.string.unit_kcal)}",
+                    "${formatNumber(i.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}",
                     style = MaterialTheme.typography.labelLarge,
                 )
                 IconButton(onClick = onRemove) {

@@ -292,7 +292,7 @@ class TodayViewModel
                 list.mapNotNull { f -> kcal[f.id]?.let { app.kalil.core.food.search.SuggestRules.Candidate(f.id, it) } }
             val ids = app.kalil.core.food.search.SuggestRules.craving(candidates(usual), candidates(favorites), left)
             val byId = (usual + favorites).associateBy { it.id }
-            plannedKcal = ids.associateWith { (kcal[it] ?: 0.0).toInt() }
+            plannedKcal = ids.associateWith { (kcal[it] ?: 0.0).roundKcal() }
             return ids.mapNotNull { byId[it] }
         }
 

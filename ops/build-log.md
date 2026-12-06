@@ -3433,3 +3433,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   covers a pop, „סיום“ and a tab switch whether Add food is composed or not). The lookup is by destination id — the
   KClass `getBackStackEntry<AddFoodDest>()` read the stack one change late inside the listener (seen while fixing).
   F171, F170* (2), ui.add.*, F132*, F126*, LoggingFlow*, T612Navigation*, F119* green.
+- F1-72 red: ReviewProposalViewModelTest „RX3 the review's total reads as the tray rounds it - 306,6 kcal is 307, not
+  306“ — 306 (`toInt()`).
+- F1-72 green: the review's item row and total, the planned snack row and `plannedKcal` use `roundKcal()` (display
+  only; saved values untouched). ui.add.Review*, ui.claudemeal.*, ui.today.*, *Craving*, *Snack* green; the goldens'
+  samples are whole numbers (no golden changes).

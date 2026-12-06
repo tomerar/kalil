@@ -7,6 +7,7 @@ import app.kalil.core.food.HiddenFat
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.PortionMath
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
@@ -83,7 +84,9 @@ data class ReviewUiState(
     /** 008 FR-E36: a photo waiting for details offers his rough sizes for its meal. */
     val sizes: List<app.kalil.core.day.SizeChip> = emptyList(),
 ) {
-    val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
+    /** RX3: rounded as the tray and Food show it (306.6 reads 307 everywhere). */
+    val totalKcal: Int
+        get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).roundKcal()
 }
 
 /**

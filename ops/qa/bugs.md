@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-105 The same item read 306 kcal on the review and the planned snacks, 307 in the tray — S4 — status: verified
+Flow: F05 review, F37 add food, F61 tray, craving card (shape: edge)  ·  Build: 1.9.1 finish (fresh review 3 RX3)
+Steps: an item of 306.6 kcal (a scaled portion) on the review screen, its Confirm total or a planned snack.
+Expected: one number everywhere.  Actual: these four display sites truncated (`toInt()`) while the tray and Food round
+(`roundKcal()`, F1-69).
+Fix: `ReviewProposalScreen`'s item row, `ReviewUiState.totalKcal` (Confirm / Claude's update), `HabitCards`' planned
+snack and `TodayViewModel.plannedKcal` use `roundKcal()` — display only, no saved value changes.
+Regression test ReviewProposalViewModelTest „RX3 the review's total reads as the tray rounds it …“.
+
 ### BUG-104 After a rotation with a step open, a tab switch no longer ended Add food's step — S3 — status: verified
 Flow: F37 add food, F61 tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 3 RX1)
 Steps: Food › „+“ › Add food → My foods → rotate (or dark mode / language: no `configChanges`, the activity is

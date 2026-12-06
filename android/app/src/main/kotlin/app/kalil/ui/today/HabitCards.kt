@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kalil.R
+import app.kalil.core.food.roundKcal
 import app.kalil.core.habits.FastState
 import app.kalil.core.model.CheckInReason
 import app.kalil.data.entity.LibraryFoodEntity
@@ -253,8 +254,9 @@ fun SnackContent(
             snacks.forEach { food ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(food.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    val shown = kcal[food.id] ?: food.kcalPerServing.roundKcal()
                     Text(
-                        stringResource(R.string.snack_kcal, formatNumber(kcal[food.id] ?: food.kcalPerServing.toInt())),
+                        stringResource(R.string.snack_kcal, formatNumber(shown)),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     TextButton(onClick = {
