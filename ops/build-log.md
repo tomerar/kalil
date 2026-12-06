@@ -3358,3 +3358,14 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-65 red: CopyLintTest „BUG-099 D191-12 the English weigh-in warning matches the Hebrew - no typo“ — [weight_unusual,
   weigh_unusual_text] still say "typo".
 - F1-65 green: en reworded; i18n.*, F08*, T419* green.
+- Drift report doc side (doc fixed to match the code; [skip ci]): DOC-01 D191-01 (1.9.1 → 1.9.2 in 011 tasks/spec/ux/§P;
+  D11-13 and the ux §11 walk on the 1.9.2 list); DOC-02 D191-02 (the closed-day question names its day: D-94, spec, ux
+  §14, §P); DOC-03 D191-04 (data-model "Built as (1.9.1 finish)", plan, A-2/A-3, ux §13.7 redone original); DOC-04
+  D191-05 + D191-06 (backup contract: `restore-safety/` out of Auto Backup and device transfer; photo-path validation
+  on restore, format stays 4; data-repo-layout); DOC-05 D191-07 (manual-tests and integrations map use the on-screen
+  labels, I09 = the built message); DOC-06 D191-11 (copy.md: the four new strings + barcode_camera_off, add_row_added
+  removed, a duplicated drink row dropped); DOC-07 D191-13 (§P signed numbers LRI+LRM+PDI, the ≥ 1.5× stacking rule);
+  DOC-08 D191-14/15/16 (PastDaysRoute, the past-day card in ux §2.3, 008 snackbars superseded by 011 A-10); DOC-09
+  D191-17 (SigningGuard in local-release, the kalil-release skill, P0-02); DOC-10 D191-18 (T615 trace section in 011
+  tasks.md); DOC-11 D191-03/D191-10 doc lines (D-94, ux §2.1/§14); DOC-12 D191-09 (function table: life mode stays in
+  the avatar menu, questions #2 pending). Owner-pending, no code: D191-05 (A-25 amended after #4), D191-09 (#2).
