@@ -45,6 +45,7 @@ class SyncWorker
         private val scheduler: SyncScheduler,
         private val notifier: ClaudeNotifier,
     ) : CoroutineWorker(context, params) {
+        @Suppress("TooGenericExceptionCaught") // RR4: a state run's error ends as success so its chained run lives
         override suspend fun doWork(): Result {
             val mode = inputData.getString(MODE) ?: MODE_PULL
             // F1-59 (BUG-093): only a final outcome re-arms the :50 run — a retry is this same run again, and a
@@ -68,6 +69,14 @@ class SyncWorker
                 }
                 final = !retry
                 return result
+            } catch (e: Exception) {
+                // Review 2 RR4: a stop (`isStopped`) ends the run as WorkManager asked. Any other error — a
+                // CancellationException from inside (a time-out) included — fails a push or pull run as before; a
+                // state run turns it into success (F1-14's rule): WorkManager fails the next :50 run chained after a
+                // failed one, which ended the chain.
+                if (isStopped || mode != MODE_STATE) throw e
+                app.kalil.util.KLog.w(TAG, "State run failed", e)
+                return Result.success()
             } finally {
                 // Keep the :50 chain alive (also after an error). F1-14: chained after this run — REPLACE on its own
                 // unique name cancelled (and deleted) the run itself, so the state was never pushed. Review 2 RR4: only
@@ -86,6 +95,7 @@ class SyncWorker
             const val MODE_STATE = "state"
             const val MODE_PULL = "pull"
             const val MAX_RETRIES = 5
+            private const val TAG = "KalilSync"
         }
     }
 

@@ -155,7 +155,7 @@ class F114StatePushChainTest : FlowTest() {
             return
         }
         until({ chain() }) { firstState()?.isFinished != false }
-        if (!cancelledInside) assertThat(firstState()).isEqualTo(WorkInfo.State.SUCCEEDED)
+        assertThat(firstState()).isEqualTo(WorkInfo.State.SUCCEEDED)
         until({ chain() }) { chain().any { it.id != first.id && !it.state.isFinished } }
     }
 

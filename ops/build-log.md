@@ -3388,3 +3388,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   next run“ — the run FAILED and the chain had no next run.
 - F1-67 green: `SyncWorker` re-arms on `!isStopped` (the CancellationException catch removed); F114*, work.*, sync.*
   green.
+- F1-68 red: in the wider ui.* + qa.* run the RR4 test failed again — the run FAILED and WorkManager failed the next
+  :50 run chained after it (APPEND_OR_REPLACE while the run is still running makes it a dependant); F1-67 alone passed
+  in isolation only by timing.
+- F1-68 green: a state run's error that is not a stop is logged and ends as `Result.success()` (F1-14's rule for an
+  exhausted retry); push and pull runs still fail. The RR4 test now also expects SUCCEEDED; F114* (twice), work.*,
+  sync.* green.

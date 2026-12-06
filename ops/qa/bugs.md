@@ -8,8 +8,10 @@ Steps: the :50 state run → something inside it throws a CancellationException 
 stopped the worker.
 Expected: the run ends and the next :50 run is armed.  Actual: any CancellationException counted as a stop, so the
 next run was never armed (no state push until the app re-armed it).
-Fix: `SyncWorker` re-arms unless `isStopped` (the catch that cleared `final` is gone; a retry still adds no run).
-Regression test F114StatePushChainTest „RR4 …“.
+Fix: `SyncWorker` re-arms unless `isStopped` (the catch that cleared `final` is gone; a retry still adds no run) —
+F1-67; and a state run's error that is not a stop ends as success (F1-14's rule), since WorkManager fails the next run
+chained after a failed one — F1-68. A push or pull run's error fails as before.
+Regression test F114StatePushChainTest „RR4 …“ (now also expects the run SUCCEEDED).
 
 ### BUG-100 A notification's Undo could revert an older change after the clock was set far ahead once — S3 — status: verified
 Flow: F64 „שינויים“, F61 change bar, notification Undo (shape: edge)  ·  Build: 1.9.1 finish (fresh review 2 RR2)
