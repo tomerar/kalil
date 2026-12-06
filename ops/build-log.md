@@ -3499,3 +3499,12 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   A/B/C green (step A 16m41s). `:core` 882/882, `:app` 2109 (0 failed, 1 skipped — BackupFixtureTest's opt-in writer),
   buildSrc tests, ktlint, detekt, lint, `verifyRoborazziDebug` (goldens unchanged), `assembleDebug`, qa_coverage
   847/847. No flaky test in either run. Schema 6 (`FROZEN_V6_SHA256` unchanged), backup format 4.
+
+### 2026-12-06 — v1.9.1 local beta (run 115) + upgrade over 1.9.0
+- `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=115 :app:assembleRelease` → `app.kalil.beta` 1.9.1-beta.115 (versionCode
+  10901115), 20.1 MB, SHA-256 5e9fbb234bb750ff781c0a94a2479479bfc624ad1cdd9977aca10c208bb7ccac. `release_smoke.py` OK.
+- Upgrade over 1.9.0: aapt2 — same package as `kalil-beta-1.9.0.114.apk` (versionCode 10900114 → 10901115); apksigner —
+  same fixed beta certificate (D-43/D-44), so it installs over 1.9.0 and keeps the data. Data path: Q12UpgradeFrom190Test
+  (a 1.9.0 schema-6 file with real-shaped seed + module + journaled changes reopened by 1.9.1 — identity hash equal, every
+  row count equal, the 1.9.0 delete still revertible) green in both gate runs. Delivered as a chat file. Next run number 116.
+- Build note: `clean` on a non-UTF-8 locale fails on Hebrew test-class file names → run Gradle with `LC_ALL=C.UTF-8`.
