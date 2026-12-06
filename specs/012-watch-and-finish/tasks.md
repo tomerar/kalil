@@ -48,7 +48,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
 ## Phase 3 — Sleep
 - [x] **T627** `HealthConnectSleep` + `SettingsStore.healthConnectSleep` + `DeviceLocalStore` values; Settings switch
   „שינה“ + status line (FR-W30, W32, W36). SC-W3 tests: backup JSON, repo export and coach context contain no sleep.
-- [ ] **T628** Home sleep line (FR-W34, W35) under the header, below the backup banner; ✕; once per day; until 14:00.
+- [x] **T628** Home sleep line (FR-W34, W35) under the header, below the backup banner; ✕; once per day; until 14:00.
   Mockup 2. Screenshot he/en, light/dark, 200 %.
 
 ## Phase 4 — Food item rows (D11-06)

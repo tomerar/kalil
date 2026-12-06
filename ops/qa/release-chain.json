@@ -50,8 +50,8 @@
  {
   "release": "1.9.2",
   "task": "T628 home sleep line",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "home sleep line under header below backup banner; T628SleepLineTest 8 green; goldens home_sleep_line_* + settings_health_* recorded"
  },
  {
   "release": "1.9.2",

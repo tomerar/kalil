@@ -17,7 +17,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** 012 (mockups 1 and 3): Settings › Health & watch and Movement's watch rows — light/dark × en/he × 100/200 %. */
+/**
+ * 012 (mockups 1–3): Settings › Health & watch, home's sleep line and Movement's watch rows — light/dark × en/he ×
+ * 100/200 %.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -37,8 +40,21 @@ class WatchScreenshotTest {
                     today = LocalDate.parse("2026-11-07"),
                     zone = ZoneId.of("Asia/Bangkok"),
                 ),
+                // T627 (FR-W30, mockup 1): the sleep switch on with last night's status line.
+                sleep = app.kalil.ui.settings.WatchSleepUi(available = true, on = true, lastMinutes = 310),
             )
         }
+    }
+
+    /** T628 (FR-W34, mockup 2): home after a 5:10 night — the quiet line under the header. */
+    @Test
+    fun homeSleepLine() = captureMatrix("home_sleep_line") {
+        app.kalil.ui.today.TodayScreen(
+            app.kalil.ui.today.TodaySamples.lunchtime,
+            {},
+            movement = MovementSamples.week,
+            sleepLine = { app.kalil.ui.today.SleepLineCard(310, onDismiss = {}) },
+        )
     }
 
     /** T625 (FR-W12, mockup 3): the workouts card — a watch run with its mark and start time above a typed gym. */
