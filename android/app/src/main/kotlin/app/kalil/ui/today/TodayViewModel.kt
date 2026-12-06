@@ -910,6 +910,7 @@ class TodayViewModel
                     mealNudges,
                     sources,
                     yesterday,
+                    dayClosed = reading(d, windows).state != null,
                 ),
                 meals = sections + otherSection,
                 dayState = reading(d, windows).state,

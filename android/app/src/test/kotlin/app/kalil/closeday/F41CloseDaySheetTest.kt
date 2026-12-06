@@ -211,6 +211,19 @@ class F41CloseDaySheetTest {
     }
 
     @Test
+    fun `BUG-078 P5-04 D-94 a closed day - home's next step asks for no meal, Reopen brings it back`() {
+        runBlocking { days.setState(today, DayStateKind.COMPLETE) }
+        show()
+        compose.scrollTo("Reopen")
+        until { rig.vm.state.value.dayState == DayStateKind.COMPLETE }
+        // Only food locks (D-94): water behind pace may still ask, a meal never.
+        assertThat(rig.vm.state.value.nextAction).isEqualTo(app.kalil.core.today.NextAction.DrinkWater(0, 2500))
+        tap(text("Reopen"))
+        until { state()?.state == null }
+        until { rig.vm.state.value.nextAction == app.kalil.core.today.NextAction.SnapFirstMeal }
+    }
+
+    @Test
     fun `FR-E08 A-4 Didn't eat - the row leaves with Undo, Today, the reminder and the widget read the skip`() {
         show(food = true) // 011 T611: the meal cards are in Food
         openSheet()

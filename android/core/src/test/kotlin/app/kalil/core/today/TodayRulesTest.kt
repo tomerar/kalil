@@ -86,6 +86,49 @@ class TodayRulesTest {
     }
 
     @Test
+    fun `BUG-078 P5-04 a closed day (D-94) asks for no meal - water and Claude still can`() {
+        val all = listOf(breakfast, lunch, dinner)
+        // 14:00, lunch window open, nothing logged for lunch: an open day asks for lunch.
+        assertThat(TodayRules.nextAction(all, setOf(MealSlot.BREAKFAST), 800, anyEntryToday = true))
+            .isEqualTo(NextAction.SnapMeal(MealSlot.LUNCH))
+        assertThat(
+            TodayRules.nextAction(all, setOf(MealSlot.BREAKFAST), 800, anyEntryToday = true, dayClosed = true),
+        ).isEqualTo(NextAction.None)
+        assertThat(TodayRules.nextAction(all, setOf(MealSlot.BREAKFAST), 900, anyEntryToday = true, dayClosed = true))
+            .isEqualTo(NextAction.None)
+        assertThat(TodayRules.nextAction(all, emptySet(), 420, anyEntryToday = false, dayClosed = true))
+            .isEqualTo(NextAction.None)
+        assertThat(
+            TodayRules.nextAction(
+                all,
+                emptySet(),
+                420,
+                anyEntryToday = false,
+                suggestLifeMode = true,
+                dayClosed = true,
+            ),
+        ).isEqualTo(NextAction.None)
+        // The kitchen is closed: an eating window closing soon is no news either.
+        val eating = NextSources(fast = app.kalil.core.habits.FastState.Eating(closesInMin = 20))
+        assertThat(TodayRules.nextAction(all, all.map { it.slot }.toSet(), 800, true, sources = eating))
+            .isInstanceOf(NextAction.FastClosesSoon::class.java)
+        val logged = all.map { it.slot }.toSet()
+        assertThat(TodayRules.nextAction(all, logged, 800, true, sources = eating, dayClosed = true))
+            .isEqualTo(NextAction.None)
+        // Only food locks (D-94): water behind pace still shows.
+        assertThat(
+            TodayRules.nextAction(
+                all,
+                setOf(MealSlot.BREAKFAST),
+                900,
+                anyEntryToday = true,
+                sources = NextSources(0, 2500),
+                dayClosed = true,
+            ),
+        ).isEqualTo(NextAction.DrinkWater(0, 2500))
+    }
+
+    @Test
     fun `protein progress is capped for display but keeps the number`() {
         assertThat(TodayRules.fraction(85.0, 140)).isWithin(1e-6f).of(85f / 140f)
         assertThat(TodayRules.fraction(200.0, 140)).isEqualTo(1f)

@@ -3237,3 +3237,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - QA-J batch 2 (J1 J4 J5 J18 J20): F01 J1 en/he (typed per character, denied at Android's dialog, DB + journal), F65 J4 (found BUG-075), T420b J5, F02 J18 (journal reset line, What moved once), F41/T609 J20 green.
 - QA-J batch 3 (J7 J8 J9 J12 J13 J15; J6 J10 J14 J17 by existing tests): T612Navigation J7, ChangeBarUi J8/J13, ChangesSheetUi J9 en+he, T612aDayLockUi J12 partial+fasted, T608 J15 (found BUG-076/077); device steps in manual-tests (QA pass 1.9.1 finish); questions #5–#6. ktlint + detekt green.
 - Phase 3a end: ktlintCheck + detekt green; full :core:test 875/875, :app:testDebugUnitTest 2025 (0 failed, 1 skipped as before). J1–J20: 15 pass, 5 device-only (J1 J4 J5 J16 J18 steps in manual-tests). Bugs BUG-074…077 fixed (F1-41…F1-44).
+- Phase 5 visual/a11y review fixes (P5-01…P5-12; P5-08 deferred to 1.9.2, P5-13 to the owner's question round).
+- F1-45 red: TodayRulesTest „BUG-078 P5-04 a closed day (D-94) asks for no meal …“ (compile red, then with the bare
+  parameter: SnapMeal(LUNCH)); F41CloseDaySheetTest „BUG-078 P5-04 …“ — expected DrinkWater/None, but was SnapFirstMeal.
+- F1-45 green: `TodayRules.nextAction(dayClosed)` + TodayViewModel; :core today.* green, F41CloseDaySheetTest 14/14,
+  T611HomeTest, TodayViewModelTest green; home_closed 100 % goldens re-recorded (sample without the meal ask).

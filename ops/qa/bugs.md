@@ -2,6 +2,18 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-078 A closed day's home still asked „Log Lunch“ — S3 — status: verified
+Flow: F41/F44 close the day, F65 home next step, D-94 (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-04)
+Steps: close today (any state) while a meal window is open or missed → look at home's next-step card.
+Expected: a closed day's food is locked (D-94), so the card asks for no meal; water (open, D-94) or a Claude note may
+still show; „פתח מחדש“ brings the meal ask back.
+Actual: „Lunch — log it when you're ready · Log Lunch“: `TodayRules.nextAction` had no notion of a closed day.
+Fix: `nextAction(…, dayClosed)` skips the meal asks (first meal, now, missed, life-mode offer) and the fast/cut-off
+heads-up; TodayViewModel passes `dayClosed = state != null`. Regression tests TodayRulesTest „BUG-078 P5-04 a closed
+day (D-94) asks for no meal …“ (:core, red before) and F41CloseDaySheetTest „BUG-078 P5-04 D-94 a closed day - home's
+next step asks for no meal, Reopen brings it back“ (red before: SnapFirstMeal). Goldens home_closed_*_100pct
+re-recorded (their sample had the meal ask).
+
 ### BUG-077 A copy into another day read „Copied 2 items to 8.11 · from 8.11“ — S4 — status: verified
 Flow: F24 selection, F61/F62 changes, J15 (shapes: mixed)  ·  Build: 1.9.1 finish (Phase 3a journey J15)
 Steps: Food → hold a meal, pick another → Copy → Tomorrow on, Today off → Same meal → the bar / „שינויים“.

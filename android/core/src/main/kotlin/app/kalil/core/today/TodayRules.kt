@@ -90,7 +90,8 @@ object TodayRules {
 
     /**
      * Priority (ux-flows §2.3, DR-B02): the fast or cut-off closing soon → first meal of an empty day → open
-     * window without food → latest missed window → water behind pace → the latest unread Claude NUDGE.
+     * window without food → latest missed window → water behind pace → the latest unread Claude NUDGE. A closed day
+     * ([dayClosed], D-94) skips the fast and meal asks: its food is locked.
      */
     fun nextAction(
         windows: List<WindowSpec>,
@@ -103,16 +104,18 @@ object TodayRules {
         sources: NextSources = NextSources(),
         /** FR-E50: [yesterdayCard]'s answer — after a fast event, before any meal action; SuggestLifeMode wins. */
         yesterday: NextAction.Yesterday? = null,
+        /** D-94: the day has a state (complete, partial, fasted) — its food is locked, so no meal asks. */
+        dayClosed: Boolean = false,
     ): NextAction {
         if (!mealNudges) return NextAction.None
-        val meal = mealAction(windows, loggedSlots, nowMin, anyEntryToday, suggestLifeMode)
+        val meal = mealAction(windows, loggedSlots, nowMin, anyEntryToday, suggestLifeMode).takeUnless { dayClosed }
             .let { if (it == NextAction.SuggestLifeMode) it else yesterday ?: it }
         val start = windows.minOfOrNull { it.startMin }
         val end = windows.maxOfOrNull { it.endMin }
         val thirsty = start != null &&
             end != null &&
             waterBehindPace(sources.waterMl, sources.waterGoalMl, nowMin, start, end)
-        return fastEvent(sources.fast)
+        return fastEvent(sources.fast).takeUnless { dayClosed }
             ?: meal
             ?: NextAction.DrinkWater(sources.waterMl, sources.waterGoalMl).takeIf { thirsty }
             ?: sources.note?.takeIf { it.type == MessageType.NUDGE }?.let { NextAction.ClaudeNudge(it.id, it.title) }
