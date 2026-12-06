@@ -27,7 +27,7 @@ Gap: "at the top of home" is not asserted (see D15). Device: `ops/manual-tests.m
 Device (owner's real repo):
 1. Settings › Claude › connect a repo that is **public** (a throwaway). [„המאגר ציבורי…“ error, nothing pushed — check
    the repo has no new commit]
-2. Switch to the real private repo, „סנכרן עכשיו“. [a commit appears; `days/` files have no `change_journal`, no
+2. Switch to the real private repo, „עדכן עכשיו“. [a commit appears; `days/` files have no `change_journal`, no
    `med*` keys]
 
 ## I03 — Claude meal import: share sheet and clipboard, photo refs, several blocks (last per ref wins), closed day ask — **covered (+ device)**
@@ -107,9 +107,10 @@ Kalil declares no CAMERA permission (`HandoffPhotosTest.T471 F30_E7 A-21 the mer
 Automated parts: `F04LoggingFlowTest.F04_G5 live scanner - a known code goes straight to the product, an empty read says so`; `F40BarcodeTest.F40_B1 not found - three ways - manual entry carries the barcode, saved with 30 g, a rescan finds it`; `F40BarcodeTest.F40_B2 A-3 offline - message, Retry, three ways and the 1_5_0 form, which saves with the barcode`; `F42SnapNowTest.F42_B1 a cancelled camera writes nothing, an unreadable file writes nothing and says so kindly` (cancel path of TakePicture).
 Device steps:
 1. Settings › Apps › Google Play services › Permissions › Camera → Don't allow (and for the camera app the same).
-2. Kalil › Food › „+ הוסף“ › „סרוק ברקוד“. [no crash; a plain message that the camera isn't available, with the
-   ways forward (type the number / manual entry); nothing written]
-3. Try the photo way („צלם את הברקוד“) — the camera app refuses. [back in Kalil with the same message; the tray unchanged]
+2. Kalil › Food › „+ הוסף“ › „סרוק ברקוד“. [no crash; „המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או
+   לחזור ולהוסיף את האוכל בדרך אחרת.“ with „סרוק שוב“; Back returns to Add food and its other ways; nothing written]
+3. „סרוק שוב“ — the photo way starts by itself when Google's scanner fails, and the camera app refuses. [back in Kalil
+   with the same message; the tray unchanged] (F1-64)
 4. Allow the camera again, scan a known product. [the product opens, Log adds it to the tray]
 
 ## I10 — In-app update link opens the right APK; crash report share (D-93); app.kalil vs app.kalil.beta data move by backup — **covered (+ device)**

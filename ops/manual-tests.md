@@ -736,7 +736,7 @@ The automated parts are the `J##` tests (grep the test names). These are what on
 
 - **J1 [D]** — First run, he, notifications denied, no Claude app.
   1. On a test phone without the Claude app: uninstall Kalil, install the beta, open it.
-  2. Welcome → „עברית“ → „להתחיל מחדש“ → pick a folder → type birth year, height, weight → goal → day → on the
+  2. Welcome → „עברית“ → „התחל“ → pick a folder → type birth year, height, weight → goal → day → on the
      notifications step tap „אפשר התראות“ and answer **Don't allow** in Android's dialog → „אחר כך“ → continue.
   [home shows the hero with the target, the Food/Water/Weight cards and no "+"; a status line „דבר אחד לראות ›“ whose
   sheet says reminders can't reach you with „לתקן“; More has no Claude row; RTL with the numbers LTR]
@@ -758,9 +758,9 @@ The automated parts are the `J##` tests (grep the test names). These are what on
 - **J17 [D]** — see M-DOSE (a dose from the card and from the notification; off hides it).
 - **J18 [D]** — Reinstall and restore.
   1. On a test phone with a few days of data and some changes in „שינויים“: Settings › גיבוי › „גבה עכשיו“.
-  2. Uninstall Kalil, install the beta again, open it → „לשחזר מגיבוי“ → the same folder → „החלף“.
+  2. Uninstall Kalil, install the beta again, open it → „שחזר מגיבוי“ → the same folder → „החלף“.
   [the same days, meals, water and weights as before; „שינויים“ is empty with the line „השחזור החליף את הנתונים…“;
-  home shows the „מה זז“ card once — after „הבנתי“ it never comes back]
+  home shows the „מסך „היום“ התחדש“ card once — after „הבנתי“ it never comes back]
 
 ## QA pass 1.9.1 finish — Phase 5 visual fixes (device checks)
 - **P5-06 [D]** — A signed weight change in Hebrew (BUG-085, F1-52).
@@ -785,9 +785,9 @@ The automated parts are the tests named in `ops/qa/finish-1.9.1.json` › I01–
 GitHub repo, Health Connect, a home-screen widget, the camera or the installer.
 
 - **I02 [D]** — The data repo sync against the real GitHub.
-  1. Settings › Claude › connect a throwaway repo that is **public** → „סנכרן עכשיו“.
+  1. Settings › Claude › connect a throwaway repo that is **public** → „עדכן עכשיו“.
      [the plain error that the repo is public; nothing pushed — the repo has no new commit]
-  2. Switch to the real private repo → „סנכרן עכשיו“.
+  2. Switch to the real private repo → „עדכן עכשיו“.
      [a commit appears; the `days/` files have no `change_journal` and no `med*` keys]
 - **I05 [D]** — Health Connect on the phone.
   1. Install Health Connect; Kalil › Settings › אימונים: turn on steps and weight, grant both.
