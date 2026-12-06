@@ -56,5 +56,6 @@ causes are in the build log.
 `ops/build-log.md` › v1.9.2 › T633 and QA-23 (two consecutive full gates, counts there).
 
 ## Recommendation
-**Ship** to T634/T635 with both gates green; the owner confirms the assumed items #18–#20 in the T635 question round
-(none blocks: each is the as-built or safer option).
+**Ship** to T634/T635 with both gates green; the owner confirms the whole "assumed, to confirm" list of
+`ops/questions.md` › v1.9.2 (#1–#4, #7–#22; #5 is answered, #6 is #18/#19) in the T635 question round (none blocks:
+each is the as-built or safer option; drift D12-09).

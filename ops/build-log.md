@@ -3583,3 +3583,23 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
     green (12m05s); qa_coverage 903/903. Run 2 A/B/C green — :app 2261, 0 failed, 1 skipped; :core 978/978; buildSrc
     25/25; step C from the build cache (same inputs as run 1's verified goldens); qa_coverage 903/903. No flaky test in
     either run. Schema 6 (`FROZEN_V6_SHA256` unchanged), backup format 4, goldens untouched.
+- T634 review fixes (code `117ee22` "T634: review fixes — code"; docs "T634: review fixes — docs"): release-owner rulings
+  on the fresh review (R-1…R-14), ponytail (PT-1…PT-15) and drift (D12-01…D12-12); Resolution sections appended to
+  the three review files. Code: R-1 (D-79, question #22 assumed (a)) share offered only for a readable copy with the
+  module off, after `corrupt_share_confirm`; R-2 (BUG-109) re-read every 30 min until a full night or 14:00 (`:core`
+  `SleepLine.readAgain`); R-4 `corrupt_no_folder` / `corrupt_no_backup`; R-6 DeviceLocalStore I/O off Main at the call
+  sites + `DatabaseVersionGuard.probe` (PT-15); R-7 `todaysNight`; R-8 re-issued match ignores an edited type (`:core`);
+  R-9 no auto-hide under TalkBack; R-10 `Role.Button`; R-11 `day_and_time`; PT-4 (BUG-108) `moveParts` takes an
+  itemless whole meal like `move()`; PT-1/2/3/5…15 applied (kept what the review kept); D12-11 comment + contract line
+  (no new enum value). Tests added: SleepLineTest ×3 (R-2), T627SleepReadTest R-2 partial→full night + R-7,
+  T629EntryPartsTest BUG-108, T624WatchSettingsTest PT-8, T630 R-9 + Role.Button assert, F70CorruptDatabaseTest T634_R1,
+  F70RecoveryScreenTest ×2 (module on / module off + confirm), CorruptScreenshotTest no-folder matrix. Red → green: with
+  the main sources at 1f69d74, 5/43 targeted tests failed (BUG-108, R-2 ×2, T630 Role.Button, R-9) → green with the
+  fixes. Expectations changed with a ruling line: T627 A-16 (A-33, R-2: reads again at 08:40), WatchWorkoutsTest A-8
+  (A-33, R-8: an edited type still matches), F70 "No backup folder is set" (A-34, R-4), F70_B1 an unreadable copy is
+  not shared (A-34, R-1). Goldens: `corrupt_no_backup_light_{en,he}_100pct` re-recorded (new wording), new
+  `corrupt_no_folder_light_{en,he}_100pct`; each looked at; other goldens unchanged. Full run 1: 2270 tests, 1 failed
+  — F70RecoveryScreenTest start-over ("no such table: weight_entry"): the test's @After deleted the database while the
+  onboarding screen's view models still queried Room (@After runs inside the activity rule) — QA-23 family, harness
+  only: the delete moved to the setup rule's `after()` (outer to the activity rule); class 6/6 green. No schema change
+  (6, `FROZEN_V6_SHA256`), backup format 4, backup goldens untouched.

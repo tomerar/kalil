@@ -160,3 +160,25 @@ side by side (workouts and sleep; whole meals and item parts).
 
 Verdict: Ship. Lean: about −135 lines possible (PT-1…PT-15).
 Not checked: no build or test run (read-only review); PT-4's move/copy part needs the extra test before the branch goes.
+
+## Resolution (T634, 2026-12-06)
+All applied in the code commit `117ee22` ("T634: review fixes — code"); behaviour unchanged except where noted.
+
+| Id | Outcome |
+|---|---|
+| PT-1 | **fixed** — `HealthReader.available()/needsUpdate()` extensions + one `guarded(fallback, onError, block)` in `health/HealthReader.kt`; each reader keeps its own log line (sleep: class only, A-15). |
+| PT-2 | **fixed** — `HealthSwitchUi` (interface both UIs implement, so test constructors stay), `switchState(...)` for the two flows, one `HealthSwitchRows` composable. |
+| PT-3 | **fixed** — `hoursMinutes()` in `ui/components/Format.kt`; FastingHero, Settings and the sleep line use it (no today→settings import). |
+| PT-4 | **fixed** — first `moveParts` takes an itemless part (a waiting photo) whole like `move()` (BUG-108, test first, red → green), then `move()` delegates to `moveParts`, and Today's delete/move/copy always use the parts path. |
+| PT-5 | **fixed** — `partsOf(takeSelection()…)`. |
+| PT-6 | **fixed** — `EntryUi.knownIds` property used by `dayIds`, `partsOf`, the selected-ids flow and `FoodSelection`. |
+| PT-7 | **fixed** — `EditItem.scaledFrom(from, factor)` and one `ScaleChip`. |
+| PT-8 | **fixed** — `HealthConnectWorkouts.onPermissionResult` hides Movement's link on a yes (DeviceLocalStore injected); both view models just call it; the wrapper is gone. Test T624 `FR-W02 PT-8…`. |
+| PT-9 | **fixed** — `startTimeText`, `relativeDayLabel`, `mediumDate` in `ui/components/Format.kt` (Movement row, Settings, FoodDayScreen). |
+| PT-10 | **fixed** — `KalilDatabase.NAME` in `CorruptRecovery` and `CorruptionState`. |
+| PT-11 | **fixed** — `SleepNight.WINDOW_*_HOUR` and `SleepLine.UNTIL_MINUTE` public; the reader and the home tick read them. |
+| PT-12 | **fixed** — the redundant guard around `itemAmountText` removed. |
+| PT-13 | **fixed** — `WorkoutEdit` is a typealias; callers pass `viewModel::editWorkout`; the forwarding val is gone. |
+| PT-14 | **fixed** — `start()` is the internal entry point; `startAfterRecovery` removed. |
+| PT-15 | **fixed** — `DatabaseVersionGuard.probe()` (one open answers newer + damaged; `isDamaged` kept as its view). |
+| Kept | `CorruptMover.Disk`, `WeightSource`, the guards, `SafeCallback`, `MovementAlarms`' nullable `watch`, `HealthRationale`, the tests — as the review said. |

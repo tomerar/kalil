@@ -1,7 +1,7 @@
 # QA flows: the watch fills in, plus the 1.9 leftovers (012), F66–F70
 
 Method: `docs/qa-strategy.md`, seven shapes. Health Connect is a fake in automated tests; [D] device steps use a test
-account's Health Connect data (Health Connect's own "add test data" or a second app), never the owner's real data.
+account's Health Connect data (Health Connect Toolbox or a second app on a test account, A-26), never the owner's real data.
 [A] automated (test name carries the id, `F66_G1`) · [D] device step in `ops/manual-tests.md` › "QA pass 1.9.2".
 
 | Flow | Good | Bad | Mixed | Edge | Interruption | Recovery | First-time |
@@ -9,7 +9,7 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 | **F66 Watch workouts** | A 32-min run appears in Movement, counts in the week and ring | Permission denied; HC missing/outdated; read throws | Typed gym + watch run same day = 2; typed run + watch run = 1 | 9-min session; 25-min walk; 04:00 boundary; DST; 2 apps same session | Kill during import | Delete an import → reopen → still gone; edit kept | A stranger turns it on from Movement's link |
 | **F67 No nag after a watch workout** | Imported today → no 19:00 nudge | Read throws → nudge as today | Planned gym, watch run imported → still „done“ for the day | Read slower than 5 s → nudge, no crash | Reminder while app killed | — | — |
 | **F68 Sleep line** | 5:10 night → line until 14:00 → ✕ hides for the day | No permission; no session; nap 40 min | Two apps, overlapping nights → no double | 18:00 / 14:00 window edges; DST night; past day on home | Rotate with the line shown | Switch off → values cleared | A stranger sees the status line after turning it on |
-| **F69 Food item rows + add-flow** | Fix one item of a 4-item Claude meal in 2 taps; tray edit; scan 3 with „סרוק עוד“ | Delete the last item of an entry | Select 2 items of 2 entries → move → undo re-joins | Closed day: rows read-only; 20 items; 200 % | Process death in the tray editor | Undo a split move from „שינויים“ | A stranger finds and fixes one wrong item |
+| **F69 Food item rows + add-flow** | Fix one item of a 4-item Claude meal in 3 taps incl. save (A-19); tray edit; scan 3 with „סרוק עוד“ | Delete the last item of an entry | Select 2 items of 2 entries → move → undo re-joins | Closed day: rows read-only; 20 items; 200 % | Process death in the tray editor | Undo a split move from „שינויים“ | A stranger finds and fixes one wrong item |
 | **F70 Corrupt database** | Garbled file → recovery screen → restore latest → data back | No backup folder → restore disabled with its reason; share works | Corrupt + newer-data guard both apply → corrupt first | 4th corruption → 4 folders, none deleted (A-1) | Kill during the move aside | „התחל מחדש“ twice → empty app, copy kept | A stranger on the recovery screen understands it (copy test) |
 
 ## F66 — Watch workouts (FR-W01…W16)
@@ -56,12 +56,12 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 - **U1** [A] Copy lint: no "only", "not enough", grade words; a statement with ✕, no question.
 
 ## F69 — Food item rows and add-flow details (FR-W50…W63)
-- **G1** [A] SC-W5: 4-item Claude meal → tap „חומוס“ → change amount → save in 2 taps; one journal group.
+- **G1** [A] SC-W5: 4-item Claude meal → tap „חומוס“ → change amount → save: 3 taps including save (SC-W5, A-19); one journal group.
 - **G2** [A] Tray: tap an item → editor sheet → save → back in the tray with new totals.
 - **G3** [A] Scan → „סרוק עוד“ → scan → „סרוק עוד“ → scan = 3 items.
 - **B1** [A] Delete the last item of an entry → the entry is gone; undo brings both back.
 - **M1** [A] Select 2 items from 2 entries → move to dinner → undo → both back in their entries.
-- **E1** [A] Closed day → item rows read-only; the editor asks per D-94.
+- **E1** [A] Closed day → item rows open read-only (FR-W54) — „פתח מחדש“ to edit, never the editor.
 - **E2** [A] 200 % font, RTL, TalkBack order: label, then items.
 - **E3** [A] Reduced motion → static 2 s tint on return.
 - **I1** [A] Process death with the tray editor open → the tray rebuilds; no half-saved item.

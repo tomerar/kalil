@@ -1592,6 +1592,8 @@ The owner's v1.9.1 brief is fixes, dead code, tests and docs only. Everything ea
 **1.9.2** and is not built now: Claude item rows (D11-06), the Add-food details (D11-10: edit inside the tray, barcode
 in the field, „סרוק עוד“, highlight on return), the day list under the calendar (the 1.8 list already opens from
 Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל תציע“ in the bar (R18 keeps its snackbar).
+*(Drift D12-02, 2026-12-06: item rows and the Add-food details were built in 1.9.2 (012 T629/T630); R10, R18 and the
+day list under the calendar are withdrawn: owner (a) 2026-12-04, see 012 spec › Out.)*
 Also 1.9.2 (drift D191-01, 2026-12-06): the shared-element card → area transition (D11-13, FR-H73; the areas use the
 standard screen transition) and T613's ux §11 walk (Food card → Food tab → a demo change bar; the three coach tips
 show in place of the card).
@@ -1667,11 +1669,12 @@ show in place of the card).
 5. **No automatic pruning of `restore-safety/` or `corrupt/` (T631/T632 said "newest 3").** The owner answered on
    2026-12-06 (1.9.1 #4) to keep every safety copy; a damaged database may hold the only copy of data. Safer option
    taken: (a) keep every copy, excluded from Auto Backup; he deletes them in Settings › Backups. (b) Keep the newest 3.
-   — status: assumed (a) (data safety), to confirm.
+   — status: **answered by the owner** (1.9.1 #4, 2026-12-06; Amendment A-1) — not asked again (drift D12-09).
 6. **A run typed after the watch already brought it, and a typed run deleted (STEP 0 A-24, F66 M3/R3).** Typed wins only
    when the typed run is there first; typing one the watch already imported leaves both (both count), and deleting a
    typed run lets the watch's copy import next time. Assumed: (a) keep this simple rule (P15: the watch fills in; he
-   deletes the extra one in Movement). (b) Detect the pair later and hide one. — status: assumed (a), to confirm.
+   deletes the extra one in Movement). (b) Detect the pair later and hide one. — status: see #18 / #19 (the same
+   question, asked there; drift D12-09).
 7. **Where „מה שכבר נכנס נשאר“ shows (T624, FR-W15).** Assumed: (a) under the workouts switch while it is off and the
    watch already brought at least one workout (the moment the sentence answers "what happens to them"); while on, the
    line shows the last workout instead. (b) Always under the switch. — status: assumed (a), to confirm.
@@ -1731,3 +1734,14 @@ show in place of the card).
    them for 1.9.2, but 012's scope does not include them and they are not built. Assumed: (a) later — after 1.9.3, as
    its own small task (keeps 1.9.2 and 1.9.3 to their approved scope). (b) In 1.9.3. (c) Drop it. — status: assumed
    (a), to confirm.
+22. **„שתף עותק לבדיקה“ after a damaged database (T634, fresh review R-1, D-79 — medication safety, safer option
+   taken).** The kept copy is the whole raw database; with the medication module on it holds the medication tables in
+   clear, and the button's purpose is to send it to someone. Assumed: (a) hide the share when the module is on — read
+   from the kept copy; a copy that can't be read counts as on (it usually can't, being damaged), and a module turned
+   off but still holding medications counts as on too; otherwise the share asks first („בעותק הזה יש את כל הנתונים
+   שלך…“). (b) Always offer it, with that warning. — status: assumed (a), to confirm.
+
+Note (T634, not a question — later work): the recovery screen restores only from the backup folder. Two ideas the
+fresh review raised stay for a later version: R-4 — offer this phone's `restore-safety/` copies when no folder is set
+(the screen now says "no backup folder is set" instead); R-5 — a best-effort "recover what can be read" from the kept
+copy (open it read-only, export the readable tables to a backup file, offer it first). Not built in 1.9.2.

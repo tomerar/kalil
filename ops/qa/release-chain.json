@@ -86,8 +86,8 @@
  {
   "release": "1.9.2",
   "task": "T634 reviews",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "117ee22 review fixes code + docs; red 5/43 -> green; F70 harness race fixed; double gate follows"
  },
  {
   "release": "1.9.2",

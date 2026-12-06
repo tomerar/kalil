@@ -35,11 +35,11 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
 ## Phase 2 — Workouts from the watch
 - [x] **T623** Manifest permissions + rationale text (plan §2); `HealthConnectWorkouts` reader + import through
   `ChangeWriter` (`Source.HEALTH_CONNECT`, one group per run); `SettingsStore.healthConnectWorkouts`; foreground call in
-  `KalilApplication`. Tests with a fake client: import, re-import (no change), edit then re-import (edit kept), delete
+  `KalilApplication` *(A-7: built in `MainActivity.onStart`)*. Tests with a fake client: import, re-import (no change), edit then re-import (edit kept), delete
   then re-import (stays deleted), typed same day/type (skipped), closed day (imported, FR-W16).
 - [x] **T624** Settings › Health switch „אימונים מהשעון“ + status line + „מה שכבר נכנס נשאר“ (FR-W01, W15);
   Movement link „לחבר את השעון“ with ✕ (FR-W02); Movement-area open triggers import (FR-W03 c). Mockups 1 and 3.
-- [x] **T625** Imported rows: watch mark + „מהשעון“ in Movement and Progress; TalkBack; editor unchanged (FR-W12).
+- [x] **T625** Imported rows: watch mark + „מהשעון“ in Movement and Progress; TalkBack; editor unchanged (FR-W12) *(A-6: „ערוך“ added — one editor for typed and watch rows)*.
   Counts in week / ring / Claude / repo unchanged in code — add one test per consumer proving an imported row counts
   (FR-W11).
 - [x] **T626** `MovementAlarms`: import before the workout reminder and the 19:00 nudge, 5 s timeout, failure = old
@@ -61,17 +61,17 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   „סרוק עוד“ (FR-W62), 2 s highlight on return with reduced-motion fallback (FR-W63). F63 cases re-run.
 
 ## Phase 6 — Corrupt-database protection (A-25)
-- [x] **T631** `SafeOpenHelperFactory` (move aside, never delete; newest 3; marker) + `CorruptDataScreen` (reuse
+- [x] **T631** `SafeOpenHelperFactory` (move aside, never delete; newest 3 *(A-1: every copy kept)*; marker) + `CorruptDataScreen` (reuse
   NewerDataScreen) + restore latest backup (FR-W70, W71). Fixture: a truncated/garbled `kalil.db` → the file is in
   `files/corrupt/`, the screen shows, restore brings the data back, „התחל מחדש“ asks twice.
-- [x] **T632** Auto Backup exclusions for `restore-safety/` and `corrupt/` + prune to 3 (FR-W72);
+- [x] **T632** Auto Backup exclusions for `restore-safety/` and `corrupt/` + prune to 3 *(A-1: no pruning)* (FR-W72);
   `preserveExisting` reads `source` once (FR-W73). Tests.
 
 ## Phase 7 — QA, review, release
 - [x] **T633** QA F66–F70 in seven shapes (`kalil-qa`), registered in `android/scripts/qa_coverage.py` (add
   `specs/012-watch-and-finish/qa-flows.md` to FLOWS); full suite incl. F01–F65 green; SC-W2 regression pins with every
   switch off.
-- [ ] **T634** Fresh-context review (`/ponytail-review` + an independent reviewer subagent) and `/egm:egm-drift-report`;
+- [x] **T634** Fresh-context review (`/ponytail-review` + an independent reviewer subagent) and `/egm:egm-drift-report`;
   fix accepted findings; record in `docs/reviews/`.
 - [ ] **T635** ✅ Release 1.9.2 (`kalil-checkpoint`, `kalil-release`): version, CHANGELOG (he/en: watch workouts,
   sleep line, item rows, add-flow, safety), README status, `docs/decisions.md` D-95…D-98, `docs/risks.md` R67…R71,
@@ -148,8 +148,20 @@ Where an amendment and the spec/plan disagree, the amendment wins.
 - **A-29** (F66; G12-29, S4) Add F66 R4: after a Replace restore, deleted watch sessions of the last 7 days may come back (the
   backup is the truth). No code.
 - **A-30** (T623, T627; G12-30, S4) A small `HealthReader` interface for the two new readers, faked in tests;
-  `HealthConnectWeights` is untouched.
+  `HealthConnectWeights` is untouched — except the A-2 (d) refusal and an internal `WeightSource` test seam added in
+  T633 (behaviour unchanged; questions #20, drift D12-10).
 - **A-31** (T630, FR-W61; G12-31, S4) The door check is done (review › FR-W61): Food's "+" sheet keeps „ברקוד“, so Add food's
   „ברקוד“ method button is removed once the field icon exists.
 - **A-32** (T630, FR-W60; G12-32, S4) A tray row of a single-item entry opens `ItemEditor`; one of a multi-item entry opens the
   entry editor; both return to the tray.
+
+From the T634 reviews (`docs/reviews/2026-12-06_012-fresh-review.md`, `…_012-ponytail-review.md`,
+`…_012-drift-report.md`), release-owner rulings 2026-12-06; binding:
+- **A-33** (T634; fresh review R-2, R-8) Sleep: a known night under 6 h is read again (A-16's 30-min cadence) until
+  14:00 — a partial night never locks in a false short-night line (`:core` `SleepLine.readAgain`). Workouts: the A-8 (d)
+  re-issued-id match no longer compares the type (an imported run he edited to GYM still matches).
+- **A-34** (T634; fresh review R-1, R-4, R-7, R-9, R-10, R-11) The recovery screen offers „שתף עותק לבדיקה“ only when
+  the newest kept copy can be read and holds no medication data (module off, no live module row; questions #22), and
+  asks `corrupt_share_confirm` first; a disabled restore says `corrupt_no_folder` or `corrupt_no_backup`. Settings'
+  „אתמול בלילה“ names only today's night. „סרוק עוד“ never times out while TalkBack is on. Tray item rows are buttons.
+  Day + time join through `day_and_time`.

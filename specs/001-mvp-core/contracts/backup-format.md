@@ -197,7 +197,11 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
   the marker `files/corrupt/PENDING` is written, and only then are the originals removed. Copies are never pruned (A-1)
   and, like `restore-safety/`, are excluded from Auto Backup and device transfer. While the marker exists, no backup
   is written to the folder; the recovery screen restores (Replace) the newest backup whose `exportedAt` is at or before
-  the damage, then clears the marker. The file format is unchanged.
+  the damage, then clears the marker. The file format is unchanged. While marked, a backup attempt returns
+  `INTEGRITY_PAUSED` (no new code in 1.9.2), never shown while the recovery screen is up (T634, drift D12-11).
+  A notification or widget action (a water cup) may still write into the fresh, empty database while the recovery
+  screen is up; the Replace restore keeps such rows in its safety copy first, never in the restored data (T634,
+  fresh review R-13; questions #16).
 - A Replace restore makes the backup the truth: a watch session deleted on the phone in the last 7 days but alive in
   the backup comes back (012 A-29, F66 R4).
 

@@ -146,7 +146,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     the 1.8 Diary day list (`ui/diary/DiaryScreen.kt`) is unreachable (owner question open: a day list in „ימים
     קודמים“, 1.9.2). The rows keep their ⋮ (edit, move, copy, delete) beside the tap → editor (D11-20).
   - Deferred (drift D11-06, 2026-12-04): item rows (ux §13.5) — Food rows are entries in 1.9.0; owner question in
-    `ops/questions.md` (safer option: 1.9.2 with new screenshots). Built (D11-01): the SC-H4 tests start on home and
+    `ops/questions.md` (safer option: 1.9.2 with new screenshots). **Built in 1.9.2 (012 T629).** Built (D11-01): the SC-H4 tests start on home and
     count the Food card tap (`T608FoodAreaTest` F65_G4 …).
 
 - [x] **T609 Add flow without bouncing + meal tray** (FR-H30…H33; ux-flows §9; G-6)
@@ -173,7 +173,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     live in the Add food entry's `SavedStateHandle` (A-28), and its steps return to it.
   - Deferred to 1.9.2 (drift D11-10, owner brief 2026-12-05 in `ops/questions.md`): tap-to-edit inside the tray (✕ only),
     the barcode icon inside the search field (the barcode stays a list method), „סרוק עוד“ after a scan
-    (`tray_scan_more` not added), and the 2 s highlight of new rows on return to Food.
+    (`tray_scan_more` not added), and the 2 s highlight of new rows on return to Food. **Built in 1.9.2 (012 T630).**
 
 - [x] **T610 Water and other areas** (FR-H11, OQ-2 (a); ux-flows §4, §5)
   - Files: `ui/water/WaterScreen.kt` (the 1.8 `WaterCard` rows without swipe, the cups row, the drink editor with
