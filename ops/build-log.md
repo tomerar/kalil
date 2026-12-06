@@ -3301,3 +3301,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-58 red: F117MedUndoPreconditionTest „BUG-092 R2 …“ (2) — legacy ACTION_UNDO / ACTION_TASK_UNDO without a group:
   dose and next repeat `deletedAt` expected not null, but was null.
 - F1-58 green: `undoNow` checks stamps only for a sealed token; med.*, notify.Med*, qa.F4*, qa.F5* green.
+- F1-59 red: F114StatePushChainTest „BUG-093 R3 …“ (a configured repo nothing answers at) — expected the chain
+  [first], but was [a second STATE run, first].
+- F1-59 green: SyncWorker re-arms only on a final outcome; F114*, work.*, sync.*, F07* green.

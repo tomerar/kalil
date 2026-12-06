@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-093 Each retry of the :50 state run added another run to its chain — S3 — status: verified
+Flow: F07 Claude sync (shape: interruption)  ·  Build: 1.9.1 finish (fresh review R3)
+Steps: sync set up, the network down at :50 → the STATE run asks WorkManager to retry (up to 5 times).
+Expected: one waiting :50 run (the retried one).  Actual: `SyncWorker`'s `finally` appended a new STATE run
+(APPEND_OR_REPLACE) on every attempt, retries and cancellations included — the chain grew and its runs drifted off :50.
+Fix: the next :50 run is chained only on a final outcome (success, or a state run's failure turned success); a retry or
+a cancellation chains nothing; an error still re-arms.
+Regression test F114StatePushChainTest „BUG-093 R3 a state run that will retry adds no second run to the chain“.
+
 ### BUG-092 A 1.8.x / 1.9.0 medication notification's Undo silently did nothing — S3 (medication) — status: verified
 Flow: F48 dose notification, F51 medical tasks (shape: recovery)  ·  Build: 1.9.1 finish (fresh review R2)
 Steps: a dose (or task „בוצע“) answered from a notification posted by 1.8.x / 1.9.0 (no change group in its intent) →

@@ -47,12 +47,15 @@ class SyncWorker
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val mode = inputData.getString(MODE) ?: MODE_PULL
+            // F1-59 (BUG-093): only a final outcome re-arms the :50 run — a retry is this same run again, and a
+            // cancelled one was replaced or stopped (WorkManager runs a stopped one again).
+            var final = true
             try {
                 val pushed = if (mode == MODE_PULL) SyncOutcome.Done else sync.push()
                 val outcome =
                     if (pushed == SyncOutcome.Done || pushed == SyncOutcome.NeedsChoice) sync.pull() else pushed
                 notifier.deliver() // new messages, outcomes and the next alarm — also when offline
-                return when (outcome) {
+                val result = when (outcome) {
                     SyncOutcome.Retry -> when {
                         runAttemptCount < MAX_RETRIES -> Result.retry()
                         // F1-14: a failed run would fail the next :50 run chained after it; that one pushes again.
@@ -62,10 +65,15 @@ class SyncWorker
                     // Done, not configured, or the owner must act in Settings (token, repo, Restore/Replace).
                     else -> Result.success()
                 }
+                final = result !is Result.Retry
+                return result
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                final = false
+                throw e
             } finally {
-                // Keep the :50 chain alive whatever happens. F1-14: chained after this run — REPLACE on its own
+                // Keep the :50 chain alive (also after an error). F1-14: chained after this run — REPLACE on its own
                 // unique name cancelled (and deleted) the run itself, so the state was never pushed.
-                if (mode == MODE_STATE) {
+                if (mode == MODE_STATE && final) {
                     withContext(NonCancellable) {
                         runCatching { scheduler.scheduleStatePush(ExistingWorkPolicy.APPEND_OR_REPLACE) }
                     }

@@ -53,7 +53,7 @@ class F114StatePushChainTest : FlowTest() {
     @After fun stop() = scope.cancel()
 
     /** The production sync stack with no repo set up: push and pull are no-ops, the worker runs end to end. */
-    private fun service(): SyncService {
+    private fun service(offline: Boolean = false): SyncService {
         AeadConfig.register()
         @Suppress("DEPRECATION") // as F07ClaudeFlowTest
         val aead = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM)
@@ -76,8 +76,20 @@ class F114StatePushChainTest : FlowTest() {
             t.dayClock,
             app.kalil.habits.CravingTimer(ctx, t.dayClock),
         )
-        val noRepo = GitHubClientFactory { _, _ -> error("no repo") }
-        return SyncService(t.db, exporter, settings, secrets, t.dayClock, noRepo, emptySet(), local)
+        if (!offline) {
+            val noRepo = GitHubClientFactory { _, _ -> error("no repo") }
+            return SyncService(t.db, exporter, settings, secrets, t.dayClock, noRepo, emptySet(), local)
+        }
+        // A configured repo that can't be reached (nothing listens there): every push and pull asks to retry.
+        val unreachable = GitHubClientFactory { token, repo ->
+            app.kalil.sync.GitHubClient(okhttp3.OkHttpClient(), token, repo, baseUrl = "http://127.0.0.1:9/")
+        }
+        runBlocking {
+            secrets.set(app.kalil.data.secrets.SecretKey.GITHUB_TOKEN, "t0k")
+            settings.setDataRepo("o/r")
+            local.adopt("o/r")
+        }
+        return SyncService(t.db, exporter, settings, secrets, t.dayClock, unreachable, emptySet(), local)
     }
 
     private fun until(what: () -> Any?, check: () -> Boolean) {
@@ -87,9 +99,14 @@ class F114StatePushChainTest : FlowTest() {
     }
 
     @Test
-    fun `F1-14 the 50-minute state run finishes and the next one waits`() {
+    fun `F1-14 the 50-minute state run finishes and the next one waits`() = stateRun(offline = false)
+
+    @Test
+    fun `BUG-093 R3 a state run that will retry adds no second run to the chain`() = stateRun(offline = true)
+
+    private fun stateRun(offline: Boolean) {
         val scheduler = SyncScheduler(ctx, t.db, t.dayClock)
-        val sync = service()
+        val sync = service(offline)
         val notifier = ClaudeNotifier(ctx, t.db, settings(scope), t.dayClock)
         val factory = object : WorkerFactory() {
             override fun createWorker(
@@ -115,6 +132,14 @@ class F114StatePushChainTest : FlowTest() {
         // null = replaced and deleted while it ran (its push never happened)
 
         fun firstState() = wm.getWorkInfoById(first.id).get()?.state
+        if (offline) {
+            // WorkManager runs it again later (backoff): the same run, still the chain's only one.
+            until({ chain() }) { wm.getWorkInfoById(first.id).get()?.runAttemptCount == 1 }
+            Thread.sleep(POLL_MS * 10)
+            assertThat(firstState()).isEqualTo(WorkInfo.State.ENQUEUED)
+            assertThat(chain().map { it.id }).containsExactly(first.id)
+            return
+        }
         until({ chain() }) { firstState()?.isFinished != false }
         assertThat(firstState()).isEqualTo(WorkInfo.State.SUCCEEDED)
         until({ chain() }) { chain().any { it.id != first.id && !it.state.isFinished } }
