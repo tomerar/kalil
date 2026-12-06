@@ -3304,3 +3304,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-59 red: F114StatePushChainTest „BUG-093 R3 …“ (a configured repo nothing answers at) — expected the chain
   [first], but was [a second STATE run, first].
 - F1-59 green: SyncWorker re-arms only on a final outcome; F114*, work.*, sync.*, F07* green.
+- F1-60 red: F160NonFiniteKcalTest „BUG-094 R4 a day whose kcal add up to NaN opens without a crash“ (+∞ and −∞ in two
+  rows; NaN itself is stored as NULL by SQLite) — `loading` expected false, but stayed true.
+- F1-60 green: `roundKcal()` (NaN → 0, else `roundToInt()`); ui.today.* 194 run — F65 J4 failed once under load
+  („Lunch now 308 kcal“ asserted without a wait, a second emission), green 3/3 alone → QA-7.

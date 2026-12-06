@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-094 Home never loaded on a day whose calories add up to NaN — S3 — status: verified
+Flow: F65 home budget (shape: bad)  ·  Build: 1.9.1 finish (fresh review R4)
+Steps: a damaged row (SQLite keeps ±∞; +∞ and −∞ add up to NaN — not reachable through Kalil's writers, which validate
+every number) → open home.
+Expected: home opens (the sum reads 0, as `toInt()` did before 1.9.1).  Actual: BUG-075's `roundToInt()` throws on NaN —
+the state never leaves loading.
+Fix: TodayViewModel's three BUG-075 sites round through `roundKcal()` (NaN → 0, otherwise `roundToInt()`, half up as the
+tray). The file's `roundToIntSafe` was not reused: it rounds half to even (306.5 → 306), unlike BUG-075.
+Regression test F160NonFiniteKcalTest „BUG-094 R4 …“.
+
 ### BUG-093 Each retry of the :50 state run added another run to its chain — S3 — status: verified
 Flow: F07 Claude sync (shape: interruption)  ·  Build: 1.9.1 finish (fresh review R3)
 Steps: sync set up, the network down at :50 → the STATE run asks WorkManager to retry (up to 5 times).
