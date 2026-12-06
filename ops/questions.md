@@ -1740,6 +1740,12 @@ show in place of the card).
    from the kept copy; a copy that can't be read counts as on (it usually can't, being damaged), and a module turned
    off but still holding medications counts as on too; otherwise the share asks first („בעותק הזה יש את כל הנתונים
    שלך…“). (b) Always offer it, with that warning. — status: assumed (a), to confirm.
+23. **What's new after updating to 1.9.2 (T635 release step).** `whats_new_version` still says 1.8.0 (its walking
+   item): 1.9.0 showed the one-time „מה זז“ card instead and 1.9.1 kept it (answered (a), 1.9.1 #12). 1.9.2 adds
+   optional features (watch workouts, the sleep line) that live behind switches in Settings › „בריאות ושעון“; Movement
+   already offers „לחבר את השעון“. Assumed: (a) keep it as the 1.9.x releases did — no What's new dialog; the CHANGELOG
+   and Movement's link tell. (b) Bump it to 1.9.2 with two items (watch workouts, item rows) in en + he. — status:
+   assumed (a), to confirm.
 
 Note (T634, not a question — later work): the recovery screen restores only from the backup folder. Two ideas the
 fresh review raised stay for a later version: R-4 — offer this phone's `restore-safety/` copies when no folder is set

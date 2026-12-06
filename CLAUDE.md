@@ -7,7 +7,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-93 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-102 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
@@ -25,7 +25,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/009-medication-support/` — **P13 optional by default** (1.8.0, D-78…D-85; Draft until the owner answers NC-1…NC-8): research, gaps G-1…G-15, spec FR-RX01…RX73, plan (schema 5, backup format 4, repo scope), tasks T560–T575, qa-flows F46–F52
 - `specs/010-launch-readiness/` — **public launch fixes (1.8.1)** from `docs/reviews/2026-12-03_pre-launch-review.md` (K-1…K-42): spec FR-L01…L56, tasks T580–T596, qa-flows F53–F57; owner answers NC-1…NC-6 first
 - `specs/011-calm-home/` — **P14 home summarizes, areas edit, every change can be reversed** (1.9.0, D-86…D-90): research + design-research + handoff, spec FR-H01…H73, plan (schema 6 `change_journal`), data-model, ux-flows, copy, gaps, mockups.html (approve first), tasks T600–T614, qa-flows F60–F65; design-system §P
-- `specs/012-watch-and-finish/` — **P15 the watch fills in, never decides** (1.9.2, D-95…D-98): spec FR-W01…W73 (watch workouts, sleep line, Food item rows D11-06, add-flow D11-10, corrupt-DB A-25), plan (no schema change), tasks T620–T635, qa-flows F66–F70, copy, mockups
+- `specs/012-watch-and-finish/` — **P15 the watch fills in, never decides** (1.9.2, D-95…D-98): spec FR-W01…W73 (watch workouts, sleep line, Food item rows D11-06, add-flow D11-10, corrupt-DB A-25), plan (no schema change), tasks T620–T635 (Amendments A-1…A-34 bind), qa-flows F66–F70, copy, mockups
 - `specs/013-bubble-brand/` — **P16 calm brand, colourful data** (1.9.3, D-99…D-102): the Kalil bubble (ChatGPT art in `docs/brand/bubble/chatgpt/`), „על קליל“ + `docs/nutrition-method.md`, safer calculations (early weeks, sedentary default, safety check with nothing stored); spec FR-B/I/C, plan, tasks T640–T652, qa-flows F71–F76, copy
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
@@ -206,6 +206,12 @@ Android project lives in `android/`.
   reviews + EGM drift + ponytail, dead 1.8 code removed; flaky tests root-caused (T473, T610 deadlock, F07, F01, T608),
   test task timeout 30 min. Schema 6 / backup format 4 unchanged. Deferred to 1.9.2: D11-06, D11-10, the day list under
   the calendar, journaling the fast, „אל תציע“ in the bar (`ops/questions.md`). Local beta 1.9.1-beta.115; next run 116.
+- 2026-12-06: 012 the watch fills in → v1.9.2 (T620–T635, P15, D-95…D-98, Amendments A-1…A-34): workouts from the
+  watch via Health Connect („מהשעון“, off by default, counted once, typed wins; calories burned never), short-night home
+  line (sleep in memory only), Food item rows (D11-06), add-flow details (D11-10: barcode in the search field, „סרוק עוד“,
+  tray edit, 2 s tint), damaged-database protection (moved aside, never deleted, restore). No schema/backup change
+  (schema 6, backup format 4). Goldfish (A-1…A-32) + fresh/ponytail/drift reviews fixed; BUG-106…109; QA 903/903,
+  :core 981, :app 2270. Local beta 1.9.2-beta.116; next run number 117.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.

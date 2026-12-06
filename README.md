@@ -27,7 +27,7 @@ listed under *Assets* (the first public release will be 1.8.1) · Android 10 or 
 1. Open the link on your phone and allow your browser to install apps when Android asks.
 2. To update later, install the new APK **over** the old one. Never uninstall first — uninstalling deletes your data.
 
-Kalil is not on Google Play. It is in active development: expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
+Kalil is not on Google Play. It is in active development (current version: 1.9.2): expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
 for what changed.
 
 ## Features
@@ -46,7 +46,9 @@ for what changed.
 
 **Targets that follow your progress**
 - A weight trend that smooths daily swings, and an adaptive calorie target based on what you actually eat and weigh.
-- Protein, water, steps (Health Connect), workouts and short movement breaks.
+- Protein, water, steps (Health Connect), workouts and short movement breaks. Optionally, workouts recorded on your
+  watch come in through Health Connect (marked "from the watch", counted once), and a short night shows one kind
+  morning line.
 - Fasting (an evening cut-off or intermittent fasting), habits and a weekly story.
 
 **Reminders that help**
@@ -74,6 +76,7 @@ Kalil is local-first: there is no Kalil server and no account.
   companion.
 - Medication data stays on the phone and in Kalil's own and Android's backups. It is never sent to Claude or to the
   GitHub sync.
+- Sleep from the watch (optional) is never stored: Kalil keeps only last night's length in memory for the morning line.
 
 Full details: [PRIVACY.md](PRIVACY.md).
 
