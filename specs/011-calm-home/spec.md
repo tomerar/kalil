@@ -366,6 +366,10 @@ Goes into design-system §P with D-86.
     להיום“, the launcher shortcut, a move/copy from another day) is never saved silently and never lost: Kalil asks
     „היום סגור. לפתוח ולהוסיף?“ (open and add / cancel); cancel keeps the item where it was (a pending photo stays
     pending, a Claude block stays importable).
+    The widget and the quick-settings tile cannot ask: a calorie cup there on a closed day writes nothing and posts a
+    notice „היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב.“
+    (`drink_not_saved_day_closed`, F1-21 / F1-61); its tap opens Kalil — the ask shows there while the phone still
+    keeps it in memory, else he adds the cup again (1.9.1 finish, D191-03).
   - Only food locks: plain water, weight and movement stay open (a drink with calories locks — see the follow-ups below).
   - Enforced in one place (the food write path) plus the UI, so no entry point bypasses it. Task T612a.
 

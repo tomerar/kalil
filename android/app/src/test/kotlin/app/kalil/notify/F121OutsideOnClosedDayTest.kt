@@ -83,4 +83,12 @@ class F121OutsideOnClosedDayTest {
         val shown = nm.allNotifications.map { shadowOf(it).contentTitle?.toString() }
         assertThat(shown).containsExactly(app.getString(R.string.drink_not_saved_day_closed))
     }
+
+    @Test
+    fun `BUG-095 R5 the not-saved notice promises only what its tap does - open Kalil`() {
+        // The tap is the plain open intent (no drink carried): it opens Kalil, never "the day" with the cup in it.
+        val text = app.getString(R.string.drink_not_saved_day_closed)
+        assertThat(text).contains("Tap to open Kalil")
+        assertThat(text).doesNotContain("Tap to open the day")
+    }
 }

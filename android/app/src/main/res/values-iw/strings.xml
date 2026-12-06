@@ -2152,7 +2152,7 @@
     <string name="day_locked_cancel">ביטול</string>
     <string name="day_locked_cd">היום סגור. פתח מחדש כדי לשנות אוכל</string>
     <string name="day_locked_not_saved">היום נפתח מחדש, אבל זה לא נשמר. אפשר להוסיף שוב.</string>
-    <string name="drink_not_saved_day_closed">היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את היום ולהוסיף אותו.</string>
+    <string name="drink_not_saved_day_closed">היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב.</string>
     <!-- D11-08 (owner 2026-12-04): a closed day's row menu -->
     <string name="locked_reopen_to_edit">פתח מחדש כדי לערוך</string>
     <!-- 011 T613 (A-19): change sentences for the other areas -->

@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-095 The widget's "not saved" notice promised a tap that opens the day with the drink — S3 — status: verified
+Flow: F57 widget / tile on a closed day (shape: recovery)  ·  Build: 1.9.1 finish (fresh review R5, drift D191-03)
+Steps: a calorie cup from the widget or the tile on a closed day → the notice → tap it (also after a process death).
+Expected: the notice says what the tap does.  Actual: „…הקש כדי לפתוח את היום ולהוסיף אותו.“ / "Tap to open the day and
+add it" — the tap is the plain open intent (no drink carried); the ask exists only while the process keeps it in
+memory.
+Fix: copy en + iw „…הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב.“ / "Tap to open Kalil, then reopen
+the day and add it again."; 011 spec (D-94 bullet) and copy.md describe the notice.
+Regression test F121OutsideOnClosedDayTest „BUG-095 R5 …“.
+
 ### BUG-094 Home never loaded on a day whose calories add up to NaN — S3 — status: verified
 Flow: F65 home budget (shape: bad)  ·  Build: 1.9.1 finish (fresh review R4)
 Steps: a damaged row (SQLite keeps ±∞; +∞ and −∞ add up to NaN — not reachable through Kalil's writers, which validate

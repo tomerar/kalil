@@ -66,6 +66,7 @@ numbers bidi-isolated with `BidiFormatter`/`⁨…⁩`), Constitution IV (neutra
 | change_day_yesterday | yesterday | אתמול |
 | change_today | today (a copy into today without a meal) | היום |
 | change_day_reopened | Day reopened | היום נפתח מחדש |
+| drink_not_saved_day_closed (widget / tile cup on a closed day, F1-21 / F1-61) | The day is closed, so the drink wasn’t saved. Tap to open Kalil, then reopen the day and add it again. | היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב. |
 | change_meal_skipped | %1$s marked as not eaten | %1$s סומן „לא אכלתי“ |
 | change_med_taken | Logged: %1$s | נרשם: %1$s |
 | change_reverted | Back in %2$s: %1$s | הוחזר ל%2$s: %1$s |
@@ -181,6 +182,7 @@ the changes list, „שינויים“, everywhere.
 | locked_reopen_to_edit | Reopen to edit | פתח מחדש כדי לערוך |
 | copy_meal_today (closed day row ⋮, D11-08) | Copy to today | העתק להיום |
 | change_day_reopened | Day reopened | היום נפתח מחדש |
+| drink_not_saved_day_closed (widget / tile cup on a closed day, F1-21 / F1-61) | The day is closed, so the drink wasn’t saved. Tap to open Kalil, then reopen the day and add it again. | היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב. |
 
 Built (T612a): `day_locked_reopen` is the existing `close_day_reopen` (same words); `day_locked_pill` is home's Food
 card pill on a closed day.

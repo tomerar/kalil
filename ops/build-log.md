@@ -3310,3 +3310,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   („Lunch now 308 kcal“ asserted without a wait, a second emission), green 3/3 alone → QA-7.
 - QA-7: F65HomeBudgetTest J4 waits for „Lunch now 308 kcal“ (the tray's meal total, a second emission) before its
   `assertExists` — same expectation; F65* green.
+- F1-61 red: F121OutsideOnClosedDayTest „BUG-095 R5 …“ — expected the notice to contain "Tap to open Kalil", but was
+  "…Tap to open the day and add it."
+- F1-61 green: drink_not_saved_day_closed en + iw (masculine, no banned words); 011 spec D-94 bullet + copy.md row
+  (D191-03); F121*, i18n.* (parity, copy lint) green.
