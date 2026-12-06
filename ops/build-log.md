@@ -3349,3 +3349,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   no behavior. CloseDayPlanner known/regular/skip(onDay default) — the receiver passes the notification's day (null
   for one posted before 1.9.1, read as today); the tests use the default.
   publish_release.py stub + F130PublishScriptRetiredTest — the owner's call, kept as instructed.
+- Drift report (docs/reviews/2026-12-06_1.9.1-drift-report.md, D191-01…D191-18) committed as QA-6; code-side items:
+- F1-64 red: F164BarcodeNoCameraTest „BUG-098 D191-08 …“ (3, with an unguarded `launchPhotoScan` stub and a CAMERA_OFF
+  phase showing the old text) — ActivityNotFoundException thrown; no node "The camera didn’t open" (en) / „המצלמה לא
+  נפתחה“ (he).
+- F1-64 green: guarded launch, CAMERA_OFF message + „סרוק שוב“, strings en + iw; manual-tests I09 expects the built
+  message; F164*, Barcode*, F40*, i18n.*, F65* green.

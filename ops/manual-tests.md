@@ -813,9 +813,9 @@ GitHub repo, Health Connect, a home-screen widget, the camera or the installer.
      opens Kalil]
 - **I09 [D]** — Barcode with the camera denied (Google's scanner and the camera app own the permission).
   1. Settings › Apps › Google Play services › Permissions › Camera → Don't allow (and the same for the camera app).
-  2. Kalil › Food › „+ הוסף“ › „סרוק ברקוד“. [no crash; a plain message that the camera isn't available, with the
-     ways forward (type the number / manual entry); nothing written]
-  3. Try „צלם את הברקוד“ — the camera app refuses. [back in Kalil with the same message; the tray unchanged]
+  2. Kalil › Food › „+ הוסף“ › „סרוק ברקוד“. [no crash; „המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או
+     לחזור ולהוסיף את האוכל בדרך אחרת.“ with „סרוק שוב“; Back returns to Add food and its other ways; nothing written]
+  3. „סרוק שוב“ — the camera app refuses again. [back in Kalil with the same message; the tray unchanged] (F1-64)
   4. Allow the camera again and scan a known product. [the product opens; Log adds it to the tray]
 - **I10 [D]** — Update link, the public app next to the beta, a crash report.
   1. In app.kalil.beta tap Settings › אודות › „עדכון“. [the browser opens the public repo's Latest release with

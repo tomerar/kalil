@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-enum class BarcodePhase { READY, SCANNING, FOUND, NOT_FOUND, NO_BARCODE, OFFLINE }
+enum class BarcodePhase { READY, SCANNING, FOUND, NOT_FOUND, NO_BARCODE, OFFLINE, CAMERA_OFF }
 
 /** [grams] etc. are text as typed. Values per 100 g. */
 data class BarcodeUiState(
@@ -155,6 +155,9 @@ class BarcodeViewModel
                 }
             }
         }
+
+        /** F1-64 (D191-08): the photo way's camera didn't open or took no photo — the screen says so (no crash). */
+        fun cameraUnavailable() = _state.update { it.copy(phase = BarcodePhase.CAMERA_OFF) }
 
         fun retry() = viewModelScope.launch { _state.value.barcode?.let { lookup(it) } }
 

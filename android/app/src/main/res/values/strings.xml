@@ -250,6 +250,7 @@
     <!-- Barcode (T045) -->
     <string name="barcode_scanning">Reading the barcode…</string>
     <string name="barcode_none">No barcode found in the photo. Try again closer, with good light.</string>
+    <string name="barcode_camera_off">The camera didn’t open, or no photo was taken. Scan again, or go back and add the food another way.</string>
     <string name="barcode_scan_again">Scan again</string>
     <string name="barcode_offline">No connection to look the product up. Retry, or fill in the values below.</string>
     <string name="barcode_unknown">Product %1$s isn\'t known yet — add it once and Kalil will remember it.</string>

@@ -61,13 +61,16 @@ fun BarcodeRoute(
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val file = pending?.let(::File)
-        if (ok && file != null) viewModel.photoTaken(file) else file?.delete()
+        if (ok && file != null) {
+            viewModel.photoTaken(file)
+        } else {
+            file?.delete()
+            viewModel.cameraUnavailable() // F1-64: refused or cancelled — never a silent „Reading…“
+        }
         pending = null
     }
     val photoScan = {
-        val (uri, file) = viewModel.target()
-        pending = file.path
-        camera.launch(uri)
+        launchPhotoScan(viewModel::target, camera::launch, { pending = it }, viewModel::cameraUnavailable)
     }
     // 003 U-D-16: a live scanner — point at the code, done. No Play services module → the photo way, as before.
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -93,6 +96,29 @@ fun BarcodeRoute(
         onManual = onManual,
         onSnapLabel = onSnapLabel,
     )
+}
+
+/**
+ * F1-64 (BUG-098, D191-08): the photo way — a camera that can't open (no camera app, a refused permission) never
+ * crashes: the temp file goes and [unavailable] tells him.
+ */
+internal fun launchPhotoScan(
+    target: () -> Pair<android.net.Uri, File>,
+    launch: (android.net.Uri) -> Unit,
+    pending: (String?) -> Unit,
+    unavailable: () -> Unit,
+) {
+    var made: File? = null
+    runCatching {
+        val (uri, file) = target()
+        made = file
+        pending(file.path)
+        launch(uri)
+    }.onFailure {
+        made?.delete()
+        pending(null)
+        unavailable()
+    }
 }
 
 /** Barcode (T045): photo → ML Kit → library / Open Food Facts → amount → log; unknown → manual add. */
@@ -127,6 +153,7 @@ fun BarcodeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (state.phase) {
+                BarcodePhase.CAMERA_OFF -> Message(R.string.barcode_camera_off, onScan)
                 BarcodePhase.READY, BarcodePhase.SCANNING -> Text(
                     stringResource(R.string.barcode_scanning),
                     style = MaterialTheme.typography.bodyLarge,

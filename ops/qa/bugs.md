@@ -2,6 +2,18 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-098 Barcode with no usable camera: an unguarded camera launch, and a dead "Reading…" screen — S3 — status: fixed (device check I09)
+Flow: F40 barcode, I09 (shape: bad)  ·  Build: 1.9.1 finish (drift D191-08)
+Steps: Google's scanner fails (camera denied) → the photo way launches the camera app → none installed, or it
+refuses / is cancelled.
+Expected (manual-tests I09): no crash; a plain message with the ways forward.  Actual: `camera.launch` inside the
+scanner's failure listener was unguarded (ActivityNotFoundException → crash); a refused or cancelled camera left the
+screen on „Reading the barcode…“ with nothing to tap.
+Fix: `launchPhotoScan` guards the launch (the temp file goes); a failed launch or a photo not taken shows
+`barcode_camera_off` „המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או לחזור ולהוסיף את האוכל בדרך אחרת.“ with
+„סרוק שוב“ (new phase CAMERA_OFF); I09's expected result now quotes it.
+Regression tests F164BarcodeNoCameraTest „BUG-098 …“ (3: the guard, en, he).
+
 ### BUG-097 One clock set far ahead dated every later change in the future — S3 — status: verified
 Flow: F64 „שינויים“, F61 change bar (shape: edge)  ·  Build: 1.9.1 finish (fresh review R7)
 Steps: the phone's clock set a year ahead once (a change made then) → the clock set right again → new changes.

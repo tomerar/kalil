@@ -240,6 +240,7 @@
 
     <string name="barcode_scanning">קורא את הברקוד…</string>
     <string name="barcode_none">לא נמצא ברקוד בתמונה. נסה שוב מקרוב ובתאורה טובה.</string>
+    <string name="barcode_camera_off">המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או לחזור ולהוסיף את האוכל בדרך אחרת.</string>
     <string name="barcode_scan_again">סרוק שוב</string>
     <string name="barcode_offline">אין חיבור לחיפוש המוצר. נסה שוב, או מלא את הערכים למטה.</string>
     <string name="barcode_unknown">המוצר %1$s עוד לא מוכר — הוסף אותו פעם אחת וקליל יזכור.</string>
