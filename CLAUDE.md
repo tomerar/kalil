@@ -43,6 +43,10 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
   before building, and `/egm:egm-drift-report` (docs vs code) before every release. EGM never overrides the
   constitution or decisions.
 - EGM artifact directory: docs/reviews
+- **Design** plugin (Anthropic, `anthropics/knowledge-work-plugins`) and **android-skills** plugin (Google,
+  `android/skills`) are declared in `.claude/settings.json` (owner 2026-12-06). Use Design's critique and
+  accessibility review on screenshots at UI checkpoints. Neither overrides the constitution, P1–P16 or
+  design-system.md.
 
 ## Workflow (Spec-Driven Development, Spec Kit layout)
 1. Feature work starts in `specs/###-feature-name/` (spec.md → plan.md → tasks.md).
