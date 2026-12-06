@@ -3422,3 +3422,14 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Final gate @a4a4840: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
   :app:assembleDebug` green — :core 882/882, :app 2107 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture writer),
   goldens verified unchanged; `qa_coverage.py --check` 847/847. Schema 6 / backup format 4 untouched.
+- Fresh review 3 (@adb77b1, RX1–RX5, no S1/S2).
+- F1-71 red: F171TrayStepRecreateTest „RX1 BUG-104 after a recreate with My foods open from Add food, a tab switch
+  still ends its step“ (MainActivity: Food › „+“ › Add food › My foods, `scenario.recreate()`, open-progress intent, a
+  meal per slot logged, Food, Back) — the tray showed the meal. Controls: the same without the tab switch (with and
+  without the recreate) shows it in the tray, so the step survives the recreate and only the watch was lost.
+- F1-71 green: one app-level watch in KalilApp (`DisposableEffect(navController)`, OnDestinationChangedListener) marks
+  `AddFlowSteps.left()` once the Add food entry it saw is off the back stack; AddFlow compares the mark its step opened
+  at. The per-step `whenLeft`, `holds`, the route's dispose check and `inBackStack`/`watchSteps` removed (the app watch
+  covers a pop, „סיום“ and a tab switch whether Add food is composed or not). The lookup is by destination id — the
+  KClass `getBackStackEntry<AddFoodDest>()` read the stack one change late inside the listener (seen while fixing).
+  F171, F170* (2), ui.add.*, F132*, F126*, LoggingFlow*, T612Navigation*, F119* green.

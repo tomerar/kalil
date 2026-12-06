@@ -133,20 +133,19 @@ class AddFlow(
     /**
      * F1-57 (BUG-091, review R1): a step this flow opened (a method, My foods, manual entry) — only its logs are the
      * flow's. Kept while the flow is on the back stack (the Claude app's round trip resumes Add food before the review
-     * logs); a tab switch that saves the flow away ends it ([stepsClosed]) — review 2 RR1: checked on every
-     * destination change, since with a step on top Add food has already left composition.
+     * logs); once the flow leaves it (a pop, „סיום“, a tab switch that saves it away) it ends — review 3 RX1: told by
+     * KalilApp's one back-stack watch ([AddFlowSteps]), which a recreated activity sets up again on its new controller.
      */
-    @Volatile private var stepOpen = false
+    @Volatile private var stepAt: Int? = null
 
-    /** True when no step was open yet — the route then watches the back stack until the flow leaves it (RR1). */
-    fun stepOpened(): Boolean {
-        val first = !stepOpen
-        stepOpen = true
-        return first
+    private val stepOpen get() = stepAt == AddFlowSteps.now
+
+    fun stepOpened() {
+        stepAt = AddFlowSteps.now
     }
 
     fun stepsClosed() {
-        stepOpen = false
+        stepAt = null
     }
 
     /**
@@ -212,5 +211,20 @@ class AddFlow(
         /** The ×N key of a step's log: no list row carries it, so no row gets a mark for it. */
         const val STEP_KEY = "step"
         const val STOP_MS = 5_000L
+    }
+}
+
+/**
+ * Review 3 RX1 (BUG-104): when the Add food flow left the back stack. KalilApp's one OnDestinationChangedListener
+ * (on whichever controller the activity has now) calls [left] once the Add food entry it saw is gone; a step opened
+ * before that is no longer the flow's ([AddFlow.stepOpened]). Process-wide, so an activity recreate keeps it.
+ */
+object AddFlowSteps {
+    private val leaves = java.util.concurrent.atomic.AtomicInteger()
+
+    val now: Int get() = leaves.get()
+
+    fun left() {
+        leaves.incrementAndGet()
     }
 }

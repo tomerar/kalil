@@ -271,6 +271,21 @@ fun KalilApp(
     // V2-02: he left Kalil while a Snap waited for focus — it ends there; a later return never fires it.
     // R3-06: the same while the paste hint shows — Claude never opens from the background.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    // Review 3 RX1 (BUG-104, F1-57): one watch for the app, on the controller this activity has now (a recreate brings
+    // a new one): once the Add food entry it saw leaves the back stack — a pop, „סיום“, a tab switch that saves its
+    // stack away — the steps that flow opened end, whether or not Add food is composed under a step.
+    androidx.compose.runtime.DisposableEffect(navController) {
+        var addFood: String? = null
+        val watch = androidx.navigation.NavController.OnDestinationChangedListener { controller, _, _ ->
+            // By destination id: it reads the back stack as it is now (the KClass lookup reads a state one change late).
+            val now = controller.graph.findNode<AddFoodDest>()
+                ?.let { d -> runCatching { controller.getBackStackEntry(d.id).id }.getOrNull() }
+            if (addFood != null && now != addFood) app.kalil.ui.add.AddFlowSteps.left()
+            addFood = now
+        }
+        navController.addOnDestinationChangedListener(watch)
+        onDispose { navController.removeOnDestinationChangedListener(watch) }
+    }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
@@ -556,8 +571,6 @@ fun KalilApp(
                             onBack = leave,
                             onLogged = {},
                             onDone = leave,
-                            inBackStack = { navController.holds(entry) },
-                            watchSteps = { onLeft -> navController.whenLeft(entry, onLeft) },
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
@@ -915,33 +928,6 @@ internal fun NavHostController.backToAdd() {
  */
 private fun androidx.navigation.NavOptionsBuilder.popUpToToday(save: Boolean = false) =
     popUpTo<TodayRoute> { saveState = save }
-
-/**
- * F1-57: is [entry] still on the back stack (a step pushed on top keeps it; a pop or a tab switch removes it)? Uses the
- * public `getBackStackEntry(destinationId)` — the topmost entry of that destination, which throws when there is none.
- */
-private fun NavHostController.holds(entry: androidx.navigation.NavBackStackEntry): Boolean =
-    runCatching { getBackStackEntry(entry.destination.id).id == entry.id }.getOrDefault(false)
-
-/**
- * Review 2 RR1 (F1-57): calls [onLeft] once [entry] is no longer on the back stack, checked on every destination
- * change — a step pushed on top keeps it; a pop, „סיום“ or a tab switch that saves the stack away removes it.
- */
-private fun NavHostController.whenLeft(entry: androidx.navigation.NavBackStackEntry, onLeft: () -> Unit) {
-    addOnDestinationChangedListener(
-        object : androidx.navigation.NavController.OnDestinationChangedListener {
-            override fun onDestinationChanged(
-                controller: androidx.navigation.NavController,
-                destination: androidx.navigation.NavDestination,
-                arguments: android.os.Bundle?,
-            ) {
-                if (holds(entry)) return
-                controller.removeOnDestinationChangedListener(this)
-                onLeft()
-            }
-        },
-    )
-}
 
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {

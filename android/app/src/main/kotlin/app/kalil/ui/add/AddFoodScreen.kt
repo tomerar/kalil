@@ -69,24 +69,14 @@ fun AddFoodRoute(
     viewModel: AddFoodViewModel = hiltViewModel(),
     /** 007 FR-M05 / A-14: manual entry with the typed name (or kcal) and the meal. */
     onManual: (MealSlot?, String?, String?) -> Unit = { slot, _, _ -> onMethod(CaptureMethod.MANUAL, slot) },
-    /** F1-57: whether this screen's entry is still on the back stack (false once a tab switch saved it away). */
-    inBackStack: () -> Boolean = { true },
-    /**
-     * Review 2 RR1: called when the flow's first step opens; calls its argument once this screen's entry leaves the
-     * back stack (checked on every destination change — with a step on top this screen is not composed).
-     */
-    watchSteps: (onLeft: () -> Unit) -> Unit = {},
     /** 011 T609: „סיום“ / Back — leaves the flow to where it started (every item is already saved). */
     onDone: () -> Unit = onBack,
 ) {
-    // F1-57 (BUG-091): a step opened from here is the flow's; leaving the back stack ends it (a tab switch keeps
-    // this view model, but logs on the other tab are not the flow's).
+    // F1-57 (BUG-091): a step opened from here is the flow's until the flow leaves the back stack (a tab switch keeps
+    // this view model, but logs on the other tab are not the flow's) — RX1: KalilApp's one watch ends it.
     val step: (() -> Unit) -> Unit = { open ->
-        if (viewModel.flow.stepOpened()) watchSteps(viewModel.flow::stepsClosed)
+        viewModel.flow.stepOpened()
         open()
-    }
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose { if (!inBackStack()) viewModel.flow.stepsClosed() }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logged by viewModel.logged.collectAsStateWithLifecycle()

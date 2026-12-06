@@ -2,6 +2,20 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-104 After a rotation with a step open, a tab switch no longer ended Add food's step — S3 — status: verified
+Flow: F37 add food, F61 tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 3 RX1)
+Steps: Food › „+“ › Add food → My foods → rotate (or dark mode / language: no `configChanges`, the activity is
+recreated) → a notification switches tab (open progress) → a meal logged on Today → back to Food → Add food.
+Expected: an empty tray.  Actual: the meal was in the tray (BUG-103 again) — F1-70's listener sat on the old
+NavHostController; the recreated activity has a new one, and with a step on top Add food is not composed, so nothing
+watched it.
+Fix: one app-level watch in KalilApp — a `DisposableEffect(navController)` with an `OnDestinationChangedListener`
+(public API, set up again on every new controller) that marks `AddFlowSteps.left()` once the Add food entry it saw is
+off the back stack (looked up by destination id); `AddFlow` keeps the mark it opened its step at. The per-step
+listener (`whenLeft`), `holds`, the route's dispose check and its `inBackStack`/`watchSteps` parameters are gone.
+Regression test F171TrayStepRecreateTest (MainActivity, `ActivityScenario.recreate()` with My foods on top);
+F170TrayStepTabSwitchTest (2) still green.
+
 ### BUG-103 After a tab switch with a step open, a meal logged elsewhere came back in Add food's tray — S3 — status: verified
 Flow: F37 add food, F61 tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 2 RR1)
 Steps: Food › „+ הוסף“ (lunch) → My foods → a notification switches tab (`popUpToToday(save = true)`, e.g. open progress)
