@@ -340,7 +340,8 @@ arrow is announced as disabled.
   end of the revert; the undo of the close itself never asks (owner 2026-12-04, D11-03).
 - The home Food card on a closed today shows the pill „היום סגור ✓ · פתח מחדש“ in place of „+ הוסף“ (one tap
   reopens, journaled, „בטל“ in the bar; `day_locked_pill`, drift D11-15). The next-step usual and „משהו אחר“ ask
-  first: „היום סגור. לפתוח ולהוסיף?“ → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
+  first: „‹יום› סגור. לפתוח אותו ולהוסיף?“ (F1-37, 1.9.1: the question always names its day, e.g. „יום שבת · 7.11
+  סגור. לפתוח אותו ולהוסיף?“) → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
 - The same question for food from outside: a Claude import (the block stays importable on „ביטול“), „צלם לאחר כך“ and
   the launcher shortcut (no photo taken on „ביטול“), the widget and notification food actions, „העתק להיום“ and a
   move/copy into the closed day. A notification or widget action writes nothing in the background; its question

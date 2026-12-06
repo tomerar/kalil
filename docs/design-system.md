@@ -295,7 +295,8 @@ Spec, colours and the generator: `docs/brand/README.md`.
   Horizontal swipe changes the day only on the Food day header, never on rows.
 - **A closed day locks food (D-94).** On a closed day Food shows „היום סגור ✓ · פתח מחדש“ (a tonal row, 48 dp, one
   tap, journaled) in place of „+ הוסף“; a row's ⋮ offers only „פתח מחדש כדי לערוך“ and „העתק להיום“ (no „העתק להיום“
-  when the closed day is today). Food from outside asks „היום סגור. לפתוח ולהוסיף?“ (AlertDialog, confirm first).
+  when the closed day is today). Food from outside asks „‹יום› סגור. לפתוח אותו ולהוסיף?“ (AlertDialog, confirm
+  first; F1-37, 1.9.1: the question always names its day, e.g. „יום שבת · 7.11 סגור. לפתוח אותו ולהוסיף?“).
   Plain water stays open; a drink with calories locks like food.
 - **`AreaCard`** (`ui/components/AreaCard.kt`): `surfaceContainerLow`, shape `large` (Part A §F), 16 dp padding,
   min height 72 dp; a 40 dp icon tile tinted with the area's data colour (Part A §B: calories for Food, water,

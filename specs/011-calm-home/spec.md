@@ -364,8 +364,9 @@ Goes into design-system §P with D-86.
     again. The close itself can be undone (in the sheet and in the bar).
   - Food arriving from outside for a closed day (Claude import, „צלם לאחר כך“, a notification, the widget, „העתק
     להיום“, the launcher shortcut, a move/copy from another day) is never saved silently and never lost: Kalil asks
-    „היום סגור. לפתוח ולהוסיף?“ (open and add / cancel); cancel keeps the item where it was (a pending photo stays
-    pending, a Claude block stays importable).
+    „‹יום› סגור. לפתוח אותו ולהוסיף?“ (open and add / cancel); cancel keeps the item where it was (a pending photo
+    stays pending, a Claude block stays importable). F1-37 (1.9.1): the question always names its day, e.g. „יום שבת ·
+    7.11 סגור. לפתוח אותו ולהוסיף?“.
     The widget and the quick-settings tile cannot ask: a calorie cup there on a closed day writes nothing and posts a
     notice „היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב.“
     (`drink_not_saved_day_closed`, F1-21 / F1-61); its tap opens Kalil — the ask shows there while the phone still
@@ -375,13 +376,13 @@ Goes into design-system §P with D-86.
 
 ### 2026-12-04 (owner, binding: D-94 follow-ups)
 - A drink with calories (juice, milk, a latte — the water row's linked food entry) **locks like food** on a closed day
-  and asks „היום סגור. לפתוח ולהוסיף?“; plain water stays open. This also covers a meal that holds a drink item.
+  and asks „‹יום› סגור. לפתוח אותו ולהוסיף?“; plain water stays open. This also covers a meal that holds a drink item.
 - A meal action inside a notification on a closed day writes nothing; the ask waits until Kalil opens while the phone
   still keeps it in memory — else he taps the action again (owner (a) 2026-12-04; drift D11-16).
 
 ### 2026-12-04 (owner, binding: drift rulings D11-03, D11-05, D11-07, D11-08; D-94 follow-ups 2)
 - **D11-03 Undo, redo and restore into a closed day ask.** An undo, a redo („הוסף שוב“) or a restore from „נמחקו
-  לאחרונה“ that would put food into a closed day asks „היום סגור. לפתוח ולהוסיף?“ like any food entering a closed day.
+  לאחרונה“ that would put food into a closed day asks „‹יום› סגור. לפתוח אותו ולהוסיף?“ like any food entering a closed day.
   The rule (`DayLock.lockedDay`): a revert is blocked only when the day **remains closed at the end of its group**. A
   revert that opens the day (the undo of a close, including a close that logged estimated food in the same group)
   always passes, and so does the redo of a close. After „פתח והוסף“ the revert runs once.
