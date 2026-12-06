@@ -14,7 +14,7 @@
 - is logged in `ops/questions.md` ("assumed, to confirm");
 - is asked once, at the end.
 
-The five points in spec › Clarifications › Assumed are logged by T660.
+The three open points in spec › Clarifications › Assumed are logged by T660 (chart direction and the „+“ tap were confirmed by the owner on 2026-12-06).
 
 **Rules**
 - **No schema or backup change.** If a task seems to need one: stop it, log it, and take the no-schema route. kalil-migration is used only to *prove* nothing changed (SC-V7).
@@ -36,7 +36,7 @@ The five points in spec › Clarifications › Assumed are logged by T660.
 - [ ] **T660 STEP 0**
   - **Goldfish review:** an EGM review (fresh context) of spec, plan, ux-flows, copy, tasks, qa-flows and mockups.html. Accepted findings go to `## Amendments` (binding), and the review goes to `docs/reviews/`.
   - **Re-check:** every file:line in plan.md against `main`. Mark each "re-checked T660".
-  - **Assumptions:** log the five spec assumptions in `ops/questions.md`.
+  - **Assumptions:** log the three open spec assumptions in `ops/questions.md`.
   - **Screen map:** `specs/014-pro-redesign/screen-map.md`. For every screen and sheet in the app, record:
     - what it shows today;
     - its 1.9.4 owner FR;

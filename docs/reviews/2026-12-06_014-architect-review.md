@@ -45,7 +45,5 @@
 | 24 | Low | tasks.md: the assumptions were not logged; SC-V7 had no task; new calculations had no `:core` task | T660 logs the assumptions and builds the function table; T687 proves SC-V7; **T690** for GoalProgress, WalkSuggestion, BackupFreshness and FastWeek |
 | 25 | Low | Claude cards lost actions, quick replies and feedback; table row behaviour was undefined; old weigh-ins were unreachable without "ALL" | FR-V42 keeps them, with chips from `cardJson`; FR-G07 row behaviour by topic; Weight › „כל השקילות“ |
 
-**What the owner still decides** (asked once, at the end of the build):
-1. **Chart direction:** today on the right (kept, R-02), or on the left (the v4 look; needs an R-02 amendment).
-2. **The „+“ tap:** the full sheet (kept), or Add food directly.
-3. **The other three assumptions** in spec › Clarifications: the topics, ±10 % and the year range.
+**Owner answers, 2026-12-06:** chart direction = today on the right (R-02 kept); the „+“ tap = the full sheet.
+**Still assumed, asked at the end of the build:** the other three assumptions in spec › Clarifications: the topics, ±10 % and the year range.

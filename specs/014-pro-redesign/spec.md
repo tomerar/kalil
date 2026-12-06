@@ -502,9 +502,13 @@ The v4 mockup is binding for look and feel. In these points this text wins, and 
 - Navigation: a floating bar and a „+“.
 - v4 approval: „ואו מצויין“. Charts: professional, with breakdowns, the option to open them, and all the data visible.
 
+### 2026-12-06 (owner, after the architect review)
+- **Chart direction:** today on the right, as in 1.9.3 (R-02 kept). Confirmed.
+- **The „+“ tap:** opens the full „+“ sheet; long-press = the Claude camera. Confirmed.
+
 ### Assumed, to confirm (T660 logs these in `ops/questions.md`; the builder asks at the end)
-1. **Chart direction:** today on the right, as in 1.9.3 (R-02). The other option is today on the left, as in the v4 mockup, which would need an owner amendment of R-02.
-2. **„+“ on Today:** a tap opens the full „+“ sheet, as on the other tabs. The other option is that it opens Add food directly, which loses the sheet's other entries from one tap.
+1. ~~Chart direction~~: confirmed 2026-12-06 (above).
+2. ~~„+“ tap~~: confirmed 2026-12-06 (above).
 3. **Progress topics:** קלוריות · משקל · צעדים · חלבון (D-107).
 4. **The "near target" band** for calories is ±10 % of the day's target.
 5. **The year range** is the last 12 months. Older days live in the full view's table, Food's 📅 list and „כל השקילות“.
