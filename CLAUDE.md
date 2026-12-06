@@ -25,6 +25,8 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/009-medication-support/` — **P13 optional by default** (1.8.0, D-78…D-85; Draft until the owner answers NC-1…NC-8): research, gaps G-1…G-15, spec FR-RX01…RX73, plan (schema 5, backup format 4, repo scope), tasks T560–T575, qa-flows F46–F52
 - `specs/010-launch-readiness/` — **public launch fixes (1.8.1)** from `docs/reviews/2026-12-03_pre-launch-review.md` (K-1…K-42): spec FR-L01…L56, tasks T580–T596, qa-flows F53–F57; owner answers NC-1…NC-6 first
 - `specs/011-calm-home/` — **P14 home summarizes, areas edit, every change can be reversed** (1.9.0, D-86…D-90): research + design-research + handoff, spec FR-H01…H73, plan (schema 6 `change_journal`), data-model, ux-flows, copy, gaps, mockups.html (approve first), tasks T600–T614, qa-flows F60–F65; design-system §P
+- `specs/012-watch-and-finish/` — **P15 the watch fills in, never decides** (1.9.2, D-95…D-98): spec FR-W01…W73 (watch workouts, sleep line, Food item rows D11-06, add-flow D11-10, corrupt-DB A-25), plan (no schema change), tasks T620–T635, qa-flows F66–F70, copy, mockups
+- `specs/013-bubble-brand/` — **P16 calm brand, colourful data** (1.9.3, D-99…D-102): the Kalil bubble (ChatGPT art in `docs/brand/bubble/chatgpt/`), „על קליל“ + `docs/nutrition-method.md`, safer calculations (early weeks, sedentary default, safety check with nothing stored); spec FR-B/I/C, plan, tasks T640–T652, qa-flows F71–F76, copy
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -193,6 +195,12 @@ Android project lives in `android/`.
   Schema 6 (`MIGRATION_5_6`, CREATE only; `FROZEN_V6_SHA256` set), backup format 4. Fresh review (R1–R19) + EGM drift
   (D11-01…D11-25) fixed; QA 820/820 incl. F60–F65, SC-H3/SC-H4 tap tests. Local beta 1.9.0-beta.114 as a chat file;
   next run number 115. 1.9.1: item rows (D11-06), add-flow details (D11-10).
+- 2026-12-05: 012 specced (1.9.2, after the 1.9.1 finish): workouts + sleep from the watch via Health Connect (P15,
+  D-95…D-98; calories burned never), Food item rows (D11-06), add-flow details (D11-10), corrupt-DB protection (A-25).
+  No schema/backup change. R10/R18 stay as built (owner (a)); the day list already exists. Builder: `ops/watch-prompt.md`.
+- 2026-12-05: 013 specced (1.9.3, after 1.9.2): the Kalil bubble replaces the aperture mark (D-99, P16 D-100; tagline „קליל. ושבע.“; all art from ChatGPT,
+  approved preview), „על קליל“ with „איך קליל מחשבת“ + `docs/nutrition-method.md` (D-101; no dietitian claim until reviewed), safer calculations
+  never enforced (D-102). No schema/backup change. Owner answers Q1–Q4 (calm places, brand theme, tagline, everything in 1.9.3). Builder: `ops/brand-prompt.md`.
 - 2026-12-06: 1.9.1 finish pass (fixes only, no features; `ops/qa/finish-1.9.1.json`): 69 bugs fixed with regression
   tests (BUG-035…BUG-105; BUG-089 → 1.9.2, BUG-086 not reproduced), journeys J1–J20, flow × shape pass, four fresh
   reviews + EGM drift + ponytail, dead 1.8 code removed; flaky tests root-caused (T473, T610 deadlock, F07, F01, T608),

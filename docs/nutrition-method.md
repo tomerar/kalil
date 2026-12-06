@@ -1,0 +1,105 @@
+# How Kalil calculates — method and sources
+
+**Status:** written by the architect, 2026-12-05, for 013 / v1.9.3.
+- **Not yet reviewed by a licensed clinical dietitian.** Until the Review section below is signed, the app may say only „מבוסס על הנחיות מקצועיות“ (based on professional guidelines), never „מאושר ע״י דיאטנים“ (R74).
+- **Single source:** this file is the source for the in-app page „איך קליל מחשבת“ (013 FR-I01), and its Constants table is checked against the code by a test (013 SC-C3).
+- **Medical stance:** Kalil is a self-tracking tool for healthy adults. It does not diagnose or treat anything, and it is not a diet plan.
+
+## 1. Daily calories: the starting target
+1. **Resting expenditure (BMR):** the Mifflin-St Jeor equation.
+   - BMR = 10·kg + 6.25·cm − 5·age + 5 (men) / −161 (women).
+   - Why: a systematic review found it the most accurate of the common equations for both non-obese and obese adults. It is within ±10 % of measured values for most, but not all, people.
+   - Sources: Mifflin MD et al., *Am J Clin Nutr* 1990;51:241–7. Frankenfield D et al., *J Am Diet Assoc* 2005;105:775–89.
+2. **Activity:** BMR × a standard activity factor.
+   - The factors: sedentary 1.2, light 1.375, moderate 1.55, active 1.725.
+   - These are the widely used multipliers. People tend to overestimate their activity, so since 1.9.3 onboarding preselects sedentary and says so (013 FR-C02).
+   - The result is maintenance: the calories that keep weight stable.
+3. **Deficit:** to lose weight, the target is maintenance minus a deficit. The deficit is the **smallest** of three things:
+   - the chosen pace × 7,700 kcal/kg ÷ 7;
+   - 1 % of body weight per week × 7,700 ÷ 7;
+   - 1,000 kcal/day.
+   - Why: a 500–750 kcal/day deficit and about 0.5–1 kg/week is the range in the AHA/ACC/TOS adult obesity guideline. The 1 %-of-body-weight cap protects smaller people.
+   - Source: Jensen MD et al., 2013 AHA/ACC/TOS Guideline, *Circulation* 2014;129(25 Suppl 2):S102–38.
+4. **Safety floor:** the target is never below the floor.
+   - The floor is max(1,200, BMR) rounded to 50 kcal. It can be changed in Settings between 1,000 and 3,000, with a warning under 1,200.
+   - Why: the same guideline's typical diets are 1,200–1,500 kcal/day for women and 1,500–1,800 for men. Eating under one's own BMR is not advised without supervision.
+5. **Never above maintenance:** while losing weight, the target is never higher than maintenance (D-91, Constitution 1.3.1).
+
+## 2. The weekly learning (adaptive expenditure)
+Equations can be off by 10 % or more, so once a week Kalil checks itself against reality.
+- **Data:** it uses the last 21 days of food logged on *complete* days and the change in the smoothed weight trend.
+- **Formula:** observed expenditure = average intake − (trend change × 7,700 ÷ days).
+- **Smoothing:** new estimate = 0.7 × previous + 0.3 × observed.
+- **Limit:** the target moves at most 150 kcal per week. The deficit cap and the floor always apply again.
+- **When it runs:** only with ≥ 14 days of history, ≥ 10 complete days in the last 14, and weigh-ins at least 7 days apart.
+- **Since 1.9.3, the first 14 days after the plan starts are ignored.**
+  - Why: early loss is mostly water and glycogen, which would make expenditure look higher than it is.
+  - The 7,700 kcal/kg rule is a population approximation that fits weeks-long changes better than the first days.
+  - Source: Hall KD et al., *Lancet* 2011;378:826–37.
+
+## 3. The weight trend
+Daily weight jumps with water, salt and the scale.
+- **The trend line:** an exponential moving average (α = 0.1, about a 10-day memory).
+- **Outliers:** a weigh-in more than 2 kg from the trend is set aside unless you typed it yourself.
+- **Status:** this is a practical smoothing method, not a clinical one.
+
+## 4. Protein
+- **The target:** 1.6 g per kg of *goal* weight, rounded to 5 g.
+- **Why:** during a calorie deficit, 1.2–1.6 g/kg/day helps keep lean mass and fullness.
+  - Sources: Leidy HJ et al., *Am J Clin Nutr* 2015;101:1320S–1329S. Morton RW et al., *Br J Sports Med* 2018;52:376–84.
+- **Kidney disease:** this target is not suitable. The safety check offers 0.8 g/kg (013 FR-C03).
+  - Source: KDIGO 2020 Clinical Practice Guideline for Nutrition in CKD (with KDOQI), *Am J Kidney Dis* 2020;76(3 Suppl 1):S1–S107.
+
+## 5. Water, steps, BMI
+- **Water:** the default is 2,500 ml from drinks, adjustable. EFSA's adequate total water intake is 2.0 L/day for women and 2.5 L/day for men, food included.
+  - Source: EFSA NDA Panel, *EFSA Journal* 2010;8(3):1459.
+- **Steps:** the default is 8,000 a day. Mortality benefit levels off around 6,000–8,000 steps (age ≥ 60) and 8,000–10,000 (under 60).
+  - Source: Paluch AE et al., *Lancet Public Health* 2022;7:e219–28.
+- **BMI note:** a goal under BMI 18.5 gets a gentle warning, and under 18 years of age the app shows a note.
+  - Source: WHO BMI classification.
+
+## 6. Safety check (since 1.9.3, nothing stored)
+- **The questions:** pregnant or trying · breastfeeding · eating disorder now or before · insulin or a medicine that can cause low sugar · kidney disease.
+- **What it does:** each answer leads to an explanation and an *offer* the user may decline. Answers are never stored.
+- **The offers and why:**
+  - **Pregnancy:** no weight-loss deficit; offer maintenance. ACOG advises against weight loss during pregnancy.
+  - **Breastfeeding:** a gradual pace (≤ 0.5 kg/week) and at least about 1,800 kcal/day, after milk supply is established. Source: Academy of Nutrition and Dietetics position on lactation.
+  - **Eating disorder:** recommend professional support before calorie tracking. Source: NICE NG69 (2017).
+  - **Insulin or sulfonylureas:** a deficit can cause low blood sugar, so talk to a doctor first; doses may need adjusting. Source: ADA Standards of Care in Diabetes.
+  - **Kidney disease:** protein 0.8 g/kg (see §4).
+
+## Constants (checked against the code by a test — keep in sync)
+| name | value | where |
+|---|---|---|
+| Mifflin kg factor | 10.0 | `TargetCalculator.KG` |
+| Mifflin cm factor | 6.25 | `TargetCalculator.CM` |
+| Mifflin age factor | 5.0 | `TargetCalculator.AGE` |
+| Mifflin male constant | 5.0 | `TargetCalculator.MALE` |
+| Mifflin female constant | -161.0 | `TargetCalculator.FEMALE` |
+| kcal per kg | 7700.0 | `TargetCalculator.KCAL_PER_KG` |
+| max deficit kcal/day | 1000.0 | `TargetCalculator.MAX_DEFICIT_KCAL` |
+| max weekly loss fraction | 0.01 | `TargetCalculator.MAX_WEEKLY_LOSS_FRACTION` |
+| protein g/kg goal weight | 1.6 | `TargetCalculator.PROTEIN_G_PER_KG` |
+| min default floor kcal | 1200 | `SafeTarget.MIN_DEFAULT_FLOOR` |
+| floor range | 1000–3000 | `SafeTarget.FLOOR_MIN`, `SafeTarget.FLOOR_MAX` |
+| adaptive window days | 21 | `AdaptiveTdee.WINDOW_DAYS` |
+| adaptive min history days | 14 | `AdaptiveTdee.MIN_HISTORY_DAYS` |
+| adaptive min complete of last 14 | 10 | `AdaptiveTdee.MIN_COMPLETE_RECENT` |
+| adaptive max weekly change kcal | 150 | `AdaptiveTdee.MAX_WEEKLY_CHANGE` |
+| adaptive smoothing keep/new | 0.7 / 0.3 | `AdaptiveTdee.KEEP`, `AdaptiveTdee.NEW` |
+| early weeks skipped (days) | 14 | `AdaptiveTdee.EARLY_SKIP_DAYS` (new in 1.9.3) |
+| trend alpha | 0.1 | `WeightTrend.ALPHA` |
+| trend outlier kg | 2.0 | `WeightTrend.OUTLIER_KG` |
+| underweight BMI | 18.5 | `GoalCheck.HEALTHY_BMI_MIN` |
+| adult age | 18 | `GoalCheck.ADULT_AGE` |
+| activity factors | 1.2 / 1.375 / 1.55 / 1.725 | `ActivityLevel` |
+| kidney protein g/kg | 0.8 | `SafetyCheck.KIDNEY_PROTEIN_G_PER_KG` (new) |
+| breastfeeding max pace / min floor | 0.5 / 1800 | `SafetyCheck` (new) |
+
+Private constants that the test must read become `internal` (no behaviour change).
+
+## Review (owner item)
+- **Reviewer:** licensed clinical dietitian (דיאטנית קלינית), name, licence number and date.
+- **Scope:** §1–§6 and the in-app text of „איך קליל מחשבת“ (013 copy.md §2).
+- **Outcome:** ☐ approved as is · ☐ approved with changes (listed here) · ☐ not approved.
+- **Until this is signed:** the app's wording stays „מבוסס על הנחיות מקצועיות“.
