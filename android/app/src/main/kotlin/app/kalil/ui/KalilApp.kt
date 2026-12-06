@@ -277,7 +277,7 @@ fun KalilApp(
     androidx.compose.runtime.DisposableEffect(navController) {
         var addFood: String? = null
         val watch = androidx.navigation.NavController.OnDestinationChangedListener { controller, _, _ ->
-            // By destination id: it reads the back stack as it is now (the KClass lookup reads a state one change late).
+            // By destination id: the back stack as it is now (the KClass lookup reads it one change late).
             val now = controller.graph.findNode<AddFoodDest>()
                 ?.let { d -> runCatching { controller.getBackStackEntry(d.id).id }.getOrNull() }
             if (addFood != null && now != addFood) app.kalil.ui.add.AddFlowSteps.left()
