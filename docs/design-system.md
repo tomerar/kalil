@@ -381,7 +381,31 @@ Spec, colours and the generator: `docs/brand/README.md`.
 - **Mark:** the bubble, from the ChatGPT files in `docs/brand/bubble/chatgpt/`. It serves as the launcher icon (adaptive: foreground, ink-gradient background and monochrome), the notification glyph `ic_stat_kalil` (medication notifications use the plain glyph `ic_stat_plain`, without a face), and the splash (ink background, one blink in the first frame).
 - **Wordmark and tagline:** „קליל“ / "Kalil" in Rubik ExtraBold. The tagline „קליל. ושבע.“ appears only on the welcome, onboarding and About.
 - **`KalilBubble(kind, size)`:** sizes are SMALL 40 dp (area header, at the title's start), MEDIUM 72 dp (sheets, cards) and LARGE 160 dp (empty states, onboarding, recovery). The idle float is ±2 % over 3 s, with a soft pulse for GLOW. Nothing moves under reduce-motion, off-screen or in the background. It is decorative unless it carries a state.
-- **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; on Today's home cards; on medication screens or notifications; twice on one screen; with a sad or angry face.
+- **Header bubble (1.9.4, D-104, amends D-100):** one 56 dp bubble (`BubbleSize.HEADER`) in the shared header of Today, Food, Progress, More and the area screens. It reacts to actions and time only, never to values (§R).
+- **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; inside Today's cards or tiles; on medication screens or notifications; twice on one screen; with a sad or angry face.
+
+### R. A professional tool with a face (P17, 014, D-103…D-108)
+- **P17 one colour per area, data you can read.** Spec: `specs/014-pro-redesign/` (spec, plan, ux-flows, copy, mockups.html, screens/).
+- **Area roles:** `KalilAreaColors` (accent, container, onContainer, track) in light and dark, the same in every theme. Values are in plan §1.1.
+  - Contrast: onContainer ≥ 4.5:1, accent marks ≥ 3:1.
+  - Area colour is never the only channel: the name and icon are always shown, and no chart plots two areas.
+  - Dark macros: protein `#A07CFF`, carbs `#2FA8C8`, fat `#BE9220`.
+- **Shapes:** small 12, input 16, FAB 22, **card and tile 28**, sheet 32, hero media 40, and pills full. No shadows except the floating nav, the FAB, the sheets and the change bar.
+- **Type:** display 56/800, hero number 40/800 (proportional figures), screen title 26/800, card title 20/700, axis 10.5 (tabular).
+- **Motion:** `MotionScheme.expressive()`.
+  - Tokens: spatial fast 350 / default 500 / slow 650 ms, rings 1,100 ms, effects 150–300 ms, stagger 60 ms (cap 6), count-up 600–900 ms.
+  - Reduce motion: fades or nothing.
+  - Nothing animates off-screen or in the background.
+- **The frame:** a floating pill nav (64, 16 from the bottom; ink, dark `#1B332B`; selected = mint pill) and a 64 „+“ FAB (mint, corner 22). The nav hides on scroll down, but never while the change bar shows.
+- **The save moment** (every save): FAB `+` → ✓, the bubble hops (NICE_JOB 1.8 s), the numbers count up, the change bar. Haptic CONFIRM.
+- **Charts:** one `KalilChart`.
+  - The readout above the plot (no floating tooltip); ranges week · month · 3 months · year.
+  - A value axis on the right with 3–4 round ticks; hairline solid grid; a goal line 1.5 at ink 55 % with its value bold on the axis.
+  - Bars ≤ 24 wide, 4 rounded top, from 0; today at 45 %; an unlogged day is a grey dot; over target in the same colour.
+  - Today on the left.
+  - Tap or drag to read, with `SEGMENT_TICK` per day; „⤢“ opens the full view with a table.
+  - Never: dashed grid, a second axis, two areas in one chart.
+- **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action.
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
