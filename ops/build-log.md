@@ -3273,3 +3273,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-54 (P5-10, BUG-087): no unit test reaches the ring's text (clearAndSetSemantics) — before/after compared in the
   goldens: today_over 100 % caption ~8 sp → body size on three lines; 200 % fraction off the stroke. KalilRing hero:
   caption maxLines 3, +8 dp margin at ≥ 1.5×. Re-recorded today_over_*_100pct and the 200 % home goldens.
+- F1-55 red: CopyLintTest „BUG-088 P5-12 no oops, mistake or careful in any Hebrew string“ — [weight_unusual,
+  weigh_unusual_text].
+- F1-55 green: the two Hebrew strings reworded (a swapped digit / fix the number); i18n.* (parity, copy lint) green;
+  goldens byte-identical.

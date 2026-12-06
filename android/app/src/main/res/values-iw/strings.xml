@@ -366,7 +366,7 @@
     <string name="weekly_not_enough">רק %1$d מתוך 14 הימים האחרונים היו מלאים (צריך %2$d), ולכן שום דבר לא השתנה. רשום הכול או סמן ימים כמלאים — בשבוע הבא זה יהיה מדויק יותר.</string>
     <string name="weekly_goal_reached">הגעת למשקל היעד 🎉 עבור לשמירה במסך ההתקדמות כדי לשמור עליו.</string>
     <string name="weekly_regain">המגמה שלך גבוהה ביותר מ-1.5 ק״ג מהיעד כבר שבוע. כמה ימים מסודרים יחזירו אותה — היעד שלך מכוון לזה.</string>
-    <string name="weight_unusual">זה יותר מ-2 ק״ג מהמגמה שלך — טעות הקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.</string>
+    <string name="weight_unusual">זה יותר מ-2 ק״ג מהמגמה שלך — אולי ספרה התחלפה בהקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.</string>
     <string name="weight_save_anyway">שמור בכל זאת</string>
     <string name="progress_empty_title">עדיין אין שקילות</string>
     <string name="progress_empty_body">שקול את עצמך כמה בקרים השבוע — קו המגמה מחליק את תנודות המים היומיות.</string>
@@ -1425,7 +1425,7 @@
     <string name="claude_wiz_step0">0. רק פעם אחת: מקום פרטי לנתונים שלך ב-GitHub (דלג אם כבר יש לך kalil-data)</string>
     <string name="claude_wiz_create_repo">צור את kalil-data ב-GitHub</string>
     <string name="weigh_unusual">עוד לא נשמר: %1$s רחוק מהמשקל האחרון (%2$s)</string>
-    <string name="weigh_unusual_text">לחץ כדי לבדוק בקליל — לשמור, או לתקן טעות הקלדה.</string>
+    <string name="weigh_unusual_text">לחץ כדי לבדוק בקליל — לשמור, או לתקן את המספר.</string>
     <string name="claude_meal_fat_included">השמן או הרוטב ש-Claude הניח כבר כלולים במספרים — הוסף רק אם היה יותר.</string>
     <string name="weigh_ins_title">שקילות</string>
     <string name="weigh_ins_open">כל השקילות — לתקן או להסיר</string>

@@ -258,4 +258,18 @@ class CopyLintTest {
             .filter { "swipe" in it || "gesture" in it }
         assertThat(swipeKeys).isEmpty()
     }
+
+    /**
+     * P5-12 (BUG-088): the calm-copy words are checked on every Hebrew key, not only 011's prefixes — „טעות הקלדה“
+     * in the weigh-in warning slipped past. A word counts with a one-letter prefix („בטעות“, „ושים לב“), not inside
+     * another word („ישים לב“ = "will notice").
+     */
+    @Test
+    fun `BUG-088 P5-12 no oops, mistake or careful in any Hebrew string`() {
+        val name = Regex("""name="([^"]+)"""")
+        val banned = listOf("אופס", "טעות", "שים לב").map { Regex("(?<![\\u05D0-\\u05EA])[בהולמשכ]?$it") }
+        val bad = values("values-iw").filter { (_, text) -> banned.any { it.containsMatchIn(text) } }
+            .map { (attrs, text) -> name.find(attrs)?.groupValues?.get(1) to text }
+        assertWithMessage("Hebrew strings with a judging word").that(bad).isEmpty()
+    }
 }

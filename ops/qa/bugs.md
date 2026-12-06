@@ -2,6 +2,18 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-088 „טעות הקלדה“ in the weigh-in warning and its notification — S4 — status: verified
+Flow: F04 weigh-in (unusual value), Constitution IV copy (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review
+P5-12)
+Steps: Hebrew → log a weight more than 2 kg from the trend (in the app, or from the weigh-in notification).
+Expected: calm, non-judging copy — 011's list bans „אופס“, „טעות“, „בטעות“, „שים לב“.
+Actual: weight_unusual „… — טעות הקלדה, או שינוי אמיתי …“ and weigh_unusual_text „… או לתקן טעות הקלדה.“ — the T613
+lint checked only 011's key prefixes.
+Fix: CopyLintTest „BUG-088 P5-12 no oops, mistake or careful in any Hebrew string“ checks every values-iw key (a word
+with a one-letter prefix counts; „ישים לב“ = "will notice" doesn't) — red before on exactly these two keys. Copy:
+„… — אולי ספרה התחלפה בהקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.“ and „לחץ כדי לבדוק בקליל —
+לשמור, או לתקן את המספר.“ (English unchanged: "a typo … fix a typo"). No doc quoted them; goldens unchanged.
+
 ### BUG-087 The hero ring: „1,130 / 1,950 kcal“ touching the stroke at 200 %; the over-target caption ~8 sp — S4 — status: verified
 Flow: F65 home hero, US-D over target, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-10)
 Steps: home at 200 % text; home on a day over target at 100 %.
