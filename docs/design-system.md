@@ -330,6 +330,8 @@ Spec, colours and the generator: `docs/brand/README.md`.
   **Built in 1.9.2 (012 T630, FR-W60…W63, A-32):** a tap on an item edits it (one tap from the expanded tray, a
   `Role.Button` row with the click label „ערוך“): a one-item entry opens the item editor of Food's one edit sheet, a
   multi-item entry the meal editor; both close back onto the tray. The ✕ stays.
+  *Amended in 1.9.4 (014 FR-V31): a floating 64 dp pill (corner full, ink) above the content instead of docked; logic
+  unchanged — each „+“ saves at once and „סיום“ only closes the flow (§R).*
 - **„סרוק עוד“** (012 FR-W62, `MealTray.ScanMore`): after a barcode log of the flow, a `FilledTonalButton`
   (QrCodeScanner icon, 48 dp, full width) is the tray's first line, above the meal line, for 10 s — the timer only
   (another tray action leaves it); with TalkBack on it never times out (WCAG 2.2.1). It opens the scanner again.
@@ -358,13 +360,20 @@ Spec, colours and the generator: `docs/brand/README.md`.
 - **Bottom bar:** M3 `ShortNavigationBar` (64 dp, `EqualWeight`), 4 items: Today · Food · Progress · More, filled
   icons when selected, labels always shown. The Claude unread badge is a small dot on More (no number). It is hidden in
   the add flow, where the meal tray takes its slot.
+  *Replaced in 1.9.4 by the floating pill nav (§R, D-105): same four items and routes, it never hides, and the
+  Claude dot stays on More.*
 - **One primary action per screen (C5).** Food has the FAB (56 dp, bottom-end = bottom-left in Hebrew) as its only
   filled primary. **Today has no FAB** (FR-H05): it would cover the end-side pill of the card behind it and duplicate the
   Food card's „+ הוסף“; there the next-step button and every card pill are `FilledTonalButton`.
+  *Amended in 1.9.4 by D-109: the 64 dp „+“ FAB is part of the frame on all four tabs, Today included (tap = the
+  „+“ sheet, long-press = the Claude camera). It belongs to the frame, not the screen; Today's own primary action stays
+  the next-step card, and screen padding keeps every card pill clear of the FAB.*
 - **Motion and theme (material3 ≥ 1.5, design-research).** `MaterialExpressiveTheme` with the Kalil color scheme
   (dynamic color stays off by default) and `MotionScheme.standard()`, never `expressive()`: calm screens don't
   bounce. Shape morphing and wavy indicators are not used for data; the hero ring stays a custom Canvas with
   progress semantics, clockwise in both directions. Undo/redo icons use `Icons.AutoMirrored`.
+  *Amended in 1.9.4 (D-105): `MotionScheme.expressive()` for controls (FAB, sheets, chips, the bubble, the tray);
+  data marks — rings, bars, lines, counts — still never bounce (damping 1.0, §R).*
 - **Contrast and text rules (011 design review, `docs/reviews/2026-12-03_011-design-review.md`).**
   - Data tones from Part A §B are for **graphics**. Numbers and words in a data colour use the text tone: calories
     light `#A85B17` (dark `#F2A766`), protein `#6346E0` (dark `#B4A0FF`), water `#1F63A8` (dark `#7DB8F5`).
@@ -404,32 +413,39 @@ Spec, colours and the generator: `docs/brand/README.md`.
 - **P16 Calm brand, colourful data.** The brand colours are ink `#0F3B30`, cream `#F4EFE3` and mint `#9BE3C3`. Only the default „קליל“ theme takes them (dark: surface `#0B1714`, primary mint). Mint is never used for text on cream. Every other colour belongs to data and stays as in Part A.
 - **Mark:** the bubble, from the ChatGPT files in `docs/brand/bubble/chatgpt/`. It serves as the launcher icon (adaptive: foreground, ink-gradient background and monochrome), the notification glyph `ic_stat_kalil` (medication notifications use the plain glyph `ic_stat_plain`, without a face), and the splash (ink background, one blink in the first frame).
 - **Wordmark and tagline:** „קליל“ / "Kalil" in Rubik ExtraBold. The tagline „קליל. ושבע.“ appears only on the welcome, onboarding and About.
-- **`KalilBubble(kind, size)`:** sizes are SMALL 40 dp (area header, at the title's start), MEDIUM 72 dp (sheets, cards) and LARGE 160 dp (empty states, onboarding, recovery). The idle float is ±2 % over 3 s, with a soft pulse for GLOW. Nothing moves under reduce-motion, off-screen or in the background. It is decorative unless it carries a state.
+- **`KalilBubble(kind, size)`:** sizes are SMALL 40 dp (small places), HEADER 56 dp (every screen header, 1.9.4), MEDIUM 72 dp (sheets, cards) and LARGE 160 dp (empty states, onboarding, recovery). The idle float is ±2 % over 3 s, with a soft pulse for GLOW. Nothing moves under reduce-motion, off-screen or in the background. It is decorative unless it carries a state.
 - **Header bubble (1.9.4, D-104, amends D-100):** one 56 dp bubble (`BubbleSize.HEADER`) in the shared header of Today, Food, Progress, More and the area screens. It reacts to actions and time only, never to values (§R).
 - **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; inside Today's cards or tiles; on medication screens or notifications; twice on one screen; with a sad or angry face.
 
-### R. A professional tool with a face (P17, 014, D-103…D-108)
+### R. A professional tool with a face (P17, 014, D-103…D-110)
 - **P17 one colour per area, data you can read.** Spec: `specs/014-pro-redesign/` (spec, plan, ux-flows, copy, mockups.html, screens/).
-- **Area roles:** `KalilAreaColors` (accent, container, onContainer, track) in light and dark, the same in every theme. Values are in plan §1.1.
-  - Contrast: onContainer ≥ 4.5:1, accent marks ≥ 3:1.
+- **Area roles:** `KalilAreaColors` (accent, container, onContainer, track, text tone) in light and dark, the same in every theme. Values are in plan §1.1. It replaces the per-area fields of `KalilDataColors`.
+  - Light food accent `#B5631C`; numbers in the food colour use the text tone `#A85B17`.
+  - Contrast: text and onContainer ≥ 4.5:1; accent marks ≥ 3:1 against the surface, the track and the container.
   - Area colour is never the only channel: the name and icon are always shown, and no chart plots two areas.
   - Dark macros: protein `#A07CFF`, carbs `#2FA8C8`, fat `#BE9220`.
+  - Warnings (a stale backup) use the existing `BackupBanner` style, never an area colour.
 - **Shapes:** small 12, input 16, FAB 22, **card and tile 28**, sheet 32, hero media 40, and pills full. No shadows except the floating nav, the FAB, the sheets and the change bar.
-- **Type:** display 56/800, hero number 40/800 (proportional figures), screen title 26/800, card title 20/700, axis 10.5 (tabular).
-- **Motion:** `MotionScheme.expressive()`.
-  - Tokens: spatial fast 350 / default 500 / slow 650 ms, rings 1,100 ms, effects 150–300 ms, stagger 60 ms (cap 6), count-up 600–900 ms.
+- **Type:** display 56/800, hero number 40/800 (proportional figures), screen title 26/800, card title 20/700, axis 12 (tabular). **Minimum 12 everywhere.**
+- **Touch:** 48 dp targets everywhere; a 44 visual sits inside a 48 target.
+- **Motion:** `MotionScheme.expressive()` for controls.
+  - **Data never bounces:** rings, bars, lines and counting numbers use damping 1.0 (`dataSpatial`) or a tween.
+  - Tokens: spatial fast 350 / default 500 / slow 650 ms; `ringFill` (no bounce); `stagger` 40 ms (cap 6); `countUp` 600–900 ms `EaseOutCubic`; effects 150–300 ms.
   - Reduce motion: fades or nothing.
   - Nothing animates off-screen or in the background.
-- **The frame:** a floating pill nav (64, 16 from the bottom; ink, dark `#1B332B`; selected = mint pill) and a 64 „+“ FAB (mint, corner 22). The nav hides on scroll down, but never while the change bar shows.
-- **The save moment** (every save): FAB `+` → ✓, the bubble hops (NICE_JOB 1.8 s), the numbers count up, the change bar. Haptic CONFIRM.
+- **The frame:**
+  - a floating pill nav (64, 16 from the bottom; theme colours: `primary` container, `primaryContainer` selected pill, `onPrimary` labels). **It never hides.** At font scale ≥ 1.5, unselected items are icon-only. The Claude dot is on More;
+  - a 64 „+“ FAB (mint, corner 22) on the four tabs (D-109): tap = the „+“ sheet, long-press = the Claude camera;
+  - the change bar floats directly above the nav, and the screen padding is the measured stack height.
+- **Header:** `ScreenHeader` with the 56 bubble at the start side (area screens: at the end). The bubble is dropped on medication routes, with the low-intake line, beside another bubble, or when it would come within 48 dp of a number.
+- **The save moment** (per write kind, 014 FR-V40): FAB `+` → ✓, the bubble hops (NICE_JOB 1.8 s), the numbers count up, the change bar. Haptic CONFIRM. Inside Add: the row ✓ and the tray pulse.
 - **Charts:** one `KalilChart`.
   - The readout above the plot (no floating tooltip); ranges week · month · 3 months · year.
-  - A value axis on the right with 3–4 round ticks; hairline solid grid; a goal line 1.5 at ink 55 % with its value bold on the axis.
-  - Bars ≤ 24 wide, 4 rounded top, from 0; today at 45 %; an unlogged day is a grey dot; over target in the same colour.
-  - Today on the left.
-  - Tap or drag to read, with `SEGMENT_TICK` per day; „⤢“ opens the full view with a table.
-  - Never: dashed grid, a second axis, two areas in one chart.
-- **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action.
+  - **LTR in both languages: time left → right, today on the right** (keeps 003 R-02). The value axis is on the right with 3–4 round ticks at 12 sp; a hairline solid grid; a goal line 1.5 at ink 55 % with its value bold on the axis (today's target).
+  - Bars ≤ 24 wide, 4 rounded top, from 0. Today, partial days and pending photos at 45 %; a FASTED day is a real 0; an unlogged day is a grey dot; over target in the same colour.
+  - Tap or drag to read, with `SEGMENT_TICK` per day; ←/→ older/newer; „⤢“ opens the full view (from the end side) with a table.
+  - Never: a dashed grid, a second axis, two areas in one chart, a bouncing mark.
+- **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action. Fasting has its own area (`FastingDest`, D-110).
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
@@ -664,3 +680,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
 - **v2.5** (2026-12-05): §Q the Kalil bubble, P16 calm brand and colourful data, brand tokens for the „קליל“ theme; §N superseded (013, D-99/D-100).
 - **v2.6** (2026-12-06): §P 1.9.2 components as built (012, drift D12-05): MealTray tap-to-edit, „סרוק עוד“, the field
   scan icon, Food item rows + group label, the home sleep line, the watch mark, `CorruptDataScreen`.
+- **v2.7** (2026-12-06): §R P17 a professional tool with a face (014, D-103…D-110); amended notes on §P (MealTray, the bottom bar, C5, motion) and §Q (HEADER 56).
