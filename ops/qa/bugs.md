@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-087 The hero ring: „1,130 / 1,950 kcal“ touching the stroke at 200 %; the over-target caption ~8 sp — S4 — status: verified
+Flow: F65 home hero, US-D over target, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-10)
+Steps: home at 200 % text; home on a day over target at 100 %.
+Expected: the fraction stays inside the ring with a margin; „over target — tomorrow we keep going“ reads at body size.
+Actual: at 200 % the fraction's ends touched the stroke where the ring curves in; over target the two-line caption
+auto-shrank to ~8 sp to fit „over target — tomorrow we keep going“ + the fraction in two lines.
+Fix: KalilRing's hero caption may take three lines (it wraps before it shrinks) and keeps an 8 dp margin more at
+≥ 1.5× text; other rings unchanged. Verified by goldens (the ring's text is under clearAndSetSemantics — TalkBack reads
+one sentence — so no text-layout test reaches it): today_over_*_100pct and the 200 % home goldens re-recorded.
+
 ### BUG-086 Food's list end under the FAB (P5-09) — S4 — status: not reproduced (guard test added)
 Flow: T608 Food area, FR-H05 FAB (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-09)
 Steps: Food → scroll to the end (100 % and 200 % text).

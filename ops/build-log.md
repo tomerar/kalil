@@ -3270,3 +3270,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   byte-identical (the LRM is zero-width). Device check: manual-tests › QA pass 1.9.1 finish — Phase 5 › P5-06.
 - F1-53 (P5-09, BUG-086): not reproduced — the FAB shows only with DayFooter, whose 96 dp bottom clears it. Guard
   P509FoodFabClearanceTest (2) green; mutation (96 → 16 dp) turns the 200 % case red. No code change.
+- F1-54 (P5-10, BUG-087): no unit test reaches the ring's text (clearAndSetSemantics) — before/after compared in the
+  goldens: today_over 100 % caption ~8 sp → body size on three lines; 200 % fraction off the stroke. KalilRing hero:
+  caption maxLines 3, +8 dp margin at ≥ 1.5×. Re-recorded today_over_*_100pct and the 200 % home goldens.
