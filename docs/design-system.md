@@ -306,7 +306,7 @@ Spec, colours and the generator: `docs/brand/README.md`.
   second node. Shared-element transition card → area title (Part A §C `emphasized`, 300 ms), crossfade when
   animations are off. Built as (011 drift D11-13): `surfaceContainer` and a `titleMedium` title (one step stronger,
   so the card reads on the `surface` home in both themes); the shared-element transition is not built in 1.9.0 — the
-  areas use the app's standard screen transition (deferred in 011 tasks T611, 1.9.1).
+  areas use the app's standard screen transition (deferred in 011 tasks T611, 1.9.2).
 - **`ChangeBar`** (`ui/changes/ChangeBar.kt`): a docked contextual bar, **not a Snackbar** (no `SnackbarHost`, no
   snackbar look; design-research C1). It lives in the Scaffold `bottomBar` slot together with the navigation bar
   (content padding and the FAB lift come for free), full width with no side margins, `surfaceContainerHighest` /

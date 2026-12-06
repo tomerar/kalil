@@ -1591,6 +1591,9 @@ The owner's v1.9.1 brief is fixes, dead code, tests and docs only. Everything ea
 **1.9.2** and is not built now: Claude item rows (D11-06), the Add-food details (D11-10: edit inside the tray, barcode
 in the field, „סרוק עוד“, highlight on return), the day list under the calendar (the 1.8 list already opens from
 Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל תציע“ in the bar (R18 keeps its snackbar).
+Also 1.9.2 (drift D191-01, 2026-12-06): the shared-element card → area transition (D11-13, FR-H73; the areas use the
+standard screen transition) and T613's ux §11 walk (Food card → Food tab → a demo change bar; the three coach tips
+show in place of the card).
 — status: recorded (owner, 2026-12-05).
 
 ## 2026-12-05 — v1.9.1 finish: assumed, to confirm (builder; recommended option taken)

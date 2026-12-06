@@ -144,9 +144,9 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: all pinned tests green on Food; F60 also run on Food; screenshots he/en/dark/200 %.
   - Built as (drift D11-19): there is no `FoodDayViewModel` — Food reads `TodayViewModel` (one selected day, one state);
     the 1.8 Diary day list (`ui/diary/DiaryScreen.kt`) is unreachable (owner question open: a day list in „ימים
-    קודמים“, 1.9.1). The rows keep their ⋮ (edit, move, copy, delete) beside the tap → editor (D11-20).
+    קודמים“, 1.9.2). The rows keep their ⋮ (edit, move, copy, delete) beside the tap → editor (D11-20).
   - Deferred (drift D11-06, 2026-12-04): item rows (ux §13.5) — Food rows are entries in 1.9.0; owner question in
-    `ops/questions.md` (safer option: 1.9.1 with new screenshots). Built (D11-01): the SC-H4 tests start on home and
+    `ops/questions.md` (safer option: 1.9.2 with new screenshots). Built (D11-01): the SC-H4 tests start on home and
     count the Food card tap (`T608FoodAreaTest` F65_G4 …).
 
 - [x] **T609 Add flow without bouncing + meal tray** (FR-H30…H33; ux-flows §9; G-6)
@@ -171,7 +171,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     to Today except from an origin of Today.
   - Built as (drift D11-19): no `AddGraph`/`AddFlowViewModel` — the flow's `{slot, day, origin, addedGroupIds}`
     live in the Add food entry's `SavedStateHandle` (A-28), and its steps return to it.
-  - Deferred to 1.9.1 (drift D11-10, owner question open in `ops/questions.md`): tap-to-edit inside the tray (✕ only),
+  - Deferred to 1.9.2 (drift D11-10, owner brief 2026-12-05 in `ops/questions.md`): tap-to-edit inside the tray (✕ only),
     the barcode icon inside the search field (the barcode stays a list method), „סרוק עוד“ after a scan
     (`tray_scan_more` not added), and the 2 s highlight of new rows on return to Food.
 
@@ -193,7 +193,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     measured with the existing benchmark module or `adb shell am start -W` ×10 median, logged); screenshots.
   - Built as (drift D11-19, D11-13, D11-04): `TodayUiState` keeps the meal lists (Food reads the same view model; home
     shows only the summaries); the backup-broken banner is first on home, not 6th (owner question open); one
-    medication `AreaCard` (D11-04). Deferred to 1.9.1 (D11-13): the shared-element card → area transition (FR-H73;
+    medication `AreaCard` (D11-04). Deferred to 1.9.2 (D11-13): the shared-element card → area transition (FR-H73;
     the areas use the standard screen transition).
 
 - [x] **T612 Navigation: Today · Food · Progress · More** (FR-H10…H12; ux-flows §1, §8, §10; G-10)
@@ -222,7 +222,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     `DeviceLocalStore` flag (set on upgrade only: a fresh install never sees it), all strings of copy.md in
     `values/` and `values-iw/`, `CopyLintTest` (the new bans), the i18n check script.
   - Built as (drift D11-19): the three coach tips show in place of the card (no arrows), naming the place in words
-    (copy.md › Built (T613)); ux §11's "Food card → Food tab → a demo change bar" walk is not built.
+    (copy.md › Built (T613)); ux §11's "Food card → Food tab → a demo change bar" walk is not built (deferred to 1.9.2, `ops/questions.md`).
   - Accept: an upgrade test (1.8 DB + store → first launch shows the card once; a second launch doesn't); a
     fresh-install test (never shows); 0 i18n mismatches; no orphan strings.
 
