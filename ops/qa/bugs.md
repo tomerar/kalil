@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-081 Food's rows at 200 % text: names a word per line, „520kcal“, a 4–5-line not-logged line — S3 — status: verified
+Flow: F63/T608 Food area, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-03)
+Steps: font size 200 % → Food.
+Expected: an item's name reads in a line or two; „520 kcal“ keeps its space; „Not logged — …“ reads as a sentence.
+Actual: the 48 dp icon tile and the kcal column beside the name squeezed it to a word per line; the unit sat 2 dp from
+the number; the not-logged line shared its row with „Snap in Claude“ and took 4–5 lines.
+Fix: EntryRow at ≥ 1.5× text drops the plain icon tile (a real photo stays) and puts the kcal under the name with
+4 dp before the unit; MealSlotSection puts the not-logged button under its line; 100 % unchanged. Regression test
+P5LargeTextLayoutTest „BUG-081 P5-03 Food's rows keep their words at 200 percent …“ — red before (name 3 lines; the
+line alone red too), green after.
+
 ### BUG-080 Home's area cards at 200 % text: „Movem/ent“, a pill squeezing the title — S3 — status: verified
 Flow: F65 home area cards (FR-H02), D-94 closed pill, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review
 P5-02)

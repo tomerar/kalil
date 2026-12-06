@@ -3248,3 +3248,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-47 red: P5LargeTextLayoutTest „BUG-080 P5-02 …“ — the Movement card's text 163.7 dp wide, expected > 308 dp.
 - F1-47 green: AreaCard stacks the pill under the text at ≥ 1.5×; new home_closed 200 % goldens; re-recorded
   med_card_*_200pct and today_usual_chips_*_200pct (their area cards).
+- F1-48 red: P5LargeTextLayoutTest „BUG-081 P5-03 …“ — name 3 lines (≤ 2 expected); with only EntryRow fixed, the
+  not-logged line still > 2.
+- F1-48 green: EntryRow (no plain tile, kcal under the name at ≥ 1.5×) + MealSlotSection MissedLine (button under the
+  line); re-recorded food_today/food_closed/today_selection/components_cards 200 % goldens.

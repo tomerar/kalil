@@ -52,4 +52,14 @@ class P5LargeTextLayoutTest {
         // Beside a one-line pill the title was squeezed to „Movem/ent“; under 200 % the text takes the card's width.
         assertThat((text.right - text.left).value).isGreaterThan((root.right - root.left).value * 0.75f)
     }
+
+    @Test
+    fun `BUG-081 P5-03 Food's rows keep their words at 200 percent - the name and the not-logged line`() {
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
+        // Beside the icon tile and the kcal column the name took four lines („Shakshuk/a + 2/slices/bread“).
+        assertThat(compose.onNodeWithText("Shakshuka + 2 slices bread", useUnmergedTree = true).lines()).isAtMost(2)
+        // Beside its button the not-logged line took a word or two per line.
+        val missed = compose.onNodeWithText("Not logged", substring = true, useUnmergedTree = true)
+        assertThat(missed.lines()).isAtMost(2)
+    }
 }
