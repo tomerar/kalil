@@ -2,6 +2,19 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-091 Add food's tray took a meal logged on another tab — S2 — status: verified
+Flow: F63 meal tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review R1)
+Steps: Food › „+ הוסף“ (lunch) → the Today tab (the flow's view model stays, saved with the Food tab) → a usual chip
+or a snap's review logs lunch → back on Food.
+Expected: the tray lists only what this flow added.  Actual: it listed the other tab's lunch, line 2 said „נוסף“, and its
+✕ deleted a meal this flow never added (any Undo offer on the shared bus reached `AddFlow.fromStep`; the tray scoped by
+meal only, not by day).
+Fix: `AddFlow` takes a step's log only while a step this flow opened is open (`stepOpened` from the route's method /
+My foods / manual callbacks; `stepsClosed` when the entry leaves the back stack) and only on the flow's day. The meal
+is not compared: a step's picker may move it, and F1-23 already scopes the tray by meal.
+Regression tests F113StepAddsReachTrayTest „BUG-091 R1 …“ (3; F1-13's own test now opens its step first, as the route
+does).
+
 ### BUG-090 Notifications turned back on mid-fast: the ongoing fasting notification stays away until the window opens — S3 — status: verified
 Flow: F19 lock screen notifications (shape: recovery)  ·  Build: 1.9.1 finish (flow gap F19-R1)
 Steps: a fast is running with POST_NOTIFICATIONS denied (or notifications off) → he turns them on in the system

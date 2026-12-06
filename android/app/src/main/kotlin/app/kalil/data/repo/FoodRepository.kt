@@ -324,6 +324,9 @@ class FoodRepository
             }
         }
 
+        /** The logical day now (yyyy-MM-dd). */
+        suspend fun today(): String = clock.today()
+
         /**
          * T406/T418/T505: yesterday's counted [slot] meal not yet copied today — the one rule behind Today's chip, the
          * reminder's "כמו אתמול" and Add food's repeat row ([app.kalil.notify.yesterdayMealIds]).

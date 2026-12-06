@@ -69,9 +69,20 @@ fun AddFoodRoute(
     viewModel: AddFoodViewModel = hiltViewModel(),
     /** 007 FR-M05 / A-14: manual entry with the typed name (or kcal) and the meal. */
     onManual: (MealSlot?, String?, String?) -> Unit = { slot, _, _ -> onMethod(CaptureMethod.MANUAL, slot) },
+    /** F1-57: whether this screen's entry is still on the back stack (false once a tab switch saved it away). */
+    inBackStack: () -> Boolean = { true },
     /** 011 T609: „סיום“ / Back — leaves the flow to where it started (every item is already saved). */
     onDone: () -> Unit = onBack,
 ) {
+    // F1-57 (BUG-091): a step opened from here is the flow's; leaving the back stack ends it (a tab switch keeps
+    // this view model, but logs on the other tab are not the flow's).
+    val step: (() -> Unit) -> Unit = { open ->
+        viewModel.flow.stepOpened()
+        open()
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { if (!inBackStack()) viewModel.flow.stepsClosed() }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logged by viewModel.logged.collectAsStateWithLifecycle()
     LaunchedEffect(logged) { if (logged > 0) onLogged() }
@@ -107,8 +118,8 @@ fun AddFoodRoute(
         viewModel::onQuery,
         viewModel::onSlot,
         { viewModel.log(it) },
-        onMyFoods = onMyFoods,
-        onMethod = onMethod,
+        onMyFoods = { slot -> step { onMyFoods(slot) } },
+        onMethod = { method, slot -> step { onMethod(method, slot) } },
         more = AddFoodMore(
             onOpen = { viewModel.open(it) },
             onStep = { e ->
@@ -121,7 +132,7 @@ fun AddFoodRoute(
             },
             onAddQuickKcal = { viewModel.logQuickKcal(quickName) },
             onFilter = viewModel::onFilter,
-            onNotFound = { name, kcal -> onManual(state.slot, name, kcal) },
+            onNotFound = { name, kcal -> step { onManual(state.slot, name, kcal) } },
             onPickOpen = viewModel::openPick,
             onPickLog = viewModel::logPick,
             onDismiss = viewModel::dismiss,

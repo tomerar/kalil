@@ -3292,3 +3292,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   only; Q10/Q11 left for fresh-context reviewers. Gate twice (second with --rerun): ktlint, detekt, :core:test 876,
   :app:testDebugUnitTest 2087 (0 failed, 1 skipped), verifyRoborazziDebug green; goldens, schema 6, backup format 4
   and alpha-debug.keystore untouched.
+- Fresh review R1–R10 + ponytail (2026-12-06, @2a7b0d0). R1 verified: `popUpToToday(save = true)` keeps AddFoodDest's
+  view model collecting the shared `UndoEvents` bus while Today logs.
+- F1-57 red: F113StepAddsReachTrayTest „BUG-091 R1 …“ (3, with no-op `stepOpened/stepsClosed` stubs) — expected the
+  tray empty, but was [Item(…, name=Toast, kcal=120.0)] in each.
+- F1-57 green: same tests; `AddFlow` step flag + day check, AddFoodRoute wraps its step callbacks, KalilApp passes
+  `inBackStack`; ui.add.*, F39*, F63*, F65*, ui.daylock.* green (129).

@@ -558,6 +558,7 @@ fun KalilApp(
                             onBack = leave,
                             onLogged = {},
                             onDone = leave,
+                            inBackStack = { navController.currentBackStack.value.any { it.id == entry.id } },
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },

@@ -65,6 +65,8 @@ class AddFlow(
     private val journal: ChangeJournalRepository,
     private val scope: CoroutineScope,
     slot: Flow<MealSlot?> = flowOf(null),
+    /** The flow's day (yyyy-MM-dd); null = today. */
+    private val day: String? = null,
 ) {
     private val adds = MutableStateFlow(MealTray.decode(handle.get<ArrayList<String>>(ADDS)))
     private val last = MutableStateFlow<TrayChange?>(null)
@@ -128,9 +130,34 @@ class AddFlow(
         last.value = TrayChange.Added(group, ids, quickKcal)
     }
 
-    /** F1-13: a log saved on a step of the flow (manual, barcode, My foods, the label, review); never one twice. */
+    /**
+     * F1-57 (BUG-091, review R1): a step this flow opened (a method, My foods, manual entry) — only its logs are the
+     * flow's. Kept while the flow is on the back stack (the Claude app's round trip resumes Add food before the review
+     * logs); a tab switch that saves the flow away ends it ([stepsClosed]).
+     */
+    @Volatile private var stepOpen = false
+
+    fun stepOpened() {
+        stepOpen = true
+    }
+
+    fun stepsClosed() {
+        stepOpen = false
+    }
+
+    /**
+     * F1-13: a log saved on a step of the flow (manual, barcode, My foods, the label, review); never one twice.
+     * F1-57: only while a step of this flow is open, and only on the flow's day — a meal logged on another tab (home's
+     * chip, a snap) is not the flow's. The meal is not compared: a step's own picker may move it, and the tray shows
+     * each meal's adds when that meal is picked (F1-23).
+     */
     fun fromStep(event: UndoEvent.Logged) {
-        if (adds.value.none { it.entryId == event.entryId }) added(STEP_KEY, LogOutcome.Logged(event))
+        if (!stepOpen || adds.value.any { it.entryId == event.entryId }) return
+        scope.launch {
+            val entry = runCatching { food.get(event.entryId)?.entry }.getOrNull() ?: return@launch
+            if (entry.logicalDay != (day ?: food.today())) return@launch
+            if (adds.value.none { it.entryId == event.entryId }) added(STEP_KEY, LogOutcome.Logged(event))
+        }
     }
 
     /** Tray ✕: a journaled delete; line 2 becomes „הוסר: <name> · בטל“. */

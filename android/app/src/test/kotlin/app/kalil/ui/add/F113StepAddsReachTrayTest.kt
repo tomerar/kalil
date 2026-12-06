@@ -98,6 +98,7 @@ class F113StepAddsReachTrayTest {
     fun `F1-13 a food logged in My foods from Add food is in the tray when it returns`() {
         val r = runBlocking { library.saveFood(MyFoodDraft(rice))!! }
         val vm = addFood()
+        vm.flow.stepOpened() // the route: My foods opened from this flow
         logFromMyFoods(r)
         val entry = runBlocking { t.db.foodEntryDao().all().single() }
         until({ vm.flow.tray.value }) { vm.flow.tray.value.items.map { it.entryId } == listOf(entry.id) }
@@ -113,6 +114,47 @@ class F113StepAddsReachTrayTest {
         Thread.sleep(TIMEOUT / 10)
         ShadowLooper.idleMainLooper()
         assertThat(vm.flow.tray.value.items).isEmpty()
+    }
+
+    /** A lunch logged elsewhere (home's usual chip, a snap's review) — its Undo offered on the shared bus. */
+    private fun logElsewhere(day: String? = null) = runBlocking {
+        val item = app.kalil.data.repo.NewItem("Toast", null, 120.0, 4.0, 20.0, 2.0, app.kalil.core.model.ItemOrigin.MANUAL)
+        val out = food.log(
+            app.kalil.data.repo.LogRequest(app.kalil.core.model.FoodSource.MANUAL, listOf(item), MealSlot.LUNCH, day = day),
+        )
+        undo.emit(out)
+    }
+
+    private fun assertTrayStaysEmpty(vm: AddFoodViewModel) {
+        Thread.sleep(TIMEOUT / 10)
+        ShadowLooper.idleMainLooper()
+        assertThat(vm.flow.tray.value.items).isEmpty()
+        assertThat(vm.flow.tray.value.last).isNull()
+    }
+
+    @Test
+    fun `BUG-091 R1 a lunch logged on another tab while Add food waits is not in its tray`() {
+        val vm = addFood() // Food › „+ הוסף“ (lunch), then the Today tab: the flow's view model stays
+        logElsewhere()
+        assertTrayStaysEmpty(vm)
+    }
+
+    @Test
+    fun `BUG-091 R1 once Add food left the back stack, a log is not the flow's step`() {
+        val vm = addFood()
+        vm.flow.stepOpened()
+        vm.flow.stepsClosed() // a tab switch saved the flow away
+        logElsewhere()
+        assertTrayStaysEmpty(vm)
+    }
+
+    @Test
+    fun `BUG-091 R1 a step's log for another day is not in today's tray`() {
+        val vm = addFood()
+        vm.flow.stepOpened()
+        val yesterday = runBlocking { java.time.LocalDate.parse(t.dayClock.today()).minusDays(1).toString() }
+        logElsewhere(day = yesterday)
+        assertTrayStaysEmpty(vm)
     }
 
     private companion object {
