@@ -3279,3 +3279,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   goldens byte-identical.
 - P5-08 (BUG-089): deferred to 1.9.2 with D11-10 (questions #7); P5-13 (mockup look differences) left for the owner's
   question round, unchanged. questions #8: the closed day's calm next-step card (assumed keep).
+- Phase 5 fixes gate: ktlintCheck + detekt green; :core:test 876/876; :app:testDebugUnitTest 2041 (0 failed, 1 skipped
+  as before; +16 tests); full :app:verifyRoborazziDebug green (10m29s / 11m41s). Schema 6, backup format 4 and
+  alpha-debug.keystore untouched.
