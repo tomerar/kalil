@@ -3,6 +3,36 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.1] — 2026-12-06 — the finish pass
+Fixes only: no new features, no schema or backup change (schema 6, backup format 4). 63 bugs found by fresh reviewers,
+journey tests J1–J20 and a full flow × shape pass were fixed, each with a regression test (`ops/qa/bugs.md`
+BUG-035…BUG-099).
+### Fixed
+- **Data safety:** a crafted backup's photo path can no longer read or write other app files; „צלם לאחר כך“ on a
+  closed day keeps the photo after „ביטול“; an Undo racing a restore no longer writes old rows over restored data; a
+  clock set far ahead or back no longer wipes or misorders the change journal.
+- **Undo and „שינויים“:** an undo is refused, kindly, when something changed since (an item added to the meal, a later
+  edit, a My foods edit); „נמחקו לאחרונה“ restores only what was deleted; an undone Health Connect weight stays undone;
+  medication „בטל“ never erases a later edit, and Undo works on notifications from 1.9.0.
+- **Closed days:** every way in (the edit sheet, the manual form, the label, move/copy, Claude's Accept, the widget's
+  calorie cup, the photo review) asks „לפתוח ולהוסיף?“ and names the day; nothing waits only in memory; a closed day's
+  home no longer asks for a meal.
+- **Add food:** items saved on a step reach the meal tray; the tray shows only this meal's own adds; changing the meal
+  mid-flow moves the tray; My foods and the label log onto the day you opened; one item can't go far above sane caps.
+- **Navigation:** taps from a widget, shortcut or the evening check work after a rotation; tabs no longer stack after
+  onboarding; a double tap opens a screen once; the change bar follows the new day after 04:00.
+- **Sentences:** moves and copies name their items and count; home, Food and the tray show the same calories.
+- **Large text (200 %) and TalkBack:** home's header, area cards, Food's rows, the calendar legend, „שינויים“ and the
+  hero ring stay readable; row buttons in „שינויים“ say which change they act on; signed kg reads right in Hebrew.
+- **Background work:** the hourly state push no longer cancels itself or piles up retries; the fasting notification
+  comes back as soon as notifications are allowed again; micro-workout Done / Skip counts once per reminder.
+- **Barcode:** with no usable camera, a kind message instead of a stuck screen.
+- Copy: no „טעות“ in the weigh-in warning (Hebrew and English).
+### Removed
+- Code left over from 1.8 (old tile sheets, unused undo paths, about 60 unused strings). The retired release script
+  only refuses to run.
+- תיקונים בלבד: 63 באגים תוקנו — בטיחות נתונים, ביטול ו„שינויים“, יום סגור, הוספת אוכל, ניווט, טקסט גדול ו־TalkBack.
+
 ## [1.9.0] — 2026-12-05 — calm home, safe changes
 ### Changed
 - **A calm home:** Today shows a short summary and cards for food, water, weight, movement and (when it's on)

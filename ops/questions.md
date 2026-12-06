@@ -1643,3 +1643,11 @@ show in place of the card).
    האכילה נסגר בעוד 20 דק׳ — זמן טוב למה שתכננת.“ and „המטבח נסגר בעוד…“ — both invite eating, which a closed day
    locks. Assumed: (a) the life-mode suggestion comes back (it asks for no meal); both heads-ups stay hidden (F1-62).
    (b) Also show the fasting window's heads-up on a closed day. — status: assumed (a), to confirm.
+12. **What's new after updating to 1.9.1 (drift release note).** `whats_new_version` still says 1.8.0 with the walking
+   item (1.9.0 kept it and showed the one-time „מה זז“ card instead). 1.9.1 is fixes only. Assumed: (a) keep it — no
+   What's new dialog for a fixes-only release; the CHANGELOG lists the fixes. (b) Show a short "1.9.1: 63 fixes"
+   dialog. — status: assumed (a), to confirm.
+13. **The „התקדמות“ tab label at 200 % text (Phase 5, docked-bar golden).** At 200 % the bottom tab label shows
+   „התקדמ…“ (one line, by design since 1.9.0); the icon and TalkBack name are whole. Assumed: (a) keep one line with
+   the ellipsis in 1.9.1; consider a shorter label or two lines in 1.9.2. (b) Change it now. — status: assumed (a),
+   to confirm.
