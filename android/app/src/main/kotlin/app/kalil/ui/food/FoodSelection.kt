@@ -154,11 +154,9 @@ fun rememberDayCapture(
 ): (CaptureMethod, MealSlot?) -> Unit {
     val open = openCapture(state, onCapture, onCaptureOnDay, onAddToDay, onToday, onOpenWater)
     val ask = app.kalil.ui.daylock.rememberDayLockAsk(CAPTURE_ASK) { key ->
-        val method = CaptureMethod.entries.firstOrNull { it.name == key.substringBefore('|') }
-        val slot = MealSlot.entries.firstOrNull { it.name == key.substringAfter('|') }
-        method?.let { open(it, slot) }
+        app.kalil.ui.add.CaptureKey.decode(key)?.let { (method, slot) -> open(method, slot) }
     }
-    return gated(state, open) { method, slot -> ask(state.day, "${method.name}|${slot?.name.orEmpty()}") }
+    return gated(state, open) { method, slot -> ask(state.day, app.kalil.ui.add.CaptureKey.encode(method, slot)) }
 }
 
 internal fun gated(

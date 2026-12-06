@@ -1661,9 +1661,6 @@ private const val MINUTES_PER_DAY_UI = 24 * 60
 
 /** F1-36a: the break-fast question waiting for an answer (method and meal) survives a rotation. */
 internal val PendingCaptureSaver = androidx.compose.runtime.saveable.Saver<Pair<CaptureMethod, MealSlot?>?, String>(
-    save = { pending -> pending?.let { (method, slot) -> "${method.name}|${slot?.name.orEmpty()}" } },
-    restore = { text ->
-        val (method, slot) = text.split('|')
-        CaptureMethod.valueOf(method) to slot.takeIf { it.isNotEmpty() }?.let(MealSlot::valueOf)
-    },
+    save = { pending -> pending?.let { (method, slot) -> app.kalil.ui.add.CaptureKey.encode(method, slot) } },
+    restore = { text -> app.kalil.ui.add.CaptureKey.decode(text) },
 )
