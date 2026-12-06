@@ -3553,3 +3553,33 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   SC-W3 T627SleepPrivacy SCW3_* ×7; SC-W4 F70CorruptDatabase „F70_G1 SC-W4“; SC-W5 T629FoodItemRows „F69_G1 F69_U1 SC-W5“.
   Report `ops/qa/report-1.9.2.md`. Full run 1 (before QA-23): 2260 tests, 2 failed (F70_B1 above; F39MealPickerTest
   F39_E1 = the QA-23 flake family).
+- QA-23 full-run flakes root-caused (commit "QA-23: …"; test harness only — no production change, no assertion
+  weakened, nothing skipped, no retry, no timeout raised as a fix):
+  - F39MealPickerTest F39_E1 (red in T633 full run 1: "connection pool has been closed" from
+    `LibraryFoodDao.observeRecents`, the cause `TestDb.close` in F39's @After) and P507ChangesLargeTextTest (T628 note:
+    UncaughtExceptionsBeforeTest) — one mechanism: a hand-built view model still observes a Room query when the test
+    ends; the test's last write makes Room re-run it and the test closes the in-memory database under it; the failed
+    coroutine has no handler and kotlinx-coroutines-test (which Compose's v2 rule runs under) reports it in that test or
+    the next runTest — P507 follows ChangesViewModelTest/F110/F116 in the same package, none of which stopped its
+    ChangesViewModel/ChangeBarViewModel. Red: `TestDbCloseTest` (40 rounds of observe → write → close) failed 2/40
+    without a stop ("connection is closed"; with the collector-side `inTransaction` check also "re-open an
+    already-closed object") → green 3×40 with `stopViewModels` before the close. Fix: every view model those classes
+    build is stopped before `TestDb.close()` (F39MealPickerTest, ChangesScreenshotTest, ui.changes ChangesSheetUi /
+    ChangesViewModel / F110 / P507 / Q04 / ChangeBarViewModel, and through `rig.made` ChangeBarUi, R3OneUndoSurface).
+  - F41CloseDaySheetTest: TodayRig stopped Today/Close/Med/History view models but not its change bar (`rig.bar`, a
+    journal observer every close-day test hosts) nor a second `newVm()` — the same leak, now in `made`. And
+    `stopViewModels` itself: its `runBlocking { join() }` ran on the Robolectric main thread, where a cancelled
+    `viewModelScope` coroutine coming back from a read must resume — so it gave up silently after 2 s and the database
+    closed under the read. It now idles the main looper while it waits, and a view model still running after 10 s fails
+    its own test (loud, never silent; not a longer wait as a fix).
+  - F01OnboardingFlowTest J1 (gate3 12:10 UTC: AssertionError at the area card's `assertExists` right after the scroll
+    to it): not reproduced (3 runs under 4 CPU hogs, and at a faked 12:07 local via TZ, all green); inferred: home is a
+    lazy list fed by several flows and one arriving late (first-run tips, banner, status line) moved the just-scrolled
+    card out of composition before the separate check. `scrollHomeTo` scrolls and checks "exactly one composed" in one
+    wait until the list has settled (same assertion); the status line is clicked with the B41 `clickOnScreen`.
+  - Proof — gate script twice in a row (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`,
+    buildSrc test, verifyRoborazziDebug + assembleDebug, qa_coverage): run 1 A/B/C green — :app 2261 tests, 0 failed,
+    1 skipped (BackupFixtureTest's opt-in writer); :core 978/978; buildSrc 25/25; verifyRoborazziDebug + assembleDebug
+    green (12m05s); qa_coverage 903/903. Run 2 A/B/C green — :app 2261, 0 failed, 1 skipped; :core 978/978; buildSrc
+    25/25; step C from the build cache (same inputs as run 1's verified goldens); qa_coverage 903/903. No flaky test in
+    either run. Schema 6 (`FROZEN_V6_SHA256` unchanged), backup format 4, goldens untouched.

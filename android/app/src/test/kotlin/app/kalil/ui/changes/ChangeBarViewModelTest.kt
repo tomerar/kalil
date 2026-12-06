@@ -55,14 +55,18 @@ class ChangeBarViewModelTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** QA-23: every view model this test builds, stopped before the database closes (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
     @After fun close() {
         Dispatchers.resetMain()
+        app.kalil.ui.today.stopViewModels(made)
         t.close()
     }
 
     /** A scripted tap sequence: no double-tap window (R11's own tests keep it). */
     private fun vm(tapWindowMs: Long = 0) =
-        ChangeBarViewModel(journal, t.dayClock).also { it.tapWindowMs = tapWindowMs }
+        ChangeBarViewModel(journal, t.dayClock).also { made += it }.also { it.tapWindowMs = tapWindowMs }
 
     /** The bar once [check] holds (Room's flows emit off the test thread); fails after 5 s with the last state. */
     private fun ChangeBarViewModel.until(check: (BarUi?) -> Boolean): BarUi? {

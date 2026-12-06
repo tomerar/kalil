@@ -43,6 +43,7 @@ import app.kalil.core.target.ActivityLevel
 import app.kalil.core.target.Sex
 import app.kalil.core.target.TargetCalculator
 import app.kalil.core.target.TargetInput
+import app.kalil.ui.clickOnScreen
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -301,6 +302,19 @@ class F01OnboardingFlowTest {
     }
 
     /**
+     * QA-23 (J1 failed once in a full run at the card's `assertExists`, right after the scroll to it): home is a lazy
+     * list fed by several flows; one that arrives late (the first-run tips, a banner, the status line) changes the
+     * items above, and the card the test had just scrolled to left composition before the next check. Scroll and look
+     * in one step, until the list has settled with exactly one such node composed — the same check, never weaker.
+     */
+    private fun scrollHomeTo(m: SemanticsMatcher) {
+        compose.waitUntil(WAIT_MS) {
+            runCatching { compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(m) }.isSuccess &&
+                compose.onAllNodes(m).fetchSemanticsNodes().size == 1
+        }
+    }
+
+    /**
      * J1: a fresh install with no Claude app, GitHub never touched and notifications denied at Android's dialog — from
      * Welcome to the 1.9 home, in [hebrew] or English. Home: the hero with the computed target, the area cards, no "+"
      * (it lives in Food), a status line whose sheet says reminders can't reach him with its fix; More has no Claude
@@ -366,15 +380,12 @@ class F01OnboardingFlowTest {
         ).forEach {
             // QA-21: home is a lazy list — in a meal window („Breakfast time“ card) the area cards start below the
             // fold and are not composed yet, so each is scrolled to before it is checked (failed 08:14 UTC).
-            val card = hasContentDescription(str(it) + ",", substring = true)
-            compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(card)
-            compose.onNode(card).assertExists()
+            scrollHomeTo(hasContentDescription(str(it) + ",", substring = true))
         }
         compose.onAllNodes(hasContentDescription(str(app.kalil.R.string.capture_open_menu))).assertCountEquals(0)
         // The status line sits below the area cards in home's lazy list: scroll the list to it.
-        compose.onAllNodes(hasScrollToNodeAction()).onFirst()
-            .performScrollToNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG))
-        compose.onNodeWithTag(app.kalil.ui.today.STATUS_LINE_TAG).performClick()
+        scrollHomeTo(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG))
+        compose.onNodeWithTag(app.kalil.ui.today.STATUS_LINE_TAG).clickOnScreen()
         waitFor(str(app.kalil.R.string.reminders_blocked_banner))
         compose.onNodeWithText(str(app.kalil.R.string.action_fix)).assertExists()
         Espresso.pressBack() // the sheet

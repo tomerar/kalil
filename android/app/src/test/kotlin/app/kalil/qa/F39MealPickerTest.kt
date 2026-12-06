@@ -43,12 +43,18 @@ class F39MealPickerTest {
     private var t = TestDb()
     private val dbs = mutableListOf(t)
 
-    /** Every database this test opened, closed once the screen is idle (a view model may still be reading one). */
+    /** QA-23: every view model this test builds, stopped before the databases close (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    /**
+     * Every database this test opened, closed once the screen is idle and the view models are stopped. QA-23: they
+     * were never stopped — one still re-reading its library (WhileSubscribed keeps it 5 s) met the closed database
+     * and failed F39_E1 in a full run ("connection pool has been closed").
+     */
     @After fun close() {
         shown.value = null // nothing on screen reads a view model any more
         compose.waitForIdle()
-        // the hand-built view models are never cleared: one may still be re-reading its library when the in-memory
-        // database closes — a teardown race of the test, not of the app (the app clears its view models)
+        app.kalil.ui.today.stopViewModels(made)
         dbs.forEach { db -> runCatching { db.close() } }
     }
 
@@ -76,7 +82,7 @@ class F39MealPickerTest {
             food,
             t,
             bank = emptyList(),
-        )
+        ).also { made += it }
     }
 
     /** The picker on screen, fed by the view model (its state is shared while subscribed). */

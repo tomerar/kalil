@@ -45,8 +45,12 @@ class ChangesScreenshotTest {
 
     @Before fun utc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
 
+    /** QA-23: every view model this test builds, stopped before the database closes (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
     @After fun close() {
         TimeZone.setDefault(zone)
+        app.kalil.ui.today.stopViewModels(made)
         t.close()
     }
 
@@ -96,6 +100,7 @@ class ChangesScreenshotTest {
     fun changesSheet() {
         val stamps = WriteClock.forDatabase(t.dayClock, t.db)
         val vm = ChangesViewModel(ChangeJournalRepository(t.db, ChangeWriter(t.db, t.dayClock, stamps)), t.dayClock)
+            .also { made += it }
         captureMatrix("changes_sheet") {
             ChangesContent(
                 ChangesUi(day, day, rows, listOf(day to 5), deletedOnly = false, area = null, afterRestore = false),
@@ -111,6 +116,7 @@ class ChangesScreenshotTest {
     fun changesSheetDeletedOnly() {
         val stamps = WriteClock.forDatabase(t.dayClock, t.db)
         val vm = ChangesViewModel(ChangeJournalRepository(t.db, ChangeWriter(t.db, t.dayClock, stamps)), t.dayClock)
+            .also { made += it }
         captureMatrix("changes_sheet_deleted", MATRIX.filter { !it.dark }) {
             ChangesContent(
                 ChangesUi(day, day, rows.filter { it.row.group.kind == Kind.DELETE }, emptyList(), true, null, false),
