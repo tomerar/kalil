@@ -3419,3 +3419,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   against the new day — the tray is today's flow); T612a covers `gated` directly (the route is covered by F1-37's tests).
 - QA-14: the confirming gate's detekt flagged `SyncWorker.doWork` (CyclomaticComplexMethod 17 > 15) after F1-68's
   catch; the outcome → Result mapping moved to `resultOf` (same rules). ktlint/detekt, F114*, work.* green.
+- Final gate @a4a4840: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
+  :app:assembleDebug` green — :core 882/882, :app 2107 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture writer),
+  goldens verified unchanged; `qa_coverage.py --check` 847/847. Schema 6 / backup format 4 untouched.
