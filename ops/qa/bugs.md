@@ -2,6 +2,19 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-085 A signed kg in Hebrew could read „0.4- ק״ג“ — S3 — status: fixed (device check in manual-tests)
+Flow: F04 weight/progress, home Weight card, weekly review, he pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5
+review P5-06)
+Steps: Hebrew → Progress › „משקל“ (7-day change), home's Weight card, the weekly review.
+Expected: the minus stays left of the number: „-0.4 ק״ג“.
+Actual: the reviewer read „0.4- ק״ג“ in progress_light_he_200pct. The value relied on one LRI…PDI isolate only; a
+renderer without isolate support resolves the sign by the RTL paragraph (UAX #9 N1/N2) and moves it after the digits.
+(The Robolectric golden itself draws „-0.4“ left of the digits; a device check is listed.)
+Fix: `signedRun`/`signedLtr` (Format.kt): an LRM before the sign, inside the isolate — even without isolates the
+digits and the sign resolve to L (W7). Used by `signedKg` (Progress tiles, Story), home's Weight card trend and the
+weekly review trend. Regression test SignedKgRtlTest „BUG-085 P5-06 a signed kg in Hebrew …“ (exact string
+„⁦‎-0.4⁩ ק״ג“) — red before, green after; N-11's assertion now names the LRM form. Goldens unchanged.
+
 ### BUG-084 „שינויים“ at 200 % text: a row's sentence six lines beside its button; screens without goldens — S3 — status: verified
 Flow: F62 changes sheet, F61 bar docked, T610 Weight area, DR-04 Recently deleted, 200 % pass (shapes: edge)  ·  Build:
 1.9.1 finish (Phase 5 review P5-07)

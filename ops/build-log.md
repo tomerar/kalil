@@ -3263,3 +3263,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-51 green: ChangesSheet row stacks at ≥ 1.5×, filters FlowRow; WeighInRow date in Kalil's locale; new goldens
   changes_sheet(+_deleted), recently_deleted, area_weight, change_bar_docked (36); every existing golden byte-identical;
   ui.changes/ui.progress/ui.areas green.
+- F1-52 red: SignedKgRtlTest „BUG-085 P5-06 a signed kg in Hebrew - an LRM before the sign …“ — got „⁦-0.4⁩ ק״ג“
+  without the LRM.
+- F1-52 green: Format.kt `signedRun`/`signedLtr`; signedKg, HomeCards weight trend, WeeklySummaryCard trend use it;
+  N-11 (SignedKgRtlTest) asserts the LRM form; qa.*, ui.today.*, ui.progress.*, ui.story.* green; goldens
+  byte-identical (the LRM is zero-width). Device check: manual-tests › QA pass 1.9.1 finish — Phase 5 › P5-06.

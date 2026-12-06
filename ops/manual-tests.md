@@ -761,3 +761,20 @@ The automated parts are the `J##` tests (grep the test names). These are what on
   2. Uninstall Kalil, install the beta again, open it → „לשחזר מגיבוי“ → the same folder → „החלף“.
   [the same days, meals, water and weights as before; „שינויים“ is empty with the line „השחזור החליף את הנתונים…“;
   home shows the „מה זז“ card once — after „הבנתי“ it never comes back]
+
+## QA pass 1.9.1 finish — Phase 5 visual fixes (device checks)
+- **P5-06 [D]** — A signed weight change in Hebrew (BUG-085, F1-52).
+  1. On a phone with at least 8 days of weigh-ins whose trend went down: Settings › שפה › „עברית“.
+  2. Look at Progress › „משקל“ (the 7-day and 30-day tiles), home's Weight card („…‎ השבוע“) and the weekly
+     review card on Progress.
+  [every change reads with the minus on the left of the number as one run: „-0.4 ק״ג“ / „−0.4“, never „0.4-“; a gain
+  reads „+0.3 ק״ג“; switching to English shows „-0.4 kg“]
+- **P5-01…P5-07 [D]** — 200 % text (BUG-079…081, 083, 084). Settings › Display › Font size to the largest (and
+  Display size large), Hebrew.
+  1. Home: the greeting on its own line, „השבוע: 3 מתוך 3“ on one line; area cards with the pill under the text.
+  2. Close the day (Food › „סגור את היום“) → home: no „רשום ארוחה“ next step; the Food card's „היום סגור ✓ · פתח מחדש“
+     under the text.
+  3. Food: item names in one or two lines, the kcal under the name; „לא נרשם — …“ as a sentence with its button under
+     it; Food's 📅: the legend wraps whole words.
+  4. „שינויים“: each row's sentence full width, its button under it.
+  [no word broken mid-word anywhere; every button still ≥ 48 dp and tappable]

@@ -193,7 +193,8 @@ private fun weightSummary(state: TodayUiState): String {
     if (state.weightWeek.lastOrNull() == null) return stringResource(R.string.area_weight_last, kg)
     val change = state.weightTrendWeek ?: return stringResource(R.string.area_weight_trend_only, kg)
     val sign = if (change < 0) "−" else "+"
-    return stringResource(R.string.area_weight_trend, kg, ltr(sign + String.format(Locale.ROOT, "%.1f", abs(change))))
+    val signed = app.kalil.ui.components.signedLtr(sign + String.format(Locale.ROOT, "%.1f", abs(change)))
+    return stringResource(R.string.area_weight_trend, kg, signed)
 }
 
 /** „+330“: his last drink again, one tap, journaled (round 5 Q2, as the 1.8 tile). */

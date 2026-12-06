@@ -76,6 +76,22 @@ fun ltr(text: String): String {
 fun ltrRun(text: String): String =
     if (text.isEmpty()) text else "\u2066" + text.filterNot { it in BIDI_MARKS } + "\u2069"
 
+/**
+ * P5-06 (BUG-085): a signed number („-0.4“, „+1.2“) as one LTR run with an LRM before its sign, inside the isolate —
+ * where a renderer ignores the isolate, the LRM is still a strong L before the sign, so it never reads „0.4-“.
+ */
+fun signedRun(text: String): String =
+    if (text.isEmpty()) text else "\u2066\u200E" + text.filterNot { it in BIDI_MARKS } + "\u2069"
+
+/** [signedRun] in a right-to-left locale, the text as is otherwise (like [ltr]). */
+@Composable
+@ReadOnlyComposable
+fun signedLtr(text: String): String {
+    val rtl = android.text.TextUtils.getLayoutDirectionFromLocale(LocalConfiguration.current.locales[0]) ==
+        android.view.View.LAYOUT_DIRECTION_RTL
+    return if (rtl) signedRun(text) else text
+}
+
 private const val BIDI_MARKS = "\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
 
 /**
