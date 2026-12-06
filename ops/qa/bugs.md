@@ -2,6 +2,21 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-084 „שינויים“ at 200 % text: a row's sentence six lines beside its button; screens without goldens — S3 — status: verified
+Flow: F62 changes sheet, F61 bar docked, T610 Weight area, DR-04 Recently deleted, 200 % pass (shapes: edge)  ·  Build:
+1.9.1 finish (Phase 5 review P5-07)
+Steps: font size 200 %, Hebrew → open „שינויים“ with an edited meal.
+Expected: „עודכן: Rice · 260 קק״ל (היה 180)“ reads in a line or two; its „החזר ל-180 קק״ל“ stays a 48 dp button.
+Actual: the button sat beside the sentence and squeezed it to six lines. The sheet, the Weight area, Recently deleted
+and the bar docked above the tabs had no goldens, so nothing would have caught it.
+Fix: at ≥ 1.5× text a row stacks — time + sentence full width, its button under it at the end; the filter chips are a
+FlowRow (they fitted, now they can wrap). New goldens: changes_sheet (8), changes_sheet_deleted (4, light),
+recently_deleted (8), area_weight (8), change_bar_docked (8; the app's bottomBar: bar, then the tabs, over Food and its
+FAB). The Weight area golden showed the weigh-in days in English under Hebrew (the JVM default locale lags the
+captureMatrix qualifier; on a device AppCompat moves it) — WeighInRow now formats with Kalil's configuration locale like
+formatDay. Regression test P507ChangesLargeTextTest „BUG-084 P5-07 at 200 percent Hebrew a row's sentence …“ — red
+before (6 lines), green after.
+
 ### BUG-083 The history calendar's legend at 200 % text: „Planned“ a letter per line — S3 — status: verified
 Flow: T416 history calendar (Food's 📅), 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-05)
 Steps: font size 200 % → Food → 📅.

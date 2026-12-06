@@ -112,7 +112,11 @@ internal fun WeighInEditor(
 
 @Composable
 private fun WeighInRow(row: WeightEntryEntity, onEdit: () -> Unit) {
-    val day = LocalDate.parse(row.logicalDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    // Kalil's language, like formatDay (the JVM default can lag behind it — the Weight area golden read „Nov 7“).
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val day = LocalDate.parse(row.logicalDay).format(
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale),
+    )
     val editLabel = stringResource(R.string.weigh_in_edit, day)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = editLabel, onClick = onEdit)

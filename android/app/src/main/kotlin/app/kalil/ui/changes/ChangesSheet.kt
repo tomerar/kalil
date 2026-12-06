@@ -79,7 +79,11 @@ fun ChangesContent(
             item { DayChip(R.string.changes_yesterday, ui.day == yesterday) { viewModel.showDay(yesterday) } }
             item { DayChip(R.string.changes_more_days, moreDays) { moreDays = !moreDays } }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // P5-07 (BUG-084): a FlowRow — at 200 % Hebrew „הכל · רק מחיקות · נמחקו לאחרונה“ did not fit one line.
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             FilterChip(!ui.deletedOnly, {
                 viewModel.deletedOnly(false)
             }, { Text(stringResource(R.string.changes_filter_all)) })
@@ -135,31 +139,49 @@ private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Uni
     } else {
         ChangeSentence.of(res, ui.summary, row.group.madeDay)
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            ltrRun(time(row.group.at, zone)),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(end = 12.dp),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(sentence, style = MaterialTheme.typography.bodyMedium)
-            sourceLine(row.group.source)?.let {
-                Text(stringResource(it), style = MaterialTheme.typography.labelMedium)
-            }
-            row.revertedAt?.let {
-                Text(
-                    stringResource(R.string.changes_reverted_at, ltrRun(time(it, zone))),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    // P5-07 (BUG-084): at 200 % text the button goes under the sentence instead of squeezing it to a word per line.
+    val stacked =
+        androidx.compose.ui.platform.LocalDensity.current.fontScale >= app.kalil.ui.components.STACK_FONT_SCALE
+    val text: @Composable (Modifier) -> Unit = { m ->
+        Row(m, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                ltrRun(time(row.group.at, zone)),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(end = 12.dp),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(sentence, style = MaterialTheme.typography.bodyMedium)
+                sourceLine(row.group.source)?.let {
+                    Text(stringResource(it), style = MaterialTheme.typography.labelMedium)
+                }
+                row.revertedAt?.let {
+                    Text(
+                        stringResource(R.string.changes_reverted_at, ltrRun(time(it, zone))),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
+    }
+    val buttons: @Composable () -> Unit = {
         // "changed since": the row opens where it can be edited (T606 accept), nothing is written.
         ui.changedSince?.firstOrNull()?.takeIf { onOpenRow != null }?.let { key ->
             RowButton(stringResource(R.string.change_open), sentence) { onOpenRow?.invoke(key) }
         }
         row.action?.takeIf { ui.changedSince == null }?.let { action ->
             RowButton(label(res, action, ui), sentence) { onRevert(row.group.groupId) }
+        }
+    }
+    if (stacked) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = Alignment.End) {
+            text(Modifier.fillMaxWidth())
+            buttons()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            text(Modifier.weight(1f))
+            buttons()
         }
     }
 }

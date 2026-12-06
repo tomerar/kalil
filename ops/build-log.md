@@ -3258,3 +3258,8 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   i18n.* (parity) green; all screenshot goldens byte-identical. (Also: P5LargeTextLayoutTest import order for ktlint.)
 - F1-50 red: P5LargeTextLayoutTest „BUG-083 P5-05 …“ — „Planned“ 7 lines, expected 1.
 - F1-50 green: HistorySheet Legend → FlowRow; re-recorded history_calendar_{light,dark}_en_200pct (he fitted already).
+- F1-51 red: P507ChangesLargeTextTest „BUG-084 P5-07 …“ (native graphics; ChangesSheetUiTest's legacy graphics measure
+  no real lines) — the edit's sentence 6 lines, expected ≤ 2.
+- F1-51 green: ChangesSheet row stacks at ≥ 1.5×, filters FlowRow; WeighInRow date in Kalil's locale; new goldens
+  changes_sheet(+_deleted), recently_deleted, area_weight, change_bar_docked (36); every existing golden byte-identical;
+  ui.changes/ui.progress/ui.areas green.
