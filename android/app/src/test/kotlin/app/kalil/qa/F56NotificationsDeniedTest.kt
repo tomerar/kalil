@@ -157,6 +157,55 @@ class F56NotificationsDeniedTest : FlowTest() {
         assertThat(waterArmed()).isTrue()
     }
 
+    /** Q06: the fasting planner too (14:00–22:00), so the fast's edges and its ongoing notification are in the day. */
+    private suspend fun withFast(c: AlarmCoordinator) {
+        val plans = app.kalil.habits.HabitsRepository(t.db, t.dayClock)
+        plans.savePlan(
+            app.kalil.core.habits.FastingPlan(
+                app.kalil.core.model.FastingMode.INTERMITTENT,
+                windowStartMin = 14 * 60,
+                windowEndMin = 22 * 60,
+            ),
+        )
+        app.kalil.habits.FastingAlarms(ctx, plans, reminders, t.dayClock, c).createChannel()
+    }
+
+    /** What is armed: (request key, trigger time), sorted. */
+    private fun armed() = shadowOf(am).scheduledAlarms
+        .filter { shadowOf(it.operation).savedIntent.component?.className == RECEIVER }
+        .map { shadowOf(it.operation).savedIntent.getStringExtra(AlarmTriggerReceiver.EXTRA_KEY) to it.triggerAtTime }
+        .sortedBy { it.first }
+
+    @Test
+    fun `Q06 SC-L3 notifications allowed - a whole day of reminders and a fast, at most one per channel per hour`() =
+        runTest {
+            val c = setUp()
+            grant()
+            withFast(c)
+            val start = t.clock.millis()
+            val fired = day(c)
+            assertCalm(fired, start)
+            assertThat(fired.map { it.first }).contains(AlarmChannel.WATER.name) // allowed: reminders do ring
+        }
+
+    @Test
+    fun `Q06 K-4 ten triggers in a row arm the same alarms once - allowed and denied`() = runTest {
+        val c = setUp()
+        withFast(c)
+        listOf(::grant, ::deny).forEach { access ->
+            access()
+            c.recompute()
+            val first = armed()
+            assertThat(first.map { it.first }).containsNoDuplicates()
+            repeat(10) {
+                c.recompute()
+                c.recompute(onlyIfNotifyChanged = true)
+            }
+            assertThat(armed()).isEqualTo(first) // nothing re-armed sooner, nothing added
+            assertThat(first.none { it.second <= t.clock.millis() }).isTrue() // never "now" again
+        }
+    }
+
     private companion object {
         const val HOUR_MS = 60 * 60_000L
         const val DAY_MS = 24 * HOUR_MS

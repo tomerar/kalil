@@ -850,3 +850,26 @@ Each step: what to do, then [what you should see]. The automated part of each ca
   1. Log eight foods today. Hand the phone to someone who has never used Kalil: "scroll Food fast, up and down, and
      try to swipe rows away". [nothing is deleted; no bar sentence about a delete; „שינויים“ has nothing new]
   2. Ask them to delete one food. [they find ⋮ › „מחק“ (2 taps); the bar says „נמחק: …“ with „בטל“]
+
+## QA pass 1.9.1 finish — quality (Q03–Q07, device parts)
+- **Q03 [D]** — Cold start to home not slower than 1.8.1 (SC-H5). USB debugging on, the phone charged, nothing else open.
+  1. With 1.8.1 installed and a week of his data: `android/scripts/perf.sh app.kalil` → note the five TotalTime values
+     and their median. [all five under 1,500 ms]
+  2. Install 1.9.1 over it (same data); open it once and close it (the first run after an update builds caches).
+  3. `android/scripts/perf.sh app.kalil` again. [median not above step 1's median; each run under 1,500 ms]
+  4. Cold-open Kalil by hand three times. [home's hero and the area cards appear together, no blank frame or jump]
+- **Q04 [D]** — „שינויים“ with many changes scrolls smoothly.
+  1. Debug build: log 30 cups of water in a row (the water pill), then open the bar's „שינויים“.
+  2. `adb shell dumpsys gfxinfo app.kalil.beta reset`; fling the list to the end and back five times;
+     `adb shell dumpsys gfxinfo app.kalil.beta`. [janky frames under 5 %; no visible stutter]
+- **Q05 [D]** — No main-thread disk reads on the phone.
+  1. Developer options › „Strict mode enabled“ on.
+  2. Cold-open Kalil; visit Today, Food, Progress, More and each place in More; open „שינויים“; add a cup; log a meal.
+     [the screen never flashes red]
+  3. Turn „Strict mode enabled“ off again.
+- **Q07 [D]** — Offline.
+  1. Airplane mode on (Wi-Fi off). Log a meal from Add food (search the bank), a cup, a weigh-in; undo one from
+     „שינויים“; open Progress and the Weekly Story. [all work; nothing waits on the network]
+  2. Scan a barcode Kalil doesn't know. [„אין חיבור“ with Retry and the other three ways; nothing lost]
+  3. Settings › Claude / sync › „סנכרן עכשיו“. [a plain message that it will retry; no crash]
+  4. Airplane mode off; wait a minute. [the sync runs by itself; the data repo has the changes]
