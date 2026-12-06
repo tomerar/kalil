@@ -778,3 +778,49 @@ The automated parts are the `J##` tests (grep the test names). These are what on
      it; Food's 📅: the legend wraps whole words.
   4. „שינויים“: each row's sentence full width, its button under it.
   [no word broken mid-word anywhere; every button still ≥ 48 dp and tappable]
+
+## QA pass 1.9.1 finish — integrations (I02, I05, I07–I10, device parts)
+
+The automated parts are the tests named in `ops/qa/finish-1.9.1.json` › I01–I10. These need a real phone, the real
+GitHub repo, Health Connect, a home-screen widget, the camera or the installer.
+
+- **I02 [D]** — The data repo sync against the real GitHub.
+  1. Settings › Claude › connect a throwaway repo that is **public** → „סנכרן עכשיו“.
+     [the plain error that the repo is public; nothing pushed — the repo has no new commit]
+  2. Switch to the real private repo → „סנכרן עכשיו“.
+     [a commit appears; the `days/` files have no `change_journal` and no `med*` keys]
+- **I05 [D]** — Health Connect on the phone.
+  1. Install Health Connect; Kalil › Settings › אימונים: turn on steps and weight, grant both.
+  2. Add a weight of 84.0 in Health Connect (or the scale's app); open Kalil.
+     [the Weight card shows 84.0; „שינויים“ lists „משקל: 84.0“ with „מ-Health Connect“]
+  3. Its „הסר“ in „שינויים“, then pull to refresh / reopen Kalil after a minute.
+     [84.0 stays removed — the same record is not imported again]
+  4. In Health Connect revoke Kalil's weight permission; open Kalil › Settings.
+     [a plain explanation with „פתח הרשאות“; the switch does not silently stay on; no crash]
+  5. Walk 200 steps and wait for the sync. [the Movement area shows the steps; nothing in „שינויים“ for steps]
+- **I07 [D]** — A real reboot.
+  1. Set a water reminder 10 minutes from now and the close-day question at the next round time; restart the phone;
+     do not open Kalil. [both notifications arrive on time, once each]
+  2. `adb shell cmd jobscheduler run -f app.kalil.beta 0` (or wait a day) → „שינויים“ › „עוד ימים“.
+     [nothing older than 30 days; the newer days are all there]
+- **I08 [D]** — The widget, the Quick Settings tile and the launcher shortcut.
+  1. Add the Kalil water widget and the checklist widget; tap the widget's cup.
+     [the widget updates; „שינויים“ shows the drink with „מהווידג׳ט“; its „הסר“ removes it]
+  2. Pull down Quick Settings › the Kalil water tile. [one drink logged; „שינויים“: „מהווידג׳ט“]
+  3. Long-press the Kalil icon › „צלם לאחר כך“; take a photo.
+     [Kalil opens on the meal by the clock; the photo waits as „ממתין לפרטים“; the bar names it]
+  4. Close the day, then tap a latte cup on the widget. [nothing saved; a notification says the day is closed and
+     opens Kalil]
+- **I09 [D]** — Barcode with the camera denied (Google's scanner and the camera app own the permission).
+  1. Settings › Apps › Google Play services › Permissions › Camera → Don't allow (and the same for the camera app).
+  2. Kalil › Food › „+ הוסף“ › „סרוק ברקוד“. [no crash; a plain message that the camera isn't available, with the
+     ways forward (type the number / manual entry); nothing written]
+  3. Try „צלם את הברקוד“ — the camera app refuses. [back in Kalil with the same message; the tray unchanged]
+  4. Allow the camera again and scan a known product. [the product opens; Log adds it to the tray]
+- **I10 [D]** — Update link, the public app next to the beta, a crash report.
+  1. In app.kalil.beta tap Settings › אודות › „עדכון“. [the browser opens the public repo's Latest release with
+     `kalil.apk` and its SHA-256]
+  2. Install `kalil.apk` (app.kalil) next to the beta; Welcome › restore › the same folder.
+     [it finds the beta's backup, says which Kalil wrote it, restores; each app then writes its own files]
+  3. Settings › מתקדם › diagnostics › share the last crash report (or force one in the debug build).
+     [a share sheet with one file from Kalil's private storage; the text has no medication names]

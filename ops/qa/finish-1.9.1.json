@@ -3230,232 +3230,232 @@
   "id": "I01",
   "area": "integration",
   "what": "Backup and restore (format 4): auto backup, „גבה עכשיו“, restore Replace, the module Replace rule, the backup banner at the top of home when backup fails",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F03BackupFlowTest.F03_G1/F03_B1; F03BackupCardTest.F03_U1; BackupServiceTest; F02RestoreFlowTest.F02_M1/F02_I1/J18; F46BackupFormat4Test.F46_R1/B3/E1; F46ModuleStateTest.F46_R4; T611HomeTest.D15 (banner at the top); T602JournalSchemaTest.A-23"
  },
  {
   "id": "I02",
   "area": "integration",
   "what": "GitHub data repo sync: private-repo check (K-6), export excludes the journal and medication data",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "SyncServiceTest.T590 FR-L12 private / public / A-18 404-401-network; T602JournalSchemaTest.JournalNotExported; F46PrivacyTest.F46_G2 (2); SyncServiceTest.F12_B1 secrets. Real repo: ops/manual-tests.md › QA pass 1.9.1 finish — integrations › I02"
  },
  {
   "id": "I03",
   "area": "integration",
   "what": "Claude meal import: share sheet and clipboard, photo refs, several blocks (last per ref wins), closed day ask",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F20FirstRunAppTest.F05_G2 (real ACTION_SEND, once); ClaudeClipboardViewModelTest.F05_G4; ClaudeClipboardTest.F05_U1; F42ClaudeRoundTest.F42_G4/F42_M1 (last block per ref); T612aOutsideFoodTest.F-D94 closed day (2); T420bClaudeImportUiTest.J5. Device share: manual M-ROUND, v1.3.0, J5"
  },
  {
   "id": "I04",
   "area": "integration",
   "what": "Claude companion: outbox messages arrive and show only in Kalil; More › Claude dot",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F07ClaudeFlowTest.F07_G2 (FakeGitHub → DB → notification → feed); OutboxImporterTest; ClaudeNotifierTest.SM-T-17 / FR-L52; T612MoreTest unread mark; T612NavigationTest.F65_B1 OPEN_FEED. Device: manual v0.2.0"
  },
  {
   "id": "I05",
   "area": "integration",
   "what": "Health Connect: weight and steps in, journaled with source HEALTH_CONNECT, permission denied path",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "I05HealthConnectSourceTest.I05 F64_G2 a Health Connect run is one HEALTH_CONNECT group - Undo removes it, a re-read adds nothing (real import write path, HealthConnectWeights.importReadings); F129HealthUpdateUndoTest; MovementRepositoryTest.F10_B1; F08WeighInAnswerTest.F12_U2/F12_U3; I06OutsideSourceRuleTest. Real Health Connect: ops/manual-tests.md › integrations › I05"
  },
  {
   "id": "I06",
   "area": "integration",
   "what": "Notifications and their actions: water, meals, close-day 21:00, weigh-in, dose; allowed and denied; quiet hours",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "water: F06RemindersFlowTest.J16 F64_G1 (+250 journaled NOTIFICATION), F06RemindersFlowTest.F06_G1/F28_I6/NEW-13, T414eDrinkNotificationTest.F27_G1; meals: T418MealReminderActionsTest.I06 F64_G1 (real receiver, NOTIFICATION) + F27_G3 + D23 (closed day); close-day: F41CloseDayNotificationTest F41_G1/G2/B2/E1, F122CloseDayActionDayTest (F1-22 the firing day); weigh-in: F08WeighInAnswerTest.F08_G2; dose: F47DoseReminderTest.F47_G1; denied: F56NotificationsDeniedTest G1/B1/M1, F06_B2; quiet hours: F06_E1, F06QuietEdgesTest; every receiver under NOTIFICATION: I06OutsideSourceRuleTest"
  },
  {
   "id": "I07",
   "area": "integration",
   "what": "WorkManager: daily checks, journal prune at 30 days, retention, reboot",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "JournalPruneTest.T607/F62_E2/F62_E3; F138JournalClockTest (F1-38); BackupServiceTest.R07/F42_E2; core DailyChecksTest; reboot: F06RemindersFlowTest.F06_I1, F41CloseDayNotificationTest.F41_I2, F47DoseReminderTest.F47_I1, MovementRepositoryTest.F10_I1, F28TimeRobustnessTest.F28_U1; Q06 idempotent re-arm. Real reboot: ops/manual-tests.md › integrations › I07"
  },
  {
   "id": "I08",
   "area": "integration",
   "what": "Widgets and launcher shortcuts (snap later), each write journaled with its source",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "T414eDrinkNotificationTest.I08 F64_G1 a widget cup and the tile's cup are each one WIDGET change (AddWaterAction + WaterTileService); F121OutsideOnClosedDayTest (closed day); WidgetDataTest.F19_E2; F42SnapNowTest.F42_G2 shortcut; I06OutsideSourceRuleTest.I08. Home screen: ops/manual-tests.md › integrations › I08"
  },
  {
   "id": "I09",
   "area": "integration",
   "what": "Barcode (ML Kit) with camera denied",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "HandoffPhotosTest.T471 F30_E7 (no CAMERA permission: Google's scanner / camera app own it); F04LoggingFlowTest.F04_G5; F40BarcodeTest.F40_B1/F40_B2; F42SnapNowTest.F42_B1 (cancelled camera writes nothing). Camera denied: ops/manual-tests.md › integrations › I09"
  },
  {
   "id": "I10",
   "area": "integration",
   "what": "In-app update link opens the right APK; crash report share (D-93); app.kalil vs app.kalil.beta data move by backup",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "T581UpdateLinkTest.F57_G2 + same constant; T593PrivateStorageTest FR-L51/A-24/FR-L52; CrashLogTest.SM-D-18; T580MoveToPublicAppTest.F57_R1; BackupServiceTest.F28_B2. Installer/browser: ops/manual-tests.md › integrations › I10"
  },
  {
   "id": "D01",
   "area": "decision",
   "what": "No FAB on home",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T612NavigationTest.D01 D02 home has no Log something button, Food has one - Food's Add to Lunch opens Add food for lunch (Hilt app: no FAB on Today, one on Food); T611HomeTest.F60_U1 semantics scan"
  },
  {
   "id": "D02",
   "area": "decision",
   "what": "Food „+ הוסף“ opens Add food directly",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T612NavigationTest.D01 D02 … (tap „+“ on Food's lunch → AddFoodDest(slot=LUNCH), no capture sheet between)"
  },
  {
   "id": "D03",
   "area": "decision",
   "what": "„כרגיל: <name> · kcal“ + „משהו אחר“",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T611HomeTest.F65_G4 A-14 a meal is due with his usual - one tap logs it, Something else opens Add food for that meal; F65HomeBudgetTest.F65_G3 SC-H3 usual food for the current meal from home - 1 tap; J3"
  },
  {
   "id": "D04",
   "area": "decision",
   "what": "Craving chip from 14:00",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F65HomeBudgetTest.J11 F65_G4 the craving chip appears at 14-00 on home and opens the craving sheet (real VM 13:59→14:00); core TodayRulesTest.003 T319"
  },
  {
   "id": "D05",
   "area": "decision",
   "what": "The change bar stays across tabs until ✕ / a new change / a new day",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T612NavigationTest.J7 F61_I2 (one bar across Food/Progress/More/Today); ChangeBarViewModelTest.T605 close hides it for good, a new change shows again / a new logical day hides it / F61_I1 no timeout; F65HomeBudgetTest.J19 (04:00 on screen)"
  },
  {
   "id": "D06",
   "area": "decision",
   "what": "Effect verbs („מחק שוב“, „הוסף שוב“, „החזר ל-X“)",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "ChangeBarUiTest.D06 an edit's Undo offers Change again and an add's Undo offers Add again; D06 Hebrew - the bar's effect verbs (מחק שוב / הוסף שוב / החזר את השינוי / בטל); F61_G1 (Delete again); ChangesSheetUiTest.J9 + J9 Hebrew (Back to / החזר ל-)"
  },
  {
   "id": "D07",
   "area": "decision",
   "what": "Undo row inside the close-day sheet; the bar shows the same change once",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F41CloseDaySheetTest.D07 a skip in the sheet - its Undo row in the sheet, the change once on the bar, Undo reverts it; R3OneUndoSurfaceTest.R3 closing the day from the sheet gives the bar the change once"
  },
  {
   "id": "D08",
   "area": "decision",
   "what": "D-94 closed day locks food incl. undo/redo/restore",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T612aDayLockTest (log/edit/delete/move/copy refused, undo of food on a closed day asks); D1103RevertLockTest.a redo of an add on a day closed since asks; ChangeBarUiTest.J13 (Restore on screen asks, Cancel writes nothing); T606RecentlyDeletedRevertTest.D11-03; T612aDayLockUiTest. The bar always shows the newest change, and a close is itself the newest change, so a food undo/redo on a closed day is reached from „שינויים“ rows (J13), never the bar"
  },
  {
   "id": "D09",
   "area": "decision",
   "what": "Water „+330“",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F65HomeBudgetTest.J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP; T414DrinksTodayTest.F26_G1 T414a"
  },
  {
   "id": "D10",
   "area": "decision",
   "what": "A change on another day shows under today with „מאתמול“ and in that day too",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "ChangesSheetUiTest.D10 a change to yesterday reads from yesterday under Today, and is listed under Yesterday too; D10 Hebrew (מאתמול); ChangesViewModelTest.F62_E1; ChangeSentenceTest.F61_E1 / D11-02 Hebrew"
  },
  {
   "id": "D11",
   "area": "decision",
   "what": "„שינויים“ everywhere",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T608FoodAreaTest.ux 3_1; T610AreasTest (Weight, Movement Changes); T610WaterAreaTest Changes; T610AreasHiltTest.F65_M1; T612MoreTest Hebrew 200 % (row „שינויים“); F65HomeBudgetTest.F62_G1"
  },
  {
   "id": "D12",
   "area": "decision",
   "what": "„נשנוש“",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "values-iw slot_snack = „נשנוש“; F39MealPickerTest (Hebrew picker); ChangeSentenceTest.T605 Hebrew"
  },
  {
   "id": "D13",
   "area": "decision",
   "what": "„צום“ in More",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T612MoreTest.ux 8 order (FASTING after MOVEMENT); T612MoreTest.Hebrew RTL at 200 percent (row „צום“)"
  },
  {
   "id": "D14",
   "area": "decision",
   "what": "No trash in Progress (delete from the editor with undo)",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "NoSwipeDeleteTest.A-27 no one-tap trash icon on a data row; T604DeleteFromEditorTest.A-27 weigh-in / workout deleted from its editor, Undo brings it back"
  },
  {
   "id": "D15",
   "area": "decision",
   "what": "The backup banner at the top of home",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T611HomeTest.D15 a broken backup is at the top of home - above the next step, no scrolling; F65_G4 P6 inline, never in the sheet; F03BackupFlowTest.F03_B1"
  },
  {
   "id": "D16",
   "area": "decision",
   "what": "Food › „ימים קודמים“ opens the 1.8 day list",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T416HistoryTest.owner 2026-12-05 SC-H4 Food's Past days shows the 1_8 day list; T608FoodAreaTest.ux 3_1"
  },
  {
   "id": "D17",
   "area": "decision",
   "what": "After a restore the journal starts empty",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F02RestoreFlowTest.J18 F02_M1 replace on a used phone - backup back, journal empty, Changes says why; T602JournalSchemaTest.T602 A-23 (same transaction; module-only restore)"
  },
  {
   "id": "D18",
   "area": "decision",
   "what": "D11-08: closed-day ⋮ = „פתח מחדש כדי לערוך“ + „העתק להיום“ only (hidden on today)",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "D1108ClosedDayRowMenuTest (4: today closed - only Reopen to edit; past day - Reopen + Copy to today; tap opens the short menu; Hebrew)"
  },
  {
   "id": "D19",
   "area": "decision",
   "what": "D11-03: a revert is blocked only if the day stays closed; undoing the close always passes",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "ChangeBarUiTest.J13 D11-03 Restore of a delete on a closed day asks - Cancel writes nothing, the close's Undo never asks; D1103RevertLockTest (3); T612aDayLockUiTest.J12 close fasted - the close's Undo from the bar never asks"
  },
  {
   "id": "D20",
   "area": "decision",
   "what": "D11-05: My foods delete/edit/quick save → bar; „אל תציע“ keeps its snackbar (R18)",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "D1105MyFoodsBarTest.D20 edit - the bar names it and its Undo puts the old calories back; archive / restore / quick save (3); T506UsualChipsTodayTest.D20 R18 Don't suggest answers with its snackbar and its Undo, never the change bar (journal unchanged)"
  },
  {
   "id": "D21",
   "area": "decision",
   "what": "R4: undo of a deleted weigh-in on a re-weighed day is refused",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T610AreasTest.D21 R4 in the Weight area - Restore of a deleted weigh-in after a new one says so, one weigh-in stays; T603ChangeWriterTest.R4"
  },
  {
   "id": "D22",
   "area": "decision",
   "what": "A drink with calories locks like food; plain water stays open",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T610WaterAreaTest.D22 on a closed day - a water cup logs at once, a juice cup asks first and is added once after the reopen; T612aDayLockTest (data)"
  },
  {
   "id": "D23",
   "area": "decision",
   "what": "A notification meal action on a closed day writes nothing; the ask waits for Kalil",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "T418MealReminderActionsTest.D23 a meal action on a closed day writes nothing and leaves the ask for Kalil - reopening adds it once (real receiver: Same as yesterday + favorite; journal unchanged; not „Saved“; each queued ask runs its write once); F121OutsideOnClosedDayTest (Claude Accept, widget cup)"
  },
  {
   "id": "Q01",
