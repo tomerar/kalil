@@ -3493,3 +3493,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
     (infrastructure: it guards against hangs; the measured ~11 min run had ~4 min margin, which load ate once).
   - Final step A on the fixed tree: green — :app 2109 (0 failed, 1 skipped), ktlintCheck + detekt + lint green.
     Schema 6, backup format 4, goldens untouched.
+
+### 2026-12-06 — Phase 6 gate ×2 green (after QA-21), HEAD 8b25303
+- `scratchpad/gate2.sh` twice in a row with `--rerun-tasks`: run 1 A/B/C green (step A 16m36s, C 12m57s); run 2
+  A/B/C green (step A 16m41s). `:core` 882/882, `:app` 2109 (0 failed, 1 skipped — BackupFixtureTest's opt-in writer),
+  buildSrc tests, ktlint, detekt, lint, `verifyRoborazziDebug` (goldens unchanged), `assembleDebug`, qa_coverage
+  847/847. No flaky test in either run. Schema 6 (`FROZEN_V6_SHA256` unchanged), backup format 4.
