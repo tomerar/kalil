@@ -104,8 +104,8 @@
  {
   "release": "1.9.3",
   "task": "T641 assets export",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "export_bubble.py: 52 WebP, 372,594 B of 1.5 MB (APK entries +370,122 B); lock + T641BubbleAssetsTest 5/5, T492 3/3; --check OK"
  },
  {
   "release": "1.9.3",

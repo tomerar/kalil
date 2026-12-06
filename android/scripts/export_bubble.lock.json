@@ -1,0 +1,242 @@
+{
+ "generator": "android/scripts/export_bubble.py (T641)",
+ "inputs": {
+  "docs/brand/bubble/chatgpt/icon-foreground.png": "43513ecb137094c2c41b49508cd6f2b1559006141ed8a1905e8e9f2b36141089",
+  "docs/brand/bubble/chatgpt/icon-background.png": "9f0823153d0039ec42c38ff5030d73f041c766aa0981a8348f6ae7598cb26226",
+  "docs/brand/bubble/chatgpt/icon-monochrome.png": "c7a03386749082b6bf935e38caf89af1955d859f57059efc4536219fbcdaa884",
+  "docs/brand/bubble/chatgpt/ic-stat.png": "27f807d7e2dcf349b93c36f913ac898e5013b03a1e374ca64ff95f50ffc2a4be",
+  "docs/brand/bubble/chatgpt/moods/draft_02.png": "3688d8862fe36f03cc1900195fdd0ec25576747110f2487c28189ea2c48a70af",
+  "docs/brand/bubble/chatgpt/moods/draft_03.png": "b9a892ea733ac23c4ca618fc556b3e1c19f270a0131589e01b1f1198a20a7fef",
+  "docs/brand/bubble/chatgpt/moods/draft_01.png": "62f95586e84e938af3d5034942286c1b3f90a0259844b40d8fdaf256280b75a6",
+  "docs/brand/bubble/chatgpt/moods/draft_08.png": "e97ffd3e46d54cfd1dfbde720a962daac582bb021f1a8137c5a22e5cd56098c9",
+  "docs/brand/bubble/chatgpt/moods/draft_06.png": "51ea3797017ad618beed2ed10ffe3a56e138afa308501e1a0ddbe149a3b43bcf",
+  "docs/brand/bubble/chatgpt/moods/draft_09.png": "60bbdaa974c7c3386434530f9b25e11b209be20f0f831f95a61fff670cca9626",
+  "docs/brand/bubble/chatgpt/moods/draft_10.png": "4ec3f378c5dc12e6a262ab9b57ac524159081638b771b36ffe7d4fd39bd844b9",
+  "docs/brand/bubble/chatgpt/moods/draft_12.png": "274447adf80582bd11934403ace0da8809a1ccce7dbc010a8f840586b2e45c92",
+  "docs/brand/bubble/chatgpt/companions/14.png": "b9e544900db27d2610b44d9b1e66037033e1106252e8159f2b9780d705e033c9",
+  "docs/brand/bubble/chatgpt/companions/16.png": "19d1182e1837cdc79be0e0754d90737c1bd90bd2b15cd185305ce7db07554614",
+  "docs/brand/bubble/chatgpt/companions/18.png": "cb20a17617cf352340709413c4ae325b42ab29d2aeec47f1fc1b6c2385ece23c",
+  "docs/brand/bubble/chatgpt/companions/19.png": "5166b1981e1b684d5571e6a42f1b55cbfd47cbb1a92f8b426b305c668824e1bd",
+  "docs/brand/bubble/chatgpt/companions/20.png": "1d11bdf938c0266b996bdcfae66b33a55df4bffcc7de75eabb990ecab8a90361",
+  "docs/brand/bubble/chatgpt/companions/21.png": "020d657d5b0d8fb7f3e99aeb9e473aafab3911d12e5d64fefca55b7944f80ca0",
+  "docs/brand/bubble/chatgpt/companions/22.png": "2b178eb3cf68091436cd87986bbfc11fab0d49f335a6a28f34898d9ec3e43862",
+  "docs/brand/bubble/chatgpt/companions/23.png": "5a36ad228fb23364a6528cb94674ed57f00b95990e5ba4ea1d72802246d180bc",
+  "docs/brand/bubble/chatgpt/companions/24.png": "4ec8f00eb8fb6ff0f70e5c970ceba531b470f663fda1f06dec772342b7c15454",
+  "docs/brand/bubble/chatgpt/companions/26.png": "a728289eae8f1889ef34f917e991ec954db6e0c691759a4be2050754f62ea67a",
+  "docs/brand/bubble/chatgpt/companions/27.png": "653a8255790628aad22f24cda1db6a0f2e6683b49da91db03d468673a1d5dc18",
+  "docs/brand/bubble/chatgpt/companions/28.png": "bc8e9f960762af07654881ab2b656631fbf420a9fd163e193205b1facbe415d8",
+  "docs/brand/bubble/chatgpt/companions/29.png": "09281043587c11cace3426a8561815e4ec200a97342e3ec50cf2c861d172e871",
+  "docs/brand/bubble/chatgpt/companions/31.png": "e9687368dba0008dae3456f31f16e107020adb971a073ed7cce718c72946fcea"
+ },
+ "outputs": {
+  "android/app/src/debug/res/mipmap-hdpi/ic_launcher_background.webp": {
+   "bytes": 96,
+   "sha256": "18cf08e3db81ac07bcec44e4c58f8a6fcee5aa941af02f76e59156261a843f0c"
+  },
+  "android/app/src/debug/res/mipmap-mdpi/ic_launcher_background.webp": {
+   "bytes": 94,
+   "sha256": "163d6a35daf2e08b8b4cf812eccd85dd28ff5bff2d8463fce85a94970a3b4926"
+  },
+  "android/app/src/debug/res/mipmap-xhdpi/ic_launcher_background.webp": {
+   "bytes": 98,
+   "sha256": "2d931826b1515684ed2c877bcb2c21b876646aa0d423b87480ec770cf04f7462"
+  },
+  "android/app/src/debug/res/mipmap-xxhdpi/ic_launcher_background.webp": {
+   "bytes": 110,
+   "sha256": "4e9308a6581885bfe5e1be6cee865ca69009d3fbe893a65f4563a2e33bc7485b"
+  },
+  "android/app/src/debug/res/mipmap-xxxhdpi/ic_launcher_background.webp": {
+   "bytes": 144,
+   "sha256": "9606aebdb2b0eae4532af8e20f08adb1ebd93d80c502d6bc64c58787a3c3d0e7"
+  },
+  "android/app/src/main/res/drawable-hdpi/ic_stat_kalil.webp": {
+   "bytes": 520,
+   "sha256": "00d09d988fe32c2d46736ae92cae213869b3a6d0715d2299360d035193591d09"
+  },
+  "android/app/src/main/res/drawable-hdpi/ic_stat_plain.webp": {
+   "bytes": 406,
+   "sha256": "034352bde8507d2a2e44c5342b3c41528c56cdde185e7daea30069b0c574c8a8"
+  },
+  "android/app/src/main/res/drawable-mdpi/ic_stat_kalil.webp": {
+   "bytes": 344,
+   "sha256": "6ac1b34a59eb75bfdcc638f3ee3d9c8dff6ba55a01de8335844aab6b3664b339"
+  },
+  "android/app/src/main/res/drawable-mdpi/ic_stat_plain.webp": {
+   "bytes": 268,
+   "sha256": "b69da4f0ecbb9c99369e5c2b13b506c1d69e68e03fa4cbc734c34e7c35188bdf"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_backup.webp": {
+   "bytes": 11266,
+   "sha256": "4bb7fa395813bc3483ea9094f56fb3a44c482a0e0a6880800a51d24bec0dbadf"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_closed.webp": {
+   "bytes": 14840,
+   "sha256": "7cdfb664a62bb296f6b8d79d13c14fe883fc5106b6be7f7c7353d1aa04801012"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_craving.webp": {
+   "bytes": 13598,
+   "sha256": "6294a0ea80aba126a52dc4c461252287e11c78b891b2b33de942ba4e8477a40b"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_fasting.webp": {
+   "bytes": 13486,
+   "sha256": "3d707a2d297ad428b1f9719fc5b25b86c559f955bc5493a6d9081d0b111dee09"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_food.webp": {
+   "bytes": 12718,
+   "sha256": "9cd6b6ee450f7228fce67a1b4a307c7a1a807cb8c0b6cbcae8d5d6f568d0b2b6"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_glow.webp": {
+   "bytes": 32712,
+   "sha256": "27370f1c5ec3c08d1d87fb52da6e52d83ee39ece1c0b778ea61b9de84ee6b4a6"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_morning.webp": {
+   "bytes": 19594,
+   "sha256": "7ea76072f24ce3c8dbeaf700469921df013d475d891817ada8fbeafb2b5f69e3"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_movement.webp": {
+   "bytes": 12540,
+   "sha256": "44d9854f9fa5a7e664bc4f66f2687109b3ce9ec52618b67c5ef4a3b1788566c8"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_nice_job.webp": {
+   "bytes": 11636,
+   "sha256": "2e742b6e46dbf00c8d2d841ee744b384a35093f81f175588b26827dcac0f4d7f"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_nudge.webp": {
+   "bytes": 16270,
+   "sha256": "b2518b99397aaa6bee94ef1de656a0a0deb280c4fdbafd3b4c0ebcd8ef489862"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_oops.webp": {
+   "bytes": 10158,
+   "sha256": "c755b950d60ba3c92d2897d24e9bd01101635b48eecac720b3c5531968aaa498"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_photo.webp": {
+   "bytes": 11704,
+   "sha256": "1801f78c334137234a31aea721a45d2b67f10f3e1bac6266a17dd4b3cf1a72c6"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_progress.webp": {
+   "bytes": 14868,
+   "sha256": "726927b608c2e62fb6a0378136fa1823209917becea07b5b78100747c9354fe6"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_safe.webp": {
+   "bytes": 10214,
+   "sha256": "36338324ff392fad9bbe453021914d6c8b61b9a9b398ec7a309c84ef1ed18372"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_settings.webp": {
+   "bytes": 13500,
+   "sha256": "9e899ad266f66638794da26d5a13b715c0067eb883dda5fe871bd0c704f0ff49"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_sick_day.webp": {
+   "bytes": 12924,
+   "sha256": "b2001cd36c80c3a1b98b8a74a7e6371984a44e5179eb3bee02eb8b954a194dbd"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_sleepy.webp": {
+   "bytes": 10940,
+   "sha256": "ef00e54b5fe78a81a95cd7212ec706f71fcb8f83804050f35709b46896c759f1"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_thinking.webp": {
+   "bytes": 11554,
+   "sha256": "89c92b2f1e547b555ebb97b0af51a18babe6c2afeec829d6881dd724ea483d13"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_watch.webp": {
+   "bytes": 12420,
+   "sha256": "e4d9988cfa0ff15efd251a7534296f37e61571c45d1aef39f342f3ea3c7e8b09"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_water.webp": {
+   "bytes": 12670,
+   "sha256": "795114664bcfcd36133fe6f428c73ce9db80ef8217acd784b2b69997f6366fc7"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_weight.webp": {
+   "bytes": 13564,
+   "sha256": "fa1cba33ff3778fb86526672f987ef7ba883bbc1d5df44d944cdf26e220b3baa"
+  },
+  "android/app/src/main/res/drawable-nodpi/bubble_welcome.webp": {
+   "bytes": 33710,
+   "sha256": "a65594304bb68ca581f99491d2eaf1fd666f64d9764576e998c5be6cc25c68eb"
+  },
+  "android/app/src/main/res/drawable-xhdpi/ic_stat_kalil.webp": {
+   "bytes": 768,
+   "sha256": "9d343970e1d6b4d14e72653cbb774069563a1c091bb72eb95764e3960f98e7f6"
+  },
+  "android/app/src/main/res/drawable-xhdpi/ic_stat_plain.webp": {
+   "bytes": 554,
+   "sha256": "6527e90193e23439d4ceee486fa8dd19bec3161e570b168161c0a23be499fa79"
+  },
+  "android/app/src/main/res/drawable-xxhdpi/ic_stat_kalil.webp": {
+   "bytes": 1128,
+   "sha256": "27d3bbc4045799090b0dbadabdeeeaee0fab24e7d1fbe71fd497b9c67a680d51"
+  },
+  "android/app/src/main/res/drawable-xxhdpi/ic_stat_plain.webp": {
+   "bytes": 830,
+   "sha256": "a04fe65cc566b975f362deb579c2133b53a21b8c814444dc70185ba9e8e87bcc"
+  },
+  "android/app/src/main/res/drawable-xxxhdpi/ic_stat_kalil.webp": {
+   "bytes": 1446,
+   "sha256": "6d5c7d155fce9579921f1296c5f8b98f4e2fd7e691b240262ad70da894154908"
+  },
+  "android/app/src/main/res/drawable-xxxhdpi/ic_stat_plain.webp": {
+   "bytes": 1160,
+   "sha256": "2bbbcf2a935d7ead3145d9bb550b82fca82bb8592da15dccabeabb9016218e82"
+  },
+  "android/app/src/main/res/mipmap-hdpi/ic_launcher_background.webp": {
+   "bytes": 184,
+   "sha256": "98f60cdb6957882d0ac0a073b5e97fb2e871dc75af803ed96de11ff785e08172"
+  },
+  "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.webp": {
+   "bytes": 3208,
+   "sha256": "be6c935c1f205370cc85d913a02a09d1d134d05ddcfdd97aa8f9696113a7fd7b"
+  },
+  "android/app/src/main/res/mipmap-hdpi/ic_launcher_monochrome.webp": {
+   "bytes": 1676,
+   "sha256": "cd3ffe8984f33cd01760cc149d712b1220b52ee59aa9679de703a6304ef4a9ac"
+  },
+  "android/app/src/main/res/mipmap-mdpi/ic_launcher_background.webp": {
+   "bytes": 156,
+   "sha256": "35b74807a7086f900b915abc934103b89bb280f55d692874a889ef2ad6c4f448"
+  },
+  "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.webp": {
+   "bytes": 2090,
+   "sha256": "51a1a304702733f31ce54416aaa3fdf168c95a6e7bfa08ea72df76b42ea63176"
+  },
+  "android/app/src/main/res/mipmap-mdpi/ic_launcher_monochrome.webp": {
+   "bytes": 1130,
+   "sha256": "a46f675eed82555f517763bc163601270959a277c32c2819a86f0c39fd070d70"
+  },
+  "android/app/src/main/res/mipmap-xhdpi/ic_launcher_background.webp": {
+   "bytes": 208,
+   "sha256": "ee4c04fe0becda5a4809d6a2e1e73eadf3ef84893f6f19f2c89b67e9a83f9b65"
+  },
+  "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.webp": {
+   "bytes": 4084,
+   "sha256": "772f9fce7ab1fe09d51c2730b150ad8b9511367475dd30c10c0e536df62f14da"
+  },
+  "android/app/src/main/res/mipmap-xhdpi/ic_launcher_monochrome.webp": {
+   "bytes": 2280,
+   "sha256": "64b9c0b311083f79fece276844f7d30fae9e2005c3ede8aabc91c002cdbbdcce"
+  },
+  "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.webp": {
+   "bytes": 248,
+   "sha256": "4210a872d6890662521046fbc2904bf513076680e13a11692e4d5ebbf4cacda0"
+  },
+  "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.webp": {
+   "bytes": 6202,
+   "sha256": "4af47ad336e73d942e697229a84bae30e74540d1fa1317a90ab9ef40d4b99e62"
+  },
+  "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_monochrome.webp": {
+   "bytes": 3384,
+   "sha256": "aa21b7e5a5eb28b5dbb5dd2686394c20dfb7db658d03e85856b81754c284046f"
+  },
+  "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.webp": {
+   "bytes": 298,
+   "sha256": "6d97f0d3d62a352ea13633c4a49f91f0b6381d6c50c9cfa522227ff79ce6d0ed"
+  },
+  "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.webp": {
+   "bytes": 8190,
+   "sha256": "8bed570432596c56faf5fe00ba15fabecbce552e0b440dde454f3bacb47a1b72"
+  },
+  "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.webp": {
+   "bytes": 4404,
+   "sha256": "ee272e3663c18910ea80ff7b1f02d018c85ea43ad1c8c2128009a529ffd7b88d"
+  }
+ },
+ "total_bytes": 372594
+}

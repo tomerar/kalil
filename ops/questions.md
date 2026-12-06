@@ -1780,3 +1780,8 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     if you connect Claude yourself". (b) Keep the absolute "stays on your phone". — status: assumed (a), to confirm.
 11. **The brand page shows all eight moods in a row** (G13-22, A-22), the one exception to "one bubble per screen".
     (a) Yes, static. (b) One bubble only. — status: assumed (a), to confirm.
+12. **The new launcher icon lands with the assets (T641).** tasks.md T641 says to delete the old vector drawables and the
+    launcher colour, so `ic_launcher.xml` already points at the bubble mipmaps from T641; T644 adds the splash, the blink,
+    the medication glyph wiring and the icon screenshot tests. The blink frame (`icon-foreground-blink.png`) is not
+    exported yet — T644 adds it to the script with its overlay. (a) As done. (b) Keep the aperture until T644. — status:
+    assumed (a), to confirm.

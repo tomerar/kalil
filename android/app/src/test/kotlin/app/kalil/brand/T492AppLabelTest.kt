@@ -1,7 +1,6 @@
 package app.kalil.brand
 
 import android.content.Context
-import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.R
@@ -26,10 +25,14 @@ class T492AppLabelTest {
     }
 
     @Test
-    fun `T492 the alpha's icon sits on slate, the daily app's on brand green`() {
-        assertThat(ContextCompat.getColor(ctx, R.color.kalil_launcher_background)).isEqualTo(0xFF3E4C47.toInt())
-        val main = File("src/main/res/values/colors.xml").readText()
-        assertThat(main).contains("""<color name="kalil_launcher_background">#2F8F6B</color>""")
+    fun `T492 the alpha's icon sits on slate, the daily app's on the ink gradient`() {
+        // 013 FR-B01 (D-99): the colour layer became per-density WebP gradients (T641); the alpha keeps the slate.
+        val pkg = ctx.packageName
+        val bg = ctx.resources.getIdentifier("ic_launcher_background", "mipmap", pkg)
+        assertThat(bg).isNotEqualTo(0)
+        val alpha = File("src/debug/res/mipmap-xxxhdpi/ic_launcher_background.webp").readBytes()
+        val main = File("src/main/res/mipmap-xxxhdpi/ic_launcher_background.webp").readBytes()
+        assertThat(alpha.contentEquals(main)).isFalse()
     }
 
     @Test
@@ -39,6 +42,6 @@ class T492AppLabelTest {
         // Only test builds (debug, benchmark) override it — never release (the beta is a release build).
         assertThat(Regex("""appLabel"\] = "@string/app_name_alpha"""").findAll(gradle).count()).isEqualTo(2)
         val icon = File("src/main/res/mipmap-anydpi/ic_launcher.xml").readText()
-        assertThat(icon).contains("@drawable/ic_launcher_monochrome")
+        assertThat(icon).contains("@mipmap/ic_launcher_monochrome")
     }
 }

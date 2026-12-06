@@ -3654,3 +3654,15 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   re-checked against 0ab3219 ("re-checked T640"). `specs/013-bubble-brand/placement-map.md`: 51 screen rows + 17 empty
   states (19 + 6 bubbles placed) and 21 `setSmallIcon` calls in 11 files + the tile (4 medication → `ic_stat_plain`).
   No schema / backup change confirmed. Questions 1–11 logged.
+- T641 assets: `android/scripts/export_bubble.py` (Pillow, deterministic; `--check` re-exports and compares bytes —
+  OK) wrote 52 WebP files from `docs/brand/bubble/chatgpt/` (sources untouched): launcher foreground/background/
+  monochrome × 5 densities (lossless), the alpha's slate background in `src/debug` (the same gradient, #56645F→#3E4C47),
+  `ic_stat_kalil` + `ic_stat_plain` (face holes filled by an outside flood fill) × 5 densities, and 22 bubbles at 480 px
+  (q90, lossless alpha; moods × 0.94; A-29: no REMINDERS, suitcase, draft_05/07; BREAK reuses `bubble_sleepy`, A-21).
+  Budget: 372,594 bytes of 1,500,000 (bubbles 326,886 · launcher 38,284 · notification 7,424); debug APK entries
+  +370,122 bytes vs the 1.9.2 tree. Deleted the aperture vectors (`ic_launcher_foreground.xml`,
+  `ic_launcher_monochrome.xml`, `ic_stat_kalil.xml`, A-31) and `kalil_launcher_background` (main + debug);
+  `mipmap-anydpi/ic_launcher.xml` points at the mipmaps. Tests: new `T641BubbleAssetsTest` (5: sources unchanged since the
+  export, outputs byte-identical to the lock, no stray brand asset / launcher colour, densities + alpha slate + budget,
+  A-29 kinds) red (no lock/assets) → green; `T492AppLabelTest` slate check now compares the alpha's and the daily
+  app's background WebPs and the monochrome ref is `@mipmap/` (FR-B01: the colour layer became the gradient) — 3/3 green.
