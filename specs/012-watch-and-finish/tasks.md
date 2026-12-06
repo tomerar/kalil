@@ -26,7 +26,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   R67 status lines cover a phone that shares nothing. Also list the existing doors to the barcode scanner (FR-W61).
 
 ## Phase 1 — `:core` (test-first)
-- [ ] **T621** `WatchWorkouts`: `typeOf` table (FR-W06, unknown → OTHER), filters (FR-W07), typed-wins (FR-W08),
+- [x] **T621** `WatchWorkouts`: `typeOf` table (FR-W06, unknown → OTHER), filters (FR-W07), typed-wins (FR-W08),
   overlap merge (FR-W09), deterministic ids, insert-if-absent over live/edited/tombstoned (FR-W04), day rule 04:00 and
   DST. ≥ 30 cases.
 - [ ] **T622** `SleepNight` (FR-W31: window, union, awake stages, < 60 min = unknown, DST nights, two sources) +

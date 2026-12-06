@@ -8,8 +8,8 @@
  {
   "release": "1.9.2",
   "task": "T621 core WatchWorkouts",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "WatchWorkoutsTest 60/60 (red 40 on stub); :core:test 942/942; ktlintCheck+detekt green"
  },
  {
   "release": "1.9.2",

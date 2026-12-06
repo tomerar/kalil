@@ -3526,3 +3526,4 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   doors listed (Add food „ברקוד“ + Food "+" sheet; FR-W61 condition met). No schema/backup change needed. Baseline gate
   = the 1.9.1 double gate (android/ unchanged since e6e2ba8: green ×2, :core 882, :app 2109, coverage 847/847). HC data
   check on the owner's phone: owner item, not waited for (A-26 Toolbox fallback).
+- T621 `:core` `WatchWorkouts` (commit "T621: …"): typeOf (A-17 explicit HC ints, verified against connect-client 1.1.0), filters 10/30-walk/600 (FR-W07, A-18), overlap groups ≥ 50 % same type keep the longer (FR-W09), group skipped when any member is stored by id or re-issued (same day+type, start ±5 min, HC source; A-8), typed wins (FR-W08), createdAt = start, 04:00 day + DST. `WatchWorkoutsTest` 60 cases (incl. F66 G1/M1/M2/E1–E4/I1/R1–R3): red 40/60 failing on a stub → green 60/60; `:core:test` 942/942, ktlint + detekt green.
