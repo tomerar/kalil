@@ -37,9 +37,6 @@ class PhotoStore
             return captureUri(context, file) to file
         }
 
-        /** Compresses [source] into the photo store; returns the path relative to filesDir. Deletes [source]. */
-        suspend fun keep(source: File): String = copyIn(source).also { source.delete() }
-
         /**
          * F1-02: compresses [source] into the photo store and leaves [source] where it is — the caller deletes it once
          * the entry that uses the copy is written (on a closed day „ביטול“ leaves the photo where it came from).
