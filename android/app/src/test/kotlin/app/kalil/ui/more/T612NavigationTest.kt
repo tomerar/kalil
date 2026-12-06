@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.journal.Kind
 import app.kalil.qa.journalGroups
@@ -217,6 +218,51 @@ class T612NavigationTest {
         assertThat(g[3].revertsGroupId).isEqualTo(g[2].groupId)
     }
 
+    /**
+     * D01 (owner decision, ux §2): home has no FAB — the main button lives on Food. D02 (round 4): Food's „+ הוסף“ on a
+     * meal opens Add food for that meal directly, with no capture sheet in between.
+     */
+    @Test
+    fun `D01 D02 home has no Log something button, Food has one - Food's Add to Lunch opens Add food for lunch`() {
+        runBlocking {
+            // his day's meals, as onboarding saves them
+            val now = System.currentTimeMillis()
+            db.mealWindowDao().upsertAll(
+                app.kalil.core.habits.DefaultSchedule.mealWindows.map {
+                    app.kalil.data.entity.MealWindowEntity(
+                        it.slot.name,
+                        now,
+                        now,
+                        null,
+                        it.slot.name,
+                        it.slot,
+                        it.startMin,
+                        it.endMin,
+                    )
+                },
+            )
+        }
+        app()
+        on(TodayRoute::class)
+        compose.waitUntilAtLeastOneExists(hasText("Food") and isSelectable(), 10_000)
+        compose.waitForIdle()
+        assertThat(compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes()).isEmpty()
+        tab("Food")
+        on(app.kalil.ui.navigation.FoodRoute::class)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
+        assertThat(compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes()).hasSize(1)
+        val add = hasContentDescription("Add to Lunch")
+        compose.eventually {
+            // the meals are in a lazy list: Lunch may be below the fold
+            runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(add) }.isSuccess
+        }
+        compose.onNode(add).clickOnScreen()
+        on(app.kalil.ui.navigation.AddFoodDest::class)
+        val dest = nav.currentBackStackEntry!!.toRoute<app.kalil.ui.navigation.AddFoodDest>()
+        assertThat(dest.slot).isEqualTo("LUNCH")
+        assertThat(compose.onAllNodes(hasText(CAPTURE_SHEET)).fetchSemanticsNodes()).isEmpty() // no sheet between
+    }
+
     @Test
     fun `F65_B1 ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
         app(openFeed = 1)
@@ -228,3 +274,4 @@ class T612NavigationTest {
 }
 
 private const val BACK_MS = 2_000L
+private const val CAPTURE_SHEET = "What to log?"

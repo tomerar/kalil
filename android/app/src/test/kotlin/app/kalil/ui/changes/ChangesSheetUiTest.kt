@@ -117,6 +117,51 @@ class ChangesSheetUiTest {
         ).entryId
     }
 
+    /**
+     * D10 (owner decision, D11-02): a change made today to yesterday's food is listed under Today with „מאתמול“ /
+     * "from yesterday", and under Yesterday too (C1).
+     */
+    private fun d10(fromYesterday: String, yesterdayChip: String) {
+        val soup = runBlocking {
+            food.log(
+                LogRequest(
+                    FoodSource.MANUAL,
+                    listOf(NewItem("Old soup", 100.0, 300.0, 5.0, 5.0, 5.0, ItemOrigin.MANUAL)),
+                    MealSlot.DINNER,
+                    day = "2026-11-06",
+                ),
+            ).entryId
+        }
+        log("Toast", 160.0, MealSlot.BREAKFAST) // today's own change: no day named
+        val vm = ChangesViewModel(journal, t.dayClock)
+        compose.setContent {
+            KalilTheme {
+                val ui by vm.state.collectAsState()
+                ui?.let { ChangesContent(it, vm, onOpenRecentlyDeleted = {}) }
+            }
+        }
+
+        fun rows(text: String) = compose.onAllNodes(shows(text)).fetchSemanticsNodes()
+        compose.eventually { rows("Old soup").isNotEmpty() && rows("Toast").isNotEmpty() }
+        assertThat(rows(fromYesterday)).hasSize(1) // the soup's row only
+        assertThat(rows("Old soup").single().config[SemanticsProperties.Text].joinToString()).contains(
+            fromYesterday,
+        )
+        compose.onNodeWithText(yesterdayChip).performClick()
+        compose.eventually { rows("Old soup").isNotEmpty() && rows("Toast").isEmpty() }
+        assertThat(runBlocking { food.get(soup) }!!.entry.logicalDay).isEqualTo("2026-11-06")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `D10 a change to yesterday reads from yesterday under Today, and is listed under Yesterday too`() =
+        d10("from yesterday", "Yesterday")
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `D10 Hebrew - a change to yesterday reads מאתמול under Today, and is listed under Yesterday too`() =
+        d10("מאתמול", "אתמול")
+
     private class Words(
         val edited: String,
         val restoreValue: String,

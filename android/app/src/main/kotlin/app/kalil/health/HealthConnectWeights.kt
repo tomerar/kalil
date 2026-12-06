@@ -66,11 +66,16 @@ class HealthConnectWeights
                         it.metadata.lastModifiedTime.toEpochMilli(),
                     )
                 }.groupBy { it.day }.mapValues { (_, rs) -> rs.maxBy { it.time } }
-                val take = toImport(byDay)
-                // 011 A-20: one change group per sync run, shown with its source (A-12).
-                withContext(ChangeSource(Source.HEALTH_CONNECT)) { weights.logDays(take, MeasureSource.HEALTH_CONNECT) }
-                take.size
+                importReadings(byDay).size
             }.onFailure { app.kalil.util.KLog.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
+        }
+
+        /** Writes the days of [byDay] that [toImport] takes, as one journaled change; returns them. */
+        internal suspend fun importReadings(byDay: Map<String, Reading>): Map<String, Double> {
+            val take = toImport(byDay)
+            // 011 A-20: one change group per sync run, shown with its source (A-12).
+            withContext(ChangeSource(Source.HEALTH_CONNECT)) { weights.logDays(take, MeasureSource.HEALTH_CONNECT) }
+            return take
         }
 
         /** A weigh-in read from Health Connect: its logical day, kg, when measured and when HC last changed it. */

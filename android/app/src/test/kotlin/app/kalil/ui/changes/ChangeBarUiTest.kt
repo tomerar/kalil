@@ -210,6 +210,61 @@ class ChangeBarUiTest {
         assertThat(runBlocking { rig.food.get(toast) }!!.entry.deletedAt).isNotNull() // still deleted: not asked for
     }
 
+    /**
+     * D06 (owner decision, ux §6.3): each undo shows its effect verb — after an edit's Undo the bar offers „Change
+     * again“, and it puts the edit back; after an add's Undo „Add again“ (J2 also on home).
+     */
+    @Test
+    fun `D06 an edit's Undo offers Change again and an add's Undo offers Add again - each puts the change back`() {
+        val id = rig.log("Bagel", 250.0, MealSlot.BREAKFAST)
+        host()
+        until { rig.screenLoaded() }
+        compose.scrollTo("Bagel")
+        with(rig) { compose.onNode(androidx.compose.ui.test.hasText("Bagel") and hasClickAction()).tap() }
+        val amount = compose.onNode(hasSetTextAction() and androidx.compose.ui.test.hasText("Amount of Bagel"))
+        until { amount.fetchSemanticsNode().config[SemanticsProperties.EditableText].text == "100" }
+        amount.performTextClearance()
+        with(rig) { amount.type("150") }
+        amount.performImeAction()
+        until { runBlocking { rig.food.get(id) }!!.items.single().grams == 150.0 }
+        until { editing == null }
+        until { groups().lastOrNull()?.kind == Kind.EDIT && rig.barOnNewest() }
+        with(rig) { compose.onNode(barButton("Undo")).tap() }
+        until { runBlocking { rig.food.get(id) }!!.items.single().grams == 100.0 }
+        compose.waitUntilAtLeastOneExists(barButton("Change again"), 10_000)
+        with(rig) { compose.onNode(barButton("Change again")).tap() }
+        until { runBlocking { rig.food.get(id) }!!.items.single().grams == 150.0 }
+        // An add: Undo removes it, „Add again“ brings the same row back
+        val tea = rig.log("Tea", 2.0, MealSlot.BREAKFAST)
+        until { rig.barOnNewest() && hasText("Added: Tea") }
+        with(rig) { compose.onNode(barButton("Undo")).tap() }
+        until { runBlocking { rig.food.get(tea) }!!.entry.deletedAt != null }
+        compose.waitUntilAtLeastOneExists(barButton("Add again"), 10_000)
+        with(rig) { compose.onNode(barButton("Add again")).tap() }
+        until { runBlocking { rig.food.get(tea) }!!.entry.deletedAt == null }
+        assertThat(groups().map { it.kind })
+            .containsExactly(Kind.ADD, Kind.EDIT, Kind.REVERT, Kind.REVERT, Kind.ADD, Kind.REVERT, Kind.REVERT)
+            .inOrder()
+    }
+
+    /** D06 in Hebrew: „מחק שוב“, „הוסף שוב“ and the edit's verb on the bar, each one button. */
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `D06 Hebrew - the bar's effect verbs for a delete, an add and an edit`() {
+        var action by mutableStateOf<BarAction>(BarAction.Redo(Kind.DELETE))
+        compose.setContent { KalilTheme { ChangeBar(sample.copy(action = action), onAct = {}, onDismiss = {}) } }
+        compose.onNode(barButton("מחק שוב")).assertExists()
+        action = BarAction.Redo(Kind.ADD)
+        compose.waitUntilAtLeastOneExists(barButton("הוסף שוב"), 5_000)
+        action = BarAction.Redo(Kind.EDIT)
+        compose.waitUntilAtLeastOneExists(barButton("החזר את השינוי"), 5_000)
+        action = BarAction.Undo
+        compose.waitUntilAtLeastOneExists(barButton("בטל"), 5_000)
+    }
+
+    private fun barButton(label: String) = androidx.compose.ui.test.hasText(label) and hasClickAction() and
+        androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(CHANGE_BAR_TAG))
+
     @Test
     fun `T605 TalkBack - a polite live region, a pane title and a labelled close`() {
         compose.setContent { KalilTheme { ChangeBar(sample, onAct = {}, onDismiss = {}) } }

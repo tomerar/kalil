@@ -176,6 +176,33 @@ class F41CloseDaySheetTest {
         compose.scrollTo("Close the day")
     }
 
+    /**
+     * D07 (owner decision, R3): a skip in the close-day sheet shows its Undo row inside the sheet, and the change bar
+     * holds the same change once — never a second Undo surface for it. The sheet's Undo reverts that journal group.
+     */
+    @Test
+    fun `D07 a skip in the sheet - its Undo row in the sheet, the change once on the bar, Undo reverts it`() {
+        show()
+        openSheet()
+        val before = rig.t.db.journalGroups().size
+        tap(text("I didn't eat")) // breakfast's row
+        until { SkippedSlots.decode(state()?.skippedSlots.orEmpty()) == setOf(MealSlot.BREAKFAST) }
+        node(text("Marked: didn't eat Breakfast"))
+        until { rig.barOnNewest() }
+        val skip = rig.t.db.journalGroups().drop(before).single()
+        assertThat(skip.kind).isNotEqualTo(Kind.REVERT)
+        assertThat(rig.bar.state.value!!.group.groupId).isEqualTo(skip.groupId) // the bar: this change
+        val bars = androidx.compose.ui.test.hasTestTag(app.kalil.ui.changes.CHANGE_BAR_TAG)
+        assertThat(compose.onAllNodes(bars).fetchSemanticsNodes().size).isAtMost(1) // once, never twice
+        assertThat(compose.onAllNodes(sheetUndo).fetchSemanticsNodes()).hasSize(1) // the sheet's own row
+        tap(sheetUndo)
+        until { state()?.skippedSlots == "" }
+        val after = rig.t.db.journalGroups().drop(before)
+        assertThat(after.map { it.kind }).containsExactly(skip.kind, Kind.REVERT).inOrder()
+        assertThat(after.last().revertsGroupId).isEqualTo(skip.groupId)
+        node(text("Missing: Breakfast, Lunch"))
+    }
+
     @Test
     fun `F41_B4 F41_R1 A-5 no food today - I didn't eat at all - two taps, FASTED, every window skipped, Undo`() {
         show()

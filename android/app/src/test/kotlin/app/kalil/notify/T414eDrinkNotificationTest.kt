@@ -12,6 +12,7 @@ import app.kalil.core.model.ReminderType
 import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
 import app.kalil.data.settings.SettingsStore
+import app.kalil.qa.journalGroups
 import app.kalil.widget.WidgetData
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -149,6 +150,35 @@ class T414eDrinkNotificationTest {
         quick.undo(id)
         assertThat(live()).isEmpty()
         assertThat(liveKcal()).isEqualTo(0.0)
+    }
+
+    /**
+     * I08 (011 A-5, FR-H47): a latte cup from the home-screen widget is one change with the source WIDGET — the drink
+     * and its calories in the same group — and the Quick Settings tile's cup is journaled as WIDGET too.
+     */
+    @Test
+    fun `I08 F64_G1 a widget cup and the tile's cup are each one WIDGET change`() {
+        val before = db.journalGroups().size
+        runBlocking {
+            runCatching {
+                // the Glance refresh after the write has no host here; the write is what is checked
+                app.kalil.widget.AddWaterAction().onAction(
+                    ctx,
+                    object : androidx.glance.GlanceId {},
+                    app.kalil.widget.AddWaterAction.params(latte),
+                )
+            }
+        }
+        awaitTrue { db.journalGroups().size == before + 1 }
+        val widgetCup = db.journalGroups().last()
+        assertThat(widgetCup.source).isEqualTo(app.kalil.core.journal.Source.WIDGET)
+        val drink = live().single()
+        assertThat(widgetCup.rowIds).contains(drink.id)
+        assertThat(widgetCup.rowIds.size).isGreaterThan(1) // the latte's calories are in the same change
+        assertThat(liveKcal()).isGreaterThan(0.0)
+        org.robolectric.Robolectric.setupService(app.kalil.widget.WaterTileService::class.java).onClick()
+        awaitTrue { db.journalGroups().size == before + 2 && live().size == 2 }
+        assertThat(db.journalGroups().last().source).isEqualTo(app.kalil.core.journal.Source.WIDGET)
     }
 
     private companion object {

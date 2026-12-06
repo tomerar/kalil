@@ -151,6 +151,39 @@ class T506UsualChipsTodayTest {
         until { chips().any { it.key == chip.key } }
     }
 
+    /**
+     * D20 (R18, owner 2026-12-04): „אל תציע“ keeps its own snackbar „Won't be suggested · Undo“ — it is a suggestion
+     * setting, not a data change, so it never takes the change bar and writes nothing to the journal.
+     */
+    @Test
+    fun `D20 R18 Don't suggest answers with its snackbar and its Undo, never the change bar`() {
+        compose.setContent {
+            val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+            rig.Food(snackbar = snackbar)
+            app.kalil.ui.theme.KalilTheme { app.kalil.ui.food.EntryEvents(rig.vm, snackbar) }
+        }
+        until { !rig.vm.state.value.loading }
+        rig.vm.refreshUsualChips()
+        until { chips().isNotEmpty() }
+        val journal = runBlocking { rig.t.db.changeJournalDao().count() }
+        val bar = rig.bar.state.value?.group?.groupId
+        val chip = chips().first()
+        chipNode(chip.name).performTouchInput { longClick() }
+        until { runCatching { compose.onNode(hasText("Don't suggest")).assertExists() }.isSuccess }
+        compose.onNode(hasText("Don't suggest")).performClick()
+        until { chips().none { it.key == chip.key } }
+        compose.waitUntilAtLeastOneExists(hasText("Won't be suggested"), 10_000)
+        assertThat(runBlocking { rig.t.db.changeJournalDao().count() }).isEqualTo(journal)
+        assertThat(rig.bar.state.value?.group?.groupId).isEqualTo(bar)
+        compose.onNode(
+            hasText("Undo") and !androidx.compose.ui.test.hasAnyAncestor(
+                androidx.compose.ui.test.hasTestTag(app.kalil.ui.changes.CHANGE_BAR_TAG),
+            ),
+        ).performClick()
+        until { chips().any { it.key == chip.key } }
+        assertThat(runBlocking { rig.t.db.changeJournalDao().count() }).isEqualTo(journal)
+    }
+
     @Test
     fun `T511 finding 4 dont suggest by long-press on the chip, or its own 48 dp More button outside the chip`() {
         showToday()
