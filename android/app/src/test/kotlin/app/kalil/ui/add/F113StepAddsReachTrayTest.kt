@@ -118,9 +118,22 @@ class F113StepAddsReachTrayTest {
 
     /** A lunch logged elsewhere (home's usual chip, a snap's review) — its Undo offered on the shared bus. */
     private fun logElsewhere(day: String? = null) = runBlocking {
-        val item = app.kalil.data.repo.NewItem("Toast", null, 120.0, 4.0, 20.0, 2.0, app.kalil.core.model.ItemOrigin.MANUAL)
+        val item = app.kalil.data.repo.NewItem(
+            "Toast",
+            null,
+            120.0,
+            4.0,
+            20.0,
+            2.0,
+            app.kalil.core.model.ItemOrigin.MANUAL,
+        )
         val out = food.log(
-            app.kalil.data.repo.LogRequest(app.kalil.core.model.FoodSource.MANUAL, listOf(item), MealSlot.LUNCH, day = day),
+            app.kalil.data.repo.LogRequest(
+                app.kalil.core.model.FoodSource.MANUAL,
+                listOf(item),
+                MealSlot.LUNCH,
+                day = day,
+            ),
         )
         undo.emit(out)
     }
