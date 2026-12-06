@@ -452,7 +452,10 @@ class F65HomeBudgetTest {
         val sum = rig.live().sumOf { it.kcal }
         assertThat(sum).isEqualTo(307.5)
         compose.waitUntilAtLeastOneExists(hasText("Lunch: 3 added · 308 kcal"), 10_000)
-        compose.onNodeWithText("Lunch now 308 kcal", useUnmergedTree = true).assertExists()
+        // The meal's whole total is a second emission (the day's rows, read after the tray's own): wait for it too.
+        val mealLine = "Lunch now 308 kcal"
+        until { compose.onAllNodesWithText(mealLine, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(mealLine, useUnmergedTree = true).assertExists()
         with(rig) { compose.onNodeWithText("Done").tap() }
         until { at == At.HOME }
         foodCard().assert(hasContentDescription("Lunch 308", substring = true))

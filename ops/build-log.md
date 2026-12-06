@@ -3308,3 +3308,5 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   rows; NaN itself is stored as NULL by SQLite) — `loading` expected false, but stayed true.
 - F1-60 green: `roundKcal()` (NaN → 0, else `roundToInt()`); ui.today.* 194 run — F65 J4 failed once under load
   („Lunch now 308 kcal“ asserted without a wait, a second emission), green 3/3 alone → QA-7.
+- QA-7: F65HomeBudgetTest J4 waits for „Lunch now 308 kcal“ (the tray's meal total, a second emission) before its
+  `assertExists` — same expectation; F65* green.
