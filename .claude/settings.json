@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "knowledge-work-plugins": {
+      "source": { "source": "github", "repo": "anthropics/knowledge-work-plugins" }
+    },
+    "android-skills": {
+      "source": { "source": "github", "repo": "android/skills" }
+    }
+  },
+  "enabledPlugins": {
+    "design@knowledge-work-plugins": true,
+    "android-skills@android-skills": true
+  }
+}
