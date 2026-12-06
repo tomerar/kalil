@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.journal.JournalTables
 import app.kalil.core.journal.Kind
@@ -20,10 +22,12 @@ import app.kalil.data.TestDb
 import app.kalil.data.journal.ChangeJournalRepository
 import app.kalil.data.journal.ChangeSource
 import app.kalil.data.journal.ChangeWriter
+import app.kalil.data.repo.DrinkRequest
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.data.repo.WriteClock
+import app.kalil.qa.journalGroups
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
@@ -269,4 +273,112 @@ class ChangesSheetUiTest {
             yesterdayDay = "6.11.2026 · שינויים (1)",
         ),
     )
+
+    private fun sheet(vm: ChangesViewModel) = compose.setContent {
+        KalilTheme {
+            val ui by vm.state.collectAsState()
+            ui?.let { ChangesContent(it, vm, onOpenRecentlyDeleted = {}) }
+        }
+    }
+
+    private fun visible(text: String) = compose.onAllNodes(shows(text)).fetchSemanticsNodes().isNotEmpty()
+
+    /**
+     * F04 R1 (added 1.9.1 finish): a food deleted three days ago — the bar has long moved on — comes back from
+     * „שינויים“ › More days › that day › Restore: the same entry in its day and meal, that day's total back, today's
+     * unchanged, one REVERT.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `F04_R1 a food deleted three days ago is restored from Changes - More days - that day - Restore`() {
+        t.advance(-3 * DAY_MS) // Wed 2026-11-04 13:00
+        val pasta = log("Pasta", 520.0, MealSlot.DINNER)
+        runBlocking { food.softDeleteMany(listOf(pasta)) }
+        t.advance(3 * DAY_MS)
+        log("Toast", 160.0, MealSlot.BREAKFAST) // today's own change
+
+        fun live(day: String) = runBlocking { t.db.foodEntryDao().all() }
+            .filter { it.logicalDay == day && it.deletedAt == null }.size
+        assertThat(live("2026-11-04")).isEqualTo(0)
+        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 }
+        sheet(vm)
+        compose.eventually { visible("Toast") }
+        compose.onNodeWithText("More days").performClick()
+        compose.eventually { visible("4.11.2026") }
+        compose.onNode(shows("4.11.2026")).performClick()
+        compose.eventually { visible("Pasta") && !visible("Toast") }
+        val before = runBlocking { t.db.journalGroups() }.map { it.groupId }.toSet()
+        compose.onNodeWithText("Restore").performClick()
+        compose.eventually { runBlocking { food.get(pasta) }!!.entry.deletedAt == null }
+        val back = runBlocking { food.get(pasta) }!!
+        assertThat(back.entry.logicalDay).isEqualTo("2026-11-04")
+        assertThat(back.entry.mealSlot).isEqualTo(MealSlot.DINNER)
+        assertThat(back.items.map { it.name to it.kcal }).containsExactly("Pasta" to 520.0)
+        assertThat(live("2026-11-04")).isEqualTo(1)
+        assertThat(live("2026-11-07")).isEqualTo(1) // today: Toast only, unchanged
+        val added = runBlocking { t.db.journalGroups() }.filter { it.groupId !in before }
+        assertThat(added.map { it.kind }).containsExactly(Kind.REVERT)
+    }
+
+    /**
+     * F62 U1 (added 1.9.1 finish): the first look at „שינויים“ — the day chips, the 30-day line, every row's button in
+     * words with the change named for TalkBack; this morning's breakfast among five changes goes in one tap.
+     */
+    private fun f62u1(w: Triple<List<String>, String, String>) {
+        log("Toast", 160.0, MealSlot.BREAKFAST)
+        val others = listOf("Rice", "Apple", "Soup", "Yogurt").map { log(it, 120.0) }
+        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 }
+        sheet(vm)
+        val (chips, kept, remove) = w
+        compose.eventually { compose.onAllNodes(hasText(remove)).fetchSemanticsNodes().size == 5 }
+        chips.forEach { compose.onNodeWithText(it).assertExists() }
+        listOf("Toast", "Rice", "Apple", "Soup", "Yogurt").forEach {
+            compose.onNode(spokenButton(remove, it)).assertExists()
+        }
+        val list = androidx.compose.ui.test.hasScrollToNodeAction() and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        compose.onNode(list).performScrollToNode(hasText(kept))
+        compose.onNodeWithText(kept).assertExists()
+        compose.onNode(spokenButton(remove, "Toast")).performScrollTo().performClick()
+        compose.eventually {
+            runBlocking { t.db.foodEntryDao().all() }.single { it.mealSlot == MealSlot.BREAKFAST }.deletedAt != null
+        }
+        others.forEach { assertThat(runBlocking { food.get(it) }!!.entry.deletedAt).isNull() }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `F62_U1 first look at Changes - chips, the 30-day line, named buttons, breakfast removed in one tap`() = f62u1(
+        Triple(listOf("Today", "Yesterday", "More days"), "Changes are kept for 30 days", "Remove"),
+    )
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F62_U1 Hebrew - first look at the changes sheet, named buttons, breakfast removed in one tap`() = f62u1(
+        Triple(listOf("היום", "אתמול", "עוד ימים"), "שינויים נשמרים 30 יום", "הסר"),
+    )
+
+    /** F64 U1 (added 1.9.1 finish): the first change made outside the app says where it came from. */
+    private fun f64u1(fromNotification: String) {
+        runBlocking {
+            withContext(ChangeSource(Source.NOTIFICATION)) { food.logDrink(DrinkRequest("water", 250, "Water")) }
+        }
+        sheet(ChangesViewModel(journal, t.dayClock))
+        compose.eventually { visible(fromNotification) }
+        assertThat(compose.onAllNodes(shows(fromNotification)).fetchSemanticsNodes()).hasSize(1)
+        assertThat(runBlocking { t.db.journalGroups() }.map { it.source }).containsExactly(Source.NOTIFICATION)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `F64_U1 a cup from a notification reads From a notification in Changes`() =
+        f64u1("From a notification")
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F64_U1 Hebrew - a cup from a notification reads מהתראה in the changes sheet`() = f64u1("מהתראה")
+
+    private companion object {
+        const val DAY_MS = 24 * 60 * 60_000L
+    }
 }

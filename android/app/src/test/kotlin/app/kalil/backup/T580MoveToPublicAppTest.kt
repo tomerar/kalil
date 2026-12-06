@@ -40,7 +40,7 @@ class T580MoveToPublicAppTest {
     )
 
     @Test
-    fun `F57_R1 T580 A-17 a folder holding only the beta's latest file is found and restored by the public app`() =
+    fun `F57_R1 F13_M1 T580 A-17 a folder with only the beta's latest file is found and restored by the public app`() =
         runTest {
             assertThat(BuildConfig.APPLICATION_ID).isNotEqualTo(BETA) // the restoring app is another app id
             val root = tmp.newFolder("Kalil")

@@ -46,6 +46,7 @@ F65's deep link is the 1.9 list in ux §10 (there is no "log lunch" link); a Cla
 - **I1** [D] A phone call arrives while scrolling Food; end it → Food as it was, nothing deleted.
 - **U1** [A+D] Delete keeps one visible way (⋮ → „מחק“ = 2 taps) and a TalkBack action; home has no entry row, no
   delete and no row menu (semantics scan). Device: a stranger scrolls Food and finds no gesture that deletes.
+- **R1** [A] After the fling session the process dies → Food reopens with the same 20 entries, the journal has nothing new, and the rebuilt bar shows the same newest add. *(added 1.9.1 finish)*
 
 ## F61 — Delete → see → undo → redo (FR-H40…H45, SC-H6)
 - **G1** [A] „מחק“ → the bar names the item → „בטל“ → the row is back → „מחק שוב“ → gone again.
@@ -83,6 +84,7 @@ F65's deep link is the 1.9 list in ux §10 (there is no "log lunch" link); a Cla
   holds the data either before or after the undo, never half.
 - **R1** [A] After a restore the history starts empty with its info line; „רק מחיקות“ and an empty day read right.
 - **R2** [A] v5 → v6: every real-shaped v5 row survives; the change journal is new and empty.
+- **U1** [A+D] First look at „שינויים“: the Today / Yesterday / More days chips and the 30-day line; each row's button says what it does with the change named for TalkBack; this morning's breakfast among five changes is removed in one tap, the rest stay; en + he. Device: a stranger undoes this morning's breakfast without help. *(added 1.9.1 finish)*
 
 ## F63 — Meal tray (FR-H30…H33, ux §9, §13)
 - **G1** [A] Four items via search and "+": the screen stays, the tray counts them, „סיום“ leaves with all saved,
@@ -114,6 +116,7 @@ F65's deep link is the 1.9 list in ux §10 (there is no "log lunch" link); a Cla
 - **I1** [A] A-4: every write path (receivers included) writes inside a change — no stray write reaches a journaled
   table.
 - **R1** [A] A notification's change is undone from the app („שינויים“ › „הסר“) — the in-app one stays.
+- **U1** [A] The first change that came from outside the app (a cup from a notification) reads „מהתראה“ / "From a notification" in „שינויים“; en + he. *(added 1.9.1 finish)*
 
 ## F65 — New home + navigation (FR-H01…H12, H60, SC-H3, SC-H4)
 - **G1** [A] Home: hero + area cards; the Food card's summary and „+ הוסף“, the Water pill; a card tap opens its area.

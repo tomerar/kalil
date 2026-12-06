@@ -403,11 +403,11 @@ class F01OnboardingFlowTest {
     }
 
     @Test
-    fun `J1 F01_G1 F01_B3 first run, no Claude or GitHub, notifications denied - 1_9 home, one weigh-in journaled`() =
+    fun `J1 F20_M1 F01_G1 F01_B3 no Claude or GitHub, notifications denied - 1_9 home, one weigh-in journaled`() =
         firstRun(hebrew = false)
 
     @Test
-    fun `J1 F01_G2 F01_B3 first run in Hebrew, no Claude, no GitHub, notifications denied - the 1_9 home`() =
+    fun `J1 F01_M1 F01_G2 F01_B3 first run in Hebrew, no Claude, no GitHub, notifications denied - the 1_9 home`() =
         firstRun(hebrew = true)
 
     private fun hasSetProgressAction() = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(

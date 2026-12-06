@@ -14,6 +14,7 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **E2** [A] Animator scale 0 → no animation; in-app reduce motion → 150 ms fades.
 - **I1** [A] Process death during theme reveal → theme applied on restart.
 - **R1** [A] Restore backup → appearance restored.
+- **U1** [A] First visit to Settings › Appearance at 200 %: every theme is one radio button named by its theme, exactly one (the current) reads as selected, reduce motion is one named switch; en + he. *(added 1.9.1 finish)*
 
 ## F15 Bento Today & layout policy (US-D3 · FR-D05, FR-D13)
 - **G1** [A] Persona states (morning, lunch window, active fast, workout evening, all done)
@@ -38,6 +39,8 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **E1** [A] 10 rapid +250 taps → 10 logs, ticks rate-limited per type.
 - **E2** [A] Predictive back mid-gesture cancel → state unchanged.
 - **I1** [A] Process death on Review → nothing lost: the Claude meal comes back for review (001 F05 I1 still green).
+- **R1** [A] Confirm on a Claude review for a closed day → „ביטול“ in the ask keeps the review with its items, nothing written, no haptic; „פתח והוסף“ later saves it once with exactly one CONFIRM haptic. *(added 1.9.1 finish)*
+- **U1** [A] First tap on the main button: every way to log is listed and labelled in words (003 FR-E09). *(added 1.9.1 finish)*
 
 ## F17 Life modes (US-D8 · FR-D09)
 - **G1** [A] Each mode applies the FR-D09 table to reminders, targets, streaks, fasting/workouts.
@@ -46,6 +49,8 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **M1** [A] Travel + time-zone change → logical day follows device zone, no duplicate day.
 - **E1** [A] Mode starts mid-day → that day counts as mode day; streak paused, not broken.
 - **R1** [A] Backup/restore and data-repo export include the mode; Claude-visible in `profile.json`.
+- **I1** [A] A reboot while Sick: the reminders re-armed by a fresh process still follow Sick (no meal nag, water helps); after the planned end Normal brings the meal reminder back. *(added 1.9.1 finish)*
+- **U1** [A] First look at life modes: four choices, each one radio button with its name and one line of what changes, Normal marked current, no length to choose for Normal; en + he. *(added 1.9.1 finish)*
 
 ## F18 Weekly Story (US-D8 · FR-D10)
 - **G1** [A] Persona week → 5 deterministic cards; Monday 06:00 availability.
@@ -54,6 +59,8 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **E1** [A] RTL: chart and tap zones mirror; numbers isolated.
 - **E2** [A] No auto-advance; TalkBack reads each card fully.
 - **I1** [A] Process death mid-story → resume on same card.
+- **R1** [A] The phone was off on Monday morning → on the next start the story of the week just ended is built once (five cards), never twice across starts, and waits unseen for the status line. *(added 1.9.1 finish)*
+- **U1** [A] The first story ever: installed on Thursday → no story about that part-week; after his first full week (two days logged) the kind rough-week variant ("Every logged meal helps"), each card one readable node; en + he. *(added 1.9.1 finish)*
 
 ## F19 Lock screen, widgets, notifications (US-D6 · FR-D07, FR-D08)
 - **G1** [A+D] API ≤ 35: ongoing fasting notification with countdown, progress, actions (owner's phone).
@@ -64,3 +71,5 @@ F01–F13 from 001 remain the regression baseline for every 002 release.
 - **E2** [A+D] Widgets in each theme; checklist toggles update Today.
 - **E3** [A] Cut-off day, kitchen still open → no notification, but a wake-up exactly when it closes (added by the builder, Phase 15 review).
 - **I1** [D] Reboot during fast → notification restored with correct remaining time.
+- **R1** [A] Notifications were off when the fast started; he turns them back on mid-fast and returns to Kalil → the ongoing fasting notification comes back at once with the right end time (one notification, no second fast). (BUG-090) *(added 1.9.1 finish)*
+- **U1** [D] First time adding a widget: the picker preview and the first render show today's numbers (never a blank "loading"), and a tap opens Kalil on home. *(added 1.9.1 finish)*

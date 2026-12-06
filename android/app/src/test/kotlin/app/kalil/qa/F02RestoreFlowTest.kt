@@ -480,7 +480,7 @@ class F02RestoreFlowTest : FlowTest() {
     }
 
     @Test
-    fun `F02_R1 F02_U2 after restore - reminders rescheduled, language applied, keys asked again, tips on`() = runTest {
+    fun `F02_R1 F02_U2 F12_R1 restore - reminders re-armed, language applied, keys asked again, tips on`() = runTest {
         val root = tmp.newFolder("Kalil")
         BackupSeed.seed(oldPhone.db) // profile language HE, water reminder on
         oldPhoneBacksUp(root)

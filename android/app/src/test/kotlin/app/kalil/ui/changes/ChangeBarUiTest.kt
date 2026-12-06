@@ -262,6 +262,46 @@ class ChangeBarUiTest {
         compose.waitUntilAtLeastOneExists(barButton("בטל"), 5_000)
     }
 
+    /**
+     * F12 M1 (added 1.9.1 finish): he switches English → עברית while the bar shows "Deleted: Toast" — the bar says
+     * the same change in Hebrew („נמחק: Toast“) and its „בטל“ still brings Toast back.
+     */
+    @Test
+    fun `F12_M1 language switched while the bar shows a delete - the same change in Hebrew, and its Undo works`() {
+        rig.log("Toast", 160.0, MealSlot.BREAKFAST)
+        var hebrew by mutableStateOf(false)
+        compose.setContent {
+            val base = androidx.compose.ui.platform.LocalContext.current
+            val config = android.content.res.Configuration(base.resources.configuration).apply {
+                if (hebrew) setLocale(java.util.Locale.forLanguageTag("iw"))
+            }
+            // A wrapper of the activity (its result registry stays reachable) with the new locale, as a recreate gives.
+            val ctx = remember(hebrew) {
+                android.view.ContextThemeWrapper(base, base.theme).apply { applyOverrideConfiguration(config) }
+            }
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalContext provides ctx,
+                androidx.compose.ui.platform.LocalConfiguration provides config,
+            ) { rig.Food() }
+        }
+        compose.scrollTo("Toast")
+        with(rig) {
+            compose.onNodeWithContentDescription("More options: Toast").tap()
+            compose.onNodeWithText("Delete").tap()
+        }
+        compose.eventually { rig.live().isEmpty() && hasText("Deleted: Toast") }
+        val deleted = rig.bar.state.value!!.group.groupId
+        hebrew = true
+        compose.eventually { hasText("נמחק: Toast") }
+        assertThat(hasText("Deleted: Toast")).isFalse()
+        assertThat(rig.bar.state.value!!.group.groupId).isEqualTo(deleted)
+        with(rig) { compose.onNode(barButton("בטל")).tap() }
+        compose.eventually { rig.live().map { it.items.single().name } == listOf("Toast") }
+        val last = runBlocking { rig.t.db.journalGroups() }.last()
+        assertThat(last.kind).isEqualTo(Kind.REVERT)
+        assertThat(last.revertsGroupId).isEqualTo(deleted)
+    }
+
     private fun barButton(label: String) = androidx.compose.ui.test.hasText(label) and hasClickAction() and
         androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(CHANGE_BAR_TAG))
 

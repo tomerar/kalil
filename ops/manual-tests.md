@@ -824,3 +824,29 @@ GitHub repo, Health Connect, a home-screen widget, the camera or the installer.
      [it finds the beta's backup, says which Kalil wrote it, restores; each app then writes its own files]
   3. Settings › מתקדם › diagnostics › share the last crash report (or force one in the debug build).
      [a share sheet with one file from Kalil's private storage; the text has no medication names]
+
+## QA pass 1.9.1 finish — flow gaps (device parts)
+Each step: what to do, then [what you should see]. The automated part of each case is in `ops/qa/coverage.md`.
+- **F13 I1 [D]** — An update install that doesn't finish.
+  1. Download a newer `kalil.apk`; start the install and press Cancel at the installer. [nothing changes]
+  2. Open Kalil. [the old version opens with all his data: today's food, weight, „שינויים“]
+  3. Install again, to the end. [the new version, the same data; What's new once]
+  4. Repeat 1 with the battery saver on and the phone switched off mid-install; turn it on, open Kalil.
+     [the old or the new version opens, never an empty app; all data there]
+- **F13 U1 [A+D]** — The first update (device part).
+  1. Settings › אודות › „עדכון“. [the browser shows the public repo's Latest release with `kalil.apk` and SHA-256]
+  2. Install it over the current version. [What's new in Hebrew, this version's items, once; „הבנתי“ ends it]
+- **F19 U1 [D]** — The first widget.
+  1. Long-press the home screen › Widgets › Kalil › add the checklist widget.
+     [the picker preview and the first render show today's meals, water and weigh-in — never a blank "loading"]
+  2. Tap the widget. [Kalil opens on home]
+  3. Switch to Hebrew and the dark theme; look at the widget. [RTL, readable, the same numbers]
+- **F62 U1 [A+D]** — A stranger undoes an older change (device part).
+  1. Log breakfast, then four more changes (a cup, a lunch, a weigh-in, a snack). Hand the phone to someone who has
+     never used Kalil: "undo this morning's breakfast". [done without help in under a minute, through the bar's
+     „שינויים“ › the breakfast row's „הסר“; the other four stay]
+  2. TalkBack on, the same task. [each row's button says „הסר“ and the change's name]
+- **F60 U1 [A+D]** — No gesture deletes (device part).
+  1. Log eight foods today. Hand the phone to someone who has never used Kalil: "scroll Food fast, up and down, and
+     try to swipe rows away". [nothing is deleted; no bar sentence about a delete; „שינויים“ has nothing new]
+  2. Ask them to delete one food. [they find ⋮ › „מחק“ (2 taps); the bar says „נמחק: …“ with „בטל“]
