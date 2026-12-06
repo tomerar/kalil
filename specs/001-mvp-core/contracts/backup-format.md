@@ -197,7 +197,9 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
 1. Copy the source file to `files/restore-pending/` and work from that copy (resumes after process death, G7).
    The job carries an id (it only ever clears its own copy; one job runs at a time, so a restore from the UI
    waits for the startup resume) and the database's write high-water mark when it was saved (T449 NEW-01,
-   NEW-11). `restore-pending/` is excluded from Auto Backup and device transfer.
+   NEW-11). `restore-pending/` is excluded from Auto Backup and device transfer. So is `restore-safety/` (1.9.1,
+   F1-31, `backup_rules.xml` / `data_extraction_rules.xml`; drift D191-05): a safety copy stays on this phone and is
+   never pruned (questions 2026-12-05 #4, assumed: keep every copy — 010 A-25's "keep the newest 3" is not built).
    - At the next start the job resumes only over the same data: a Merge always resumes; a Replace resumes only
      if the high-water mark is unchanged, with a safety copy first. If anything was written since, the current
      data is copied to `restore-safety/` and the job waits for the owner (Today banner → Settings › Backups:
@@ -206,6 +208,11 @@ auto-backed-up (G4). Before writing, Kalil checks the folder file F for **its ow
    - A failure the owner was shown (including the 30 s lock timeout from the restore screen) drops the job, so it
      is never applied later behind his back.
 2. Validate envelope, `app == "kalil"`, checksum.
+   - **Validation on restore (1.9.1, F1-01, drift D191-06; reader rule only, the format stays 4):** a meal's
+     `photoPath` must match `^photos/\d{4}/\d{2}/[A-Za-z0-9-]+\.jpg$` (`PhotoStore.isSafePath`); a path that
+     doesn't is dropped at parse and the meal is kept with no photo. Every later use resolves the canonical path
+     inside the photos folder (`PhotoStore.resolve`). A GitHub snapshot day whose `logicalDay` is malformed is
+     skipped for photos (`GitHubRestore`, the repo export); its data is restored as usual.
 3. Convert `formatVersion` n → current with chained converters (1 → 2, 2 → 3 and 3 → 4 fill defaults).
 4. Choose **Replace** (wipe + insert) or **Merge** (per id, newer max(`updatedAt`, `deletedAt`) wins,
    tombstone wins over older edit), in one DB transaction.

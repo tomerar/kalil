@@ -13,7 +13,7 @@ kalil-data/
 ├── profile.json                  # Profile, goals, fasting config, meal windows, quietHours {start,end}, dailySummaryAt "HH:mm", closeDayAt "HH:mm" (1.7.0; absent = off) (app)
 ├── state/now.json                # "Right now" snapshot: today so far, timers (app, ≤10 min old)
 ├── days/2026/11/2026-11-07.json  # One file per logical day (app)
-├── photos/2026/11/<entryId>.jpg  # Legacy (D-52): meal photos, uploaded only if "Share photos with Claude" is on
+├── photos/2026/11/<entryId>.jpg  # Legacy (D-52): meal photos, uploaded only if "Share photos with Claude" is on (path rule below)
 ├── summaries/
 │   ├── weekly/2026-W45.md        # Weekly summary (app, deterministic)
 │   └── latest.md                 # Rolling 30-day overview (app, deterministic)
@@ -31,6 +31,10 @@ kalil-data/
 **Memory files the app reads (DR-11):** only `memory/coach-notes.md` (pulled by SyncService, shown in the app)
 and `memory/food-knowledge.md` (cached by FoodKnowledge). Claude may keep any other notes under `memory/`
 for itself; nothing in the app depends on them.
+
+**Photo paths (1.9.1, F1-01, drift D191-06):** a `photoPath` read back on restore must match
+`^photos/\d{4}/\d{2}/[A-Za-z0-9-]+\.jpg$`; a bad path is dropped and the meal kept, and a day file whose
+`logicalDay` is malformed is skipped for photos (backup-format.md › Restore procedure, step 2).
 
 ## Ownership rules
 | Path | Writer | Reader |
