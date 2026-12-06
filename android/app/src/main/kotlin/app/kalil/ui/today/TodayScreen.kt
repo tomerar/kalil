@@ -829,6 +829,20 @@ private fun HeaderRow(
     onOpenCalendar: () -> Unit,
     onOpenLegend: () -> Unit,
 ) {
+    // P5-01 (BUG-079): at 200 % text the greeting and the chips get the full width (rows of their own) — beside the
+    // arrows, rings, gear and avatar „Good afternoon“ broke mid-word and „This week: 3 of 3“ took three lines.
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= app.kalil.ui.components.STACK_FONT_SCALE
+    val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
+    val chips: @Composable () -> Unit = { HeaderChips(state) }
+    if (large && greeting != null) {
+        Text(
+            greeting,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        )
+    }
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal; the calendar by the date jumps (T416).
         IconButton(
@@ -842,11 +856,10 @@ private fun HeaderRow(
         }
         Column(Modifier.weight(1f)) {
             // DR-32: a time-of-day greeting (headlineSmall, §H), the date under it, and the logging streak.
-            val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
-            if (greeting != null) {
+            if (greeting != null && !large) {
                 Text(greeting, style = MaterialTheme.typography.headlineSmall)
             }
-            // A FlowRow: at 200 % text the streak chip moves under the date instead of squeezing its number.
+            // A FlowRow: at 200 % text the calendar moves under the date instead of squeezing it.
             androidx.compose.foundation.layout.FlowRow(
                 itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -872,36 +885,9 @@ private fun HeaderRow(
                         contentDescription = stringResource(R.string.history_open_calendar),
                     )
                 }
-                // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
-                if (state.dayOffset < 0) {
-                    Text(
-                        stringResource(
-                            if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
-                }
-                // 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count.
-                val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
-                // BUG-032: the open state lives outside the chip's condition, so it survives a process death.
-                var consistencySheet by rememberSaveable { mutableStateOf(false) }
-                val week = state.consistency.week
-                if (week != null && state.dayOffset == 0 && !paused) {
-                    ConsistencyChip(week, { consistencySheet = true })
-                    if (consistencySheet) ConsistencySheet(state.consistency.bars) { consistencySheet = false }
-                }
+                if (!large) chips()
             }
-            if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
-                // A neutral chip (never a data colour) that says which mode is on; tap to change.
-                val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
-                val cd = stringResource(R.string.life_mode_chip_cd, name)
-                androidx.compose.material3.AssistChip(
-                    onClick = onOpenLifeMode,
-                    label = { Text(name) },
-                    modifier = Modifier.semantics { contentDescription = cd },
-                )
-            }
+            if (!large) LifeModeChip(state, onOpenLifeMode)
         }
         if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
             IconButton(onClick = onNextDay) {
@@ -968,6 +954,51 @@ private fun HeaderRow(
             }
         }
     }
+    if (large) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) { chips() }
+        LifeModeChip(state, onOpenLifeMode, Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/** The header's day words: „Tomorrow · planned“ and the week's consistency chip (beside the date, or under it). */
+@Composable
+private fun HeaderChips(state: TodayUiState) {
+    // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
+    if (state.dayOffset < 0) {
+        Text(
+            stringResource(
+                if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+    }
+    // 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count.
+    val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
+    // BUG-032: the open state lives outside the chip's condition, so it survives a process death.
+    var consistencySheet by rememberSaveable { mutableStateOf(false) }
+    val week = state.consistency.week
+    if (week != null && state.dayOffset == 0 && !paused) {
+        ConsistencyChip(week, { consistencySheet = true })
+        if (consistencySheet) ConsistencySheet(state.consistency.bars) { consistencySheet = false }
+    }
+}
+
+/** A neutral chip (never a data colour) that says which life mode is on; tap to change. */
+@Composable
+private fun LifeModeChip(state: TodayUiState, onOpenLifeMode: () -> Unit, modifier: Modifier = Modifier) {
+    if (state.lifeMode == app.kalil.core.layout.LifeMode.NORMAL) return
+    val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
+    val cd = stringResource(R.string.life_mode_chip_cd, name)
+    androidx.compose.material3.AssistChip(
+        onClick = onOpenLifeMode,
+        label = { Text(name) },
+        modifier = modifier.semantics { contentDescription = cd },
+    )
 }
 
 @Composable

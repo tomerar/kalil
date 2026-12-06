@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-079 Home's header at 200 % text: „Good afternoo/n“ and a three-line week chip — S3 — status: verified
+Flow: F65 home, cross-cutting 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-01)
+Steps: font size 200 % → open home.
+Expected: the greeting reads whole words; „This week: 3 of 3“ on one line.
+Actual: the greeting and the chips shared the narrow column between ‹ › and rings ⚙ avatar: the greeting broke mid-word
+over three lines, the week chip took three lines.
+Fix: at ≥ 1.5× text (STACK_FONT_SCALE) the greeting gets its own full-width row (LineBreak.Heading) and the day chips
+(„Tomorrow · planned“, the week chip) and the life-mode chip a full-width row under the header; 100 % unchanged.
+Regression test P5LargeTextLayoutTest „BUG-079 P5-01 home's greeting keeps one line at 200 percent“ — red before (3
+lines), green after. 200 % goldens of home re-recorded.
+
 ### BUG-078 A closed day's home still asked „Log Lunch“ — S3 — status: verified
 Flow: F41/F44 close the day, F65 home next step, D-94 (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-04)
 Steps: close today (any state) while a meal window is open or missed → look at home's next-step card.

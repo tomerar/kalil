@@ -3242,3 +3242,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   parameter: SnapMeal(LUNCH)); F41CloseDaySheetTest „BUG-078 P5-04 …“ — expected DrinkWater/None, but was SnapFirstMeal.
 - F1-45 green: `TodayRules.nextAction(dayClosed)` + TodayViewModel; :core today.* green, F41CloseDaySheetTest 14/14,
   T611HomeTest, TodayViewModelTest green; home_closed 100 % goldens re-recorded (sample without the meal ask).
+- F1-46 red: P5LargeTextLayoutTest „BUG-079 P5-01 home's greeting keeps one line at 200 percent“ — expected 1, but was 3.
+- F1-46 green: TodayScreen HeaderRow (greeting + chips full width at ≥ 1.5×); re-recorded only 200 % home goldens
+  (today_lunch, today_rings_hint, today_usual_chips, home_what_moved, today_ahead light, today_status_line light).
