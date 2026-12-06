@@ -3343,7 +3343,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   such loop (other shapes).
 - Ponytail should-consider considered, kept (one line each): cap error message ×5 — each sits in a different field
   layout (item card, edit sheet, recipe part, barcode, amount step); a helper would take the layout as parameters.
-  OnNewRequest vs TodayRoute's three handlers — each consumes a different request key with its own side effect.
+  OnNewRequest vs TodayRoute's three handlers — the same pattern; sharing it means moving a private KalilApp helper
+  and rewriting three working handlers (one guards the snap with the closed-day ask) for no behavior change.
   StackOnLargeText ×4 — the four stacks differ in alignment and spacing; a shared composable risks golden changes for
-  no behavior. CloseDayPlanner known/regular/skip(onDay default) — the default is today in every production call.
+  no behavior. CloseDayPlanner known/regular/skip(onDay default) — the receiver passes the notification's day (null
+  for one posted before 1.9.1, read as today); the tests use the default.
   publish_release.py stub + F130PublishScriptRetiredTest — the owner's call, kept as instructed.
