@@ -1651,3 +1651,8 @@ show in place of the card).
    „התקדמ…“ (one line, by design since 1.9.0); the icon and TalkBack name are whole. Assumed: (a) keep one line with
    the ellipsis in 1.9.1; consider a shorter label or two lines in 1.9.2. (b) Change it now. — status: assumed (a),
    to confirm.
+14. **Add food's open step after Android closes Kalil in the background (fresh review 3 RX2).** Add food remembers
+   which step it opened (My foods, a scan, Claude) only while Kalil runs; if Android ends Kalil during a Claude round
+   trip, the meal he then saves is still saved and shows in Food, but not in Add food's tray. Assumed: (a) keep — the
+   meal is never lost, only the tray line. (b) Save the open step with the tray so it comes back too. — status: assumed
+   (a), to confirm.

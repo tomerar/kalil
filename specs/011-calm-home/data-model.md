@@ -19,6 +19,10 @@ Binding for T601–T603, T606 and T607. It extends [plan.md](./plan.md) §1–§
 - **Health Connect:** a day changed in Kalil after the record's `lastModifiedTime` is not re-imported, so an undone HC
   update stays undone (F1-29).
 - **DAO (1.9.1):** the list below plus `newestAt()` and `after(groupId)` (the later groups for the F1-05 check).
+- **Order (1.9.1, review 3 RX4):** the bar and „שינויים“ list groups by `at` (`ChangeGroups.newestFirst`; the DAO's
+  `groups()` adds `_rowid_` only for equal `at`), while a notification's Undo finds a row's group by `_rowid_`
+  (`latestGroupOf`, RR2). They agree because `at` is monotonic (above); only a group more than `WAIT_MS` ahead (a
+  clock once set far forward) breaks it, and that group's `madeDay` is a later day, so today's bar never shows it.
 
 ## Built as (drift D11-17, 2026-12-04) — read this before the sections below
 The amendments (A-2, A-3, A-24) and the build changed these points; where a section below differs, this wins.

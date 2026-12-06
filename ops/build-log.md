@@ -3438,3 +3438,11 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-72 green: the review's item row and total, the planned snack row and `plannedKcal` use `roundKcal()` (display
   only; saved values untouched). ui.add.Review*, ui.claudemeal.*, ui.today.*, *Craving*, *Snack* green; the goldens'
   samples are whole numbers (no golden changes).
+- RX4 considered, kept (verified): `groups()`/`groupsNow()` ordering by `MAX(_rowid_)` would change nothing on its own
+  — the bar and the sheet re-sort in `:core` (`ChangeGroups.newestFirst`, by `at`; `isReverted` reads the same order),
+  so it is not a query-only change. `ChangeWriter` keeps `at` monotonic (`newestAt + 1`), so `at` order is write order
+  except after a clock set more than 60 days ahead, whose group is on a later `madeDay` and never in today's bar.
+  Documented in `specs/011-calm-home/data-model.md` (Order). No test changed.
+- RX5 considered, kept: `roundKcal()` also rounds grams on screen (same safe rule: a finite value rounds, NaN/∞ read
+  0); a second name for the same function would add nothing.
+- RX2 assumed, to confirm (ops/questions.md #14): `AddFlow`'s open step is not saved across a process death.
