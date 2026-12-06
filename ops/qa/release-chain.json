@@ -2,8 +2,8 @@
  {
   "release": "1.9.2",
   "task": "T620 STEP 0",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "docs/reviews/2026-12-06_012-goldfish-review.md, Amendments A-1…A-32; baseline = 1.9.1 gate x2 green"
  },
  {
   "release": "1.9.2",

@@ -3521,3 +3521,8 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
 - Conflict logged (STEP 0 input): T631/T632 "prune to 3" vs the owner's 2026-12-06 answer to 1.9.1 question #4 (keep
   every restore-safety copy) → the safer reading: nothing in `restore-safety/` or `corrupt/` is pruned automatically
   (`ops/questions.md` › v1.9.2).
+- T620 STEP 0: Goldfish review `docs/reviews/2026-12-06_012-goldfish-review.md` — 32 findings (S1 2, S2 7, S3 15,
+  S4 8), all accepted → tasks.md › Amendments A-1…A-32 (binding); plan refs re-checked (table in the review); barcode
+  doors listed (Add food „ברקוד“ + Food "+" sheet; FR-W61 condition met). No schema/backup change needed. Baseline gate
+  = the 1.9.1 double gate (android/ unchanged since e6e2ba8: green ×2, :core 882, :app 2109, coverage 847/847). HC data
+  check on the owner's phone: owner item, not waited for (A-26 Toolbox fallback).

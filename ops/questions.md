@@ -1668,3 +1668,7 @@ show in place of the card).
    2026-12-06 (1.9.1 #4) to keep every safety copy; a damaged database may hold the only copy of data. Safer option
    taken: (a) keep every copy, excluded from Auto Backup; he deletes them in Settings › Backups. (b) Keep the newest 3.
    — status: assumed (a) (data safety), to confirm.
+6. **A run typed after the watch already brought it, and a typed run deleted (STEP 0 A-24, F66 M3/R3).** Typed wins only
+   when the typed run is there first; typing one the watch already imported leaves both (both count), and deleting a
+   typed run lets the watch's copy import next time. Assumed: (a) keep this simple rule (P15: the watch fills in; he
+   deletes the extra one in Movement). (b) Detect the pair later and hide one. — status: assumed (a), to confirm.

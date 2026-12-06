@@ -19,7 +19,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
 - One task = one commit with its id; `[skip ci]`; local gate (D-50).
 
 ## Phase 0 — STEP 0
-- [ ] **T620 STEP 0** EGM Goldfish review of spec + plan + tasks + qa-flows + copy (`/egm:egm-review`, artifacts in
+- [x] **T620 STEP 0** EGM Goldfish review of spec + plan + tasks + qa-flows + copy (`/egm:egm-review`, artifacts in
   `docs/reviews/`); accepted findings → `## Amendments` (binding). Re-check the file:line references against `main`.
   **Health Connect data check:** the owner's Samsung → Health Connect data list is an owner item (screenshot of Health
   Connect › Data and access, or Samsung Health › Settings › Health Connect). Do not wait for it: build everything;
@@ -79,4 +79,77 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   "assumed, to confirm" list and the new screenshots (Food item rows, Settings › Health, home sleep line).
 
 ## Amendments
-(STEP 0 adds here; binding.)
+(STEP 0 adds here; binding.) From the Goldfish review `docs/reviews/2026-12-06_012-goldfish-review.md` (T620, 2026-12-06).
+Where an amendment and the spec/plan disagree, the amendment wins.
+
+- **A-1** (T631, T632, FR-W70, FR-W72, plan §6, F70 E1/R2; G12-01, S1) No automatic pruning of `files/restore-safety/`,
+  `<folder>/restore-safety/` or `files/corrupt/`: every copy is kept (owner 2026-12-06, 1.9.1 #4). F70 E1 = "4th corruption → 4
+  folders kept"; F70 R2 = "every copy kept".
+- **A-2** (T631; G12-02, S1) `CorruptionState` (marker `files/corrupt/PENDING` + in-memory flag): `KalilApplication.onCreate`
+  returns early on the marker, as for newer data; `MainActivity` observes it and switches to `CorruptDataScreen` mid-session;
+  backup writes, sync push, repo export and HC imports refuse while it is set (tests); restore preselects the newest backup with
+  `exportedAt` ≤ the corruption time; the marker clears only after a successful restore or a confirmed „התחל מחדש“.
+- **A-3** (T631, FR-W71; G12-03, S2) The recovery screen's trigger is the marker only (no "last good open" timestamp).
+- **A-4** (T631; G12-04, S2) „שתף עותק לבדיקה“ shares `files/corrupt/<ts>/kalil.db` (+ `-wal` as a zip when non-empty) through
+  `CrashLog.shareIntent`; add `<files-path name="corrupt" path="corrupt/"/>` to `file_paths.xml`; never `exportCopy` here.
+- **A-5** (T631, F70 G1/I1; G12-05, S2) A pure `CorruptMover` (copy db/-wal/-shm/-journal, fsync, size check, marker, then delete)
+  is unit-tested with fault injection between steps (= F70 I1). The callback is tested by calling `onCorruption` directly. If a
+  Robolectric garbled-file fixture does not trigger it, add a [D] step in `ops/manual-tests.md`.
+- **A-6** (T625, T623, FR-W12, F66 R2; G12-06, S2) A workout editor does not exist yet: add „ערוך“ to the row dialog
+  (`WorkoutsCard.kt`). It reuses `WorkoutDialog` prefilled + `MovementRepository.updateWorkout` through `ChangeWriter`, keeping
+  `id`, `source` and `createdAt`. One editor for typed and imported workouts.
+- **A-7** (T623, T627, FR-W03 a, FR-W32, plan §2; G12-07, S2) The foreground trigger is `MainActivity.onStart` (skipped on newer
+  data / corruption; workouts throttled to one run per 10 min). `KalilApplication`'s weight import is unchanged.
+- **A-8** (T621, T623, FR-W04/W09; G12-08, S2) Imported rows get `createdAt` = session start. `WatchWorkouts.Existing` gains
+  `startMs` + `source`. A cluster with any member already in `workout_log` (any state) imports nothing more. A session is skipped
+  when a HEALTH_CONNECT row (live or tombstoned) has the same day and type and `|createdAt − start| ≤ 5 min`. Tests: a late
+  second app, a re-issued id after a delete, a re-issued id of a live row.
+- **A-9** (T629, FR-W52, plan §4; G12-09, S2) Item rows and selection are keyed by `FoodItemEntity.id`, never an index. Item move
+  reuses `FoodRepository.moveItem`, extended to a list of item ids (same entry + same target → one new entry). Item delete uses
+  the existing item-remove path; deleting the last item deletes the entry. Linked drinks follow (the T420b test is re-run).
+- **A-10** (T623; G12-10, S3) One `Mutex` per import; each id is re-checked inside the `ChangeWriter` transaction (explicit
+  exists-check, not `@Insert(IGNORE)`); an empty run writes no group.
+- **A-11** (T630, FR-W63, plan §5; G12-11, S3) Highlight = `highlightIds: Set<String>` from the flow's `MealTray.Add` entry ids
+  (all their items), 2 s; reduce motion = a static tint, no fade.
+- **A-12** (T623, T624, T627, FR-W01/W30; G12-12, S3) Required permission = `READ_EXERCISE` (sleep: `READ_SLEEP`); `READ_DISTANCE`
+  and background reads are optional (checked with `FEATURE_READ_HEALTH_DATA_IN_BACKGROUND`). The status line follows `granted()`
+  (a flag on without a grant shows the denied line). A manifest test bans `*_CALORIES_BURNED` and `READ_EXERCISE_ROUTES`.
+- **A-13** (T623, plan §2; G12-13, S3) `MainActivity.handle` routes `ACTION_SHOW_PERMISSIONS_RATIONALE` and
+  `VIEW_PERMISSION_USAGE` to Settings › HEALTH, which ends with `hc_rationale_extra`; routing test. Add the 4 manifest permissions.
+- **A-14** (T623, T627, plan §2; G12-14, S3) `healthConnectWorkouts` / `healthConnectSleep` stay out of `PortableSettings`:
+  backup format 4 and its fixtures are unchanged.
+- **A-15** (T627, FR-W33, SC-W3; G12-15, S3) Sleep is never logged (exception class only). Tests add: a crash report carries no
+  sleep key/value; repo day files have no "sleep"; `FROZEN_V6_SHA256` unchanged; Diagnostics and widgets never read sleep keys.
+- **A-16** (T627, FR-W32; G12-16, S3) Sleep read: each foreground after 05:00, at most once per 30 min, until a night is found for
+  the day; then stop for that day.
+- **A-17** (T621, FR-W06; G12-17, S3) Explicit HC constants per G12-17 ("calisthenics with weights"/"CrossFit-like" dropped;
+  `CALISTHENICS` → HOME). An app test checks the `:core` ints against `ExerciseSessionRecord.EXERCISE_TYPE_*`.
+- **A-18** (T621, FR-W05; G12-18, S3) Sessions over 600 min are skipped. The Movement row shows the start time from `createdAt`.
+- **A-19** (T629, T630, SC-W5, F69 G1; G12-19, S3) SC-W5 = the 1.9.1 path measured in the T629 pin minus at least one tap,
+  ≤ 3 including save (numbers written into SC-W5). The tray edit = 1 tap from the expanded tray.
+- **A-20** (T629, FR-W50; G12-20, S3) Group label: Claude → „מ-Claude“; `copiedFromId` → „הועתק“ (or „כמו אתמול“ only if it can
+  be told apart without new data); a My-foods meal → its name; otherwise the time only.
+- **A-21** (copy.md, T624–T631; G12-21, S3) Add he+en strings: workouts/sleep denied; generic HC unavailable / needs update; ✕ „הסתר“
+  on the watch link; TalkBack without distance + minutes `<plurals>`; „ערוך“; start-over confirm/cancel; group-label names.
+  Reuse instead of adding: `settings_health` retitled „בריאות ושעון“ / "Health & watch" (no `health_title`); `change_deleted` /
+  `change_moved(_many)` (no `bar_item_deleted` / `bar_items_moved`); `editor_whole_entry` as `<plurals>`.
+- **A-22** (T626, FR-W14; G12-22, S3) The reminder-time import runs in `MovementAlarms.post()` for WORKOUT, WORKOUT_LATER and
+  NUDGE (`withTimeoutOrNull(5_000)` + `runCatching`), never in `inputs()`.
+- **A-23** (T631, FR-W71, F70 R1; G12-23, S3) „התחל מחדש“ continues to the normal first-run restore offer (Constitution I) and never
+  confirms the `DataIntegrity` guard by itself; F70 R1 checks both.
+- **A-24** (T633, F66; G12-24, S3) Pin F66 M3 (a watch run imported, then the same run typed → both count) and F66 R3 (a typed
+  run deleted → the skipped watch session imports next run); log both in `ops/questions.md` 012 as assumed.
+- **A-25** (T635; G12-25, S4) D-95…D-98 and R67…R71 already exist: change their status to shipped; add no new rows.
+- **A-26** (qa-flows header; G12-26, S4) [D] test data comes from Health Connect Toolbox or a second app on a test account.
+- **A-27** (T632, FR-W72; G12-27, S4) `restore-safety/` is already excluded (1.9.1). T632 adds `corrupt/` to both XML files +
+  an XML test for both.
+- **A-28** (T632, FR-W73; G12-28, S4) `preserveExisting` reads the bytes once, inspects them and writes those same bytes; the test
+  makes a second read return null.
+- **A-29** (F66; G12-29, S4) Add F66 R4: after a Replace restore, deleted watch sessions of the last 7 days may come back (the
+  backup is the truth). No code.
+- **A-30** (T623, T627; G12-30, S4) A small `HealthReader` interface for the two new readers, faked in tests;
+  `HealthConnectWeights` is untouched.
+- **A-31** (T630, FR-W61; G12-31, S4) The door check is done (review › FR-W61): Food's "+" sheet keeps „ברקוד“, so Add food's
+  „ברקוד“ method button is removed once the field icon exists.
+- **A-32** (T630, FR-W60; G12-32, S4) A tray row of a single-item entry opens `ItemEditor`; one of a multi-item entry opens the
+  entry editor; both return to the tray.
