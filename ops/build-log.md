@@ -3678,3 +3678,19 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   in medium contrast are M3's (AA, not ≥ standard — question #13). Goldens: 740 Kalil-theme PNGs re-recorded (the
   other-theme 8 unchanged), reviewed as contact sheets light/dark/he/en/200 %: cream surfaces, ink buttons, mint
   containers, night dark; no clipping or layout change.
+- T643 `KalilBubble` (FR-B04, plan §2, A-21, A-29, A-35, SC-B2): `ui/components/KalilBubble.kt` — `BubbleKind` (23 kinds;
+  no REMINDERS, A-29; BREAK → the SLEEPY art, A-21), `BubbleSize` 40/72/160 dp, idle float ±2 % over 3 s and a GLOW alpha
+  pulse in the draw layer only; active only when animate && !reduce-motion && on screen (non-empty `boundsInWindow`)
+  && lifecycle ≥ STARTED. Infinite animation (`withInfiniteAnimationFrameMillis`, so compose-rule tests never wait on
+  it) with a 1 ms yield between frames: without it a paused Robolectric looper's idle() looped forever in
+  `captureRoboImage` (found while recording; the future T645 screenshots need it too). Decorative unless a description
+  is passed. `EmptyState(…, bubble: BubbleKind? = null)` draws one LARGE bubble above the title (A-35). Not placed on any
+  screen (T645); launcher/splash/notifications untouched (T644). Tests: `T643KalilBubbleTest` 4 (every kind → its
+  drawable and loads, sizes, decorative vs described, EmptyState bubble decorative) + `F72BubbleFramesTest` 8 (frame
+  clock via `LocalBubbleFrameObserver`: frames while seen, GLOW, none under reduce-motion / off-screen / background /
+  animate=false, stops in background and resumes, screenshot harness still) red (no component) → green 12/12 (4 + 8).
+  The first full verify failed on the 2 new bubble goldens only (the float had run some frames before capture in
+  the full order): `captureMatrix` now provides `LocalBubbleMotion = false`, so goldens hold the rest pose (phase 0,
+  the first frame a person sees); re-recorded, identical bytes expected in every order. Goldens: `components_bubble_*` and
+  `components_empty_bubble_*` (8 + 8, new), looked at light/dark/he/en/200 %. ThemeQualityTest: one T642 test renamed
+  for ktlint's line length (no assertion changed).

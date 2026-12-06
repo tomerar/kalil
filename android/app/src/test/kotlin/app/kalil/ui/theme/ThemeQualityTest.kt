@@ -105,11 +105,11 @@ class ThemeQualityTest {
         assertWithMessage("dark primary").that(dark.primary).isEqualTo(BrandMint)
         assertWithMessage("dark onPrimary").that(dark.onPrimary).isEqualTo(BrandInk)
         assertWithMessage("v1 names follow the generator").that(KalilLightColors.toString()).isEqualTo(light.toString())
-        assertWithMessage("v1 names follow the generator (dark)").that(KalilDarkColors.toString()).isEqualTo(dark.toString())
+        assertWithMessage("v1 dark names too").that(KalilDarkColors.toString()).isEqualTo(dark.toString())
     }
 
     @Test
-    fun `F73 FR-B06 mint is never text on cream - every text role on a Kalil light surface is not mint and reaches AA`() {
+    fun `F73 FR-B06 mint is never text on cream - no Kalil light text role is mint, each reaches AA`() {
         // Why the rule exists: mint on cream is far below AA.
         assertWithMessage("mint on cream").that(contrast(BrandMint, BrandCream)).isLessThan(GRAPHICS)
         KalilContrast.entries.forEach { c ->

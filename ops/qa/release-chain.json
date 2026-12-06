@@ -116,8 +116,8 @@
  {
   "release": "1.9.3",
   "task": "T643 KalilBubble",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "KalilBubble + BubbleKind(23)/BubbleSize; EmptyState(bubble) A-35; T643KalilBubbleTest 4 + F72BubbleFramesTest 8; 16 new goldens (rest pose in the harness); gate below"
  },
  {
   "release": "1.9.3",

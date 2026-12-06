@@ -38,7 +38,7 @@
   - Brand colours in `Color.kt`; the KALIL scheme in light and dark (FR-B06).
   - `ThemeContrastTest` covers all five themes at AA.
   - The data-colour separation test is unchanged and green.
-- [ ] **T643 `KalilBubble`.**
+- [x] **T643 `KalilBubble`.** *Done: `ui/components/KalilBubble.kt`, `EmptyState(bubble)` (A-35), T643KalilBubbleTest 4 + F72BubbleFramesTest 8, 16 goldens.*
   - The `BubbleKind` enum and the asset map (plan §2), with a test that every kind resolves to a drawable.
   - Sizes, idle float and GLOW pulse; reduce-motion, off-screen and background mean no frames (SC-B2, a test with a frame clock).
   - Previews he/en, light/dark.

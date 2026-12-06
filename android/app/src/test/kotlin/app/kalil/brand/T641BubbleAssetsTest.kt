@@ -18,7 +18,9 @@ import java.security.MessageDigest
  */
 class T641BubbleAssetsTest {
     private val repo = File("../..").canonicalFile
-    private val lock = Json.parseToJsonElement(File(repo, "android/scripts/export_bubble.lock.json").readText()).jsonObject
+    private val lock = Json.parseToJsonElement(
+        File(repo, "android/scripts/export_bubble.lock.json").readText(),
+    ).jsonObject
     private val outputs = lock.getValue("outputs").jsonObject
     private val inputs = lock.getValue("inputs").jsonObject
 
@@ -36,7 +38,9 @@ class T641BubbleAssetsTest {
             val file = File(repo, path)
             assertWithMessage("$path exists").that(file.isFile).isTrue()
             val o = entry.jsonObject
-            assertWithMessage("$path bytes").that(file.length()).isEqualTo(o.getValue("bytes").jsonPrimitive.int.toLong())
+            assertWithMessage(
+                "$path bytes",
+            ).that(file.length()).isEqualTo(o.getValue("bytes").jsonPrimitive.int.toLong())
             assertWithMessage("$path sha256").that(sha256(file)).isEqualTo(o.getValue("sha256").jsonPrimitive.content)
         }
     }
@@ -46,7 +50,9 @@ class T641BubbleAssetsTest {
         val res = listOf("main", "debug", "benchmark", "release").map { File(repo, "android/app/src/$it/res") }
         val brand = Regex("""^(bubble_.*|ic_launcher_(foreground|background|monochrome)|ic_stat_(kalil|plain))\..+$""")
         val found = res.filter { it.isDirectory }.flatMap { dir ->
-            dir.walkTopDown().filter { it.isFile && brand.matches(it.name) }.map { it.relativeTo(repo).invariantSeparatorsPath }
+            dir.walkTopDown().filter {
+                it.isFile && brand.matches(it.name)
+            }.map { it.relativeTo(repo).invariantSeparatorsPath }
         }
         assertThat(found).containsExactlyElementsIn(outputs.keys)
         val values = res.filter { it.isDirectory }.flatMap { d -> d.walkTopDown().filter { it.extension == "xml" } }
@@ -78,9 +84,28 @@ class T641BubbleAssetsTest {
     fun `T641 A-29 only placed kinds are exported - no REMINDERS, no suitcase, no draft 05 or 07`() {
         val kinds = outputs.keys.mapNotNull { Regex("""bubble_(\w+)\.webp$""").find(it)?.groupValues?.get(1) }
         assertThat(kinds).containsExactly(
-            "welcome", "morning", "nice_job", "nudge", "oops", "closed", "glow", "sleepy",
-            "thinking", "safe", "food", "water", "weight", "movement", "progress", "fasting", "photo", "backup",
-            "watch", "craving", "sick_day", "settings",
+            "welcome",
+            "morning",
+            "nice_job",
+            "nudge",
+            "oops",
+            "closed",
+            "glow",
+            "sleepy",
+            "thinking",
+            "safe",
+            "food",
+            "water",
+            "weight",
+            "movement",
+            "progress",
+            "fasting",
+            "photo",
+            "backup",
+            "watch",
+            "craving",
+            "sick_day",
+            "settings",
         )
         listOf("companions/25.png", "companions/30.png", "moods/draft_05.png", "moods/draft_07.png").forEach { src ->
             assertThat(inputs.keys).doesNotContain("docs/brand/bubble/chatgpt/$src")

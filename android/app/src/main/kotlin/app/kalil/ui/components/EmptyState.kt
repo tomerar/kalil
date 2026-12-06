@@ -13,7 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Friendly, illustration-free empty state with at most one clear action (design-system §8). */
+/**
+ * Friendly empty state with at most one clear action (design-system §8). Since 1.9.3 it may show one LARGE
+ * [bubble] above the title (013 A-35, design-system §Q) — only where placement-map.md places one; decorative.
+ */
 @Composable
 fun EmptyState(
     title: String,
@@ -21,12 +24,14 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    bubble: BubbleKind? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (bubble != null) KalilBubble(bubble, BubbleSize.LARGE)
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(
             body,

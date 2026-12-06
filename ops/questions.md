@@ -1790,3 +1790,7 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     Material's generated pairs, which are stronger for text (tested ≥ standard), but M3's medium container pairs sit at
     ~5:1 (AA) instead of standard's ~8:1. (a) As done. (b) Force the standard container pairs at every level. — status:
     assumed (a), to confirm.
+14. **The bubble's size inside its box (T643).** The art keeps the ChatGPT canvas margins, so the bubble itself fills about
+    half of SMALL 40 dp (a companion's face is ~16–20 dp) and the README's "1 dp ink outline at 12 % on light surfaces"
+    is not drawn (the art's own shading and shadow carry it on cream; see `components_bubble_*` goldens). (a) As is.
+    (b) Crop the margins in the export script for SMALL/MEDIUM and/or add the outline. — status: assumed (a), to confirm.

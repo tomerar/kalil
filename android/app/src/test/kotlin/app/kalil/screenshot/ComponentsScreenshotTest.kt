@@ -2,6 +2,7 @@ package app.kalil.screenshot
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,9 +14,12 @@ import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.ui.components.BubbleKind
+import app.kalil.ui.components.BubbleSize
 import app.kalil.ui.components.CaptureAction
 import app.kalil.ui.components.CaptureFab
 import app.kalil.ui.components.ClaudeCard
@@ -25,6 +29,7 @@ import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.EntryBadge
 import app.kalil.ui.components.EntryRow
 import app.kalil.ui.components.FastingTimer
+import app.kalil.ui.components.KalilBubble
 import app.kalil.ui.components.KalilRing
 import app.kalil.ui.components.MealSlotSection
 import app.kalil.ui.components.MealSlotState
@@ -146,6 +151,36 @@ class ComponentsScreenshotTest {
                 modifier = Modifier.align(androidx.compose.ui.Alignment.End),
             )
         }
+    }
+
+    /** 013 T643 (FR-B04, design-system §Q): the three sizes and every kind, on the theme surface, light and dark. */
+    @Test
+    fun `T643 bubble sizes and kinds`() = captureMatrix("components_bubble") {
+        Gallery {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+                KalilBubble(BubbleKind.WATER, BubbleSize.SMALL)
+                KalilBubble(BubbleKind.CLOSED, BubbleSize.MEDIUM)
+                KalilBubble(BubbleKind.WELCOME, BubbleSize.LARGE)
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                BubbleKind.entries.forEach { KalilBubble(it, BubbleSize.MEDIUM) }
+            }
+        }
+    }
+
+    /** 013 T643 / A-35: an empty state with its optional LARGE bubble above the title. */
+    @Test
+    fun `T643 empty state with a bubble`() = captureMatrix("components_empty_bubble") {
+        EmptyState(
+            "No weigh-ins yet",
+            "Your weight trend shows here after the first weigh-in.",
+            actionLabel = "Weigh in",
+            onAction = {},
+            bubble = BubbleKind.WEIGHT,
+        )
     }
 }
 

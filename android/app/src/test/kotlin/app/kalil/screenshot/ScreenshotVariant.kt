@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import app.kalil.ui.components.LocalBubbleMotion
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.theme.KalilThemeName
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -56,8 +58,11 @@ fun captureMatrix(name: String, variants: List<ScreenshotVariant> = MATRIX, cont
         )
         RuntimeEnvironment.setFontScale(v.fontScale)
         captureRoboImage("src/test/screenshots/${name}_${v.suffix}.png") {
-            KalilTheme(theme = v.theme) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+            // 013 T643: bubbles hold their rest pose, so a golden never depends on how many frames ran before it.
+            CompositionLocalProvider(LocalBubbleMotion provides false) {
+                KalilTheme(theme = v.theme) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+                }
             }
         }
     }
