@@ -33,9 +33,11 @@ object RestoreList {
 
     /**
      * The key to pre-select in an [order]ed list: its first restorable [Kind.REGULAR] entry, else its first
-     * restorable one (only copies there); null = nothing can be restored.
+     * restorable one (only copies there); null = nothing can be restored. 012 A-2 (e): with [atOrBefore] (the time
+     * the database was found damaged), only backups exported at or before it can be pre-selected.
      */
-    fun preselect(ordered: List<Entry>): String? = ordered.filterNot { it.newerFormat }
+    fun preselect(ordered: List<Entry>, atOrBefore: Long? = null): String? = ordered.filterNot { it.newerFormat }
+        .filter { atOrBefore == null || it.exportedAtMillis <= atOrBefore }
         .let { ok -> ok.firstOrNull { it.kind == Kind.REGULAR } ?: ok.firstOrNull() }?.key
 
     /** `exportedAt` (ISO-8601 with an offset) as epoch millis; unreadable = oldest of all. */

@@ -282,4 +282,35 @@ class CopyLintTest {
             .filter { (key, text) -> key in keys && text.contains("typo", ignoreCase = true) }
         assertWithMessage("English weigh-in strings that still say typo").that(bad).isEmpty()
     }
+
+    /**
+     * 012 F70 U1 (FR-W71, A-23): a stranger on the recovery screen reads what happened, that nothing was deleted and
+     * what to do — word for word as copy.md › Corrupt database, in both languages, with no blame or alarm words.
+     */
+    @Test
+    fun `F70_U1 FR-W71 the recovery screen's copy is copy_md word for word, calm, and says nothing was deleted`() {
+        val name = Regex("""name="([^"]+)"""")
+
+        fun corrupt(dir: String) = values(dir).mapNotNull { (attrs, text) ->
+            val key = name.find(attrs)?.groupValues?.get(1).orEmpty()
+            (key to text.replace("\\'", "'")).takeIf { key.startsWith("corrupt_") }
+        }.toMap()
+        val row = Regex("""^\| (corrupt_\w+) \| (.+?) \| (.+?) \|$""")
+        val copy = File("../../specs/012-watch-and-finish/copy.md").readLines().mapNotNull { row.find(it) }
+            .associate { it.groupValues[1] to (it.groupValues[2] to it.groupValues[3]) }
+        val en = corrupt("values")
+        val he = corrupt("values-iw")
+        assertThat(copy).isNotEmpty()
+        assertThat(en.keys).containsExactlyElementsIn(copy.keys)
+        assertThat(he.keys).containsExactlyElementsIn(copy.keys)
+        copy.forEach { (key, texts) ->
+            assertWithMessage("en $key").that(en[key]).isEqualTo(texts.first)
+            assertWithMessage("he $key").that(he[key]).isEqualTo(texts.second)
+        }
+        assertThat(en["corrupt_body"]).contains("nothing was deleted")
+        assertThat(he["corrupt_body"]).contains("שום דבר לא נמחק")
+        val alarm = listOf("error", "oops", "mistake", "fault", "corrupt", "lost", "שגיאה", "אופס", "טעות", "אבד")
+        assertThat((en.values + he.values).filter { text -> alarm.any { text.contains(it, ignoreCase = true) } })
+            .isEmpty()
+    }
 }

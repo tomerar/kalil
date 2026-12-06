@@ -65,9 +65,11 @@ class T477EmptyFavoritesTest {
     @Test
     fun `F32_G2 every capture action is still there (C-08)`() {
         show()
-        listOf("Snap in Claude", "Barcode", "Manual entry", "My foods").forEach {
+        listOf("Snap in Claude", "Manual entry", "My foods").forEach {
             compose.onNode(hasText(it)).performScrollTo().assertHasClickAction()
         }
+        // 012 A-31 (FR-W61): the barcode is the search field's icon now (its method button went).
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Scan a barcode")).assertHasClickAction()
         // 007 T526: Paste is the split row's trailing part — read as "Paste from Claude"
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Paste from Claude")).performScrollTo()
             .assertHasClickAction()

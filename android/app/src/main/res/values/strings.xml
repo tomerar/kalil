@@ -395,7 +395,7 @@
     <string name="reason_clamped">You burn about %1$s kcal a day — changed by at most 150 kcal this week.</string>
     <string name="reason_floor">Kept at a safe level: your calorie floor, or your maintenance when that is lower.</string>
     <string name="reason_not_enough">Your target updates once %2$d of the last 14 days are fully logged (now %1$d).</string>
-    <string name="settings_health">Steps and weight from other apps</string>
+    <string name="settings_health">Health &amp; watch</string>
     <string name="health_import_weight">Import weight from Health Connect</string>
     <string name="health_weight_note">Weigh-ins from a smart scale appear in Kalil. A weight you type for a day always wins.</string>
     <string name="health_unavailable">Health Connect isn\'t available on this phone — weight works fine by hand.</string>
@@ -1395,6 +1395,16 @@
     <string name="newer_data_export">Share a copy of the data</string>
     <string name="newer_data_exported">✓ The copy is ready. Choose where to keep it, for example your Drive or a message to yourself.</string>
     <string name="newer_data_export_failed">Couldn’t save the copy. Your data is still safe on the phone.</string>
+    <!-- 012 FR-W71 (A-25): the recovery screen after a damaged database (copy.md › Corrupt database). -->
+    <string name="corrupt_title">We couldn\'t open your data</string>
+    <string name="corrupt_body">The file was kept aside, nothing was deleted. Restore your latest backup to continue.</string>
+    <string name="corrupt_restore">Restore latest backup</string>
+    <string name="corrupt_no_backup">No backup in the folder from before this happened</string>
+    <string name="corrupt_no_folder">No backup folder is set</string>
+    <string name="corrupt_share">Share a copy for checking</string>
+    <string name="corrupt_share_confirm">This copy holds all your data. Share it only with someone who helps you check it.</string>
+    <string name="corrupt_start_over">Start fresh</string>
+    <string name="corrupt_start_over_confirm">Start with an empty app? The damaged copy stays on the phone.</string>
     <string name="progress_needs_month">After a month of weigh-ins</string>
     <string name="review_send_to_claude">Send this photo to Claude</string>
     <string name="claude_food_no_github">This needs only the Claude app. “Claude reviews” under Advanced (GitHub) is a separate, optional extra.</string>
@@ -2127,4 +2137,51 @@
     <string name="coach_1">Tap a card to open its area</string>
     <string name="coach_2">Your full food diary lives here, in the Food tab</string>
     <string name="coach_3">After every change, Undo stays at the bottom until you close it</string>
+    <!-- 012 Settings › Health & watch, Movement's link (copy.md, A-21) -->
+    <string name="health_workouts">Workouts from your watch</string>
+    <string name="health_workouts_sub">Runs, gym and walks of 30+ min appear in Movement by themselves</string>
+    <string name="health_workouts_off_keeps">What already came in stays</string>
+    <string name="health_workouts_none">No workouts from the watch yet</string>
+    <string name="health_workouts_last">Last: %1$s, %2$s</string>
+    <string name="health_workouts_denied">Kalil didn\'t get access to your workouts. You can allow it in Health Connect.</string>
+    <string name="health_sleep">Sleep</string>
+    <string name="health_sleep_sub">A short heads-up after a short night. Stays on this phone.</string>
+    <string name="health_sleep_last">Last night: %s</string>
+    <string name="health_sleep_none">No night from the watch yet</string>
+    <string name="health_sleep_denied">Kalil didn\'t get access to your sleep. You can allow it in Health Connect.</string>
+    <string name="sleep_line">You slept %s. After a short night cravings can be stronger. A good afternoon snack ready helps.</string>
+    <string name="sleep_line_dismiss">Hide for today</string>
+    <string name="health_unavailable_any">Health Connect isn\'t available on this phone — everything works by hand.</string>
+    <string name="health_needs_update_any">Health Connect needs an update before Kalil can read from it.</string>
+    <string name="hc_rationale_extra">Kalil reads your workouts and sleep to fill them in for you. It never reads calories burned.</string>
+    <string name="movement_connect_watch">Connect your watch</string>
+    <string name="movement_connect_watch_hide">Hide</string>
+    <!-- 012 imported workout rows (copy.md, A-21) -->
+    <string name="workout_from_watch">from the watch</string>
+    <string name="workout_edit">Edit</string>
+    <string name="workout_km">%s km</string>
+    <plurals name="workout_watch_a11y">
+        <item quantity="one">%1$s, %2$d minute, %3$s, from the watch</item>
+        <item quantity="other">%1$s, %2$d minutes, %3$s, from the watch</item>
+    </plurals>
+    <plurals name="workout_watch_a11y_plain">
+        <item quantity="one">%1$s, %2$d minute, from the watch</item>
+        <item quantity="other">%1$s, %2$d minutes, from the watch</item>
+    </plurals>
+    <!-- 012 T629 (FR-W50…W54, A-20, A-21): Food item rows -->
+    <string name="entry_group_label">%1$s · %2$s</string>
+    <string name="group_copied">Copied</string>
+    <string name="item_row_cd">%1$s, %2$s calories, %3$s</string>
+    <string name="item_row_cd_plain">%1$s, %2$s calories</string>
+    <plurals name="editor_whole_entry">
+        <item quantity="one">Whole meal (%d item)</item>
+        <item quantity="other">Whole meal (%d items)</item>
+    </plurals>
+    <string name="item_half_cd">Half of this item</string>
+    <string name="item_as_logged_cd">This item as logged</string>
+    <string name="item_double_cd">Twice this item</string>
+    <string name="search_scan_barcode">Scan a barcode</string>
+    <string name="tray_scan_more">Scan another</string>
+    <!-- 012 T634 (R-11): a day and a time, in the order the language puts them -->
+    <string name="day_and_time">%1$s %2$s</string>
 </resources>

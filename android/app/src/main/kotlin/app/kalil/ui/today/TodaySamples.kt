@@ -50,6 +50,44 @@ object TodaySamples {
         ),
     )
 
+    /**
+     * 012 T629 (FR-W50, ux §13.5, 011 mockup 4): a 4-item Claude lunch — one row per item under „מ-Claude · 13:06“;
+     * breakfast stays one row (a one-item meal reads as on 1.9.1).
+     */
+    val itemRows = lunchtime.copy(
+        meals = lunchtime.meals.map { m ->
+            if (m.slot != MealSlot.LUNCH) {
+                m
+            } else {
+                m.copy(
+                    state = SlotState.LOGGED,
+                    kcal = 610,
+                    entries = listOf(
+                        EntryUi(
+                            "l1",
+                            "Hummus + Pita + Salad + Falafel",
+                            610,
+                            22,
+                            70,
+                            28,
+                            null,
+                            EntryBadge.CLAUDE,
+                            time = "13:06",
+                            itemCount = 4,
+                            group = GroupKind.CLAUDE,
+                            items = listOf(
+                                ItemUi("i1", "Hummus", 180, 8, 14, 10, grams = 100.0),
+                                ItemUi("i2", "Pita", 160, 5, 32, 1, qty = 1.0, unit = "piece", grams = 60.0),
+                                ItemUi("i3", "Israeli salad", 70, 2, 9, 3, grams = 150.0),
+                                ItemUi("i4", "Falafel", 200, 7, 15, 14, qty = 4.0, unit = "piece", grams = 80.0),
+                            ),
+                        ),
+                    ),
+                )
+            }
+        },
+    )
+
     val overTarget = lunchtime.copy(energy = TodayRules.energy(1950, 2100), nextAction = NextAction.None)
 
     /**

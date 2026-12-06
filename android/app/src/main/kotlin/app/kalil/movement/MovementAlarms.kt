@@ -33,6 +33,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -59,6 +60,8 @@ class MovementAlarms
         private val reminders: ReminderRepository,
         private val clock: DayClock,
         private val coordinator: AlarmCoordinator = AlarmCoordinator.local(context, movement.database, clock),
+        /** 012 FR-W14: the watch's workouts, read once before a workout reminder (null = none, as before 1.9.2). */
+        private val watch: app.kalil.health.HealthConnectWorkouts? = null,
     ) : AlarmPlanner {
         init {
             coordinator.attach(this)
@@ -148,6 +151,8 @@ class MovementAlarms
         private suspend fun post(kind: MovementKind, minute: Int) {
             // D4-04: "Mute today" from the notification keeps this kind quiet until the logical day ends.
             muteChannelOf(kind)?.let { if (coordinator.mutedToday(it)) return }
+            // 012 FR-W14, A-22: a workout the watch already recorded means no "time to work out" (US-W4).
+            if (kind in WATCH_FIRST) importWatch()
             // T447a: Sick / Break drop movement prompts in the gate (G16); Travel keeps them optional.
             val b = when (kind) {
                 MovementKind.WORKOUT, MovementKind.WORKOUT_LATER -> workout()
@@ -156,6 +161,17 @@ class MovementAlarms
                 MovementKind.WALK -> walk(minute)
             } ?: return
             coordinator.post(NotificationKind.MOVEMENT, notificationId(kind)) { silent -> b.setSilent(silent).build() }
+        }
+
+        /**
+         * 012 FR-W14 (A-22): one import, at most 5 s, before the workout reminder, its „later“ and the 19:00 nudge —
+         * here, never in [inputs] (a planner recompute never calls Health Connect). Off, denied, slow or failing =
+         * nothing imported, and the reminder posts as before.
+         */
+        private suspend fun importWatch() {
+            val w = watch ?: return
+            runCatching { withTimeoutOrNull(WATCH_TIMEOUT_MS) { w.importIfEnabled() } }
+                .onFailure { app.kalil.util.KLog.w(TAG, "watch import before a reminder failed", it) }
         }
 
         /** The planned workout, unless it's already done today. */
@@ -364,6 +380,8 @@ class MovementAlarms
             private const val ACTION_SPREAD = 90
             private const val DAYS_AHEAD = 7
             private const val HOUR = 60
+            private const val WATCH_TIMEOUT_MS = 5_000L
+            private val WATCH_FIRST = setOf(MovementKind.WORKOUT, MovementKind.WORKOUT_LATER, MovementKind.NUDGE)
             private val CHANNELS = mapOf(
                 MovementKind.WORKOUT to AlarmChannel.MOVEMENT_WORKOUT,
                 MovementKind.WORKOUT_LATER to AlarmChannel.MOVEMENT_WORKOUT_LATER,

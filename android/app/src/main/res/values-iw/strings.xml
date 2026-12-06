@@ -387,7 +387,7 @@
     <string name="reason_clamped">אתה שורף בערך %1$s קק״ל ביום — שינוי של עד 150 קק״ל השבוע.</string>
     <string name="reason_floor">נשאר ברמה בטוחה: רצפת הקלוריות שלך, או השמירה על המשקל כשהיא נמוכה יותר.</string>
     <string name="reason_not_enough">היעד יתעדכן כשיהיו %2$d ימים רשומים במלואם מתוך 14 האחרונים (עכשיו %1$d).</string>
-    <string name="settings_health">צעדים ומשקל מאפליקציות אחרות</string>
+    <string name="settings_health">בריאות ושעון</string>
     <string name="health_import_weight">ייבא משקל מ-Health Connect</string>
     <string name="health_weight_note">שקילות ממשקל חכם יופיעו בקליל. משקל שהקלדת ליום תמיד גובר.</string>
     <string name="health_unavailable">Health Connect לא זמין בטלפון הזה — רישום משקל ידני עובד מצוין.</string>
@@ -1415,6 +1415,16 @@
     <string name="newer_data_export">שיתוף עותק של הנתונים</string>
     <string name="newer_data_exported">✓ העותק מוכן. בחר איפה לשמור אותו, למשל ב-Drive או בהודעה לעצמך.</string>
     <string name="newer_data_export_failed">לא הצלחנו לשמור את העותק. הנתונים עדיין בטוחים בטלפון.</string>
+    <!-- 012 FR-W71 (A-25): the recovery screen after a damaged database (copy.md › Corrupt database). -->
+    <string name="corrupt_title">לא הצלחנו לפתוח את הנתונים</string>
+    <string name="corrupt_body">הקובץ נשמר בצד, שום דבר לא נמחק. שחזר את הגיבוי האחרון כדי להמשיך.</string>
+    <string name="corrupt_restore">שחזר מהגיבוי האחרון</string>
+    <string name="corrupt_no_backup">אין בתיקייה גיבוי מלפני שזה קרה</string>
+    <string name="corrupt_no_folder">לא נבחרה תיקיית גיבוי</string>
+    <string name="corrupt_share">שתף עותק לבדיקה</string>
+    <string name="corrupt_share_confirm">בעותק הזה יש את כל הנתונים שלך. כדאי לשתף אותו רק עם מי שעוזר לך לבדוק.</string>
+    <string name="corrupt_start_over">התחל מחדש</string>
+    <string name="corrupt_start_over_confirm">להתחיל עם אפליקציה ריקה? העותק הפגום נשאר בטלפון.</string>
     <string name="progress_needs_month">אחרי חודש של שקילות</string>
     <string name="review_send_to_claude">שלח את התמונה ל-Claude</string>
     <string name="claude_food_no_github">לזה צריך רק את אפליקציית Claude. „סקירות של Claude“ בהגדרות מתקדמות (GitHub) הן תוספת נפרדת ולא חובה.</string>
@@ -2172,4 +2182,54 @@
     <string name="coach_1">הקש על כרטיס כדי לפתוח את התחום</string>
     <string name="coach_2">כל יומן האוכל נמצא כאן, בלשונית „אוכל“</string>
     <string name="coach_3">אחרי כל שינוי, „בטל“ נשאר למטה עד שתסגור</string>
+    <!-- 012 הגדרות › בריאות ושעון, הקישור בתנועה (copy.md, A-21) -->
+    <string name="health_workouts">אימונים מהשעון</string>
+    <string name="health_workouts_sub">ריצות, חדר כושר והליכות של 30+ דקות נכנסים לתנועה לבד</string>
+    <string name="health_workouts_off_keeps">מה שכבר נכנס נשאר</string>
+    <string name="health_workouts_none">עוד לא הגיעו אימונים מהשעון</string>
+    <string name="health_workouts_last">אחרון: %1$s, %2$s</string>
+    <string name="health_workouts_denied">קליל לא קיבל גישה לאימונים שלך. אפשר לאשר את זה ב-Health Connect.</string>
+    <string name="health_sleep">שינה</string>
+    <string name="health_sleep_sub">הודעה קצרה אחרי לילה קצר. נשאר רק בטלפון.</string>
+    <string name="health_sleep_last">אתמול בלילה: %s</string>
+    <string name="health_sleep_none">עוד אין לילה מהשעון</string>
+    <string name="health_sleep_denied">קליל לא קיבל גישה לשינה שלך. אפשר לאשר את זה ב-Health Connect.</string>
+    <string name="sleep_line">ישנת %s שעות. אחרי לילה קצר החשקים עלולים להיות חזקים יותר. כדאי להכין נשנוש טוב לאחר הצהריים.</string>
+    <string name="sleep_line_dismiss">הסתר להיום</string>
+    <string name="health_unavailable_any">Health Connect לא זמין בטלפון הזה — הכול עובד גם ידנית.</string>
+    <string name="health_needs_update_any">צריך לעדכן את Health Connect כדי שקליל יוכל לקרוא ממנו.</string>
+    <string name="hc_rationale_extra">קליל קורא אימונים ושינה כדי למלא אותם בשבילך. הוא לא קורא קלוריות שנשרפו.</string>
+    <string name="movement_connect_watch">לחבר את השעון</string>
+    <string name="movement_connect_watch_hide">הסתר</string>
+    <!-- 012 שורות אימון מהשעון (copy.md, A-21) -->
+    <string name="workout_from_watch">מהשעון</string>
+    <string name="workout_edit">ערוך</string>
+    <string name="workout_km">%s ק״מ</string>
+    <plurals name="workout_watch_a11y">
+        <item quantity="one">%1$s, %2$d דקה, %3$s, מהשעון</item>
+        <item quantity="two">%1$s, %2$d דקות, %3$s, מהשעון</item>
+        <item quantity="other">%1$s, %2$d דקות, %3$s, מהשעון</item>
+    </plurals>
+    <plurals name="workout_watch_a11y_plain">
+        <item quantity="one">%1$s, %2$d דקה, מהשעון</item>
+        <item quantity="two">%1$s, %2$d דקות, מהשעון</item>
+        <item quantity="other">%1$s, %2$d דקות, מהשעון</item>
+    </plurals>
+    <!-- 012 T629 (FR-W50…W54, A-20, A-21): Food item rows -->
+    <string name="entry_group_label">%1$s · %2$s</string>
+    <string name="group_copied">הועתק</string>
+    <string name="item_row_cd">%1$s, %2$s קלוריות, %3$s</string>
+    <string name="item_row_cd_plain">%1$s, %2$s קלוריות</string>
+    <plurals name="editor_whole_entry">
+        <item quantity="one">כל הארוחה (פריט אחד)</item>
+        <item quantity="two">כל הארוחה (%d פריטים)</item>
+        <item quantity="other">כל הארוחה (%d פריטים)</item>
+    </plurals>
+    <string name="item_half_cd">חצי מהפריט</string>
+    <string name="item_as_logged_cd">הפריט כפי שנרשם</string>
+    <string name="item_double_cd">פי שניים מהפריט</string>
+    <string name="search_scan_barcode">סריקת ברקוד</string>
+    <string name="tray_scan_more">סרוק עוד</string>
+    <!-- 012 T634 (R-11): יום ושעה, בסדר של השפה -->
+    <string name="day_and_time">%1$s %2$s</string>
 </resources>

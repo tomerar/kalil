@@ -15,4 +15,6 @@
     <exclude domain="file" path="restore-pending/" />
     <!-- F1-31 (010 A-25): the safety copies before a Replace restore stay on the phone and in the folder. -->
     <exclude domain="file" path="restore-safety/" />
+    <!-- 012 T632 (FR-W72, A-27): nor do the kept copies of a damaged database (files/corrupt/, never pruned, A-1). -->
+    <exclude domain="file" path="corrupt/" />
 </full-backup-content>

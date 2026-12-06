@@ -40,8 +40,12 @@ class F110ChangeBarDayBoundaryTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** QA-23: every view model this test builds, stopped before the database closes (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
     @After fun close() {
         Dispatchers.resetMain()
+        app.kalil.ui.today.stopViewModels(made)
         t.close()
     }
 
@@ -67,7 +71,7 @@ class F110ChangeBarDayBoundaryTest {
 
     @Test
     fun `F1-10 Undo after 04 00 never reverts yesterday's change`() {
-        val vm = ChangeBarViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 }
+        val vm = ChangeBarViewModel(journal, t.dayClock).also { made += it }.also { it.tapWindowMs = 0 }
         val yesterday = log("Yogurt")
         vm.until { it?.group?.kind == Kind.ADD }
         pastDayStart()
@@ -80,7 +84,7 @@ class F110ChangeBarDayBoundaryTest {
 
     @Test
     fun `F1-10 today's first change after 04 00 shows on the bar, not yesterday's`() {
-        val vm = ChangeBarViewModel(journal, t.dayClock)
+        val vm = ChangeBarViewModel(journal, t.dayClock).also { made += it }
         log("Yogurt")
         val old = vm.until { it != null }!!
         pastDayStart()

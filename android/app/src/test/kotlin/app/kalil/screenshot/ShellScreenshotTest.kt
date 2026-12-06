@@ -400,6 +400,30 @@ class ShellScreenshotTest {
         ) { _, _ -> }
     }
 
+    /** 012 T630 (FR-W62, mockups): right after a scan — „סרוק עוד“ leads the tray, before „סיום“. */
+    @Test
+    fun addFoodScanMore() = captureMatrix("add_food_scan_more") {
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+        val hub = app.kalil.ui.add.AddFoodSamples.hub(hebrew)
+        val items = listOf(
+            app.kalil.core.food.MealTray.Item("e1", if (hebrew) "קורנפלקס" else "Cornflakes", 114.0, "i1"),
+        )
+        app.kalil.ui.add.AddFoodScreen(
+            hub.copy(slot = app.kalil.core.model.MealSlot.BREAKFAST),
+            {},
+            {},
+            {},
+            {},
+            tray = app.kalil.ui.add.TrayUi(
+                items,
+                app.kalil.core.food.MealTray.summary(items),
+                last = app.kalil.ui.add.TrayChange.Added("g", listOf("e1"), name = items.single().name),
+                slot = app.kalil.core.model.MealSlot.BREAKFAST,
+                scan = 1,
+            ),
+        ) { _, _ -> }
+    }
+
     /** 006 T504: a search — "שלך" (his promoted apple), then "בסיסי" and "עוד". */
     @Test
     fun addFoodSearch() = captureMatrix("add_food_search") {

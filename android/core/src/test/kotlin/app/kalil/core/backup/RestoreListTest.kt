@@ -75,4 +75,21 @@ class RestoreListTest {
         assertThat(list.map { it.key }).containsExactly("b", "c", "a").inOrder()
         assertThat(RestoreList.millis("")).isEqualTo(Long.MIN_VALUE)
     }
+
+    /** 012 A-2 (e): after a corruption, the newest backup at or before it is pre-selected — a later one never is. */
+    @Test
+    fun `F70_G1 A-2 the newest backup at or before the corruption is pre-selected, later ones are not`() {
+        val list = RestoreList.order(
+            listOf(
+                e("after", "2026-12-06T10:00:00Z"), // written from the empty database after the corruption
+                e("at", "2026-12-06T08:00:00Z"),
+                e("before", "2026-12-05T08:00:00Z"),
+            ),
+        )
+        val at = RestoreList.millis("2026-12-06T08:00:00Z")
+        assertThat(RestoreList.preselect(list, atOrBefore = at)).isEqualTo("at")
+        assertThat(RestoreList.preselect(list, atOrBefore = at - 1)).isEqualTo("before")
+        assertThat(RestoreList.preselect(list, atOrBefore = RestoreList.millis("2026-12-01T00:00:00Z"))).isNull()
+        assertThat(RestoreList.preselect(list, atOrBefore = null)).isEqualTo("after") // no time known: as before
+    }
 }

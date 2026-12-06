@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -99,10 +100,12 @@ fun EntryRow(
     amount: String? = null,
     /** 011 A-29: „בטל: …“ while the change bar shows a change of this area; null = none. */
     undo: app.kalil.ui.changes.UndoAction? = null,
+    /** 012 T629 (FR-W54): what TalkBack says for the row („חומוס, 180 קלוריות, מ-Claude“); null = its texts. */
+    spoken: String? = null,
 ) {
     val row = @Composable {
         RowBody(
-            RowData(name, kcal, proteinG, carbsG, fatG, photo, badge, amount),
+            RowData(name, kcal, proteinG, carbsG, fatG, photo, badge, amount, spoken),
             onClick,
             onDelete,
             menu,
@@ -125,6 +128,7 @@ private class RowData(
     val photo: Painter?,
     val badge: EntryBadge,
     val amount: String?,
+    val spoken: String?,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -171,6 +175,7 @@ private fun RowBody(
                     stateDescription = stateText
                 }
                 if (actions.isNotEmpty()) customActions = actions
+                d.spoken?.let { contentDescription = it }
             },
     ) {
         val showMenu = menu != null && !selecting

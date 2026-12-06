@@ -17,7 +17,7 @@ Paths are under `android/app/src/main/kotlin/app/kalil/` unless they start with 
 `WorkoutLogEntity` already has `distanceM` and `source: MeasureSource { MANUAL, HEALTH_CONNECT }`
 (`data/entity/BodyEntities.kt:96`). Dedupe needs a stable key → the primary key itself: `id = "hc-" + metadata.id`.
 Insert-if-absent (`@Insert(onConflict = IGNORE)` or an explicit exists-check inside the `ChangeWriter` transaction)
-covers re-import, edits and tombstones in one rule. Sleep is not stored (FR-W33) → no table.
+covers re-import, edits and tombstones in one rule *(A-10: built as the explicit exists-check only)*. Sleep is not stored (FR-W33) → no table.
 
 ## 2. Health Connect
 - Manifest: add `android.permission.health.READ_EXERCISE`, `READ_DISTANCE`, `READ_SLEEP`,
@@ -29,15 +29,17 @@ covers re-import, edits and tombstones in one rule. Sleep is not stored (FR-W33)
   `WatchWorkouts.plan(...)`, then writes the result through `ChangeWriter` (`Source.HEALTH_CONNECT`, one group).
   `runCatching` around every call; a failure logs (masked, D-93) and imports nothing.
 - New `health/HealthConnectSleep.kt`: `lastNight(day)` reads `SleepSessionRecord` ending in the FR-W31 window and calls
-  `:core` `SleepNight.of(...)`. Stores the two `DeviceLocalStore` values only.
+  `:core` `SleepNight.of(...)`. Stores the two `DeviceLocalStore` values only. *(Built: the night in memory only; on
+  disk only the dismissed day — questions #8, drift D12-06.)*
 - Call sites: `KalilApplication` (foreground, next to line ~100 `healthWeights.importIfEnabled()`), `HealthSettings`
   (switch on), the Movement area's ViewModel `init`, `MovementAlarms.workout()` and `nudge()` before deciding
-  "already done today" (`withTimeoutOrNull(5_000)`).
+  "already done today" (`withTimeoutOrNull(5_000)`). *(A-7: the foreground call is `MainActivity.onStart`, throttled
+  to 10 min; A-22: the reminder import runs in `MovementAlarms.post()` for WORKOUT, WORKOUT_LATER and NUDGE.)*
 - Settings flags: two booleans in `SettingsStore` (`healthConnectWorkouts`, `healthConnectSleep`), default false,
   plus `watchLinkDismissed` in `DeviceLocalStore`. Settings are already in the backup (check the settings backup
   contract: if `SettingsStore` fields are serialized into backup format 4 with defaults, a new field with a default is
   backward compatible — confirm with the `kalil-migration` skill and a fixture round-trip; if not, keep the flags
-  device-only).
+  device-only). *(A-14: device-only — not in `PortableSettings`; backup format 4 and its fixtures unchanged.)*
 
 ## 3. `:core` (test-first)
 ```kotlin
@@ -58,13 +60,15 @@ uses the documented constant values.
 A view change in the Food area: `FoodAreaUiState` rows become `ItemRow(entryId, itemIndex, …)` with an optional
 `GroupLabel(entryId, source, time)`. Selection keys are `(entryId, itemIndex)`. `ChangeWriter` gains no new kind:
 item delete = the existing entry EDIT (or entry DELETE when it was the last item); item move = DELETE-item + ADD-entry
-in one group (revert restores both). Reuse `ItemEditor` (007 shared editor) and the 011 group-label token. New
+in one group (revert restores both). *(A-9: built keyed by `FoodItemEntity.id`, never an index; an item move is
+`FoodRepository.moveParts` — the items keep their ids in one new entry, one MOVE group whose revert re-joins them.)* Reuse `ItemEditor` (007 shared editor) and the 011 group-label token. New
 screenshots for Food (he/en, light/dark, 200 %) replace the entry-row goldens; the owner sees them in the final round.
 
 ## 5. Add-flow details (D11-10)
 `AddFoodScreen` / the tray composable: item tap → `ItemEditor` sheet; trailing icon in the search `TextField`;
-„סרוק עוד“ as a tray action with a 10 s timer (cancelled by any other action); the return highlight reuses the 011
-`highlight` motion token, keyed by the journal group of the add session.
+„סרוק עוד“ as the tray's first line with a 10 s timer (T634 D12-07: the timer only — another tray action leaves it;
+R-9: with TalkBack on it never times out); the return highlight reuses the 011 `highlight` motion token, keyed by the
+flow's entry ids (A-11, not the journal group).
 
 ## 6. Corrupt database (A-25)
 Room builder → `.openHelperFactory(SafeOpenHelperFactory(FrameworkSQLiteOpenHelperFactory()))` whose callback wraps
@@ -73,7 +77,8 @@ fsync, size check), then let the open continue on a fresh file **only after** wr
 `files/corrupt/PENDING`. `MainActivity` checks the marker before the nav graph → `CorruptDataScreen` (NewerDataScreen's
 layout and share code, new copy). „שחזר מהגיבוי האחרון“ = the existing restore path with the folder's newest backup;
 success clears the marker. `DatabaseVersionGuard`'s no-op error handler (T593) stays. `backup_rules.xml` and
-`data_extraction_rules.xml` exclude `restore-safety/` and `corrupt/`; the writer of `restore-safety/` prunes to 3.
+`data_extraction_rules.xml` exclude `restore-safety/` and `corrupt/`; the writer of `restore-safety/` prunes to 3 *(A-1: nothing
+is pruned — every copy is kept)*.
 `FolderBackupWriter.preserveExisting`: read `source` into a local once.
 
 ## 7. Performance

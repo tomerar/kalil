@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -198,10 +201,33 @@ fun MovementAreaRoute(
     viewModel: MovementViewModel = hiltViewModel(),
 ) {
     val m by viewModel.state.collectAsStateWithLifecycle()
-    MovementAreaScreen(m, onBack, onOpenChanges, viewModel::deleteWorkout, onOpenSteps) { type, min, distance, note ->
+    val watchLink by viewModel.watchLink.collectAsStateWithLifecycle()
+    // 012 FR-W03 (c): opening Movement brings the watch's workouts in.
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.importWatch() }
+    val watchLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
+    ) { viewModel.onWatchPermissionResult(it) }
+    MovementAreaScreen(
+        m,
+        onBack,
+        onOpenChanges,
+        viewModel::deleteWorkout,
+        onOpenSteps,
+        onEditWorkout = viewModel::editWorkout,
+        watchLink = if (watchLink) {
+            WatchLink(onConnect = { watchLauncher.launch(viewModel.watchPermissions()) }, onHide = {
+                viewModel.hideWatchLink()
+            })
+        } else {
+            null
+        },
+    ) { type, min, distance, note ->
         viewModel.logWorkout(type, min, distance, note)
     }
 }
+
+/** 012 FR-W02: Movement's „לחבר את השעון“ with its ✕ (null = not shown). */
+class WatchLink(val onConnect: () -> Unit, val onHide: () -> Unit)
 
 @Composable
 fun MovementAreaScreen(
@@ -210,6 +236,8 @@ fun MovementAreaScreen(
     onOpenChanges: () -> Unit,
     onDeleteWorkout: (String) -> Unit,
     onOpenSteps: () -> Unit = {},
+    onEditWorkout: app.kalil.ui.movement.WorkoutEdit = { _, _, _, _, _ -> },
+    watchLink: WatchLink? = null,
     onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
     var logging by rememberSaveable { mutableStateOf(false) }
@@ -231,7 +259,8 @@ fun MovementAreaScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.area_quick_workout)) }
         }
-        item { WorkoutsCard(m, onDeleteWorkout) }
+        item { WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
+        if (watchLink != null) item { WatchLinkRow(watchLink) }
     }
     if (logging) {
         val planned = m.summary?.plannedToday
@@ -292,3 +321,30 @@ class MedGateViewModel
     }
 
 const val AREA_LIST_TAG = "area_list"
+
+/** 012 FR-W02 (mockup 3): one text link to the same permission flow as Settings, and ✕ hides it for good. */
+@Composable
+private fun WatchLinkRow(link: WatchLink) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.TextButton(
+            onClick = link.onConnect,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+        ) {
+            androidx.compose.material3.Icon(
+                Icons.Outlined.Watch,
+                contentDescription = null,
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.movement_connect_watch), modifier = Modifier.weight(1f))
+        }
+        androidx.compose.material3.IconButton(onClick = link.onHide) {
+            androidx.compose.material3.Icon(
+                Icons.Outlined.Close,
+                contentDescription = stringResource(R.string.movement_connect_watch_hide),
+            )
+        }
+    }
+}

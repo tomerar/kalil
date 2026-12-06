@@ -571,6 +571,10 @@ fun KalilApp(
                             onBack = leave,
                             onLogged = {},
                             onDone = leave,
+                            // 012 T630 (FR-W63): back in Food, the rows just added are tinted for 2 s.
+                            onFinish = { ids ->
+                                if (navController.currentBackStackEntry?.id == entry.id) navController.finishAdd(ids)
+                            },
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
@@ -663,6 +667,9 @@ fun KalilApp(
                     composable<app.kalil.ui.navigation.FoodRoute> { foodEntry ->
                         val editRequest by foodEntry.savedStateHandle.getStateFlow<String?>(EDIT_REQUEST, null)
                             .collectAsStateWithLifecycle()
+                        val highlightRequest by foodEntry.savedStateHandle
+                            .getStateFlow<ArrayList<String>?>(HIGHLIGHT_REQUEST, null)
+                            .collectAsStateWithLifecycle()
                         ProvideNavScope {
                             app.kalil.ui.food.FoodDayRoute(
                                 onCapture = { method, slot ->
@@ -682,6 +689,8 @@ fun KalilApp(
                                 },
                                 editRequest = editRequest,
                                 onEditRequestHandled = { foodEntry.savedStateHandle[EDIT_REQUEST] = null },
+                                highlightRequest = highlightRequest,
+                                onHighlightHandled = { foodEntry.savedStateHandle[HIGHLIGHT_REQUEST] = null },
                             )
                         }
                     }
@@ -916,6 +925,13 @@ internal fun NavHostController.backToOrigin() {
     navigate(TodayRoute) { popUpTo(graph.id) { inclusive = true } }
 }
 
+/** 012 T630 (FR-W63): „סיום“ leaves to the origin; when that is Food, it tints the flow's [ids] for 2 s. */
+internal fun NavHostController.finishAdd(ids: Set<String>) {
+    backToOrigin()
+    currentBackStackEntry?.takeIf { it.destination.hasRoute(app.kalil.ui.navigation.FoodRoute::class) }
+        ?.savedStateHandle?.set(HIGHLIGHT_REQUEST, ArrayList(ids))
+}
+
 /** 011 T609: an item saved on a step of the flow (manual, barcode, My foods, review) returns to Add food's tray. */
 internal fun NavHostController.backToAdd() {
     if (!popBackStack<AddFoodDest>(inclusive = false)) backToOrigin()
@@ -976,6 +992,9 @@ private val ONBOARDING_ROUTES = listOf(
 
 /** T403: Review › "Enter manually" asks Food (011 T611; Today in 1.8) to open its edit sheet for that meal. */
 private const val EDIT_REQUEST = "edit_request"
+
+/** 012 T630 (FR-W63): Add food's „סיום“ hands Food the entries the flow added, to tint them for 2 s. */
+internal const val HIGHLIGHT_REQUEST = "highlight_request"
 
 /** T460b: how long the paste hint shows before Claude opens over it. */
 private const val SNAP_HINT_MS = 1_500L

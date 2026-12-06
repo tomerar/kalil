@@ -43,7 +43,13 @@ class Q04ChangesSheet600Test {
     private val journal = ChangeJournalRepository(t.db, changes)
     private val food = FoodRepository(t.db, t.dayClock, stamps, changes = changes)
 
-    @After fun close() = t.close()
+    /** QA-23: every view model this test builds, stopped before the database closes (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    @After fun close() {
+        app.kalil.ui.today.stopViewModels(made)
+        t.close()
+    }
 
     @Test
     fun `Q04 600 changes in a day - built under 100 ms, only the visible rows composed, the end reachable`() {
@@ -67,7 +73,7 @@ class Q04ChangesSheet600Test {
         }
         assertThat(build()).isLessThan(COLD_BUDGET_MS) // the first, with class loading and JIT
         assertThat((1..3).minOf { build() }).isLessThan(BUDGET_MS)
-        val vm = ChangesViewModel(journal, t.dayClock)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
         compose.eventually { vm.state.value?.rows?.size == GROUPS }
         compose.setContent {
             KalilTheme {

@@ -146,9 +146,11 @@ class T504AddFoodBankTest {
         until {
             compose.onNodeWithText("No match. Snap it in Claude, scan its barcode or add it manually.").assertExists()
         }
-        listOf("Snap in Claude", "Barcode", "Manual entry").forEach {
+        listOf("Snap in Claude", "Manual entry").forEach {
             compose.onNode(hasText(it)).performScrollTo().assertExists()
         }
+        // 012 A-31 (FR-W61): the scanner is the search field's icon now, Add food's „ברקוד“ button went.
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Scan a barcode")).assertExists()
     }
 
     @Test

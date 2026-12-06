@@ -399,9 +399,9 @@ Goes into design-system §P with D-86.
 
 ### 2026-12-05 (owner, multiple choice, binding)
 - D11-06 Food rows: **(a)** one row per meal entry in 1.9.0; one row per item in 1.9.1 (its own task, screenshots to
-  approve). → Moved to 1.9.2 (owner brief 2026-12-05: 1.9.1 is a finish pass).
+  approve). → Moved to 1.9.2 (owner brief 2026-12-05: 1.9.1 is a finish pass). **Built in 1.9.2 (012 T629).**
 - D11-10 T609 add-flow details (edit inside the tray, barcode in the field, „סרוק עוד“, highlight on return):
-  **(a)** in 1.9.1. → Moved to 1.9.2 (owner brief 2026-12-05).
+  **(a)** in 1.9.1. → Moved to 1.9.2 (owner brief 2026-12-05). **Built in 1.9.2 (012 T630).**
 - T611 backup-broken banner: **(a)** at the top of home while backups are broken.
 - T612 the 1.8 day list: **now, in 1.9.0** — Food's 📅 „ימים קודמים“ opens the existing day list (full screen, no
   new design; it keeps its calendar icon; a tapped day opens on Food). No 1.8 job may be lost (SC-H4).

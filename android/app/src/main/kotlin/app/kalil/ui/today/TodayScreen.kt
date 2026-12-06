@@ -262,6 +262,8 @@ fun TodayRoute(
     // 011 T613 (FR-H60): „מסך „היום“ התחדש“, once, when the data is from before 1.9.
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
+    val sleepVm = hiltViewModel<SleepLineViewModel>()
+    val sleepMinutes by sleepVm.minutes.collectAsStateWithLifecycle()
     androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides medHero) {
         TodayScreen(
             state = state.copy(moveRing = movement.ring),
@@ -339,6 +341,7 @@ fun TodayRoute(
             onMealMove = viewModel::answerMealMove,
             medCard = medCard,
             whatMoved = if (moved) ({ WhatMovedCard(onDone = movedVm::done) }) else null,
+            sleepLine = sleepMinutes?.let { m -> { SleepLineCard(m, onDismiss = sleepVm::dismiss) } },
         )
     }
     celebrate.playing?.let { m ->
@@ -507,6 +510,8 @@ fun TodayScreen(
     medCard: (@Composable () -> Unit)? = null,
     /** 011 T613 (ux §11): the one-time „מה זז“ card at the top of home; null when there is nothing to relearn. */
     whatMoved: (@Composable () -> Unit)? = null,
+    /** 012 T628 (FR-W34): the short-night line under the header (below the backup banner); null = none. */
+    sleepLine: (@Composable () -> Unit)? = null,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -605,6 +610,8 @@ fun TodayScreen(
                         BackupBanner(onFix = { onOpenSection(app.kalil.ui.navigation.SettingsSection.BACKUP) })
                     }
                 }
+                // 012 FR-W34: after a short night, one quiet line — below the backup banner (data safety first).
+                if (sleepLine != null && state.dayOffset == 0) item(key = "sleep_line") { sleepLine() }
                 // A8: the first-Today tips, each next to what it explains.
                 if (state.coachMark == 0) {
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }

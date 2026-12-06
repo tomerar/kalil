@@ -16,6 +16,14 @@
     <!-- Optional (T073): read weigh-ins from Health Connect, only after the owner allows it. -->
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <!--
+        012 (P15, A-12, A-13): optional workouts and sleep from the watch, each only after its own switch and dialog.
+        Never calories burned (D-97) and never exercise routes (location).
+    -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <!-- Camera is optional: the system camera app takes the photo (no CAMERA permission needed). -->
     <uses-feature
@@ -62,7 +70,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Health Connect shows why Kalil reads weight (required for the permission screen). -->
+        <!-- Health Connect shows why Kalil reads its data (required): Settings › Health says it (012 A-13). -->
         <activity-alias
             android:name=".HealthPermissionsRationale"
             android:exported="true"

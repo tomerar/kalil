@@ -47,8 +47,12 @@ class ChangesViewModelTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /** QA-23: every view model this test builds, stopped before the database closes (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
     @After fun close() {
         Dispatchers.resetMain()
+        app.kalil.ui.today.stopViewModels(made)
         t.close()
     }
 
@@ -79,7 +83,7 @@ class ChangesViewModelTest {
         val past = LocalDate.parse(today()).minusDays(3).toString()
         log("Old soup", day = past)
         log("Toast")
-        val vm = ChangesViewModel(journal, t.dayClock)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
         assertThat(vm.until { it.rows.size == 2 }.names()).containsExactly("Toast", "Old soup").inOrder()
         vm.showDay(past)
         assertThat(vm.until { it.day == past }.names()).containsExactly("Old soup")
@@ -91,7 +95,8 @@ class ChangesViewModelTest {
         val a = log("Apple")
         val b = log("Bread")
         runBlocking { food.softDeleteMany(listOf(a)) }
-        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 } // scripted taps (R11 aside)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
+            .also { it.tapWindowMs = 0 } // scripted taps (R11 aside)
         val rows = vm.until { it.rows.size == 3 }.rows
         val addB = rows.single { it.summary?.names == listOf("Bread") && it.row.group.kind == Kind.ADD }
         assertThat(addB.row.action).isEqualTo(RowAction.Remove)
@@ -115,13 +120,14 @@ class ChangesViewModelTest {
         runBlocking { food.softDeleteMany(listOf(a)) }
         val local = DeviceLocalStore(tmp.newFolder())
         runBlocking { local.markJournalReset(t.clock.millis()) }
-        val vm = ChangesViewModel(journal, t.dayClock, local)
+        val vm = ChangesViewModel(journal, t.dayClock, local).also { made += it }
         vm.until { it.rows.size == 2 && it.afterRestore }
         vm.deletedOnly(true)
         assertThat(vm.until { it.deletedOnly }.rows.map { it.row.group.kind }).containsExactly(Kind.DELETE)
         vm.showDay(LocalDate.parse(today()).minusDays(10).toString())
         assertThat(vm.until { it.day != today() }.rows).isEmpty()
-        assertThat(ChangesViewModel(journal, t.dayClock).until { it.rows.isNotEmpty() }.afterRestore).isFalse()
+        val fresh = ChangesViewModel(journal, t.dayClock).also { made += it }
+        assertThat(fresh.until { it.rows.isNotEmpty() }.afterRestore).isFalse()
     }
 }
 

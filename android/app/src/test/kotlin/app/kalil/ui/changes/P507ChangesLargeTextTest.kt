@@ -42,7 +42,13 @@ class P507ChangesLargeTextTest {
     private val journal = ChangeJournalRepository(t.db, changes)
     private val food = FoodRepository(t.db, t.dayClock, stamps, changes = changes)
 
-    @After fun close() = t.close()
+    /** QA-23: every view model this test builds, stopped before the database closes (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    @After fun close() {
+        app.kalil.ui.today.stopViewModels(made)
+        t.close()
+    }
 
     private fun lines(text: String, substring: Boolean = false): Int {
         val out = mutableListOf<TextLayoutResult>()
@@ -70,7 +76,7 @@ class P507ChangesLargeTextTest {
                 EntryEdit(MealSlot.LUNCH, listOf(e.items.single().copy(kcal = 260.0))),
             )
         }
-        val vm = ChangesViewModel(journal, t.dayClock)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
         compose.setContent {
             KalilTheme {
                 val ui by vm.state.collectAsState()

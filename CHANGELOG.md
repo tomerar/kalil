@@ -3,6 +3,53 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.2] — 2026-12-06 — the watch fills in
+No schema or backup change (schema 6, backup format 4). The watch only fills in facts: it never changes a target, a
+calorie, the week's count or a reminder rule, and calories burned are never read (P15, D-95…D-98).
+### Added
+- **Workouts from the watch (optional, off by default):** Settings › „בריאות ושעון“ / "Health & watch" ›
+  „אימונים מהשעון“. Runs, gym sessions and walks of 30+ minutes recorded on the watch come in through Health Connect
+  as ordinary workouts, marked „מהשעון“, with their start time and distance. Sessions under 10 minutes are skipped. A
+  workout you typed for the same day and type wins, and one session counts once — in the week, the move ring and
+  Claude — even when it comes back again. Edit or delete an imported workout like any other; a deleted one stays
+  deleted. Turning the switch off reads nothing more and keeps what already came in („מה שכבר נכנס נשאר“). Before a
+  workout reminder Kalil checks the watch first, so a run you already did doesn't get a reminder.
+- **A short-night line (optional, off by default):** with „שינה“ on, after a night under 6 hours home shows one kind
+  line until 14:00 — „ישנת ‎5:10‎ שעות…“ — and ✕ „הסתר להיום“ hides it for the day. The night is kept only in memory on
+  the phone: never stored, never in a backup, the data repo, Claude or a crash report.
+- **Damaged-database protection:** if Kalil's data file is damaged, it is moved aside, never deleted — every copy is
+  kept in Kalil's own folder. A calm screen („לא הצלחנו לפתוח את הנתונים“) offers „שחזר מהגיבוי האחרון“ (the newest
+  backup from before the damage), „שתף עותק לבדיקה“ (after a warning) and „התחל מחדש“. While the file is damaged,
+  backups, the sync and Health Connect imports wait, so nothing overwrites a good backup.
+### Changed
+- **Food item rows:** a meal of two or more foods shows one row per food under a small label (the time, „מ-Claude“,
+  „הועתק“ or the My foods name). Each food can be edited (×½ ×1 ×2), moved, copied, selected or deleted on its own,
+  with „בטל“ as always; a one-food meal looks as before. A closed day stays read-only.
+- **Add food details:** the barcode button sits inside the search field („סריקת ברקוד“); after a scan, „סרוק עוד“ at
+  the top of the tray scans the next item; tap an item in the tray to edit it there; back in Food, what you just
+  added is tinted for 2 seconds (a still tint with reduced motion).
+- Settings › Health is now „בריאות ושעון“ / "Health & watch".
+- אימונים מהשעון דרך Health Connect („מהשעון“, נספרים פעם אחת), שורה קצרה אחרי לילה קצר (לא נשמרת), שורה לכל מאכל
+  בארוחה, ברקוד בשדה החיפוש ו„סרוק עוד“, והגנה על קובץ נתונים פגום (נשמר בצד, לא נמחק, שחזור מגיבוי).
+### Fixed
+Found in the new 1.9.2 parts before release, each with a regression test (`ops/qa/bugs.md` BUG-106…BUG-109):
+- A one-minute watch workout's Hebrew TalkBack sentence could crash its formatter (BUG-106).
+- A photo waiting for review, selected together with an item row, now moves with it (BUG-108).
+- A partial night read early no longer shows a false short-night line until 14:00: a short night is read again
+  every 30 minutes until it is whole or it is 14:00 (BUG-109).
+- Test isolation only (no change in the app): a share test of the damaged-file copy no longer breaks the next
+  crash-report share test (BUG-107).
+- תוקנו לפני השחרור: משפט TalkBack לאימון של דקה, תמונה שממתינה עוברת עם הפריט, שורת לילה קצר שגויה.
+### Known issues
+- After a **Replace** restore, watch workouts you deleted in the last 7 days may come back — the backup is the truth;
+  delete them again (A-29).
+- A workout typed **after** the watch's copy came in, or typed as a different type than the watch's ("Other workout",
+  "Strength"), shows twice in Movement; the week's „X מתוך Y“ stays right. Delete one (R68).
+- בעיות ידועות: אחרי שחזור „החלפה“ אימון מהשעון שנמחק ב־7 הימים האחרונים עלול לחזור; אימון שהוקלד אחרי הייבוא או
+  בסוג אחר יופיע פעמיים בתנועה — מוחקים אחד.
+### Tests
+- `:core` 981, `:app` 2270 (0 failed), QA 903/903 flow cases (F66–F70 added).
+
 ## [1.9.1] — 2026-12-06 — the finish pass
 Fixes only: no new features, no schema or backup change (schema 6, backup format 4). 69 bugs found by fresh reviewers,
 journey tests J1–J20 and a full flow × shape pass were fixed, each with a regression test (`ops/qa/bugs.md`

@@ -16,6 +16,21 @@ class FoodScreenshotTest {
     @Test
     fun foodToday() = captureMatrix("food_today") { FoodDayScreen(TodaySamples.lunchtime) }
 
+    /** 012 T629 (FR-W50, FR-W54): a 4-item Claude lunch as item rows under one group label. */
+    @Test
+    fun foodItemRows() = captureMatrix("food_item_rows") { FoodDayScreen(TodaySamples.itemRows) }
+
+    /** 012 T629 (FR-W51, 011 mockup 4): the item editor — one item, ×½ ×1 ×2, „כל הארוחה (2 פריטים)“. */
+    @Test
+    fun itemEditor() = captureMatrix("food_item_editor") {
+        androidx.compose.material3.Surface {
+            app.kalil.ui.edit.EditEntryContent(
+                app.kalil.ui.edit.EditEntrySamples.chickenItem,
+                app.kalil.ui.edit.EditEntryActions(),
+            )
+        }
+    }
+
     /** A past day: each meal header offers „העתק להיום“ (ux §13.6). */
     @Test
     fun foodPastDay() = captureMatrix("food_past_day", MATRIX.filter { it.fontScale == 1f }) {

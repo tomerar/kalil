@@ -94,9 +94,10 @@ class ChangeBarUiTest {
         // Scripted taps follow each other at once (R11's double-tap window has its own tests).
         ChangesViewModel(ChangeJournalRepository(rig.t.db, rig.food.changes), rig.t.dayClock).also {
             it.tapWindowMs = 0
+            rig.made += it
         }
     }
-    private val lock by lazy { DayLockViewModel(rig.food.changes.dayLockAsks, rig.days) }
+    private val lock by lazy { DayLockViewModel(rig.food.changes.dayLockAsks, rig.days).also { rig.made += it } }
 
     private fun host() = compose.setContent {
         if (inChanges) {
@@ -115,6 +116,7 @@ class ChangeBarUiTest {
         editing?.takeIf { !inChanges }?.let { id ->
             val vm = remember(id) {
                 EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), rig.food, rig.undo, rig.t.dayClock)
+                    .also { rig.made += it }
             }
             KalilTheme { EditEntrySheet(vm, onClose = { editing = null }) }
         }

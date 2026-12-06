@@ -97,6 +97,10 @@ class EditEntryActions(
     /** 007 T529: a suggestion swaps the item; Undo in the editor puts it back (A-18). */
     val onSwap: (Int, app.kalil.food.Suggestion) -> Unit = { _, _ -> },
     val onUnswap: (Int) -> Unit = {},
+    /** 012 T629 (FR-W51): the item editor's „כל הארוחה (N פריטים)“, its ×½ ×1 ×2 and its „מחק“. */
+    val onWholeMeal: () -> Unit = {},
+    val onScaleItem: (Int, Double) -> Unit = { _, _ -> },
+    val onDeleteItem: () -> Unit = {},
 )
 
 fun EditEntryViewModel.actions() = EditEntryActions(
@@ -120,6 +124,9 @@ fun EditEntryViewModel.actions() = EditEntryActions(
     onCancelNewItem = ::cancelNewItem,
     onSwap = ::swap,
     onUnswap = ::unswap,
+    onWholeMeal = ::wholeMeal,
+    onScaleItem = { i, k -> scaleItem(i, k) },
+    onDeleteItem = { deleteItem() },
 )
 
 /** T403: the one editor for a logged meal (US-L1), as a bottom sheet over Today. Closes when the work is done. */
@@ -158,13 +165,20 @@ fun EditEntryContent(state: EditEntryUiState, actions: EditEntryActions, modifie
     val scroll = rememberScrollState()
     LaunchedEffect(state.conflict) { if (state.conflict) scroll.animateScrollTo(0) }
     val firstAmount = remember { FocusRequester() }
-    // US-L1: the keypad opens on the first item's amount, its digits selected — typing replaces them.
-    LaunchedEffect(form.entryId) { runCatching { firstAmount.requestFocus() } }
+    // US-L1: the keypad opens on the first item's amount, its digits selected — typing replaces them (012 T629: on
+    // the item's amount in its item editor).
+    LaunchedEffect(form.entryId, state.focusIndex) { runCatching { firstAmount.requestFocus() } }
     Column(modifier.fillMaxWidth()) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) { EditFields(state, form, actions, firstAmount) }
+        ) {
+            if (state.focusIndex >= 0) {
+                ItemFields(state, form, actions, firstAmount)
+            } else {
+                EditFields(state, form, actions, firstAmount)
+            }
+        }
         // FT-05: Save stays in view — pinned under the fields, above the keypad.
         androidx.compose.material3.HorizontalDivider()
         EditButtons(state, actions)
@@ -212,18 +226,62 @@ private fun EditFields(
     )
 }
 
+/**
+ * 012 T629 (FR-W51, ux §13.5, 011 mockup 4): one item of a multi-item meal — its card (amount, units, values), its
+ * own ×½ ×1 ×2, and „כל הארוחה (N פריטים)“ to the whole meal's editor (time, meal, delete all) with the same draft.
+ */
+@Composable
+private fun ItemFields(
+    state: EditEntryUiState,
+    form: EditForm,
+    actions: EditEntryActions,
+    firstAmount: FocusRequester,
+) {
+    val index = state.focusIndex
+    val item = form.items[index]
+    if (state.conflict) ConflictBanner(state.entryDeleted, actions.onKeepMine, actions.onUseLatest)
+    ItemCard(
+        item = item,
+        invalid = index in state.invalid,
+        canRemove = false,
+        currentSlot = form.slot,
+        focus = firstAmount,
+        actions = actions,
+        index = index,
+        moveDays = LocalDate.parse(form.day) to LocalDate.parse(form.today),
+        suggestions = if (state.suggestFor == index) state.suggestions else emptyList(),
+    )
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(HALF, R.string.edit_half, R.string.item_half_cd),
+            Triple(1.0, R.string.amount_times_one, R.string.item_as_logged_cd),
+            Triple(2.0, R.string.edit_double, R.string.item_double_cd),
+        ).forEach { (k, label, cd) -> ScaleChip(label, cd) { actions.onScaleItem(index, k) } }
+    }
+    val n = form.items.size
+    TextButton(
+        onClick = actions.onWholeMeal,
+        modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp),
+    ) { Text(androidx.compose.ui.res.pluralStringResource(R.plurals.editor_whole_entry, n, n)) }
+}
+
 @Composable
 private fun EditButtons(state: EditEntryUiState, actions: EditEntryActions) {
+    val itemMode = state.focusIndex >= 0
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TextButton(onClick = actions.onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
+        // 012 T629: in the item editor „מחק“ removes the item (the change bar undoes it, P9).
+        TextButton(
+            onClick = if (itemMode) actions.onDeleteItem else actions.onDelete,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
             Text(stringResource(R.string.action_delete))
         }
-        // FT2-13: nothing to duplicate in an empty meal.
-        if (state.form?.items?.isNotEmpty() == true) {
+        // FT2-13: nothing to duplicate in an empty meal; the item editor duplicates nothing (the row's ⋮ does).
+        if (state.form?.items?.isNotEmpty() == true && !itemMode) {
             TextButton(onClick = actions.onDuplicate, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.action_duplicate))
             }
@@ -297,19 +355,20 @@ private fun ScaleChips(actions: EditEntryActions) {
     ) {
         // FT-04: the chips change every item — said in words next to them.
         Text(stringResource(R.string.edit_whole_meal), style = MaterialTheme.typography.labelLarge)
-        val half = stringResource(R.string.edit_half_cd)
-        val double = stringResource(R.string.edit_double_cd)
-        AssistChip(
-            onClick = { actions.onScale(HALF) },
-            label = { Text(stringResource(R.string.edit_half), style = ltr()) },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = half },
-        )
-        AssistChip(
-            onClick = { actions.onScale(2.0) },
-            label = { Text(stringResource(R.string.edit_double), style = ltr()) },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = double },
-        )
+        ScaleChip(R.string.edit_half, R.string.edit_half_cd) { actions.onScale(HALF) }
+        ScaleChip(R.string.edit_double, R.string.edit_double_cd) { actions.onScale(2.0) }
     }
+}
+
+/** One ×½ / ×1 / ×2 chip (T634 PT-7): [label] LTR, [cd] what it does, 48 dp. */
+@Composable
+private fun ScaleChip(label: Int, cd: Int, onClick: () -> Unit) {
+    val description = stringResource(cd)
+    AssistChip(
+        onClick = onClick,
+        label = { Text(stringResource(label), style = ltr()) },
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+    )
 }
 
 @Composable
@@ -633,6 +692,9 @@ object EditEntrySamples {
             today = "2026-11-07",
         ),
     )
+
+    /** 012 T629 (FR-W51, 011 mockup 4): the item editor of a lunch's second item, „כל הארוחה (2 פריטים)“ under it. */
+    val chickenItem = lunch.copy(focusItem = "i2")
 
     /** T409: an old waiting photo with nothing in it — the sheet opens on the new item's form. */
     val emptyMeal = lunch.copy(form = lunch.form!!.copy(items = emptyList()), newItem = ItemForm())

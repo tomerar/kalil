@@ -50,7 +50,13 @@ class ChangesSheetUiTest {
     private val journal = ChangeJournalRepository(t.db, changes)
     private val food = FoodRepository(t.db, t.dayClock, stamps, changes = changes)
 
-    @After fun close() = t.close()
+    /** QA-23: every view model this test builds, stopped before the database closes (TestDbCloseTest). */
+    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+
+    @After fun close() {
+        app.kalil.ui.today.stopViewModels(made)
+        t.close()
+    }
 
     @Test
     fun `F62_B1 T606 a changed-since row offers Open, which opens that row`() {
@@ -65,7 +71,7 @@ class ChangesSheetUiTest {
         }
         // Edited since, from the widget: the add can no longer be removed as it was.
         runBlocking { withContext(ChangeSource(Source.WIDGET)) { food.softDeleteMany(listOf(id)) } }
-        val vm = ChangesViewModel(journal, t.dayClock)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
         var opened: RowKey? = null
         compose.setContent {
             KalilTheme {
@@ -97,7 +103,7 @@ class ChangesSheetUiTest {
     fun `BUG-082 P5-11 each row's Remove names its subject for TalkBack, not a bare Remove`() {
         log("Toast", 160.0, MealSlot.BREAKFAST)
         log("Rice", 180.0)
-        val vm = ChangesViewModel(journal, t.dayClock)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
         compose.setContent {
             KalilTheme {
                 val ui by vm.state.collectAsState()
@@ -137,7 +143,7 @@ class ChangesSheetUiTest {
             ).entryId
         }
         log("Toast", 160.0, MealSlot.BREAKFAST) // today's own change: no day named
-        val vm = ChangesViewModel(journal, t.dayClock)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
         compose.setContent {
             KalilTheme {
                 val ui by vm.state.collectAsState()
@@ -199,7 +205,8 @@ class ChangesSheetUiTest {
             )
             food.softDeleteMany(listOf(toast))
         }
-        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 } // scripted taps (R11 aside)
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
+            .also { it.tapWindowMs = 0 } // scripted taps (R11 aside)
         compose.setContent {
             KalilTheme {
                 val ui by vm.state.collectAsState()
@@ -300,7 +307,8 @@ class ChangesSheetUiTest {
         fun live(day: String) = runBlocking { t.db.foodEntryDao().all() }
             .filter { it.logicalDay == day && it.deletedAt == null }.size
         assertThat(live("2026-11-04")).isEqualTo(0)
-        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 }
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
+            .also { it.tapWindowMs = 0 }
         sheet(vm)
         compose.eventually { visible("Toast") }
         compose.onNodeWithText("More days").performClick()
@@ -327,7 +335,8 @@ class ChangesSheetUiTest {
     private fun f62u1(w: Triple<List<String>, String, String>) {
         log("Toast", 160.0, MealSlot.BREAKFAST)
         val others = listOf("Rice", "Apple", "Soup", "Yogurt").map { log(it, 120.0) }
-        val vm = ChangesViewModel(journal, t.dayClock).also { it.tapWindowMs = 0 }
+        val vm = ChangesViewModel(journal, t.dayClock).also { made += it }
+            .also { it.tapWindowMs = 0 }
         sheet(vm)
         val (chips, kept, remove) = w
         compose.eventually { compose.onAllNodes(hasText(remove)).fetchSemanticsNodes().size == 5 }
@@ -363,7 +372,7 @@ class ChangesSheetUiTest {
         runBlocking {
             withContext(ChangeSource(Source.NOTIFICATION)) { food.logDrink(DrinkRequest("water", 250, "Water")) }
         }
-        sheet(ChangesViewModel(journal, t.dayClock))
+        sheet(ChangesViewModel(journal, t.dayClock).also { made += it })
         compose.eventually { visible(fromNotification) }
         assertThat(compose.onAllNodes(shows(fromNotification)).fetchSemanticsNodes()).hasSize(1)
         assertThat(runBlocking { t.db.journalGroups() }.map { it.source }).containsExactly(Source.NOTIFICATION)

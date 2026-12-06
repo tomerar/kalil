@@ -102,16 +102,17 @@ class FolderBackupWriter(
      * Before the first write into a folder this install did not create, keep whatever backup is
      * already there as `kalil-previous-<appId>-<stamp>.json` (NEW-12: the app id is in the name; the newest
      * [KEEP_PREVIOUS] of this app are kept) — no folder backup is lost. R3-01: a second copy in the same second
-     * takes the next free name (`<stamp>-2`, `-3`, …), never the first copy's.
+     * takes the next free name (`<stamp>-2`, `-3`, …), never the first copy's. 012 FR-W73 (A-28): the file is read
+     * once — the bytes inspected are the bytes kept (no second read that could see another file, or none).
      */
     fun preserveExisting(stamp: String): Boolean {
-        val source =
-            listOf(latest, tmp).firstOrNull { path -> folder.read(path)?.let { inspect(it) } is Inspection.Valid }
-                ?: return false
+        val bytes = listOf(latest, tmp).firstNotNullOfOrNull { path ->
+            folder.read(path)?.takeIf { inspect(it) is Inspection.Valid }
+        } ?: return false
         val name = generateSequence(1) { it + 1 }
             .map { n -> previousStem + stamp + (if (n == 1) "" else "-$n") + ".json" }
             .first { !folder.exists(it) }
-        folder.write(name, folder.read(source)!!)
+        folder.write(name, bytes)
         prunePrevious()
         return true
     }

@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -47,7 +48,12 @@ data class MovementUi(
     val microWeek: List<Int> = emptyList(),
     /** 009 FR-RX42: this week's brisk walking minutes and goal (null until read). */
     val walk: app.kalil.movement.WalkWeek? = null,
+    /** 012 A-18: the zone a watch workout's start time is shown in (the DayClock's; fixed in screenshots). */
+    val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
 )
+
+/** 012 A-6: the workout editor's save — id, type, minutes, distance (m), note (T634 PT-13: a plain function type). */
+typealias WorkoutEdit = (id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) -> Unit
 
 @HiltViewModel
 class MovementViewModel
@@ -58,7 +64,32 @@ class MovementViewModel
         private val db: KalilDatabase,
         private val clock: DayClock,
         settings: SettingsStore,
+        private val watch: app.kalil.health.HealthConnectWorkouts,
+        private val deviceLocal: app.kalil.data.local.DeviceLocalStore,
     ) : ViewModel() {
+        /**
+         * 012 FR-W02 (P8 second way): Movement's „לחבר את השעון“ — while the switch is off and Health Connect is here,
+         * until connected or ✕ (hidden for good, device-only).
+         */
+        val watchLink: StateFlow<Boolean> = combine(settings.healthConnectWorkouts, deviceLocal.changes) { on, _ ->
+            !on && watch.available() && !deviceLocal.watchLinkHidden()
+        }.flowOn(kotlinx.coroutines.Dispatchers.IO) // T634 R-6: the SDK status and the file read, never on Main
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+
+        /** What the link's permission dialog asks (the same as Settings' switch). */
+        fun watchPermissions(): Set<String> = watch.permissions()
+
+        /** Connected → the link is gone for good; [watch] owns that rule (T634 PT-8). */
+        fun onWatchPermissionResult(granted: Set<String>) = viewModelScope.launch { watch.onPermissionResult(granted) }
+
+        /** ✕ on the link (a file write with fsync: off the main thread, R-6). */
+        fun hideWatchLink() = viewModelScope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { deviceLocal.hideWatchLink() }
+        }
+
+        /** FR-W03 (c): the Movement area opened — the watch's workouts come in (nothing when the switch is off). */
+        fun importWatch() = viewModelScope.launch { watch.importIfEnabled() }
+
         val state: StateFlow<MovementUi> = combine(
             movement.observeSummary(),
             movement.observeSettings(),
@@ -101,6 +132,7 @@ class MovementViewModel
                 ),
                 microWeek = WeekSeries.of(history.associate { it.day to it.microDone }, today).map { it ?: 0 },
                 walk = movement.walkWeek(keep = stepsOn),
+                zone = clock.zone(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MovementUi())
 
@@ -121,6 +153,10 @@ class MovementViewModel
         }
 
         fun deleteWorkout(id: String) = viewModelScope.launch { movement.deleteWorkout(id) }
+
+        /** 012 A-6: the one workout editor, typed or from the watch (keeps id, source and start). */
+        fun editWorkout(id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) =
+            viewModelScope.launch { runCatching { movement.updateWorkout(id, type, durationMin, distanceM, note) } }
 
         companion object {
             private const val STOP_TIMEOUT = 5_000L

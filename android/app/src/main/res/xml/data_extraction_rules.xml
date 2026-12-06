@@ -8,7 +8,8 @@
 <data-extraction-rules>
     <!-- G4: install-specific state (alarm ledger) never travels; noBackupFilesDir is never backed up.
          G26: crash reports (crash/) never travel either; NEW-01 (T449): nor does restore-pending/.
-         F1-31 (010 A-25): nor do the safety copies (restore-safety/, full backups: the 25 MB quota). -->
+         F1-31 (010 A-25): nor do the safety copies (restore-safety/, full backups: the 25 MB quota).
+         012 T632 (FR-W72, A-27): nor do the kept copies of a damaged database (corrupt/, never pruned, A-1). -->
     <cloud-backup>
         <exclude domain="file" path="datastore/secrets.preferences_pb" />
         <exclude domain="sharedpref" path="kalil_secrets_keyset.xml" />
@@ -17,6 +18,7 @@
         <exclude domain="file" path="crash/" />
         <exclude domain="file" path="restore-pending/" />
         <exclude domain="file" path="restore-safety/" />
+        <exclude domain="file" path="corrupt/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="datastore/secrets.preferences_pb" />
@@ -26,5 +28,6 @@
         <exclude domain="file" path="crash/" />
         <exclude domain="file" path="restore-pending/" />
         <exclude domain="file" path="restore-safety/" />
+        <exclude domain="file" path="corrupt/" />
     </device-transfer>
 </data-extraction-rules>

@@ -34,6 +34,7 @@ import app.kalil.core.model.FastKind
 import app.kalil.ui.components.FastingTimer
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.StreakChip
+import app.kalil.ui.components.hoursMinutes
 import app.kalil.ui.components.ltr
 import app.kalil.ui.settings.TimeDialog
 import app.kalil.ui.theme.KalilTheme
@@ -80,8 +81,8 @@ fun FastingSplitHero(
         FastingTimer(
             progress = if (planned <= 0) 1f else state.fastedMin.toFloat() / planned,
             phase = stringResource(R.string.live_fasting_title),
-            elapsed = hm(state.fastedMin),
-            planned = hm(planned),
+            elapsed = hoursMinutes(state.fastedMin),
+            planned = hoursMinutes(planned),
             startTime = clock(times?.startMin),
             endTime = clock(times?.endMin),
             modifier = Modifier.weight(1f),
@@ -166,7 +167,11 @@ private fun FastHistoryLine(row: FastHistoryRow) {
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Text("$day · $result$early", style = MaterialTheme.typography.bodyLarge)
         Text(
-            stringResource(R.string.fast_history_row, ltr(hm(row.item.actualMin)), ltr(hm(row.item.plannedMin))),
+            stringResource(
+                R.string.fast_history_row,
+                ltr(hoursMinutes(row.item.actualMin)),
+                ltr(hoursMinutes(row.item.plannedMin)),
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -175,9 +180,6 @@ private fun FastHistoryLine(row: FastHistoryRow) {
 
 private const val START = "start"
 private const val END = "end"
-
-/** "13:20" — hours and minutes of a duration. */
-private fun hm(minutes: Int): String = "%d:%02d".format(java.util.Locale.ROOT, minutes / HOUR, minutes % HOUR)
 
 /** "20:00" — a minute of the day; "–" when unknown. */
 private fun clock(minuteOfDay: Int?): String =

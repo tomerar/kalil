@@ -1592,6 +1592,8 @@ The owner's v1.9.1 brief is fixes, dead code, tests and docs only. Everything ea
 **1.9.2** and is not built now: Claude item rows (D11-06), the Add-food details (D11-10: edit inside the tray, barcode
 in the field, „סרוק עוד“, highlight on return), the day list under the calendar (the 1.8 list already opens from
 Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל תציע“ in the bar (R18 keeps its snackbar).
+*(Drift D12-02, 2026-12-06: item rows and the Add-food details were built in 1.9.2 (012 T629/T630); R10, R18 and the
+day list under the calendar are withdrawn: owner (a) 2026-12-04, see 012 spec › Out.)*
 Also 1.9.2 (drift D191-01, 2026-12-06): the shared-element card → area transition (D11-13, FR-H73; the areas use the
 standard screen transition) and T613's ux §11 walk (Food card → Food tab → a demo change bar; the three coach tips
 show in place of the card).
@@ -1655,3 +1657,97 @@ show in place of the card).
    which step it opened (My foods, a scan, Claude) only while Kalil runs; if Android ends Kalil during a Claude round
    trip, the meal he then saves is still saved and shows in Food, but not in Add food's tray. Assumed: (a) keep — the
    meal is never lost, only the tray line. (b) Save the open step with the tray so it comes back too. — status: **answered (a) by the owner 2026-12-06** (one round, all recommended).
+
+## 2026-12-06 — v1.9.2 (012): assumed, to confirm (builder; recommended option taken)
+1. **Minimum watch workout 10 min; walks under 30 min skipped (FR-W07).** Assumed: (a) as specced. (b) Import every
+   session. — status: assumed (a), to confirm.
+2. **Short night = under 6 h (FR-W34).** Assumed: (a) 6 h. (b) 7 h. — status: assumed (a), to confirm.
+3. **Typed wins on the same day + type (FR-W08).** Assumed: (a) the typed workout stays, the watch one is skipped.
+   (b) Keep both. — status: assumed (a), to confirm.
+4. **Background read asked together with workouts (FR-W14), optional in the dialog.** Assumed: (a) asked, optional.
+   (b) Never ask; read only while Kalil is open. — status: assumed (a), to confirm.
+5. **No automatic pruning of `restore-safety/` or `corrupt/` (T631/T632 said "newest 3").** The owner answered on
+   2026-12-06 (1.9.1 #4) to keep every safety copy; a damaged database may hold the only copy of data. Safer option
+   taken: (a) keep every copy, excluded from Auto Backup; he deletes them in Settings › Backups. (b) Keep the newest 3.
+   — status: **answered by the owner** (1.9.1 #4, 2026-12-06; Amendment A-1) — not asked again (drift D12-09).
+6. **A run typed after the watch already brought it, and a typed run deleted (STEP 0 A-24, F66 M3/R3).** Typed wins only
+   when the typed run is there first; typing one the watch already imported leaves both (both count), and deleting a
+   typed run lets the watch's copy import next time. Assumed: (a) keep this simple rule (P15: the watch fills in; he
+   deletes the extra one in Movement). (b) Detect the pair later and hide one. — status: see #18 / #19 (the same
+   question, asked there; drift D12-09).
+7. **Where „מה שכבר נכנס נשאר“ shows (T624, FR-W15).** Assumed: (a) under the workouts switch while it is off and the
+   watch already brought at least one workout (the moment the sentence answers "what happens to them"); while on, the
+   line shows the last workout instead. (b) Always under the switch. — status: assumed (a), to confirm.
+8. **Last night's minutes kept in memory only (T627, FR-W33).** FR-W33 allowed `{logicalDay, minutes}` in
+   `DeviceLocalStore`; the build keeps the minutes only in memory (a StateFlow in `HealthConnectSleep`) and writes only
+   the dismissed day. Privacy-safer (SC-W3: no sleep value on disk at all); the cost: after Kalil is closed by the
+   system, the Settings status line says „עוד אין לילה מהשעון“ until the next open reads again (once, after 05:00).
+   Assumed: (a) memory only. (b) Store `{day, minutes}` device-locally as the spec allowed. — status: assumed (a), to
+   confirm.
+9. **Food item rows: what keeps the 1.9.1 meal row (T629, FR-W50).** Assumed: (a) a one-item meal and a meal waiting for
+   review keep the 1.9.1 row and the meal editor (SC-W2 pins); only counted meals of 2+ items show item rows. (b) Item
+   rows for every meal. — status: assumed (a), to confirm.
+10. **Group label of a copied Claude meal (T629, A-20).** A-20's order puts Claude first, so a copy of a Claude meal says
+   „מ-Claude“; „כמו אתמול“ cannot be told apart from another copy without new data, so every other copy says „הועתק“.
+   Assumed: (a) as built. (b) „הועתק“ wins over Claude. — status: assumed (a), to confirm.
+11. **The item editor (T629, FR-W51).** ×½ ×1 ×2 act on the item as it was logged (×1 returns to it); the editor shows
+   only the item (meal and time live in „כל הארוחה“); the photo shows on the first item row only; deleting the last
+   item deletes the meal (A-9). Assumed: (a) as built. (b) Show meal/time in the item editor too. — status: assumed
+   (a), to confirm.
+12. **The tray's editor (T630, FR-W60, A-32).** A tray item of a one-item entry opens Food's editor sheet on that item
+   (the T629 item editor: ×½ ×1 ×2, „כל הארוחה“), several items open the meal editor; both close back onto the tray.
+   Assumed: (a) the one sheet (P11). (b) A separate tray-only editor. — status: assumed (a), to confirm.
+13. **When „סרוק עוד“ shows (T630, FR-W62).** Only after a log of the flow whose source is the barcode (a product found
+   or typed on the scan screen); a miss saved through manual entry or a label is not a scan. A new scan restarts the
+   10 s. Assumed: (a) as built. (b) After any step. — status: assumed (a), to confirm.
+14. **The 2 s tint after „סיום“ (T630, FR-W63, A-11).** Back and ✕ leave like „סיום“ and tint too; the list scrolls to
+   the latest entry the flow added; a flow begun on home returns home with no tint. With reduce motion every Food tint
+   (a single log's too, DR-35) is static — no fade in or out. Assumed: (a) as built. (b) Tint only on „סיום“. — status:
+   assumed (a), to confirm.
+15. **Restore after a damaged database (T631, FR-W71, A-2 e).** „שחזר מהגיבוי האחרון“ restores with Replace (the fresh
+   database is empty; anything written since is kept as a safety copy first) the newest backup in the folder (or this
+   phone's safety copies) exported at or before the damage. When only later backups exist, or no folder is set, the
+   button is disabled with „אין גיבוי בתיקייה“ (a later backup would be the empty database's). Assumed: (a) as built.
+   (b) Fall back to the newest backup whatever its time. — status: assumed (a), to confirm.
+16. **What refuses while the database is marked damaged (T631, A-2 d).** The folder backup (also "Back up now"), sync
+   push and pull (Claude's messages), the data-repo export and the watch imports (workouts, the pre-reminder import,
+   sleep, the smart-scale weights) refuse; the app starts nothing at launch and MainActivity shows only the recovery
+   screen. A notification or widget action (a water cup) still writes into the fresh database — never lost, a Replace
+   restore keeps it in a safety copy first. Assumed: (a) as built. (b) Block those too. — status: assumed (a), to
+   confirm.
+17. **Damaged database and newer data together (T631, F70 M1).** The recovery screen comes first; once the marker is
+   cleared the newer-data screen shows (a restore there fails safely — the newer file can't be opened). Assumed: (a)
+   as built (qa-flows M1). — status: assumed (a), to confirm.
+18. **A watch run imported, then the same run typed (T633, A-24, F66 M3).** Both rows stay and both count (the week
+   counts workout days, so that day still counts once; Movement shows two rows). Typed wins only before an import
+   (FR-W08); an imported run is never taken back by a later typed one. Assumed: (a) as built — he deletes the one he
+   doesn't want. (b) A typed run of the same type and day hides the imported one. — status: assumed (a), to confirm.
+19. **A typed run deleted after it blocked a watch session (T633, A-24, F66 R3).** The skipped session is not
+   remembered: the next import (within the 7-day window) brings the watch run in. Assumed: (a) as built. (b) A session
+   skipped once stays skipped. — status: assumed (a), to confirm.
+20. **A test seam in `HealthConnectWeights` (T633 gap (a); A-30 said "untouched").** To prove the smart-scale refusal
+   while the database is marked damaged (A-2 d) without a Health Connect client, the grant check and the read moved
+   behind a small internal `WeightSource` (the app's default calls the client exactly as before; the import logic and
+   order are unchanged). Assumed: (a) the seam (test-only, behaviour unchanged; `I05`, `F129` green). (b) Keep the
+   class untouched and leave the refusal untested. — status: assumed (a), to confirm.
+21. **The card → area shared-element transition (D11-13 / FR-H73) and the ux §11 walk (drift D12-01).** 011 promised
+   them for 1.9.2, but 012's scope does not include them and they are not built. Assumed: (a) later — after 1.9.3, as
+   its own small task (keeps 1.9.2 and 1.9.3 to their approved scope). (b) In 1.9.3. (c) Drop it. — status: assumed
+   (a), to confirm.
+22. **„שתף עותק לבדיקה“ after a damaged database (T634, fresh review R-1, D-79 — medication safety, safer option
+   taken).** The kept copy is the whole raw database; with the medication module on it holds the medication tables in
+   clear, and the button's purpose is to send it to someone. Assumed: (a) hide the share when the module is on — read
+   from the kept copy; a copy that can't be read counts as on (it usually can't, being damaged), and a module turned
+   off but still holding medications counts as on too; otherwise the share asks first („בעותק הזה יש את כל הנתונים
+   שלך…“). (b) Always offer it, with that warning. — status: assumed (a), to confirm.
+23. **What's new after updating to 1.9.2 (T635 release step).** `whats_new_version` still says 1.8.0 (its walking
+   item): 1.9.0 showed the one-time „מה זז“ card instead and 1.9.1 kept it (answered (a), 1.9.1 #12). 1.9.2 adds
+   optional features (watch workouts, the sleep line) that live behind switches in Settings › „בריאות ושעון“; Movement
+   already offers „לחבר את השעון“. Assumed: (a) keep it as the 1.9.x releases did — no What's new dialog; the CHANGELOG
+   and Movement's link tell. (b) Bump it to 1.9.2 with two items (watch workouts, item rows) in en + he. — status:
+   assumed (a), to confirm.
+
+Note (T634, not a question — later work): the recovery screen restores only from the backup folder. Two ideas the
+fresh review raised stay for a later version: R-4 — offer this phone's `restore-safety/` copies when no folder is set
+(the screen now says "no backup folder is set" instead); R-5 — a best-effort "recover what can be read" from the kept
+copy (open it read-only, export the readable tables to a backup file, offer it first). Not built in 1.9.2.

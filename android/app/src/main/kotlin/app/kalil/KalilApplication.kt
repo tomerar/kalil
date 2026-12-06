@@ -67,12 +67,36 @@ class KalilApplication :
 
     override fun onCreate() {
         super.onCreate()
-        // G6: data from a newer Kalil — touch nothing; MainActivity explains and offers Export.
-        if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
+        // G6: data from a newer Kalil — touch nothing; MainActivity explains and offers Export. T634 PT-15/R-6: one
+        // read-only open of the file answers both "newer" and "damaged".
+        val onDisk = app.kalil.data.DatabaseVersionGuard.probe(this)
+        if (onDisk.newerThanApp) return
         // 009 R7: the module texts a crash report masks, read synchronously before anything can crash.
         app.kalil.med.MedNames.attach(java.io.File(noBackupFilesDir, app.kalil.med.MedNames.FILE))
         // 010 T593 (D-93): crash reports stay in the app (About › share) and go to <backup folder>/logs.
         app.kalil.diagnostics.CrashLog.install(this)
+        // 012 A-2: a damaged database — the file is moved aside off the main thread (R71) and nothing below starts;
+        // MainActivity shows the recovery screen. After a restore or a confirmed start over, [start].
+        val corruption = app.kalil.data.corrupt.CorruptionState
+        corruption.attach(filesDir)
+        if (onDisk.damaged) {
+            corruption.flag(filesDir)
+            appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                corruption.moveAside(filesDir, getDatabasePath(app.kalil.data.KalilDatabase.NAME))
+            }
+        }
+        if (corruption.marked(filesDir)) return
+        start()
+    }
+
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Everything that reads or writes the database at start — once per process. 012 A-2 (f): MainActivity also calls it
+     * when the damage marker was cleared (restore or start over) in a process that started nothing yet.
+     */
+    internal fun start() {
+        if (!started.compareAndSet(false, true)) return
         exportCrashReports()
         // R2-02: a restore cut short resumes FIRST; every startup writer below waits for it (the Replace re-checks
         // under its own transaction anyway, so a writer that is not gated here is held, never wiped).

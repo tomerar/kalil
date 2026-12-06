@@ -15,7 +15,7 @@ Kalil is local-first. There is no Kalil server, no account, no analytics and no 
 | Photo logging with Claude (optional) | The photo or text you choose to send, from **your own** Claude app | Anthropic, under your Claude account |
 | Claude companion sync (optional, advanced) | A copy of your logs, targets and settings (never medication data), so Claude can review them | A private GitHub repository you create and own (Kalil refuses to sync to a public one) |
 | Meal photos with the sync (optional, off by default) | Compressed meal photos, uploaded with each day | The same private GitHub repository |
-| Health Connect (optional) | Nothing is sent — Kalil only **reads** steps and weight | — |
+| Health Connect (optional) | Nothing is sent — Kalil only **reads** steps, weight and (each with its own switch, off by default) workouts and sleep. Workouts become ordinary workouts in Kalil; sleep is kept only in memory for the morning line and never stored, backed up, synced or sent to Claude. Calories burned are never read | — |
 
 The Claude features go through your own Claude app or your own GitHub repository, under your accounts. The sync alone
 sends nothing to anyone else; the hourly Claude review is an advanced scheduled task you set up and run yourself. When

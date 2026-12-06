@@ -153,9 +153,16 @@ internal val V6_TABLES: List<String> = listOf(
 val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
 object KalilDatabaseFactory {
-    /** Builds the on-disk database. Destructive fallback is intentionally NOT configured. */
-    fun create(context: Context): KalilDatabase =
-        Room.databaseBuilder(context, KalilDatabase::class.java, KalilDatabase.NAME)
+    /**
+     * Builds the on-disk database. Destructive fallback is intentionally NOT configured. 012 FR-W70: a damaged file is
+     * moved aside, never deleted ([app.kalil.data.corrupt.SafeOpenHelperFactory]).
+     */
+    fun create(context: Context): KalilDatabase {
+        val files = context.filesDir
+        app.kalil.data.corrupt.CorruptionState.attach(files)
+        return Room.databaseBuilder(context, KalilDatabase::class.java, KalilDatabase.NAME)
             .apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }
+            .openHelperFactory(app.kalil.data.corrupt.SafeOpenHelperFactory(files))
             .build()
+    }
 }

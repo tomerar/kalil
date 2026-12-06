@@ -244,6 +244,11 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
 
     suspend fun markLowIntakeRepeated(day: String) = set { p -> p[LOW_INTAKE_REPEATED] = day }
 
+    /** 012 FR-W02: Movement's „לחבר את השעון“ is hidden for good (✕, or the watch was connected). Device-only. */
+    suspend fun watchLinkHidden(): Boolean = get(WATCH_LINK_HIDDEN) == "1"
+
+    suspend fun hideWatchLink() = set { p -> p[WATCH_LINK_HIDDEN] = "1" }
+
     /**
      * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
      * so a push compares this too (BUG-020, F28 M1): a restore during the first push after "Use this phone's data".
@@ -418,6 +423,20 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     /** A-13: line C was shown on [day] (at most once per 7 days). */
     suspend fun calmShown(day: String) = suggestSet { it[LAST_CALM] = day }
 
+    /**
+     * 012 FR-W34 (T627): the logical day the short-night line was put away (✕). Only the day — the night's minutes
+     * are never written anywhere (FR-W33, SC-W3); they live in memory in `HealthConnectSleep`.
+     */
+    suspend fun sleepLineHiddenOn(): String? {
+        ready()
+        return synchronized(suggestLock) { load(SUGGEST_FILE).getProperty(SLEEP_LINE_HIDDEN) }
+    }
+
+    suspend fun hideSleepLine(day: String) = suggestSet { it[SLEEP_LINE_HIDDEN] = day }
+
+    /** FR-W36: the sleep switch off forgets the dismissed day too. */
+    suspend fun clearSleepLine() = suggestSet { it.remove(SLEEP_LINE_HIDDEN) }
+
     private suspend fun suggestSet(change: (Properties) -> Unit) {
         ready()
         synchronized(suggestLock) { edit(SUGGEST_FILE, change) }
@@ -501,6 +520,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val CARD_HIDDEN = "yesterdayCardHidden"
         const val LAPSE_HIDDEN = "lapseLineHidden"
         const val LAST_CALM = "lastCalmLine"
+        const val SLEEP_LINE_HIDDEN = "sleepLineHidden"
         const val INSTALL_ID = "installId"
         const val PHOTO_DEFAULT_PINNED = "photoDefaultPinned"
         const val DEVICE_ID = "deviceId"
@@ -515,6 +535,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val CARE_CARD_SHOWN = "careCardShown"
         const val CARE_CARD_KEEP = 60
         const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
+        const val WATCH_LINK_HIDDEN = "watchLinkHidden"
         const val JOURNAL_RESET_AT = "journalResetAt"
         const val WHAT_MOVED_FROM = "whatMovedFrom"
         const val WHAT_MOVED_DONE = "whatMovedDone"

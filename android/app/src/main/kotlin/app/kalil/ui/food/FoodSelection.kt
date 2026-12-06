@@ -73,8 +73,7 @@ fun rememberMealSelection(
     androidx.activity.compose.BackHandler(enabled = selecting) { entryActions.onClearSelection() }
     if (sel.confirmDeleteAll && selecting) {
         // D4-06: the dialog counts food items, as the bar after it does.
-        val items = state.meals.flatMap { it.entries }.filter { it.id in selection }.sumOf { it.itemCount }
-        DeleteAllDialog(items.coerceAtLeast(selection.size), onDelete = {
+        DeleteAllDialog(selectedItemCount(state, selection), onDelete = {
             sel.confirmDeleteAll = false
             entryActions.onDeleteSelected()
         }, onKeep = { sel.confirmDeleteAll = false })
@@ -103,7 +102,10 @@ fun BoxScope.SelectionBars(
         onSelectAll = entryActions.onSelectAll,
         modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { sel.bars = it.height to sel.bars.second },
     )
-    val slots = state.meals.filter { m -> m.entries.any { it.id in selection } }.map { it.slot }.toSet()
+    val slots = state.meals.filter { m ->
+        m.entries.any { e -> e.knownIds.any { it in selection } }
+    }
+        .map { it.slot }.toSet()
     SelectionBottomBar(
         onMove = { sel.picker = MoveCopyRequest(selection.toList(), copy = false, slots) },
         onCopy = { sel.picker = MoveCopyRequest(selection.toList(), copy = true, slots) },
@@ -111,12 +113,22 @@ fun BoxScope.SelectionBars(
             if (allSelected && selection.size > 1) sel.confirmDeleteAll = true else entryActions.onDeleteSelected()
         },
         onSaveMeal = {
-            sel.saveMeal = state.meals.flatMap { it.entries }.filter { it.id in selection }
-                .joinToString(" + ") { it.name }.take(SAVED_NAME_CHARS)
+            sel.saveMeal = state.meals.flatMap { it.entries }.flatMap { e ->
+                if (e.id in selection) listOf(e.name) else e.items.filter { it.id in selection }.map { it.name }
+            }.joinToString(" + ").take(SAVED_NAME_CHARS)
         },
         modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { sel.bars = sel.bars.first to it.height },
     )
 }
+
+/**
+ * D4-06: the food items a selection holds — a selected meal counts its items, an item row (012 T629) itself; never
+ * fewer than the rows selected.
+ */
+internal fun selectedItemCount(state: TodayUiState, selection: Set<String>): Int =
+    state.meals.flatMap { it.entries }.sumOf { e ->
+        if (e.id in selection) e.itemCount else e.items.count { it.id in selection }
+    }.coerceAtLeast(selection.size)
 
 /** The "+" FAB: tap = the add sheet, long-press = Claude (D-52, D-68); not on a day ahead (FT3-05). */
 @Composable

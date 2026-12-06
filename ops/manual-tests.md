@@ -875,3 +875,38 @@ Each step: what to do, then [what you should see]. The automated part of each ca
   3. Settings › „חיבור ל-Claude“ › „עדכן עכשיו“ (only when the data repo is connected). [„אין אינטרנט כרגע. ננסה
      שוב לבד.“; no crash]
   4. Airplane mode off; wait a minute. [the sync runs by itself; the data repo has the changes]
+
+## QA pass 1.9.2 — corrupt database (F70, T631, A-5 [D]) · debug build only, ~10 min
+The Robolectric fixture already reaches Room's corruption callback (`F70CorruptDatabaseTest`); this checks the real
+device path once. Use a debug build with a backup folder set and a fresh backup in it.
+1. Settings › Backups › Back up now. Close Kalil and swipe it away.
+2. `adb shell run-as app.kalil.debug sh -c 'printf "%0100d" 0 | dd of=databases/kalil.db bs=1 count=100 conv=notrunc'`
+   (100 bytes of junk over the header; replace the package with the build's id).
+3. Open Kalil → „לא הצלחנו לפתוח את הנתונים“ (never Today, never onboarding).
+4. `adb shell run-as app.kalil.debug ls -R files/corrupt` → one `<stamp>/kalil.db` and `PENDING`.
+5. „שתף עותק לבדיקה“ → the share sheet offers `kalil.db` (or `kalil-db.zip`); cancel it.
+6. „שחזר מהגיבוי האחרון“ → Today with the data from step 1; `files/corrupt/<stamp>/kalil.db` is still there; `PENDING`
+   is gone. Settings › Backups › Back up now works again.
+
+## QA pass 1.9.2 — watch, sleep line and the rest (F66–F69 [D], T633) · ~25 min
+Test data only from **Health Connect Toolbox** (Google's test app, installed on the test phone) or a second app on a
+**test account** — never the owner's real Health Connect data (A-26). Current beta, Hebrew. Expected result in brackets.
+Everything else of F66–F70 is automated (`ops/qa/coverage.md`).
+- **F66 R4 [D]** (A-29) — A deleted watch session after a Replace restore.
+  1. Health Connect Toolbox › Insert data › Exercise session: running, today 07:10–07:42.
+  2. Settings › „בריאות ושעון“ › turn on „אימונים מהשעון“ and allow; open Movement.
+  [the 32-min run is there with the watch mark]
+  3. Settings › Backups › Back up now.
+  4. In Movement tap the run › „מחק“.
+  [the run is gone; „בטל“ on the bar]
+  5. Settings › Backups › Restore › the backup from step 3 › „החלף“ (Replace).
+  6. Close Kalil and open it again; open Movement.
+  [the run may be back: the backup is the truth and its tombstones replace the phone's. Delete it again → it stays gone
+  after the next app open. Documented in the changelog's known issues, no code.]
+- **F67 I1 [D]** — No reminder after a watch run, with Kalil killed.
+  1. Movement › plan: a workout today at a time 10 minutes from now.
+  2. Settings › „בריאות ושעון“: watch workouts on; allow background reading if the phone offers it.
+  3. Health Connect Toolbox › Insert data › Exercise session: running, today, 30 minutes ending now.
+  4. Swipe Kalil away from recents and wait past the plan time (and past 19:00 for the nudge).
+  [no planned-workout reminder and no 19:00 nudge; on the next open Movement shows the run once.
+  Without the background permission: the reminder posts as in 1.9.1 — no crash]

@@ -1,0 +1,182 @@
+[
+ {
+  "release": "1.9.2",
+  "task": "T620 STEP 0",
+  "status": "done",
+  "evidence": "docs/reviews/2026-12-06_012-goldfish-review.md, Amendments A-1…A-32; baseline = 1.9.1 gate x2 green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T621 core WatchWorkouts",
+  "status": "done",
+  "evidence": "WatchWorkoutsTest 60/60 (red 40 on stub); :core:test 942/942; ktlintCheck+detekt green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T622 core SleepNight+SleepLine",
+  "status": "done",
+  "evidence": "SleepNightTest 27 + SleepLineTest 8 = 35/35 (red 23 on stubs); ktlintCheck detekt :core:test green, :core 977/977"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T623 HC workouts reader+import",
+  "status": "done",
+  "evidence": "T623WatchWorkoutsImportTest 17 + T623HealthConnectContractTest 5 green; JournalArchitectureTest green; ktlint+detekt green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T624 Settings/Movement UI",
+  "status": "done",
+  "evidence": "T624WatchSettingsTest 9 green; settings_health golden x8; F08/T610/Areas green; ktlint+detekt green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T625 imported rows mark + counts",
+  "status": "done",
+  "evidence": "T625WatchRowTest 2 + T625WatchWorkoutCountsTest 4 green; workouts_card_watch golden x8; Areas/T610/movement tests green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T626 MovementAlarms import-first",
+  "status": "done",
+  "evidence": "MovementAlarms imports before WORKOUT/WORKOUT_LATER/NUDGE with a 5 s timeout; T626WatchBeforeReminderTest 5/5; full gate 2153 tests (F41/F01 load flakes green 3/3 alone), lint/ktlint/detekt/roborazzi green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T627 HC sleep + settings + SC-W3",
+  "status": "done",
+  "evidence": "HealthConnectSleep + Settings sleep switch; T627SleepReadTest 15 + T627SleepPrivacyTest 8 (SCW3_*) green; ktlint+detekt green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T628 home sleep line",
+  "status": "done",
+  "evidence": "home sleep line under header below backup banner; T628SleepLineTest 8 green; goldens home_sleep_line_* + settings_health_* recorded"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T629 Food item rows",
+  "status": "done",
+  "evidence": "T629FoodRowsPinTest 6 (green on 1.9.1 and after), T629FoodItemRowsTest 13, T629EntryPartsTest 9; SC-W5 4 -> 3 taps; goldens food_item_rows/food_item_editor x8; ktlint+detekt+lint green"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T630 add-flow details",
+  "status": "done",
+  "evidence": "T630AddFlowDetailsTest 11 green x3; F63 re-run (T609AddFlowTest, T609AddFlowNavTest, F170, F65 J4) green; goldens add_food* re-recorded + add_food_scan_more x8"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T631 corrupt DB SafeOpenHelperFactory",
+  "status": "done",
+  "evidence": "SafeOpenHelperFactory+CorruptMover+CorruptionState+CorruptDataScreen; F70CorruptDatabaseTest 5 (garbled real file moved byte-identical, restore clears marker, copy kept), CorruptMoverTest 8, T631CorruptGuardsTest 2, F70RecoveryScreenTest 3"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T632 Auto Backup exclusions + preserveExisting",
+  "status": "done",
+  "evidence": "corrupt/ excluded in backup_rules + data_extraction_rules (T632AutoBackupExclusionsTest), preserveExisting reads once (FolderBackupWriterTest FR-W73), no pruning (A-1); full gate green 2250/0 failed"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T633 QA F66-F70",
+  "status": "done",
+  "evidence": "qa_coverage --check 903/903 (F66–F70 in FLOWS, 54 [A] + 2 [D]); 11 new tests + F-ids on existing; SC-W1…W5 named in report-1.9.2.md; FR-W70/W72 text per A-1"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T634 reviews",
+  "status": "done",
+  "evidence": "117ee22 review fixes code + docs; red 5/43 -> green; F70 harness race fixed; double gate follows"
+ },
+ {
+  "release": "1.9.2",
+  "task": "T635 release 1.9.2 + beta",
+  "status": "done",
+  "evidence": "REL 58dc739; gate A/B/C exit 0 (:app 2270/0 failed, :core 981, buildSrc 25, qa 903/903); schema 6 + FROZEN_V6 + format 4 + fixtures unchanged vs origin/main; beta 1.9.2-beta.116 (10902116) sha256 0f4332dc…2e950327, same fixed key as 115, smoke OK"
+ },
+ {
+  "release": "1.9.3",
+  "task": "T640 STEP 0",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T641 assets export",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T642 theme",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T643 KalilBubble",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T644 icon splash notifications",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T645 placements",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T646 core early weeks + activity default",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T647 safety check",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T648 about pages",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T649 what's new + consistency",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T650 QA F71-F76",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T651 reviews",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T652 release 1.9.3 + beta",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "all",
+  "task": "final question round + tell owner to press Run workflow",
+  "status": "todo",
+  "evidence": ""
+ }
+]

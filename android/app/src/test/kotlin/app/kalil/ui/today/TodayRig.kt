@@ -68,7 +68,10 @@ class TodayRig(dir: File) {
         app.kalil.ui.changes.ChangeBarViewModel(
             app.kalil.data.journal.ChangeJournalRepository(t.db, food.changes),
             t.dayClock,
-        ).also { it.tapWindowMs = 0 } // scripted taps follow each other at once (R11's window: its own tests)
+        ).also {
+            it.tapWindowMs = 0 // scripted taps follow each other at once (R11's window: its own tests)
+            made += it // QA-23: the bar observes the journal too — stopped before the database closes
+        }
     }
 
     /**
@@ -142,7 +145,7 @@ class TodayRig(dir: File) {
             morningSource().takeIf { withMorning },
             app.kalil.day.ConsistencySource(t.db, t.dayClock, app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock))
                 .takeIf { withConsistency },
-        )
+        ).also { made += it } // QA-23: every Today view model is stopped before the database closes
     }
 
     /** 008 T552: build the view model with the consistency chip (off by default, as before). */
@@ -238,7 +241,8 @@ class TodayRig(dir: File) {
         ).also { made += it }
     }
 
-    private val made = mutableListOf<androidx.lifecycle.ViewModel>()
+    /** View models a test hosts over this rig: stopped with the rig's own before the database closes (QA-23). */
+    val made = mutableListOf<androidx.lifecycle.ViewModel>()
 
     /** J20: the close-day sheet's view model after a process death ([restartClose]); null = [closeVm]. */
     var closeRestarted by androidx.compose.runtime.mutableStateOf<app.kalil.ui.closeday.CloseDayViewModel?>(null)
@@ -397,6 +401,8 @@ class TodayRig(dir: File) {
         onOpenCalendar: () -> Unit = {},
         onOpenChanges: () -> Unit = {},
         onCloseDay: () -> Unit = {},
+        /** 012 T629: an item row of a multi-item meal (default: the meal's editor, as `FoodDayScreen`). */
+        onOpenItem: ((EntryUi, String) -> Unit)? = null,
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
@@ -418,6 +424,7 @@ class TodayRig(dir: File) {
                             onOpenCalendar = onOpenCalendar,
                             onCapture = onCapture,
                             onOpenEntry = onOpenEntry,
+                            onOpenItem = onOpenItem ?: { e, _ -> onOpenEntry(e) },
                             onDeleteEntry = { vm.deleteEntry(it) },
                             onCloseDay = onCloseDay,
                             onReopenDay = { vm.reopenDay() },
@@ -475,13 +482,25 @@ class TodayRig(dir: File) {
 private const val CLOSE_SETTLE_MS = 300L
 
 /**
- * Cancels each view model's scope and waits (bounded) until its work — a read on `Dispatchers.Default` among it — has
- * ended, so closing the database next can't fail a read that then leaks into the next test.
+ * Cancels each view model's scope and waits until its work — a read on `Dispatchers.Default` among it — has ended, so
+ * closing the database next can't fail a read that then leaks into the next test (QA-23, `TestDbCloseTest`).
+ * On the Robolectric main thread it idles the main looper while it waits: a cancelled coroutine that comes back from a
+ * read resumes there (`viewModelScope` is Main), and the old `runBlocking { join() }` blocked exactly that looper — it
+ * gave up after 2 s without a word and the database closed under the read. A view model that is still running after
+ * [STOP_WAIT_MS] now fails its own test instead of a later one.
  */
 fun stopViewModels(vms: List<androidx.lifecycle.ViewModel>) {
     val jobs = vms.mapNotNull { it.viewModelScope.coroutineContext[kotlinx.coroutines.Job] }
     jobs.forEach { it.cancel() }
-    runBlocking { kotlinx.coroutines.withTimeoutOrNull(STOP_WAIT_MS) { jobs.forEach { it.join() } } }
+    val mainLooper = android.os.Looper.getMainLooper()
+    val onMain = mainLooper.thread == Thread.currentThread()
+    val end = System.currentTimeMillis() + STOP_WAIT_MS
+    while (jobs.any { !it.isCompleted }) {
+        check(System.currentTimeMillis() < end) { "QA-23: a view model still runs $STOP_WAIT_MS ms after cancel" }
+        if (onMain) org.robolectric.Shadows.shadowOf(mainLooper).idle()
+        Thread.sleep(STOP_POLL_MS)
+    }
 }
 
-private const val STOP_WAIT_MS = 2_000L
+private const val STOP_WAIT_MS = 10_000L
+private const val STOP_POLL_MS = 5L

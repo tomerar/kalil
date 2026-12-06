@@ -134,7 +134,15 @@ data class EditEntryUiState(
     /** 007 T529: the item whose name shows [suggestions] (-1 = none). */
     val suggestFor: Int = -1,
     val suggestions: List<app.kalil.food.Suggestion> = emptyList(),
+    /**
+     * 012 T629 (FR-W51): the item the sheet opened on — its item editor, with „כל הארוחה (N פריטים)“ to the whole
+     * meal; null = the whole meal.
+     */
+    val focusItem: String? = null,
 ) {
+    /** FR-W51: the focused item's index in the draft; -1 = the whole meal (none, or it is gone). */
+    val focusIndex: Int get() = focusItem?.let { id -> form?.items?.indexOfFirst { it.id == id } } ?: -1
+
     val kcal: Int get() = form?.items?.sumOf { it.values.kcal.num() ?: 0.0 }?.let(Math::round)?.toInt() ?: 0
 
     /** ‹ › bounds: the next day is allowed up to a week ahead (G19 planned meals). */
@@ -242,7 +250,9 @@ class EditEntryViewModel
             )
         }
 
-        private val _state = MutableStateFlow(EditEntryUiState(form = restored(), newItem = restoredNewItem()))
+        private val _state = MutableStateFlow(
+            EditEntryUiState(form = restored(), newItem = restoredNewItem(), focusItem = handle.get<String>(FOCUS)),
+        )
         val state: StateFlow<EditEntryUiState> = _state.asStateFlow()
 
         private val unsavedOut =
@@ -261,9 +271,14 @@ class EditEntryViewModel
             if (id != null && _state.value.form == null) viewModelScope.launch { load(id) }
         }
 
-        /** The sheet opened for [entryId] (a restored draft for the same meal is kept). */
-        fun open(entryId: String) {
+        /**
+         * The sheet opened for [entryId] (a restored draft for the same meal is kept); 012 T629: on [itemId], the
+         * item's editor (FR-W51).
+         */
+        fun open(entryId: String, itemId: String? = null) {
             if (_state.value.form?.entryId == entryId || handle.get<String>(ENTRY_ID) == entryId) return
+            handle[FOCUS] = itemId
+            _state.update { it.copy(focusItem = itemId) }
             handle[ENTRY_ID] = entryId
             viewModelScope.launch { load(entryId) }
         }
@@ -375,13 +390,50 @@ class EditEntryViewModel
 
         /** Meal-level ×½ / ×2: every item, amount and values. */
         fun scale(factor: Double) = edit { f ->
-            f.copy(
-                items = f.items.map { item ->
-                    val base = PortionMath.multiply(item.current(), factor)
-                    val amount = PortionMath.amountOf(base, item.unit)?.fmt() ?: item.amount
-                    item.rebased(base).copy(amount = amount, values = item.values.withNumbers(base))
-                },
-            )
+            f.copy(items = f.items.map { item -> item.scaledFrom(item, factor) })
+        }
+
+        /** 012 T629 (FR-W51): „כל הארוחה (N פריטים)“ — the same draft, now the whole meal (time, meal, delete all). */
+        fun wholeMeal() {
+            handle[FOCUS] = null
+            _state.update { it.copy(focusItem = null) }
+        }
+
+        /**
+         * 012 T629 (FR-W51): the item editor's ×½ ×1 ×2 — [factor] times the item as it was logged (×1 = back to it);
+         * an item added in this sheet scales from what is typed.
+         */
+        fun scaleItem(index: Int, factor: Double) = viewModelScope.launch {
+            val form = _state.value.form ?: return@launch
+            val id = form.items.getOrNull(index)?.id ?: return@launch
+            val logged = food.get(form.entryId)?.items?.firstOrNull { it.id == id }
+                ?.let { it.toEditItem(PortionLabel.shown(it.unit, food.portionNamesOf(it.libraryFoodId))) }
+            editItem(index) { item -> item.scaledFrom(logged?.takeIf { it.unit == item.unit } ?: item, factor) }
+        }
+
+        /** ×[factor] of [from] (the item now, or as it was logged), written into this item's amount and values. */
+        private fun EditItem.scaledFrom(from: EditItem, factor: Double): EditItem {
+            val base = PortionMath.multiply(from.current(), factor)
+            val amount = PortionMath.amountOf(base, unit)?.fmt() ?: this.amount
+            return rebased(base).copy(amount = amount, values = values.withNumbers(base))
+        }
+
+        /**
+         * 012 T629 (FR-W51, FR-W52): the item editor's „מחק“ — the item leaves the meal in one save (one journal
+         * group, „נמחק: חומוס“); the meal's last item deletes the meal. Never asks: the change bar undoes it.
+         */
+        fun deleteItem() = viewModelScope.launch {
+            val s = _state.value
+            val form = s.form ?: return@launch
+            val index = s.focusIndex.takeIf { it >= 0 } ?: return@launch
+            if (s.done || s.saving) return@launch
+            if (form.items.size <= 1) {
+                delete()
+                return@launch
+            }
+            setForm(form.copy(items = form.items.filterIndexed { i, _ -> i != index }))
+            _state.update { it.copy(invalid = emptySet()) }
+            saveNow()
         }
 
         fun removeItem(index: Int) = edit { f ->
@@ -680,6 +732,7 @@ class EditEntryViewModel
             const val ENTRY_ID = "entryId"
             const val FORM = "edit_form"
             const val NEW_ITEM = "edit_new_item"
+            const val FOCUS = "edit_focus_item"
             const val MAX_NOTE = 200
             const val UNIT_PIECE = "piece"
             const val UNIT_SERVING = "serving"

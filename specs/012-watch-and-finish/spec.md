@@ -67,7 +67,8 @@ anything it brought, for good (a deleted import never comes back).
   one text link „לחבר את השעון“ → the same permission flow. Hidden for good after it is turned on or dismissed (✕).
 - **FR-W03** Import runs (a) when Kalil comes to the foreground (next to `healthWeights.importIfEnabled()`), (b) when
   the switch is turned on, (c) when the Movement area opens, (d) before a workout reminder fires (FR-W14). Window:
-  the last 7 days. Every run is idempotent.
+  the last 7 days. Every run is idempotent. *(A-7: (a) is built in `MainActivity.onStart`, at most one run per 10 min,
+  not next to the weight import; A-22: (d) runs in `MovementAlarms.post()`.)*
 - **FR-W04** One Kalil workout per Health Connect session: `id = "hc-" + metadata.id` (deterministic). The import is
   **insert-if-absent**: a row with that id that exists — live, edited or deleted (tombstone) — is never overwritten or
   revived. So an edit by the user wins, and a delete is final (US-W3). Tombstones are kept (D-42).
@@ -80,13 +81,16 @@ anything it brought, for good (a deleted import never comes back).
   running, treadmill → RUN · walking, hiking → WALK · strength, weightlifting, calisthenics with weights,
   CrossFit-like (`EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING`) → GYM · yoga, pilates, stretching,
   calisthenics → HOME · everything else (cycling, swimming, tennis, other…) → OTHER. Unknown future constants → OTHER.
+  *(A-17: built as explicit HC constants — "calisthenics with weights" and "CrossFit-like" dropped; `CALISTHENICS` →
+  HOME, HIIT → GYM.)*
 - **FR-W07** Too short to be a workout: sessions under **10 min** are skipped. **Walks under 30 min** are skipped too —
   they already count in walking minutes and steps (D-83), and an auto-detected 12-minute walk should not tick a planned
   workout. (Assumed thresholds, to confirm with the owner at the end — `ops/questions.md`.)
 - **FR-W08** Duplicate of a typed workout (US-W2): a session is **not imported** when a live MANUAL workout exists on
   the same logical day with the same mapped type — the typed one wins (same rule as typed weight vs scale). Different
   type on the same day → imported (he may run and lift on one day). Rule in `:core` (`WatchWorkouts.plan(sessions,
-  existing)`), test-first.
+  existing)`), test-first. *(A-24: typed wins only when the typed row is there first — a run typed after an import keeps
+  both rows, and a deleted typed run lets the watch's copy in on the next import; F66 M3/R3, risks R68 residual.)*
 - **FR-W09** Two sources writing the same session (e.g. Samsung Health and another app both export it): sessions that
   overlap ≥ 50 % of the shorter one and map to the same type are one workout — keep the longer, skip the rest. `:core`,
   test-first.
@@ -117,7 +121,8 @@ anything it brought, for good (a deleted import never comes back).
   awake-in-bed / out-of-bed when stages exist. Result in minutes, or "unknown" when there is no session or the total
   is under 60 min (a nap, or a watch taken off). Pure `:core` `SleepNight.of(...)`, test-first (DST night included).
 - **FR-W32** Read on foreground only, at most once per logical day after 05:00 until a night is found (then not again
-  that day). No background permission for sleep.
+  that day). No background permission for sleep. *(A-16: at most once per 30 min after 05:00 until a night is found;
+  A-33 (T634 R-2): a known night under 6 h is read again, every 30 min, until 14:00.)*
 - **FR-W33** Sleep is **never stored in Room**, never in the backup file, the data repo, crash reports or Claude's
   context. `DeviceLocalStore` keeps only `{logicalDay, minutes}` of the last read night and `{logicalDay}` of the last
   dismissed line (device-only, like D-63 loop stats). A test asserts the backup JSON and the coach context carry no
@@ -135,7 +140,8 @@ anything it brought, for good (a deleted import never comes back).
 ### R — Item rows in Food (D11-06)
 - **FR-W50** Food shows one row per **item** (ux §13.5; 011 mockup 4, approved at T600). A multi-item entry shows its
   items under one light group label („מ-Claude · 13:06“, „כמו אתמול · 08:10“); a single-item entry has no label.
-- **FR-W51** Tap an item → the shared `ItemEditor` for that item (units, ×½ ×1 ×2 kept), with the link
+- **FR-W51** *(Built: Food's one edit sheet, `EditEntrySheet` in item mode (`focusIndex`), not a separate
+  `ItemEditor`; A-32 splits one-item and many-item meals.)* Tap an item → the shared `ItemEditor` for that item (units, ×½ ×1 ×2 kept), with the link
   „כל הארוחה (‎4‎ פריטים)“ → the entry-level editor (time, meal, delete all). Saving an item edit is one journal group.
 - **FR-W52** Selection mode selects **items**; delete / move / copy of selected items. Moving one item of a
   multi-item entry splits it into a new entry in the target meal (same time); the journal records it as one MOVE group
@@ -146,7 +152,8 @@ anything it brought, for good (a deleted import never comes back).
 - **FR-W55** No change to how entries are stored (an entry with its items stays as in schema 6). Rows are a view.
 
 ### A — Add-flow details (D11-10)
-- **FR-W60** Tap an item in the meal tray → the same `ItemEditor` as a sheet; save returns to the tray (P11: one
+- **FR-W60** *(Built per A-32: a one-item entry opens the item editor of the one edit sheet, a multi-item entry the
+  meal editor.)* Tap an item in the meal tray → the same `ItemEditor` as a sheet; save returns to the tray (P11: one
   editor). Tray ✕ stays.
 - **FR-W61** A barcode icon at the search field's trailing end (right in English, left in Hebrew), 48 dp, label „סריקת ברקוד“. The „ברקוד“ button under the list goes away **only if** another door
   to the scanner stays (007 "barcode three ways"; STEP 0 lists them) — P8 two ways, P11 one tool.
@@ -157,14 +164,16 @@ anything it brought, for good (a deleted import never comes back).
 
 ### C — Corrupt-database protection (A-25)
 - **FR-W70** Kalil's Room open helper never deletes a corrupt database. `onCorruption` (the framework default deletes
-  the file) is replaced: the file and its `-wal`/`-shm` are **moved** to `files/corrupt/<timestamp>/` first; the newest
-  3 such folders are kept.
-- **FR-W71** On the next start, if `files/corrupt/` has a folder newer than the last good open, Kalil shows a recovery
+  the file) is replaced: the file and its `-wal`/`-shm` are **moved** to `files/corrupt/<timestamp>/` first; every such
+  folder is kept, none is pruned (Amendment A-1, owner 2026-12-06).
+- **FR-W71** *(A-3: the trigger is the marker `files/corrupt/PENDING` only — no "last good open" time. T634 R-1: the
+  share shows only when the kept copy holds no medication data, and asks first; R-4: restore's reason says "no folder"
+  or "no backup from before".)* On the next start, if `files/corrupt/` has a folder newer than the last good open, Kalil shows a recovery
   screen before anything else (reusing NewerDataScreen's layout and its D-93 FileProvider share):
   „לא הצלחנו לפתוח את הנתונים“ · „שחזר מהגיבוי האחרון“ (the existing restore flow, latest backup preselected) ·
   „שתף עותק לבדיקה“ · „התחל מחדש“ (with a second confirmation; the corrupt copy stays). Never onboarding silently.
 - **FR-W72** `restore-safety/` is excluded from Android Auto Backup (`backup_rules.xml` and
-  `data_extraction_rules.xml`) and keeps only its newest 3 copies.
+  `data_extraction_rules.xml`), and so is `corrupt/` (A-27); every copy in both is kept, none is pruned (Amendment A-1).
 - **FR-W73** `FolderBackupWriter.preserveExisting` reads `source` once (no check-then-read race).
 
 ## Tap budgets (P10)
@@ -183,7 +192,9 @@ anything it brought, for good (a deleted import never comes back).
 - **SC-W2** With every switch off, 1.9.2 behaves exactly as 1.9.1 (regression pins).
 - **SC-W3** No sleep value exists in Room, the backup file, the repo export or the coach context (tests).
 - **SC-W4** A corrupt-database fixture is never deleted, and the recovery screen restores the latest backup.
-- **SC-W5** Fixing one item of a 4-item Claude meal takes 2 taps.
+- **SC-W5** Fixing one item of a 4-item Claude meal takes 2 taps. Measured (A-19, T629): 1.9.1 = 4 taps (meal row → the
+  item's amount field → type → „שמור“; `Pin191.SC_W5`); 1.9.2 = 3 taps including save (item row → type → „שמור“), the
+  field focused on open — ≤ 3 and 1.9.1 − 1 (`T629FoodItemRowsTest`).
 
 ## Risks (to add to docs/risks.md)
 | ID | Risk | Likelihood · Impact | Prevention |

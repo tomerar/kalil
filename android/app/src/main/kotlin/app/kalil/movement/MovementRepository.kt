@@ -5,6 +5,7 @@ import app.kalil.core.habits.WalkGoal
 import app.kalil.core.habits.WalkGoalState
 import app.kalil.core.habits.WalkMinutes
 import app.kalil.core.habits.WorkoutStats
+import app.kalil.core.health.WatchWorkouts
 import app.kalil.core.model.ExerciseUnit
 import app.kalil.core.model.MeasureSource
 import app.kalil.core.model.MicroStatus
@@ -227,6 +228,78 @@ class MovementRepository
                 ),
             )
             return id
+        }
+
+        /**
+         * 012 A-6: edit a workout, typed or from the watch (one editor, P11), as one journaled change. Keeps its `id`,
+         * `source`, `createdAt` and day: an edited watch workout is still from the watch, and its id keeps the watch's
+         * copy from coming in again (FR-W04, FR-W12). False when it is gone (deleted meanwhile).
+         */
+        suspend fun updateWorkout(id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) =
+            changes.record { updateWorkoutNow(id, type, durationMin, distanceM, note) }
+
+        private suspend fun updateWorkoutNow(
+            id: String,
+            type: WorkoutType,
+            durationMin: Int,
+            distanceM: Int?,
+            note: String?,
+        ): Boolean {
+            require(durationMin in 1..MAX_DURATION_MIN) { "duration out of range" }
+            val row = db.workoutLogDao().get(id)?.takeIf { it.deletedAt == null } ?: return false
+            val updated = row.copy(
+                type = type,
+                durationMin = durationMin,
+                distanceM = distanceM?.takeIf { type == WorkoutType.RUN || type == WorkoutType.WALK },
+                note = note?.trim()?.ifBlank { null }?.take(MAX_NOTE),
+            )
+            if (updated == row) return true
+            db.workoutLogDao().upsert(updated.copy(updatedAt = stamps.stamp(row.updatedAt)))
+            return true
+        }
+
+        /**
+         * 012 FR-W04…W10 (A-8, A-10): the watch's sessions become workouts, as one change (the caller sets the source
+         * HEALTH_CONNECT). Planned by `:core` [WatchWorkouts.plan] from every stored row inside this transaction, and
+         * each id is checked again right before its insert, so two runs at once never write a row twice — and an
+         * edited, live or deleted row is never touched (insert-if-absent). Nothing to add = no change. Returns the ids.
+         */
+        suspend fun importWatchWorkouts(sessions: List<WatchWorkouts.Session>): List<String> =
+            changes.record { importWatchWorkoutsNow(sessions) }
+
+        private suspend fun importWatchWorkoutsNow(sessions: List<WatchWorkouts.Session>): List<String> {
+            if (sessions.isEmpty()) return emptyList()
+            val existing = db.workoutLogDao().all().mapNotNull { row ->
+                runCatching { LocalDate.parse(row.logicalDay) }.getOrNull()?.let {
+                    WatchWorkouts.Existing(row.id, it, row.type, row.source, row.deletedAt == null, row.createdAt)
+                }
+            }
+            val planned = WatchWorkouts.plan(sessions, existing, clock.zone(), clock.dayStartHour())
+            return planned.mapNotNull { p ->
+                if (db.workoutLogDao().get(p.id) != null) return@mapNotNull null // A-10: explicit exists-check
+                db.workoutLogDao().upsert(
+                    WorkoutLogEntity(
+                        p.id,
+                        p.startMs, // A-8 (a): createdAt = the session's start
+                        stamps.stamp(),
+                        null,
+                        p.logicalDay.toString(),
+                        p.type,
+                        p.durationMin,
+                        p.distanceM,
+                        p.note?.take(MAX_NOTE),
+                        MeasureSource.HEALTH_CONNECT,
+                    ),
+                )
+                p.id
+            }
+        }
+
+        /** 012 FR-W01: the newest live workout from the watch, for Settings' status line (null = none yet). */
+        fun observeLastWatchWorkout(): Flow<WorkoutLogEntity?> = db.invalidationTracker.createFlow("workout_log").map {
+            db.workoutLogDao().all()
+                .filter { it.deletedAt == null && it.source == MeasureSource.HEALTH_CONNECT }
+                .maxByOrNull { it.createdAt }
         }
 
         /** Every exercise (settings); the seed list is written the first time. */

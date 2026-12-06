@@ -65,8 +65,6 @@ import app.kalil.ui.today.UsualChipsActions
 import app.kalil.ui.today.entryActions
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /**
  * 011 T608 (FR-H20…H23, ux-flows §3): the Food area — the day's full food diary, where food is edited. It shows the
@@ -87,12 +85,21 @@ fun FoodDayRoute(
     /** Review › "Enter manually" and the change bar's „פתח“ open this meal's editor here. */
     editRequest: String? = null,
     onEditRequestHandled: () -> Unit = {},
+    /** 012 T630 (FR-W63): the entries Add food's flow added — tinted for 2 s once, then handled. */
+    highlightRequest: List<String>? = null,
+    onHighlightHandled: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val editor = EntryEditorHost(snackbar, editRequest, onEditRequestHandled)
     val focus = EntryEvents(viewModel, snackbar)
+    LaunchedEffect(highlightRequest) {
+        highlightRequest?.let {
+            if (it.isNotEmpty()) focus.show(it.toSet())
+            onHighlightHandled()
+        }
+    }
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val allSelected by viewModel.allPicked.collectAsStateWithLifecycle()
     val usualChips by viewModel.usualChips.collectAsStateWithLifecycle()
@@ -137,6 +144,7 @@ fun FoodDayRoute(
         onCaptureOnDay = onCaptureOnDay,
         onAddToDay = onAddToDay,
         onOpenEntry = { e -> if (e.needsReview) onOpenReview(e.id) else editor.open(e.id) },
+        onOpenItem = { e, item -> editor.open(e.id, item) },
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCloseDay = { closeDaySheet = state.day },
         onReopenDay = viewModel::reopenDay,
@@ -150,7 +158,7 @@ fun FoodDayRoute(
         allSelected = allSelected,
         focusEntryId = focus.scrollTo,
         onFocused = focus::scrolled,
-        highlightEntryId = focus.highlight,
+        highlightIds = focus.highlight,
         snackbar = snackbar,
     )
     if (calendarSheet) app.kalil.ui.diary.PastDaysRoute(onDismiss = { calendarSheet = false })
@@ -207,6 +215,8 @@ fun FoodDayScreen(
     onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit = { _, _, _ -> },
     onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
+    /** 012 T629 (FR-W51): an item row of a multi-item meal — that item's editor (default: the meal's). */
+    onOpenItem: (EntryUi, String) -> Unit = { e, _ -> onOpenEntry(e) },
     /** The row's ⋮ › „מחק“ and the TalkBack action (FR-H50: never a gesture). */
     onDeleteEntry: (String) -> Unit = {},
     onCloseDay: () -> Unit = {},
@@ -218,7 +228,7 @@ fun FoodDayScreen(
     allSelected: Boolean = false,
     focusEntryId: String? = null,
     onFocused: () -> Unit = {},
-    highlightEntryId: String? = null,
+    highlightIds: Set<String> = emptySet(),
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val past = state.dayOffset > 0
@@ -269,6 +279,7 @@ fun FoodDayScreen(
                     sameAsToday = ahead,
                     onReopen = onReopenDay,
                     copyToToday = if (past) ({ ids, slot -> copyIdsToToday(state, ids, slot, entryActions) }) else null,
+                    onOpenItem = onOpenItem,
                 )
                 items(state.meals, key = { it.slot.name }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
@@ -291,7 +302,7 @@ fun FoodDayScreen(
                         rows,
                         onCraving.takeIf { craving },
                         pastDay = past,
-                        highlightEntryId = highlightEntryId,
+                        highlightIds = highlightIds,
                         aheadDay = ahead,
                         usual = usual.copy(ui = usual.ui?.copy(chips = chips)),
                         onCopyToToday = copyToToday(state, section, entryActions).takeIf { past },
@@ -455,10 +466,8 @@ internal fun DayHeader(
 private fun dayLabel(state: TodayUiState): String = when (state.dayOffset) {
     0 -> stringResource(R.string.day_label_today)
     1 -> stringResource(R.string.day_label_yesterday)
-    else -> runCatching { LocalDate.parse(state.day) }.getOrNull()?.format(
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-    ).orEmpty()
+    else -> runCatching { LocalDate.parse(state.day) }.getOrNull()?.let { app.kalil.ui.components.mediumDate(it) }
+        .orEmpty()
 }
 
 /** ux §3.1: the day's totals (counted entries; a photo waiting for details is 0 until finished, D-75). */

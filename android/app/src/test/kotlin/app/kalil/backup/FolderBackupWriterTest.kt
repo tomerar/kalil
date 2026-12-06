@@ -144,4 +144,24 @@ class FolderBackupWriterTest {
     fun `empty folder has no backup`() {
         assertThat(writer.scan()).isEqualTo(FolderBackupWriter.Scan.None)
     }
+
+    /**
+     * 012 T632 (FR-W73, A-28): `preserveExisting` reads the file it keeps once — the copy is those same bytes. A second
+     * read of the same file returns null here (the file changed or vanished in between): before, `read(source)!!`
+     * threw; now the bytes already read are kept.
+     */
+    @Test
+    fun `FR-W73 A-28 preserveExisting reads the kept file once - a second read returning null changes nothing`() {
+        writer.write(at(7, "theirs"), "2026-11-07")
+        val reads = mutableMapOf<String, Int>()
+        val once = object : BackupFolder by folder {
+            override fun read(path: String): ByteArray? {
+                val n = reads.merge(path, 1, Int::plus)!!
+                return if (n > 1) null else folder.read(path)
+            }
+        }
+        assertThat(FolderBackupWriter(once, inspect).preserveExisting("20261107-130000")).isTrue()
+        assertThat(File(root, "kalil-previous-20261107-130000.json").readText()).isEqualTo(at(7, "theirs"))
+        assertThat(reads["kalil-latest.json"]).isEqualTo(1)
+    }
 }

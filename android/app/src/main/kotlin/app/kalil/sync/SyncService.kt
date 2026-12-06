@@ -117,6 +117,8 @@ class SyncService
         }
 
         suspend fun push(): SyncOutcome = lock.withLock {
+            // 012 A-2 (d): nothing goes to GitHub from a damaged (or freshly emptied) database.
+            if (app.kalil.data.corrupt.CorruptionState.blocked()) return SyncOutcome.NotConfigured
             val state = state()
             if (state == SyncState.NotConfigured || state == SyncState.TokenMissing) return notReady(state)
             val repo = settings.current().dataRepo ?: return SyncOutcome.NotConfigured
@@ -215,6 +217,8 @@ class SyncService
         }
 
         suspend fun pull(): SyncOutcome = lock.withLock {
+            // 012 A-2 (d): no import (Claude messages, coach notes) while the database is marked damaged.
+            if (app.kalil.data.corrupt.CorruptionState.blocked()) return SyncOutcome.NotConfigured
             val state = state()
             if (state == SyncState.NotConfigured || state == SyncState.TokenMissing) return notReady(state)
             val client = client() ?: return notReady(SyncState.TokenMissing)

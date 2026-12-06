@@ -81,7 +81,38 @@ data class EntryUi(
     val grams: Double? = null,
     /** D4-06 (G11): how many food items the meal holds — delete copy counts items. */
     val itemCount: Int = 1,
+    /** 012 T629 (FR-W50): the meal's items when it holds more than one (Food shows one row per item); else empty. */
+    val items: List<ItemUi> = emptyList(),
+    /** 012 T629 (A-20): what the light label over a multi-item meal's rows names. */
+    val group: GroupKind = GroupKind.TIME,
+    /** A-20: the My-foods meal's name when [group] is [GroupKind.MEAL]. */
+    val groupName: String? = null,
+) {
+    /** FR-W50: Food shows this meal as item rows (a meal waiting for review stays one row that opens the review). */
+    val itemRows: Boolean get() = items.size > 1 && !needsReview
+
+    /** A-9: the ids of the rows Food shows for this meal — its items' ids, or the meal's own id. */
+    val rowIds: List<String> get() = if (itemRows) items.map { it.id } else listOf(id)
+
+    /** Every id a row of this meal can be selected by: the meal's and its items' (T634 PT-6, A-9). */
+    val knownIds: List<String> get() = listOf(id) + items.map { it.id }
+}
+
+/** 012 T629 (FR-W50, A-9): one item row in Food, keyed by `food_item.id`. */
+data class ItemUi(
+    val id: String,
+    val name: String,
+    val kcal: Int,
+    val proteinG: Int,
+    val carbsG: Int,
+    val fatG: Int,
+    val qty: Double? = null,
+    val unit: String? = null,
+    val grams: Double? = null,
 )
+
+/** 012 T629 (A-20): a multi-item meal's group label — Claude, a copy, a My-foods meal, else the time only. */
+enum class GroupKind { CLAUDE, COPIED, MEAL, TIME }
 
 data class MealSectionUi(
     val slot: MealSlot,
@@ -404,7 +435,30 @@ class TodayViewModel
 
         /** Swipe-to-delete on Today (U-D-07): soft delete + the usual Undo. */
         fun deleteEntry(id: String) = viewModelScope.launch {
-            food.deleteWithUndo(id)?.let { undoEvents.emit(it) }
+            // 012 T629 (FR-W52): an item row deletes its item (the last one deletes the meal).
+            val parts = partsOf(listOf(id))
+            val event = if (parts.all { it.itemIds == null }) food.deleteWithUndo(id) else food.deleteParts(parts)
+            event?.let { undoEvents.emit(it) }
+        }
+
+        /**
+         * 012 T629 (FR-W52, A-9): what [ids] name on the shown day — a meal by its id, items by theirs (every item of a
+         * meal = the meal). An id the day doesn't show stays a meal id (the repository skips one that isn't live).
+         */
+        private fun partsOf(ids: Collection<String>): List<app.kalil.data.repo.EntryPart> {
+            val wanted = ids.toSet()
+            val entries = state.value.meals.flatMap { it.entries }
+            val known = entries.flatMap { it.knownIds }.toSet()
+            val parts = entries.mapNotNull { e ->
+                val chosen = e.items.map { it.id }.filter { it in wanted }.toSet()
+                when {
+                    e.id in wanted || (chosen.isNotEmpty() && chosen.size == e.items.size) ->
+                        app.kalil.data.repo.EntryPart(e.id)
+                    chosen.isNotEmpty() -> app.kalil.data.repo.EntryPart(e.id, chosen)
+                    else -> null
+                }
+            }
+            return parts + (wanted - known).map { app.kalil.data.repo.EntryPart(it) }
         }
 
         /**
@@ -415,11 +469,13 @@ class TodayViewModel
             viewModelScope.launch {
                 clearSelection()
                 val targets = days.distinct().map { app.kalil.core.food.CopyPlan.Target(it, slot) }
+                // 012 T629 (FR-W52): item rows move or copy their items, a whole part its meal (T634 PT-4: one path).
+                val parts = partsOf(ids)
                 val write: suspend () -> Unit = {
                     val event = when {
                         targets.isEmpty() -> null
-                        copy -> food.copy(ids, targets)
-                        else -> food.move(ids, targets.first())
+                        copy -> food.copyParts(parts, targets)
+                        else -> food.moveParts(parts, targets.first())
                     }
                     event?.let(undoEvents::emit)
                 }
@@ -439,8 +495,15 @@ class TodayViewModel
         fun duplicate(id: String) {
             val action = "duplicate:${showingId()}"
             guarded("duplicate:$id") {
-                val e = state.value.meals.flatMap { it.entries }.firstOrNull { it.id == id } ?: return@guarded
                 val day = java.time.LocalDate.parse(state.value.day)
+                val part = partsOf(listOf(id)).singleOrNull() ?: return@guarded
+                // 012 T629: an item row duplicates its item into the same meal (once per showing, CR-02).
+                if (part.itemIds != null) {
+                    food.copyParts(listOf(part), listOf(app.kalil.core.food.CopyPlan.Target(day)), action)
+                        ?.let(undoEvents::emit)
+                    return@guarded
+                }
+                val e = state.value.meals.flatMap { it.entries }.firstOrNull { it.id == id } ?: return@guarded
                 food.copyOnce(action, listOf(e.id), app.kalil.core.food.CopyPlan.Target(day))?.let(undoEvents::emit)
             }
         }
@@ -482,7 +545,10 @@ class TodayViewModel
         /** The selected meals of the shown day (empty = not selecting); kept across rotation with the view model. */
         val selection: StateFlow<Set<String>> by lazy {
             // Lazy: [state] is declared further down. A meal gone meanwhile (Undo, sync) simply drops out.
-            combine(picked, state) { p, s -> p.ids intersect s.meals.flatMap { m -> m.entries.map { it.id } }.toSet() }
+            combine(picked, state) { p, s ->
+                p.ids intersect
+                    s.meals.flatMap { m -> m.entries.flatMap { it.knownIds } }.toSet()
+            }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptySet())
         }
 
@@ -543,23 +609,30 @@ class TodayViewModel
 
         /** The meal header's checkbox: the whole meal in, or (when it is all in already) out. */
         fun toggleMeal(slot: MealSlot) {
-            val ids = state.value.meals.firstOrNull { it.slot == slot }?.entries?.map { it.id }.orEmpty().toSet()
+            // 012 T629: the meal's rows — items of a multi-item meal, else each meal.
+            val ids = state.value.meals.firstOrNull {
+                it.slot == slot
+            }?.entries?.flatMap { it.rowIds }.orEmpty().toSet()
             picked.update { Selection(if (it.ids.containsAll(ids)) it.ids - ids else it.ids + ids) }
         }
 
-        fun selectAll() = picked.update { Selection(dayIds(), all = true) }
+        fun selectAll() = picked.update {
+            Selection(state.value.meals.flatMap { m -> m.entries.flatMap { e -> e.rowIds } }.toSet(), all = true)
+        }
 
         fun clearSelection() = picked.update { Selection() }
 
-        private fun dayIds() = state.value.meals.flatMap { m -> m.entries.map { it.id } }.toSet()
+        /** Every id a row of the shown day can select by: meals and their items (012 T629). */
+        private fun dayIds() = state.value.meals.flatMap { m -> m.entries.flatMap { it.knownIds } }.toSet()
 
         private fun takeSelection(): List<String> =
             (picked.value.ids intersect dayIds()).toList().also { clearSelection() }
 
         /** Bottom bar Delete: every selected meal, one Undo for the batch ("נמחקו N פריטים · בטל"). */
         fun deleteSelected() = viewModelScope.launch {
-            val ids = takeSelection().ifEmpty { return@launch }
-            food.softDeleteMany(ids)?.let(undoEvents::emit)
+            // 012 T629 (FR-W52): selected items go from their meal, a whole part deletes its meal (T634 PT-4, PT-5).
+            val parts = partsOf(takeSelection().ifEmpty { return@launch })
+            food.deleteParts(parts)?.let(undoEvents::emit)
         }
 
         /** 007 T520/T525: the saves to My foods Today starts (selection, the quick snackbar) — one writer. */
@@ -567,7 +640,14 @@ class TodayViewModel
 
         /** Bottom bar "Save to My foods": the selected meals' items become one food named [name] ([TodaySaves]). */
         fun saveSelectedAsMeal(name: String) = viewModelScope.launch {
-            val entries = takeSelection().mapNotNull { food.get(it) }.filter { it.counts }
+            val parts = partsOf(takeSelection())
+            // 012 T629: the selected items only (a whole meal = all of its items).
+            val entries = parts.mapNotNull { p ->
+                food.get(p.entryId)?.let { e ->
+                    p.itemIds?.let { ids -> e.copy(items = e.items.filter { it.id in ids }) }
+                        ?: e
+                }
+            }.filter { it.counts }
             if (entries.isEmpty() || name.isBlank()) return@launch
             saves.selection(name, entries.flatMap { e -> e.items.map(app.kalil.food.LibraryComponent::of) })
         }
@@ -619,6 +699,7 @@ class TodayViewModel
                 DayData(day, minute, entries, w, row, off, before, app.kalil.core.food.DrinkCups.week(byDay, date))
             }
         }.combine(library.observePortionNames()) { d, portions -> d.copy(portions = portions) }
+            .combine(library.observeMealNames()) { d, names -> d.copy(mealNames = names) }
 
         /** T414a: his cups and "+ last" (the drinks of the last 14 days). */
         private val drinks: Flow<Pair<List<app.kalil.core.food.Cup>, app.kalil.core.food.DrinkLogRef?>> = combine(
@@ -832,6 +913,8 @@ class TodayViewModel
             val week: List<Int> = emptyList(),
             /** T464: each live library food's portion names (a logged count shows its name only while listed). */
             val portions: Map<String, Set<String>> = emptyMap(),
+            /** 012 T629 (A-20): My-foods meals' names (a logged meal's group label). */
+            val mealNames: Map<String, String> = emptyMap(),
         ) {
             val waterMl: Int get() = water.sumOf { it.ml }
         }
@@ -871,7 +954,7 @@ class TodayViewModel
                     w.endMin,
                     TodayRules.slotState(w, d.minute, entries.meals().isNotEmpty() || w.slot in skipped),
                     entries.kcal(),
-                    entries.ui(d.portions),
+                    entries.ui(d),
                     yesterdayIds = again[w.slot].orEmpty(),
                     skipped = w.slot in skipped,
                 )
@@ -879,7 +962,7 @@ class TodayViewModel
             val windowSlots = windows.map { it.slot }.toSet()
             val other = d.entries.filter { it.entry.mealSlot !in windowSlots }
             val otherSection = listOfNotNull(
-                MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui(d.portions))
+                MealSectionUi(MealSlot.OTHER, null, null, SlotState.LOGGED, other.kcal(), other.ui(d))
                     .takeIf { other.isNotEmpty() },
             )
             // 008 A-4: a meal he said he didn't eat is answered too (no hero, no reminder, no snap chip).
@@ -1100,14 +1183,20 @@ class TodayViewModel
 
         private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.roundKcal()
 
-        private fun List<EntryWithItems>.ui(portions: Map<String, Set<String>>) =
+        private fun List<EntryWithItems>.ui(d: DayData) =
             sortedBy { it.entry.loggedAt }.map { e ->
                 val single = e.items.singleOrNull()
+                val group = groupOf(e, d.mealNames)
                 EntryUi(
+                    // 012 T629 (FR-W50): a meal of several items lists them (rows keyed by item id, A-9).
+                    items = e.items.takeIf { it.size > 1 }?.sortedBy { it.createdAt }
+                        ?.map { it.ui(d.portions) }.orEmpty(),
+                    group = group.first,
+                    groupName = group.second,
                     qty = single?.qty,
                     // T464: a portion name that left its food (or has no food) reads "serving"; the grams stay.
                     unit = single?.let {
-                        app.kalil.core.food.PortionLabel.shown(it.unit, it.libraryFoodId?.let(portions::get))
+                        app.kalil.core.food.PortionLabel.shown(it.unit, it.libraryFoodId?.let(d.portions::get))
                     },
                     grams = single?.grams,
                     itemCount = e.items.size,
@@ -1135,6 +1224,29 @@ class TodayViewModel
                     },
                 )
             }
+
+        private fun app.kalil.data.entity.FoodItemEntity.ui(portions: Map<String, Set<String>>) = ItemUi(
+            id = id,
+            name = name,
+            kcal = kcal.roundKcal(),
+            proteinG = proteinG.toInt(),
+            carbsG = carbsG.toInt(),
+            fatG = fatG.toInt(),
+            qty = qty,
+            unit = app.kalil.core.food.PortionLabel.shown(unit, libraryFoodId?.let(portions::get)),
+            grams = grams,
+        )
+
+        /** 012 T629 (A-20): Claude → „מ-Claude“; a copy → „הועתק“; a My-foods meal → its name; else the time only. */
+        private fun groupOf(e: EntryWithItems, mealNames: Map<String, String>): Pair<GroupKind, String?> {
+            val meal = e.items.map { it.libraryFoodId }.distinct().singleOrNull()?.let(mealNames::get)
+            return when {
+                e.entry.source == FoodSource.CLAUDE || e.entry.claudeRef != null -> GroupKind.CLAUDE to null
+                e.entry.copiedFromId != null -> GroupKind.COPIED to null
+                e.entry.source == FoodSource.LIBRARY && meal != null -> GroupKind.MEAL to meal
+                else -> GroupKind.TIME to null
+            }
+        }
 
         companion object {
             /** 006 FR-B13: at most this many chips under a meal. */

@@ -327,6 +327,30 @@ Spec, colours and the generator: `docs/brand/README.md`.
   button; the last change of the flow shows as a second line with „בטל“ (the change bar is not stacked on it). Tap expands it to a list of the
   items added in this flow, each with an ✕ (a journaled delete). The row "+" (`IconButton`, 48 dp) turns into ✓
   for 1 s with `HapticFeedbackType.Confirm` (Part A §D).
+  **Built in 1.9.2 (012 T630, FR-W60…W63, A-32):** a tap on an item edits it (one tap from the expanded tray, a
+  `Role.Button` row with the click label „ערוך“): a one-item entry opens the item editor of Food's one edit sheet, a
+  multi-item entry the meal editor; both close back onto the tray. The ✕ stays.
+- **„סרוק עוד“** (012 FR-W62, `MealTray.ScanMore`): after a barcode log of the flow, a `FilledTonalButton`
+  (QrCodeScanner icon, 48 dp, full width) is the tray's first line, above the meal line, for 10 s — the timer only
+  (another tray action leaves it); with TalkBack on it never times out (WCAG 2.2.1). It opens the scanner again.
+- **Field scan icon** (012 FR-W61, A-31): Add food's search field ends with an `IconButton` (`QrCodeScanner`, label
+  „סריקת ברקוד“, 40 dp icon in a 48 dp target; right in English, left in Hebrew). Add food's „ברקוד“ method button is
+  gone; Food's "+" sheet keeps „ברקוד“ (P8 second way).
+- **Food item rows** (012 FR-W50…W54, T629): a counted meal of 2+ items shows one row per item (keyed by item id, same
+  row language as entry rows) under a group label: `labelMedium`, `onSurfaceVariant`, „מ-Claude · 13:06“ /
+  „הועתק · …“ / a My-foods meal's name / the time only, each part bidi-isolated. TalkBack reads the label, then each
+  item as one sentence („חומוס, 180 קלוריות, מ-Claude“). A one-item meal and a waiting photo keep the entry row.
+- **Home sleep line** (012 FR-W34, `ui/today/SleepLineCard.kt`): one quiet line under the header, below the backup
+  banner and above the hero — `surfaceContainerHigh`, shape `large`, a decorative `Rounded.Bedtime` 20 dp icon
+  (`onSurfaceVariant`), `bodyMedium` text with the time as one LTR run, ✕ „הסתר להיום“ in a 48 dp target. Not the
+  mockup's warm tint: the surface tone is calmer and works in both themes. Never a notification, never a number to fix.
+- **Watch mark** (012 FR-W12, `ui/movement/WorkoutsCard.kt`): an imported workout row shows `Outlined.Watch` 16 dp
+  (decorative) + „מהשעון“ after its duration and its start time after the date (`day_and_time`); TalkBack reads the
+  row as one sentence („ריצה, 32 דקות, 5.1 ק״מ, מהשעון“). Typed rows look as before.
+- **`CorruptDataScreen`** (012 FR-W71, `ui/corrupt/`): NewerDataScreen's layout — `headlineSmall` heading, body, a
+  filled restore button (56 dp; disabled with its reason in `onSurfaceVariant`: no folder / no backup from before),
+  an outlined „שתף עותק לבדיקה“ shown only when the kept copy holds no medication data, behind a confirm dialog
+  (T634 R-1), and a text button „התחל מחדש“ with its own confirm. Result lines are polite live regions.
 - **`ChangesSheet`** (`ui/changes/ChangesSheet.kt`): `ModalBottomSheet` (predictive back built in; drag handle
   32×4 dp in a 48 dp target; top corners 28 dp), day chips +
   filter chips (`FilterChip`), rows = time (`labelMedium`, tabular) · sentence · source line · `TextButton` „בטל“.
@@ -614,3 +638,5 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
 - **v2.4** (2026-12-03): §P P14 calm home and safe changes: AreaCard, ChangeBar, MealTray, ChangesSheet, no
   destructive gestures, 4-item bottom bar, 011 tap budgets (011, D-86…D-90).
 - **v2.5** (2026-12-05): §Q the Kalil bubble, P16 calm brand and colourful data, brand tokens for the „קליל“ theme; §N superseded (013, D-99/D-100).
+- **v2.6** (2026-12-06): §P 1.9.2 components as built (012, drift D12-05): MealTray tap-to-edit, „סרוק עוד“, the field
+  scan icon, Food item rows + group label, the home sleep line, the watch mark, `CorruptDataScreen`.

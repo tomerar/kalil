@@ -39,6 +39,11 @@ class MainActivity : AppCompatActivity() {
     /** T583 (A-6): reminders re-arm when notifications become allowed again (no system broadcast for a grant). */
     @Inject lateinit var alarms: app.kalil.notify.AlarmCoordinator
 
+    /** 012 FR-W03 (a), A-7: workouts from the watch come in when Kalil comes to the foreground. */
+    @Inject lateinit var watchWorkouts: app.kalil.health.HealthConnectWorkouts
+
+    @Inject lateinit var watchSleep: app.kalil.health.HealthConnectSleep
+
     /** Set in onCreate: a newer Kalil's data is on the phone — nothing touches the database. */
     private var newerData = false
 
@@ -70,6 +75,11 @@ class MainActivity : AppCompatActivity() {
     )
 
     private fun handle(intent: android.content.Intent?) {
+        // 012 A-13: Health Connect's "why does Kalil read this" opens Settings › Health, which says it.
+        HealthRationale.section(intent?.action)?.let { section ->
+            settingsSection.value = (settingsSection.value.first + 1) to section
+            return
+        }
         when (intent?.action) {
             // 003 T351: whatever was shared goes to the review screen; it says plainly if it isn't a Claude meal.
             android.content.Intent.ACTION_SEND -> {
@@ -132,6 +142,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        if (app.kalil.data.corrupt.CorruptionState.marked(filesDir)) return // 012 A-2: the recovery screen is shown
         handle(intent)
     }
 
@@ -150,75 +161,105 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) {
-            newerData = true
+        // 012 A-2, A-3: the damage marker alone decides the recovery screen — at start and mid-session. F70 M1: it
+        // comes before the newer-data screen, which shows once the marker is cleared.
+        val corruption = app.kalil.data.corrupt.CorruptionState
+        corruption.attach(filesDir)
+        newerData = app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)
+        if (newerData && !corruption.marked(filesDir)) {
             setContent { KalilTheme { app.kalil.ui.NewerDataScreen() } }
             return
         }
-        if (savedInstanceState == null) handle(intent) else restoreRequests(savedInstanceState)
+        if (savedInstanceState == null) {
+            if (!corruption.marked(filesDir)) handle(intent)
+        } else {
+            restoreRequests(savedInstanceState)
+        }
         setContent {
-            val appearance by settings.appearanceFlow.collectAsState(initial = null)
-            val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
-            val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
-            val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
-            KalilTheme(
-                darkTheme = when (a.mode) {
-                    "LIGHT" -> false
-                    "DARK" -> true
-                    else -> systemDark
-                },
-                theme = app.kalil.ui.theme.KalilThemeName.valueOf(a.theme),
-                contrast = app.kalil.ui.theme.resolveContrast(a.contrast, this),
+            val damaged by corruption.observe(filesDir).collectAsState(initial = corruption.marked(filesDir))
+            when {
+                damaged -> KalilTheme { app.kalil.ui.corrupt.CorruptDataRoute(onRecovered = ::recovered) }
+                newerData -> KalilTheme { app.kalil.ui.NewerDataScreen() } // the marker was cleared over newer data
+                else -> AppContent()
+            }
+        }
+    }
+
+    /** The app itself: Today or onboarding, in the chosen appearance. */
+    @androidx.compose.runtime.Composable
+    private fun AppContent() {
+        val appearance by settings.appearanceFlow.collectAsState(initial = null)
+        val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+        val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
+        val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
+        KalilTheme(
+            darkTheme = when (a.mode) {
+                "LIGHT" -> false
+                "DARK" -> true
+                else -> systemDark
+            },
+            theme = app.kalil.ui.theme.KalilThemeName.valueOf(a.theme),
+            contrast = app.kalil.ui.theme.resolveContrast(a.contrast, this),
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.kalil.ui.theme.LocalReduceMotion provides a.reduceMotion,
+                app.kalil.ui.theme.LocalThemeReveal provides reveal,
             ) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    app.kalil.ui.theme.LocalReduceMotion provides a.reduceMotion,
-                    app.kalil.ui.theme.LocalThemeReveal provides reveal,
-                ) {
-                    Box(Modifier.fillMaxSize().dismissKeyboardOnTapOutside()) {
-                        // Local DataStore read (no network) — Today, or onboarding at the saved step (SM-F-01).
-                        val start by produceState<Start?>(null) {
-                            value = Start(
-                                app.kalil.ui.onboarding.onboardingStart(
-                                    settings.current().onboardingDone,
-                                    settings.onboardingProgress(),
-                                    folderAccessOk(),
-                                ),
-                            )
-                        }
-                        when (val s = start) {
-                            null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                            else -> KalilApp(
-                                startInOnboarding = s.onboarding != null,
-                                onboardingResume = s.onboarding,
-                                openFeedRequest = openFeed.intValue,
-                                openProgressRequest = openProgress.intValue,
-                                snapRequest = snap.value,
-                                snapNowRequest = snapNow.intValue,
-                                closeDayRequest = closeDay.value,
-                                claudeMealRequest = claudeMeal.intValue,
-                                weightRequest = weight.intValue,
-                                settingsRequest = settingsSection.value,
-                            )
-                        }
-                        app.kalil.ui.theme.ThemeRevealOverlay(reveal)
+                Box(Modifier.fillMaxSize().dismissKeyboardOnTapOutside()) {
+                    // Local DataStore read (no network) — Today, or onboarding at the saved step (SM-F-01).
+                    val start by produceState<Start?>(null) {
+                        value = Start(
+                            app.kalil.ui.onboarding.onboardingStart(
+                                settings.current().onboardingDone,
+                                settings.onboardingProgress(),
+                                folderAccessOk(),
+                            ),
+                        )
                     }
+                    when (val s = start) {
+                        null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        else -> KalilApp(
+                            startInOnboarding = s.onboarding != null,
+                            onboardingResume = s.onboarding,
+                            openFeedRequest = openFeed.intValue,
+                            openProgressRequest = openProgress.intValue,
+                            snapRequest = snap.value,
+                            snapNowRequest = snapNow.intValue,
+                            closeDayRequest = closeDay.value,
+                            claudeMealRequest = claudeMeal.intValue,
+                            weightRequest = weight.intValue,
+                            settingsRequest = settingsSection.value,
+                        )
+                    }
+                    app.kalil.ui.theme.ThemeRevealOverlay(reveal)
                 }
             }
         }
+    }
+
+    /** 012 A-2 (f): restored or started over — the app starts what it held back (once per process). */
+    private fun recovered() {
+        if (newerData) return // the newer-data screen follows; nothing starts (G6)
+        (application as? KalilApplication)?.start()
     }
 
     override fun onStart() {
         super.onStart()
         selectedDay.onAppStart()
         if (app.kalil.data.DatabaseVersionGuard.isNewerThanApp(this)) return
+        if (app.kalil.data.corrupt.CorruptionState.marked(filesDir)) return // 012 A-2: nothing reads or imports
         syncScheduler.pullNow() // fresh Claude messages on app open (no-op until sync is set up)
+        // 012 FR-W03 (a), A-7: the watch's workouts, at most once per 10 min (off = nothing is read, SC-W2).
+        lifecycleScope.launch { watchWorkouts.onForeground() }
+        // 012 FR-W32, A-16: last night's sleep, after 05:00, at most once per 30 min (kept in memory only, FR-W33).
+        lifecycleScope.launch { watchSleep.onForeground() }
     }
 
     override fun onResume() {
         super.onResume()
         // T583 (A-6): back in the foreground, from the permission dialog or from system settings — if what can be
         // shown changed (notifications or a channel turned on/off), one recompute re-arms or drops the reminders.
-        if (!newerData) {
+        if (!newerData && !app.kalil.data.corrupt.CorruptionState.marked(filesDir)) {
             lifecycleScope.launch {
                 runCatching { alarms.recompute(onlyIfNotifyChanged = true) }
                     .onFailure { app.kalil.util.KLog.w("KalilAlarms", "resume recompute failed", it) }
@@ -240,5 +281,16 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_SNAP_NOW = "request_snap_now"
         private const val KEY_CLOSE_DAY = "request_close_day"
         private const val KEY_CLOSE_DAY_DAY = "request_close_day_day"
+    }
+}
+
+/** 012 A-13: Health Connect's permission-rationale and permission-usage intents open Settings › Health. */
+internal object HealthRationale {
+    const val ACTION_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+    const val ACTION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
+
+    fun section(action: String?): app.kalil.ui.navigation.SettingsSection? = when (action) {
+        ACTION_RATIONALE, ACTION_USAGE -> app.kalil.ui.navigation.SettingsSection.HEALTH
+        else -> null
     }
 }

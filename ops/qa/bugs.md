@@ -2,6 +2,39 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-109 A partial night read early locked in a false "short night" line until 14:00 — S3 — status: verified
+Flow: F68 (shape: interruption — the watch syncs late)  ·  Build: 1.9.2 T627 (fresh review R-2, T634)
+Steps: sleep switch on; at 05:10 Kalil opens while the watch has synced only 23:00–02:30; the rest syncs at 05:30.
+Expected: the night is read again and the full 7 h replaces the 3:30 (no line).  Actual: once any night ≥ 60 min was
+known for today, A-16 stopped reading for the day, so home said „ישנת 3:30 שעות…“ until 14:00.
+Fix: `:core` `SleepLine.readAgain` — a known night under 6 h is read again every 30 min until 14:00; a full night stops
+(A-33). Regression tests: T627SleepReadTest „R-2 a partial night read early is replaced by the full night later…“ and
+the A-16 timing test (red → green), SleepLineTest R-2 ×3.
+
+### BUG-108 A photo waiting for review, selected together with an item row, stayed behind on Move — S3 — status: verified
+Flow: F69 (shape: mixed)  ·  Build: 1.9.2 T629 (ponytail review PT-4, T634)
+Steps: Food › select a „צלם לאחר כך“ photo row and one item row of a Claude meal › Move to dinner.
+Expected: both move.  Actual: a mixed selection went to `FoodRepository.moveParts`, which skipped a part with no items,
+so the photo stayed in lunch (a selection of whole meals only went through `move()` and worked).
+Fix: `moveParts` takes a part naming no items as its whole meal, even with none yet (as `deleteParts` does); `move()`
+delegates to it and Today's selection always uses the parts path (one writer path). Regression test:
+T629EntryPartsTest „BUG-108 PT-4 a waiting photo selected with an item row - both move…“ (red → green).
+
+### BUG-107 A share test of the corrupt copy left FileProvider's cached roots behind — the next crash-report share failed — S4 — status: verified
+Flow: F70 (shape: recovery; test isolation)  ·  Build: 1.9.2 T631 (caught by the T632 full gate)
+Steps: full unit run — `F70CorruptDatabaseTest` (share via the FileProvider) runs before `T593PrivateStorageTest`.
+Expected: each test resolves its own `files/` roots.  Actual: FileProvider's static `sCache` kept the F70 test's
+data dir, so T593's `CrashLog.shareIntent` threw "Failed to find configured root". Test-only: the app has one data dir.
+Fix: `F70CorruptDatabaseTest` clears the cache before and after each test (`clearFileProviderCache`, as F15PolishTest).
+Regression test: T593PrivateStorageTest after F70CorruptDatabaseTest in one run (red → green).
+
+### BUG-106 The Hebrew TalkBack sentence of a one-minute watch workout could crash its formatter — S3 — status: verified
+Flow: F66 (shape: edge, a11y)  ·  Build: 1.9.2 T625 (caught by the T626 full gate)
+Steps: a watch workout edited to 1 minute, TalkBack on its row in Hebrew.
+Expected: „ריצה, 1 דקה, 5.1 ק״מ, מהשעון“.  Actual: the `one` item said „דקה אחת“ without `%2$d`, so its arguments
+were not consecutive; `StringParityTest.everyFormattedStringFormatsWithDummyArguments` failed.
+Fix: both `workout_watch_a11y*` Hebrew `one` items keep `%2$d` („%2$d דקה“). Regression test: StringParityTest (red → green).
+
 ### BUG-105 The same item read 306 kcal on the review and the planned snacks, 307 in the tray — S4 — status: verified
 Flow: F05 review, F37 add food, F61 tray, craving card (shape: edge)  ·  Build: 1.9.1 finish (fresh review 3 RX3)
 Steps: an item of 306.6 kcal (a scaled portion) on the review screen, its Confirm total or a planned snack.

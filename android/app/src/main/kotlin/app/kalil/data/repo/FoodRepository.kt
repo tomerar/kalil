@@ -82,6 +82,12 @@ data class NewItem(
     )
 }
 
+/**
+ * 012 T629 (A-9): a meal, or some of its items, as a row selection names it — [itemIds] null = the whole meal. Rows
+ * and selection are keyed by ids (`food_entry.id`, `food_item.id`), never an index.
+ */
+data class EntryPart(val entryId: String, val itemIds: Set<String>? = null)
+
 data class EntryWithItems(val entry: FoodEntryEntity, val items: List<FoodItemEntity>) {
     /** Content fingerprint: any change (even within the same millisecond) gives a new version (T253). */
     fun version(): Long {
@@ -947,48 +953,116 @@ class FoodRepository
          * clock time there); off-schedule recomputed. One [UndoEvent.Moved] puts the whole batch back. Null = nothing
          * moved (none live, or the day is more than a week ahead).
          */
-        suspend fun move(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Moved? = write {
-            val moved = entryIds.distinct().mapNotNull { liveGet(it) }.mapNotNull { e ->
-                placement(e.entry, target)?.let { p ->
-                    saveRows(withOffSchedule(e.entry, e.entry.placed(p)), e.items)
-                    e
-                }
-            }
-            moved.takeIf { it.isNotEmpty() }?.let { UndoEvent.Moved(it) }
-        }
+        suspend fun move(entryIds: List<String>, target: CopyPlan.Target): UndoEvent.Moved? =
+            moveParts(entryIds.distinct().map { EntryPart(it) }, target) // T634 PT-4: one writer path for a move
 
         /**
          * G11 "העבר את הפריט": the item leaves its meal for a new meal at [target]. The only item of a meal moves the
          * whole meal. One Undo puts it back. Null = no such live item, or the day is too far ahead.
          */
-        suspend fun moveItem(entryId: String, itemId: String, target: CopyPlan.Target): UndoEvent.Moved? = write {
-            val source = liveGet(entryId)
-            val item = source?.items?.firstOrNull { it.id == itemId }
-            val p = source?.let { placement(it.entry, target) }
-            when {
-                source == null || item == null || p == null -> null
-                source.items.size == 1 -> {
+        suspend fun moveItem(entryId: String, itemId: String, target: CopyPlan.Target): UndoEvent.Moved? =
+            moveParts(listOf(EntryPart(entryId, setOf(itemId))), target)
+
+        /**
+         * 012 T629 (FR-W52, A-9): [moveItem] for several items and meals at once — each part's chosen items leave
+         * their meal together as ONE new meal at [target] (same moment rules as a move); a part holding every item of
+         * its meal moves the meal itself, and so does a part naming no items — even a meal with none yet, a photo
+         * waiting for review (T634 PT-4, as [deleteParts]). One transaction, one journal group (its revert re-joins
+         * them), one Undo. Null = nothing moved.
+         */
+        suspend fun moveParts(parts: List<EntryPart>, target: CopyPlan.Target): UndoEvent.Moved? = write {
+            val before = mutableListOf<EntryWithItems>()
+            val created = mutableListOf<String>()
+            parts.distinctBy { it.entryId }.forEach { part ->
+                val source = liveGet(part.entryId) ?: return@forEach
+                val chosen = part.chosen(source)
+                val p = placement(source.entry, target)
+                val whole = part.itemIds == null || (chosen.isNotEmpty() && chosen.size == source.items.size)
+                if ((chosen.isEmpty() && !whole) || p == null) return@forEach
+                before += source
+                if (whole) {
                     saveRows(withOffSchedule(source.entry, source.entry.placed(p)), source.items)
-                    UndoEvent.Moved(listOf(source))
-                }
-                else -> {
-                    saveRows(source.entry, source.items.filter { it.id != itemId })
-                    val now = clock.nowMillis()
+                } else {
+                    saveRows(source.entry, source.items - chosen.toSet())
                     val split = source.entry.placed(p).copy(
                         id = DayClock.newId(),
-                        createdAt = now,
+                        createdAt = clock.nowMillis(),
                         note = null,
                         claudeRef = null,
                         claudeFingerprint = null,
                         importedAt = null,
                         offSchedule = false,
                     )
-                    // T420b: the item keeps its id, so a drink it owns (G13) moves with it and comes back on Undo.
-                    saveRows(split, listOf(item.copy(entryId = split.id)))
-                    UndoEvent.Moved(listOf(source), createdIds = listOf(split.id))
+                    // T420b: each item keeps its id, so a drink it owns (G13) moves with it and comes back on Undo.
+                    saveRows(split, chosen.map { it.copy(entryId = split.id) })
+                    created += split.id
                 }
             }
+            before.takeIf { it.isNotEmpty() }?.let { UndoEvent.Moved(it, createdIds = created) }
         }
+
+        /**
+         * 012 T629 (FR-W52, A-9): copies the chosen items of each part ([copy]'s rules: new ids, `copiedFromId`, no
+         * Claude ref) to every one of [targets]; a whole part is copied as its meal. [actionId] (Duplicate, CR-02)
+         * makes the copies' ids stable, so a second tap writes nothing. One group, one Undo; null = nothing copied.
+         */
+        suspend fun copyParts(
+            parts: List<EntryPart>,
+            targets: List<CopyPlan.Target>,
+            actionId: String? = null,
+        ): UndoEvent.Copied? = write {
+            val sources = parts.distinctBy { it.entryId }.mapNotNull { part ->
+                liveGet(part.entryId)?.takeIf { it.counts }?.let { e -> e.copy(items = part.chosen(e)) to e }
+            }.filter { (chosen, _) -> chosen.items.isNotEmpty() }
+            val newIds = targets.distinct().flatMap { target ->
+                sources.mapNotNull { (chosen, whole) ->
+                    val partial = chosen.items.size != whole.items.size
+                    val once = actionId?.let { a -> onceId(a, "${target.day}:${chosen.items.joinToString { it.id }}") }
+                    if (once != null && entries.get(once) != null) return@mapNotNull null
+                    placement(chosen.entry, target)?.let { p ->
+                        copyRows(chosen, p, once ?: DayClock.newId(), partial = partial) { item ->
+                            once?.let { onceId(it, item) } ?: DayClock.newId()
+                        }
+                    }
+                }
+            }
+            newIds.takeIf { it.isNotEmpty() }?.let { UndoEvent.Copied(it) }
+        }
+
+        /**
+         * 012 T629 (FR-W52, A-9): deletes the chosen items of each part — the item-remove path of the edit sheet
+         * ([saveRows] without them; a linked drink goes with its item, G13) — and a part holding every item of its
+         * meal deletes the meal ([softDeleteMany]'s way, so the last item of a meal deletes the meal). One group, one
+         * Undo; null = nothing deleted.
+         */
+        suspend fun deleteParts(parts: List<EntryPart>): UndoEvent? = write {
+            val wholes = mutableListOf<String>()
+            val trimmed = mutableListOf<EntryWithItems>()
+            parts.distinctBy { it.entryId }.forEach { part ->
+                val e = liveGet(part.entryId) ?: return@forEach
+                val chosen = part.chosen(e)
+                when {
+                    part.itemIds == null || chosen.size == e.items.size -> {
+                        setDeleted(e.entry.id, deleted = true)
+                        wholes += e.entry.id
+                    }
+                    chosen.isNotEmpty() -> {
+                        saveRows(e.entry, e.items - chosen.toSet())
+                        trimmed += e
+                    }
+                }
+            }
+            when {
+                trimmed.isEmpty() -> wholes.takeIf { it.isNotEmpty() }?.let { UndoEvent.DeletedMany(it) }
+                wholes.isEmpty() && trimmed.size == 1 -> UndoEvent.Edited(trimmed.single())
+                // Only the journal revert undoes a mix; this legacy shape puts the trimmed meals back.
+                else -> UndoEvent.Moved(trimmed)
+            }
+        }
+
+        /** The items of [e] this part names (every live item when it names none). */
+        private fun EntryPart.chosen(e: EntryWithItems): List<FoodItemEntity> =
+            itemIds?.let { ids -> e.items.filter { it.id in ids } } ?: e.items
 
         /**
          * T402 copy (G19): new ids, placed by CopyPlan, `copiedFromId` = the source, Claude ref and fingerprint null
@@ -1027,6 +1101,8 @@ class FoodRepository
             e: EntryWithItems,
             p: CopyPlan.Placement,
             id: String = DayClock.newId(),
+            /** 012 T629: only some of the meal's items — only their own drinks are copied. */
+            partial: Boolean = false,
             itemId: (String) -> String = { DayClock.newId() },
         ): String {
             val now = clock.nowMillis()
@@ -1041,7 +1117,8 @@ class FoodRepository
             )
             val ids = e.items.associate { it.id to itemId(it.id) }
             saveRows(copy, e.items.map { it.copy(id = ids.getValue(it.id), entryId = copy.id, createdAt = now) })
-            drinks.copyFor(e.entry.id, copy, ids) // T420b (T414 follow-up): a copied latte is a copied drink too
+            // T420b (T414 follow-up): a copied latte is a copied drink too
+            drinks.copyFor(e.entry.id, copy, ids, partial)
             return copy.id
         }
 
