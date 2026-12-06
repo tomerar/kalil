@@ -3694,3 +3694,20 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   the first frame a person sees); re-recorded, identical bytes expected in every order. Goldens: `components_bubble_*` and
   `components_empty_bubble_*` (8 + 8, new), looked at light/dark/he/en/200 %. ThemeQualityTest: one T642 test renamed
   for ktlint's line length (no assertion changed).
+- T644 icon, splash, notifications (FR-B01…B03, A-14, A-27, SC-B1): `res/values-v31/themes.xml` (`windowSplashScreenBackground`
+  = `kalil_splash_background` #0F3B30; no splash library; API 29–30 unchanged). `ui/ColdStartBlink.kt`: launcher cold start
+  only (`ACTION_MAIN` + `CATEGORY_LAUNCHER`, fresh activity, once per process), not in onboarding, none under reduce-motion,
+  frame #1 → closed eyes → frame #1 → fade = 480 ms, no pointer input, semantics cleared (test tags only); wired in
+  `MainActivity.AppContent` (a candidate keeps the splash ink until the start screen is known). The blink frame
+  `ic_launcher_foreground_blink.webp` × 5 densities comes from `export_bubble.py` (+ `icon-foreground-blink.png` input,
+  lock regenerated, `--check` OK): 57 files, 395,848 bytes (+23,254 vs T641) of 1,500,000. The 4 medication `setSmallIcon`
+  calls (MedActionReceiver main + public, MedAlarmPlanner main + public) → `ic_stat_plain`; the other 17 and the tile keep
+  `ic_stat_kalil`. Tests: `F71MedicationGlyphTest` 2 (dose, answer, task: main + public icon) red (ic_stat_kalil) → green;
+  `T644NotificationIconsTest` 2 (21 calls in 11 files per placement-map §3, nothing else names ic_stat_plain, tile);
+  `T644ColdStartBlinkTest` 4 (intent rule, once/onboarding/reduce-motion, timeline with a click through the overlay, v31
+  theme) + `T644ColdStartAppTest`/`T644ColdStartOnboardingTest` (real MainActivity: blinks once over Today, not after a
+  recreate, never in onboarding) red (no ColdStartBlink) → green; `BrandIconScreenshotTest` 4 — goldens `brand_icon_48dp`
+  (daily ink, alpha slate, themed light/dark), `brand_glyph_24px` (24 dp + 24 px, both glyphs), `brand_splash` (looked at;
+  unit tests use debug resources, so the splash golden shows the alpha's slate) + a 24 px white/alpha pixel check.
+  `T641BubbleAssetsTest` brand regex + density list extended with the blink frame (an extension, the T644 line of
+  plan §1/FR-B03). Question #15.

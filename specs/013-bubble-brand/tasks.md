@@ -42,7 +42,8 @@
   - The `BubbleKind` enum and the asset map (plan §2), with a test that every kind resolves to a drawable.
   - Sizes, idle float and GLOW pulse; reduce-motion, off-screen and background mean no frames (SC-B2, a test with a frame clock).
   - Previews he/en, light/dark.
-- [ ] **T644 Icon, splash and notifications.**
+- [x] **T644 Icon, splash and notifications.**
+  *Done: `values-v31/themes.xml` ink splash, `ui/ColdStartBlink.kt` (blink frame via export_bubble.py), 4 medication calls → `ic_stat_plain`; F71MedicationGlyphTest 2 + T644NotificationIconsTest 2 + T644ColdStart* 6 + BrandIconScreenshotTest 4 (3 goldens).*
   - Adaptive icon, monochrome, and the alpha slate background.
   - Splash background, and the cold-start blink overlay (reduce-motion → none).
   - `ic_stat_kalil` everywhere, except medication notifications, which get `ic_stat_plain`.

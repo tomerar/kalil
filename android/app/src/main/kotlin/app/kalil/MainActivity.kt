@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import app.kalil.data.settings.SettingsStore
@@ -46,6 +47,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Set in onCreate: a newer Kalil's data is on the phone — nothing touches the database. */
     private var newerData = false
+
+    /** 013 FR-B03 (A-14): a launcher cold start may blink once; onboarding and reduce-motion drop it in AppContent. */
+    private var blinkCandidate = false
 
     /** G18: Today's chosen day resets after a long time in the background, whatever screen was open. */
     @Inject lateinit var selectedDay: app.kalil.ui.today.SelectedDay
@@ -172,6 +176,8 @@ class MainActivity : AppCompatActivity() {
         }
         if (savedInstanceState == null) {
             if (!corruption.marked(filesDir)) handle(intent)
+            blinkCandidate = app.kalil.ui.ColdStartBlink.isLauncherColdStart(intent?.action, intent?.categories) &&
+                app.kalil.ui.ColdStartBlink.claim()
         } else {
             restoreRequests(savedInstanceState)
         }
@@ -192,6 +198,7 @@ class MainActivity : AppCompatActivity() {
         val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
         val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
         val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
+        var blinking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(blinkCandidate) }
         KalilTheme(
             darkTheme = when (a.mode) {
                 "LIGHT" -> false
@@ -217,7 +224,12 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     when (val s = start) {
-                        null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        // 013 A-14: a blink candidate keeps the splash's ink until it knows where the app opens.
+                        null -> if (blinking) {
+                            app.kalil.ui.SplashInk()
+                        } else {
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        }
                         else -> KalilApp(
                             startInOnboarding = s.onboarding != null,
                             onboardingResume = s.onboarding,
@@ -232,6 +244,15 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     app.kalil.ui.theme.ThemeRevealOverlay(reveal)
+                    val s = start
+                    if (blinking && s != null && appearance != null) {
+                        val reduced = app.kalil.ui.theme.rememberReduceMotion()
+                        if (app.kalil.ui.ColdStartBlink.shows(onboarding = s.onboarding != null, reduced)) {
+                            app.kalil.ui.ColdStartBlinkOverlay(onDone = { blinking = false })
+                        } else {
+                            androidx.compose.runtime.SideEffect { blinking = false }
+                        }
+                    }
                 }
             }
         }

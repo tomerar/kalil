@@ -1794,3 +1794,9 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     half of SMALL 40 dp (a companion's face is ~16–20 dp) and the README's "1 dp ink outline at 12 % on light surfaces"
     is not drawn (the art's own shading and shadow carry it on cream; see `components_bubble_*` goldens). (a) As is.
     (b) Crop the margins in the export script for SMALL/MEDIUM and/or add the outline. — status: assumed (a), to confirm.
+15. **The cold-start blink (T644, FR-B03, A-14).** Compose repeats the splash (ink, the adaptive icon masked to a 160 dp
+    circle, drawn from the same 108 dp mipmaps the platform splash uses) and blinks once: 120 ms open → 120 ms closed →
+    120 ms open → 120 ms fade (480 ms). Once per process, launcher intent only; while the start screen is read, a launcher
+    start keeps the ink (no cream flash between splash and blink); onboarding and reduce-motion end it at once (the ink
+    may show for a few ms, still). The alpha shows its slate icon background in the splash too. (a) As done. (b) No
+    blink, the platform splash only. — status: assumed (a), to confirm.

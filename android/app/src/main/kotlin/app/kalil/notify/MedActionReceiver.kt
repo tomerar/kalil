@@ -273,12 +273,13 @@ class MedActions(
         nm.notify(MedAlarmPlanner.answerId(slot), b.build())
     }
 
+    /** 013 A-27 (P13): medication notifications show the plain glyph — no bubble face — main and public alike. */
     private fun builder(text: String) = NotificationCompat.Builder(context, ModuleState.CHANNEL)
-        .setSmallIcon(R.drawable.ic_stat_kalil)
+        .setSmallIcon(R.drawable.ic_stat_plain)
         .setContentTitle(isolate(text))
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(
-            NotificationCompat.Builder(context, ModuleState.CHANNEL).setSmallIcon(R.drawable.ic_stat_kalil)
+            NotificationCompat.Builder(context, ModuleState.CHANNEL).setSmallIcon(R.drawable.ic_stat_plain)
                 .setContentTitle(context.getString(R.string.med_notif_public)).build(),
         )
         .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)

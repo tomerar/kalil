@@ -122,8 +122,8 @@
  {
   "release": "1.9.3",
   "task": "T644 icon splash notifications",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "ink splash (values-v31), cold-start blink overlay, medication glyph ic_stat_plain; 22 tests green incl. F71 E2, 3 brand goldens"
  },
  {
   "release": "1.9.3",

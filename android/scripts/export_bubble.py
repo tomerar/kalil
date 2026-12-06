@@ -3,6 +3,7 @@
 
 Inputs (never edited — re-export from them only; D-99):
   docs/brand/bubble/chatgpt/icon-foreground.png   1024², adaptive foreground (108 dp canvas)
+  docs/brand/bubble/chatgpt/icon-foreground-blink.png   1024², the same with closed eyes (T644 cold-start blink)
   docs/brand/bubble/chatgpt/icon-background.png   1024², ink gradient #1E5A4A → #0F3B30
   docs/brand/bubble/chatgpt/icon-monochrome.png   1024², black + alpha (themed icon)
   docs/brand/bubble/chatgpt/ic-stat.png           1024², white + alpha (notification glyph)
@@ -13,6 +14,8 @@ Inputs (never edited — re-export from them only; D-99):
 
 Outputs (committed; android/app/src/…):
   main/res/mipmap-<density>/ic_launcher_{foreground,background,monochrome}.webp   108 dp, WebP lossless
+  main/res/mipmap-<density>/ic_launcher_foreground_blink.webp   108 dp, lossless: the blink frame of the cold-start
+                                                            overlay (T644, FR-B03, A-14), same scale as the foreground
   debug/res/mipmap-<density>/ic_launcher_background.webp   the alpha's slate gradient #56645F → #3E4C47 (D-65 slate)
   main/res/drawable-<density>/ic_stat_{kalil,plain}.webp   24 dp, white + alpha, WebP lossless; "plain" = face holes
                                                             filled (alpha flood fill from outside; P13, A-31)
@@ -158,12 +161,14 @@ def render() -> dict[str, bytes]:
     """Every output, keyed by its path under android/app/src."""
     out: dict[str, bytes] = {}
     fg, bg, mono = load("icon-foreground.png"), load("icon-background.png"), load("icon-monochrome.png")
+    blink = load("icon-foreground-blink.png")
     stat = load("ic-stat.png")
     mono_white, stat_white, plain = white_alpha(mono), white_alpha(stat), fill_holes(white_alpha(stat))
     bg_slate = slate(bg)
     for d, k in DENSITIES.items():
         lp = round(LAUNCHER_DP * k)
         out[f"main/res/mipmap-{d}/ic_launcher_foreground.webp"] = webp_lossless(resized(fg, lp))
+        out[f"main/res/mipmap-{d}/ic_launcher_foreground_blink.webp"] = webp_lossless(resized(blink, lp))
         out[f"main/res/mipmap-{d}/ic_launcher_background.webp"] = webp_lossless(resized(bg, lp))
         out[f"main/res/mipmap-{d}/ic_launcher_monochrome.webp"] = webp_lossless(resized(mono_white, lp))
         out[f"debug/res/mipmap-{d}/ic_launcher_background.webp"] = webp_lossless(resized(bg_slate, lp))
@@ -178,7 +183,8 @@ def render() -> dict[str, bytes]:
 
 
 def inputs() -> list[str]:
-    fixed = ["icon-foreground.png", "icon-background.png", "icon-monochrome.png", "ic-stat.png"]
+    fixed = ["icon-foreground.png", "icon-foreground-blink.png", "icon-background.png", "icon-monochrome.png"]
+    fixed.append("ic-stat.png")
     return fixed + list(MOODS.values()) + list(COMPANIONS.values())
 
 
@@ -188,7 +194,7 @@ def sha(b: bytes) -> str:
 
 def lock(out: dict[str, bytes]) -> str:
     data = {
-        "generator": "android/scripts/export_bubble.py (T641)",
+        "generator": "android/scripts/export_bubble.py (T641, T644)",
         "inputs": {f"docs/brand/bubble/chatgpt/{r}": sha((SRC / r).read_bytes()) for r in inputs()},
         "outputs": {f"android/app/src/{p}": {"bytes": len(b), "sha256": sha(b)} for p, b in sorted(out.items())},
         "total_bytes": sum(len(b) for b in out.values()),

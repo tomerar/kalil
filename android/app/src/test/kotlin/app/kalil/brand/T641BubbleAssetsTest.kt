@@ -48,7 +48,8 @@ class T641BubbleAssetsTest {
     @Test
     fun `T641 no brand asset exists outside the export - the old vector mark and launcher colour are gone`() {
         val res = listOf("main", "debug", "benchmark", "release").map { File(repo, "android/app/src/$it/res") }
-        val brand = Regex("""^(bubble_.*|ic_launcher_(foreground|background|monochrome)|ic_stat_(kalil|plain))\..+$""")
+        val launcher = "ic_launcher_(foreground|foreground_blink|background|monochrome)"
+        val brand = Regex("""^(bubble_.*|$launcher|ic_stat_(kalil|plain))\..+$""")
         val found = res.filter { it.isDirectory }.flatMap { dir ->
             dir.walkTopDown().filter {
                 it.isFile && brand.matches(it.name)
@@ -67,7 +68,8 @@ class T641BubbleAssetsTest {
     fun `T641 every density is exported, the alpha has its own background, and the art stays within the budget`() {
         val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
         densities.forEach { d ->
-            listOf("foreground", "background", "monochrome").forEach {
+            // T644 (FR-B03): the blink frame of the cold-start overlay sits beside the foreground, at its scale.
+            listOf("foreground", "foreground_blink", "background", "monochrome").forEach {
                 assertThat(outputs.keys).contains("android/app/src/main/res/mipmap-$d/ic_launcher_$it.webp")
             }
             listOf("kalil", "plain").forEach {
