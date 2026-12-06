@@ -1633,3 +1633,9 @@ Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל 
    a week before Kalil was set up"); his first story comes the Monday after his first full week. Assumed: (a) keep —
    nothing "rough" about days he wasn't here (F18 U1 tests it). (b) A short "welcome week" story for the part-week. —
    status: assumed (a), to confirm.
+11. **A closed day's next-step card: what else it hides (fresh review R6, drift D191-10).** On a closed day (D-94)
+   home asks for no meal (F1-45); F1-45 also hid the life-mode suggestion and both fasting heads-ups. The review asked
+   to keep a "fast-ending" prompt, but home has none (a running fast shows no card): the two heads-ups are „חלון
+   האכילה נסגר בעוד 20 דק׳ — זמן טוב למה שתכננת.“ and „המטבח נסגר בעוד…“ — both invite eating, which a closed day
+   locks. Assumed: (a) the life-mode suggestion comes back (it asks for no meal); both heads-ups stay hidden (F1-62).
+   (b) Also show the fasting window's heads-up on a closed day. — status: assumed (a), to confirm.

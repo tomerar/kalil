@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-096 A fasted, closed day no longer suggested a life mode — S4 — status: verified
+Flow: F41 close the day, F15 life modes (shape: edge)  ·  Build: 1.9.1 finish (fresh review R6, drift D191-10)
+Steps: a day closed as fasted with no food, a life mode suggested (e.g. a sick day) → home's next-step card.
+Expected: the suggestion (it asks for no meal; F1-45 meant to hide only meal asks).  Actual: None — F1-45 dropped the
+meal action before the life-mode check.
+Fix: `TodayRules.nextAction(dayClosed)` keeps `SuggestLifeMode`. R6's "keep the fast-ending prompt" was not taken: home
+has no fast-ending card, and both fasting heads-ups („…— זמן טוב למה שתכננת.“) invite eating, which a closed day locks
+— they stay hidden (questions #11).
+Regression test TodayRulesTest „BUG-096 R6 D191-10 …“; BUG-078's test now expects the suggestion (its other checks
+unchanged).
+
 ### BUG-095 The widget's "not saved" notice promised a tap that opens the day with the drink — S3 — status: verified
 Flow: F57 widget / tile on a closed day (shape: recovery)  ·  Build: 1.9.1 finish (fresh review R5, drift D191-03)
 Steps: a calorie cup from the widget or the tile on a closed day → the notice → tap it (also after a process death).

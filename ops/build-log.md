@@ -3314,3 +3314,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   "…Tap to open the day and add it."
 - F1-61 green: drink_not_saved_day_closed en + iw (masculine, no banned words); 011 spec D-94 bullet + copy.md row
   (D191-03); F121*, i18n.* (parity, copy lint) green.
+- R6 verified in part: F1-45 hides the meal ask, both FastClosesSoon variants and SuggestLifeMode on a closed day. The
+  review's "fast-ending prompt" does not exist (`fastEvent` yields a card only for `Eating` and `Open`, never for
+  `Fasting`); both cards read „…— זמן טוב למה שתכננת.“ (an invitation to eat) — kept hidden, logged as questions #11.
+- F1-62 red: TodayRulesTest „BUG-096 R6 D191-10 a closed day still suggests a life mode …“ — expected SuggestLifeMode,
+  but was None (and BUG-078's test, updated to the same decision).
+- F1-62 green: `nextAction` keeps SuggestLifeMode on a closed day; :core:test, ktlintCheck, detekt green; F41*,
+  TodayViewModelTest, T611* green.

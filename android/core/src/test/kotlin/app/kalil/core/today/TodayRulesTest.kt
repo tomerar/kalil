@@ -107,7 +107,7 @@ class TodayRulesTest {
                 suggestLifeMode = true,
                 dayClosed = true,
             ),
-        ).isEqualTo(NextAction.None)
+        ).isEqualTo(NextAction.SuggestLifeMode) // F1-62 (R6, D191-10): the suggestion is not a meal ask
         // The kitchen is closed: an eating window closing soon is no news either.
         val eating = NextSources(fast = app.kalil.core.habits.FastState.Eating(closesInMin = 20))
         assertThat(TodayRules.nextAction(all, all.map { it.slot }.toSet(), 800, true, sources = eating))
@@ -126,6 +126,32 @@ class TodayRulesTest {
                 dayClosed = true,
             ),
         ).isEqualTo(NextAction.DrinkWater(0, 2500))
+    }
+
+    @Test
+    fun `BUG-096 R6 D191-10 a closed day still suggests a life mode - both fast heads-ups stay hidden`() {
+        val all = listOf(breakfast, lunch, dinner)
+        val logged = all.map { it.slot }.toSet()
+        // A fasted, closed day may still suggest a life mode: it asks for no meal.
+        assertThat(
+            TodayRules.nextAction(
+                all,
+                emptySet(),
+                420,
+                anyEntryToday = false,
+                suggestLifeMode = true,
+                dayClosed = true,
+            ),
+        ).isEqualTo(NextAction.SuggestLifeMode)
+        // Both heads-ups invite eating („זמן טוב למה שתכננת“) — a closed day locks food, so neither shows.
+        for (fast in listOf(app.kalil.core.habits.FastState.Eating(20), app.kalil.core.habits.FastState.Open(20))) {
+            assertThat(TodayRules.nextAction(all, logged, 800, true, sources = NextSources(fast = fast)))
+                .isInstanceOf(NextAction.FastClosesSoon::class.java)
+            assertThat(
+                TodayRules.nextAction(all, logged, 800, true, sources = NextSources(fast = fast), dayClosed = true),
+            )
+                .isEqualTo(NextAction.None)
+        }
     }
 
     @Test

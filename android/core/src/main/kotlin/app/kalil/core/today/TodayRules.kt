@@ -104,11 +104,15 @@ object TodayRules {
         sources: NextSources = NextSources(),
         /** FR-E50: [yesterdayCard]'s answer — after a fast event, before any meal action; SuggestLifeMode wins. */
         yesterday: NextAction.Yesterday? = null,
-        /** D-94: the day has a state (complete, partial, fasted) — its food is locked, so no meal asks. */
+        /**
+         * D-94: the day has a state (complete, partial, fasted) — its food is locked, so no meal asks and no fasting
+         * heads-up (both invite eating). F1-62 (D191-10): a life-mode suggestion is no meal ask — it stays.
+         */
         dayClosed: Boolean = false,
     ): NextAction {
         if (!mealNudges) return NextAction.None
-        val meal = mealAction(windows, loggedSlots, nowMin, anyEntryToday, suggestLifeMode).takeUnless { dayClosed }
+        val meal = mealAction(windows, loggedSlots, nowMin, anyEntryToday, suggestLifeMode)
+            .takeUnless { dayClosed && it != NextAction.SuggestLifeMode }
             .let { if (it == NextAction.SuggestLifeMode) it else yesterday ?: it }
         val start = windows.minOfOrNull { it.startMin }
         val end = windows.maxOfOrNull { it.endMin }
