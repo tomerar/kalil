@@ -51,6 +51,11 @@ fun typedDecimal(text: String): String {
 
 private val THOUSANDS = Regex("""[1-9][0-9]{0,2}(,[0-9]{3})+""")
 
+/** F1-24b: one of the typed [grams] (protein, carbs, fat) above the per-item cap — every item editor's rule. */
+fun macrosAboveMax(vararg grams: String): Boolean = grams.any {
+    (typedDecimal(it).toDoubleOrNull() ?: 0.0) > app.kalil.core.food.NutritionValidator.MAX_MACRO_G
+}
+
 /**
  * 003 U-D-17: a number with its unit ("92.4 kg", "1,250 ml") as one bidi-isolated run (FSI…PDI) — in Hebrew it
  * always reads "92.4 ק״ג" and never trades places with the words around it.

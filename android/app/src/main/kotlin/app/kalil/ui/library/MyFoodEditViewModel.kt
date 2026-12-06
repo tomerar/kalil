@@ -21,7 +21,7 @@ import app.kalil.food.MyFoods
 import app.kalil.food.SaveShape
 import app.kalil.food.UndoEvents
 import app.kalil.ui.add.AddFoodViewModel
-import app.kalil.ui.add.macrosAboveMax
+import app.kalil.ui.components.macrosAboveMax
 import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers

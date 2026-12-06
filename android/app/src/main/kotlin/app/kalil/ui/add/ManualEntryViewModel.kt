@@ -13,6 +13,7 @@ import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvents
+import app.kalil.ui.components.macrosAboveMax
 import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -472,11 +473,6 @@ private fun valueProblem(item: ItemForm): ItemProblem? {
 
 /** F1-24: a macro is a number above the per-item cap (the message says the limit). */
 fun macroAboveMax(item: ItemForm): Boolean = macrosAboveMax(item.protein, item.carbs, item.fat)
-
-/** F1-24b: one of the typed [grams] (protein, carbs, fat) above the per-item cap — every item editor's rule. */
-fun macrosAboveMax(vararg grams: String): Boolean = grams.any {
-    (typedDecimal(it).toDoubleOrNull() ?: 0.0) > app.kalil.core.food.NutritionValidator.MAX_MACRO_G
-}
 
 /** An unnamed item: empty = kcal is what's missing; kcal alone is fine (quick); anything more needs a name. */
 private fun nameProblem(item: ItemForm, unnamedOk: Boolean): ItemProblem? {

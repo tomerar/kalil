@@ -418,7 +418,7 @@ private fun ItemCard(
             if (invalid) {
                 val v = item.values
                 Text(
-                    if (app.kalil.ui.add.macrosAboveMax(v.protein, v.carbs, v.fat)) {
+                    if (app.kalil.ui.components.macrosAboveMax(v.protein, v.carbs, v.fat)) {
                         stringResource(
                             R.string.error_item_macros_max,
                             app.kalil.ui.components.formatNumber(
