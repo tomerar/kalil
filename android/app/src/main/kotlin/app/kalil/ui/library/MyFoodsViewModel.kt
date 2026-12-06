@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.core.food.FoodBasis
 import app.kalil.core.food.Nutrients
+import app.kalil.core.food.NutritionValidator
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.data.repo.DayClock
@@ -13,6 +14,7 @@ import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodFilter
 import app.kalil.food.MyFoods
 import app.kalil.food.UndoEvents
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,7 +45,7 @@ sealed interface AmountUnit {
 /** The amount step's input: [text] as typed (grams / count), or [share] for a recipe. */
 data class AmountDraft(val unit: AmountUnit, val text: String, val share: Double = MyFoods.DEFAULT_RECIPE_SHARE) {
     fun amount(): FoodAmount? {
-        val n = text.replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+        val n = typedDecimal(text).toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
         return when (unit) {
             AmountUnit.Grams -> n?.let(FoodAmount::Grams)
             AmountUnit.Servings -> n?.let(FoodAmount::Servings)
@@ -75,6 +77,8 @@ data class AmountStep(
     val previewGrams: Double?,
     /** T407: the usual amount it opened with (the ×½ / ×1 / ×2 chips scale it). */
     val usual: AmountDraft = draft,
+    /** F1-24 (FR-L53): [draft] is above the per-item caps — Log stays off and the field says the limit. */
+    val overCap: Boolean = false,
 )
 
 data class MyFoodsUiState(
@@ -237,12 +241,12 @@ class MyFoodsViewModel
 
         fun log() = viewModelScope.launch {
             val s = step.value ?: return@launch
-            val amount = s.draft.amount() ?: return@launch
+            val amount = s.draft.amount()?.takeUnless { s.overCap } ?: return@launch
             if (saving || logged.value) return@launch // a double tap logs once
             saving = true
             try {
                 val outcome = withContext(NonCancellable) {
-                    library.logMyFood(s.food.id, amount, slot.value, entryId)
+                    library.logMyFood(s.food.id, amount, slot.value, entryId, day = handle.get<String>("day"))
                 }
                 outcome?.let(undo::emit)
                 if (outcome != null) {
@@ -305,7 +309,10 @@ fun amountStep(f: LibraryFoodEntity, draft: AmountDraft, usual: AmountDraft = dr
             MyFoods.item(def, a)?.let { i -> i.grams to Nutrients.of(i) }
         }
     }
-    return AmountStep(f, draft, units, item?.second, item?.first, usual)
+    // F1-24 (FR-L53): one logged item stays within the per-item caps (kcal, each macro).
+    val overCap = item?.second?.let { NutritionValidator.overItemCap(it.kcal, it.proteinG, it.carbsG, it.fatG) } == true
+    val shown = item.takeUnless { overCap }
+    return AmountStep(f, draft, units, shown?.second, shown?.first, usual, overCap)
 }
 
 /** The amount step opened at [usual] (the ×½ / ×1 / ×2 chips scale it). */
@@ -323,5 +330,5 @@ private fun mealPreview(f: LibraryFoodEntity, amount: FoodAmount): Pair<Double?,
 fun AmountDraft.times(k: Double): AmountDraft = if (unit == AmountUnit.Share) {
     copy(share = share * k)
 } else {
-    text.replace(',', '.').toDoubleOrNull()?.let { copy(text = AmountDraft.fmt(it * k)) } ?: this
+    typedDecimal(text).toDoubleOrNull()?.let { copy(text = AmountDraft.fmt(it * k)) } ?: this
 }

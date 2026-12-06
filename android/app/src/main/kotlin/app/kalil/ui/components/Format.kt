@@ -40,6 +40,23 @@ fun animatedCount(target: Int, label: String = "count"): Int {
 }
 
 /**
+ * F1-35c (H3-10): a number as typed in a food field, ready for `toDoubleOrNull`. "," is a decimal separator ("12,5")
+ * except where it groups thousands as English and Hebrew write them ("1,200", "12,500": a lead of 1–3 digits that is
+ * not 0, then groups of exactly three) — that is 1,200, never 1.2.
+ */
+fun typedDecimal(text: String): String {
+    val t = text.trim()
+    return if (THOUSANDS.matches(t)) t.replace(",", "") else t.replace(',', '.')
+}
+
+private val THOUSANDS = Regex("""[1-9][0-9]{0,2}(,[0-9]{3})+""")
+
+/** F1-24b: one of the typed [grams] (protein, carbs, fat) above the per-item cap — every item editor's rule. */
+fun macrosAboveMax(vararg grams: String): Boolean = grams.any {
+    (typedDecimal(it).toDoubleOrNull() ?: 0.0) > app.kalil.core.food.NutritionValidator.MAX_MACRO_G
+}
+
+/**
  * 003 U-D-17: a number with its unit ("92.4 kg", "1,250 ml") as one bidi-isolated run (FSI…PDI) — in Hebrew it
  * always reads "92.4 ק״ג" and never trades places with the words around it.
  */
@@ -63,6 +80,22 @@ fun ltr(text: String): String {
  */
 fun ltrRun(text: String): String =
     if (text.isEmpty()) text else "\u2066" + text.filterNot { it in BIDI_MARKS } + "\u2069"
+
+/**
+ * P5-06 (BUG-085): a signed number („-0.4“, „+1.2“) as one LTR run with an LRM before its sign, inside the isolate —
+ * where a renderer ignores the isolate, the LRM is still a strong L before the sign, so it never reads „0.4-“.
+ */
+fun signedRun(text: String): String =
+    if (text.isEmpty()) text else "\u2066\u200E" + text.filterNot { it in BIDI_MARKS } + "\u2069"
+
+/** [signedRun] in a right-to-left locale, the text as is otherwise (like [ltr]). */
+@Composable
+@ReadOnlyComposable
+fun signedLtr(text: String): String {
+    val rtl = android.text.TextUtils.getLayoutDirectionFromLocale(LocalConfiguration.current.locales[0]) ==
+        android.view.View.LAYOUT_DIRECTION_RTL
+    return if (rtl) signedRun(text) else text
+}
 
 private const val BIDI_MARKS = "\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
 

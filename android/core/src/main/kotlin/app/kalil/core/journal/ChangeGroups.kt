@@ -28,7 +28,10 @@ sealed interface RowAction {
     data class Redo(val originalKind: Kind?) : RowAction
 }
 
-/** One row of the changes sheet: no [action] while the group is undone — then [revertedAt] says when („בוטל ב-“). */
+/**
+ * One row of the changes sheet: no [action] while the group is undone — then [revertedAt] says when („בוטל ב-“) — or
+ * once it was reverted at all (F1-16: the chain's newest link carries the verb).
+ */
 data class SheetRow(val group: GroupMeta, val action: RowAction?, val revertedAt: Long?)
 
 /** The bar's action (ux §6.3): Undo a change, or redo by its effect („מחק שוב“, „הוסף שוב“, „החזר את השינוי“). */
@@ -142,8 +145,10 @@ object ChangeGroups {
             .filter { (medOn || it.area != Area.MED) && (area == null || it.area == area) }
             .filter { !deletedOnly || effectiveKind(it, byId) == Kind.DELETE }
             .map { g ->
-                val undoneBy = revertsOf[g.groupId]?.firstOrNull()?.takeIf { live(it, revertsOf) }
-                SheetRow(g, if (undoneBy != null) null else actionOf(g, byId), undoneBy?.at)
+                val revert = revertsOf[g.groupId]?.firstOrNull()
+                val undoneBy = revert?.takeIf { live(it, revertsOf) }
+                // F1-16 (H1-7): only a chain's newest link acts — an older one compares rows its later links rewrote.
+                SheetRow(g, if (revert != null) null else actionOf(g, byId), undoneBy?.at)
             }
     }
 

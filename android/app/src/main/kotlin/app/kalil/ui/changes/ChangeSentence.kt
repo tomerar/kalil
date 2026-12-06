@@ -32,7 +32,9 @@ object ChangeSentence {
         if (made != null) onOtherDay(res, s, made)?.let { return it }
         val sentence = sentence(res, s)
         val affected = s.day?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val otherDay = affected?.takeIf { made != null && it != made && sentence != generic(res) }
+        // BUG-077: a copy's rows know only the day it landed on, which its sentence already names („to 5.12“).
+        val namesItsDay = s.kind == Kind.COPY && s.toDay == s.day
+        val otherDay = affected?.takeIf { made != null && it != made && sentence != generic(res) && !namesItsDay }
         return if (otherDay == null || made == null) sentence else sentence + SEPARATOR + fromWords(res, otherDay, made)
     }
 

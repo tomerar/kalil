@@ -148,7 +148,7 @@ class CopyLintTest {
         val en = byName("values")
         assertWithMessage("en close_day_didnt_eat").that(en["close_day_didnt_eat"]).isEqualTo("I didn't eat")
         assertWithMessage("en close_day_close").that(en["close_day_close"]).isEqualTo("Close the day")
-        listOf("snack_day_partial", "close_day_closed_partial").forEach { key ->
+        listOf("close_day_closed_partial").forEach { key ->
             assertWithMessage("he $key").that(he[key]).isEqualTo("נסגר כחלקי — לא נכנס לחישוב היעד")
             assertWithMessage("en $key").that(en[key]).isEqualTo("Closed as partial — it won't be used for your target")
         }
@@ -257,5 +257,29 @@ class CopyLintTest {
         val swipeKeys = values("values").mapNotNull { (attrs, _) -> name.find(attrs)?.groupValues?.get(1) }
             .filter { "swipe" in it || "gesture" in it }
         assertThat(swipeKeys).isEmpty()
+    }
+
+    /**
+     * P5-12 (BUG-088): the calm-copy words are checked on every Hebrew key, not only 011's prefixes — „טעות הקלדה“
+     * in the weigh-in warning slipped past. A word counts with a one-letter prefix („בטעות“, „ושים לב“), not inside
+     * another word („ישים לב“ = "will notice").
+     */
+    @Test
+    fun `BUG-088 P5-12 no oops, mistake or careful in any Hebrew string`() {
+        val name = Regex("""name="([^"]+)"""")
+        val banned = listOf("אופס", "טעות", "שים לב").map { Regex("(?<![\\u05D0-\\u05EA])[בהולמשכ]?$it") }
+        val bad = values("values-iw").filter { (_, text) -> banned.any { it.containsMatchIn(text) } }
+            .map { (attrs, text) -> name.find(attrs)?.groupValues?.get(1) to text }
+        assertWithMessage("Hebrew strings with a judging word").that(bad).isEmpty()
+    }
+
+    /** D191-12 (BUG-099): BUG-088 reworded the weigh-in warning in Hebrew only — English says the same, no "typo". */
+    @Test
+    fun `BUG-099 D191-12 the English weigh-in warning matches the Hebrew - no typo`() {
+        val name = Regex("""name="([^"]+)"""")
+        val keys = setOf("weight_unusual", "weigh_unusual_text")
+        val bad = values("values").map { (attrs, text) -> name.find(attrs)?.groupValues?.get(1) to text }
+            .filter { (key, text) -> key in keys && text.contains("typo", ignoreCase = true) }
+        assertWithMessage("English weigh-in strings that still say typo").that(bad).isEmpty()
     }
 }

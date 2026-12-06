@@ -49,7 +49,7 @@ Navigation rules:
    under the hero (1.8).
 3. **Next step card:** the 1.8 `NextActionHero`, unchanged rules (`TodayRules.nextAction`), one tonal button. The
    owner values these prompts; don't weaken them. When a meal is due: „כרגיל: <name> · kcal“ (1 tap) + „משהו אחר“
-   (→ Add food). From 14:00 with no meal due: „בא לי לנשנש“ (the 1.8 craving flow).
+   (→ Add food). From 14:00 with no meal due: „בא לי לנשנש“ (the 1.8 craving flow). On a closed day see §14 (1.9.1).
 4. **Area cards**, equal weight, fixed order: Food · Water · Weight · Movement · Medication (only when the module is
    on). See §2.2.
 5. **Status line** (only when there is something): „2 דברים לראות ›“ → Status sheet (§2.4).
@@ -80,6 +80,9 @@ Rules:
 ### 2.3 Past days on Today
 ‹ › switches the day. Past days show the same summary in read-only form: the quick actions are hidden and the
 cards open their area on that day. The Food card's „+ הוסף“ stays and adds to the shown day, as the 1.8 FAB did.
+The 1.8 past-day card „הוסף ארוחה ליום הזה“ / "Add a meal to this day" (`past_day_add`, 008 E-10) stays as the
+second way (P8); since F1-27 (1.9.1) it goes through the same capture as Add food and asks first on a closed day
+(§14; drift D191-15).
 
 ### 2.4 Status sheet
 It collects the 1.8 banners that are not data-safety: reminders blocked or limited, sync token rejected, keys prompt,
@@ -284,7 +287,7 @@ never shown to an empty fresh install (a stranger has nothing to relearn).
 - **Barcode, manual entry, quick calories:** their 007 screens; „רשום“ returns **to Add food** (a scan started from the
   "+" sheet opens Add food underneath first, so it lands in the tray). After a scan the tray line offers „סרוק עוד“.
 
-1.9.1 (owner question open, drift D11-10): the barcode icon inside the search field (1.9.0 keeps „ברקוד“ as a list
+1.9.2 (owner brief 2026-12-05, drift D11-10): the barcode icon inside the search field (1.9.0 keeps „ברקוד“ as a list
 method) and „סרוק עוד“ after a scan are not built yet.
 
 ### 13.3 Amount step (the 1.8 step, kept)
@@ -302,7 +305,7 @@ A sheet over Add food: the food name and source line; a large number field (focu
   close-the-day sheet when the flow started from its "+". Claude import returns to the screen it started from, with the
   bar there.
 
-1.9.1 (owner question open, drift D11-10): tap-to-edit inside the tray (1.9.0: ✕ only; items edit from Food) and the
+1.9.2 (owner brief 2026-12-05, drift D11-10): tap-to-edit inside the tray (1.9.0: ✕ only; items edit from Food) and the
 2 s highlight of new rows on return to Food are not built yet.
 
 ### 13.5 Items and entries in Food
@@ -310,7 +313,7 @@ A Food row is an **item**. A multi-item entry (a Claude meal, a „כמו אתמ
 light group label („מ-Claude · 13:06“). Tapping an item opens the ItemEditor for that item, with units and ×½ ×1 ×2
 kept and a link „כל הארוחה (3 פריטים)“ for the entry-level edit (time, meal, delete all).
 Deferred (drift D11-06, 2026-12-04): 1.9.0 shows one row per **entry** (a multi-item meal is one row, „· 4 פריטים“;
-its tap opens the whole entry). Item rows wait for the owner's answer in `ops/questions.md` (safer option: 1.9.1,
+its tap opens the whole entry). Item rows wait for the owner's answer in `ops/questions.md` (safer option: 1.9.2,
 with new screenshots); `entry_group_label` and `editor_whole_entry` come with them.
 
 ### 13.6 Past days and copying
@@ -320,6 +323,8 @@ journaled as COPY; the bar says „הועתקו 2 פריטים להיום · ל�
 ### 13.7 Changes sheet verbs and sentences
 - Row actions name the effect: an added group „הסר“, a deleted group „החזר“, an edit „החזר ל-<old>“, a revert row the
   opposite verb („מחק שוב“, „הוסף שוב“). A reverted original shows „בוטל ב-HH:MM“ and no button.
+- An original whose undo was itself undone (redone) shows neither a verb nor „בוטל ב-“: a group that was ever reverted
+  has no action (F1-16, 1.9.1); the revert rows carry the actions.
 - Edits show old and new: „עודכן: לחם מלא · 230 קק״ל (היה 180)“. Restores name the meal: „הוחזר לנשנוש: יוגורט 3%“.
 - The count in „שינויים (n)“ counts the groups that are not REVERT groups, so an undo never raises it (it stays the
   same; drift D11-22, as built in `ChangeGroups.count`).
@@ -340,11 +345,17 @@ arrow is announced as disabled.
   end of the revert; the undo of the close itself never asks (owner 2026-12-04, D11-03).
 - The home Food card on a closed today shows the pill „היום סגור ✓ · פתח מחדש“ in place of „+ הוסף“ (one tap
   reopens, journaled, „בטל“ in the bar; `day_locked_pill`, drift D11-15). The next-step usual and „משהו אחר“ ask
-  first: „היום סגור. לפתוח ולהוסיף?“ → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
+  first: „‹יום› סגור. לפתוח אותו ולהוסיף?“ (F1-37, 1.9.1: the question always names its day, e.g. „יום שבת · 7.11
+  סגור. לפתוח אותו ולהוסיף?“) → „פתח והוסף“ (reopen, journaled, then the add flow) · „ביטול“ (nothing changes).
 - The same question for food from outside: a Claude import (the block stays importable on „ביטול“), „צלם לאחר כך“ and
   the launcher shortcut (no photo taken on „ביטול“), the widget and notification food actions, „העתק להיום“ and a
   move/copy into the closed day. A notification or widget action writes nothing in the background; its question
   shows the next time Kalil opens **while the phone still keeps it in memory**, else he taps the action again
   (owner (a) 2026-12-04, drift D11-16).
-- Plain water, weight and movement are never locked; a drink with calories locks like food (owner 2026-12-04).
+- Plain water, weight and movement are never locked; a drink with calories locks like food (owner 2026-12-04). A
+  widget or tile cup with calories on a closed day writes nothing and posts „היום סגור, אז המשקה לא נשמר…“
+  (`drink_not_saved_day_closed`); its tap opens Kalil (1.9.1, F1-61, drift D191-03).
+- The next-step card on a closed day (`TodayRules`, 1.9.1 F1-62, drift D191-10): no meal ask („כרגיל“, „רשום
+  <ארוחה>“, „בא לי לנשנש“) and no fasting heads-up (both invite eating); the life-mode suggestion stays. Questions
+  2026-12-05 #11 (option (b) would keep the fasting-window heads-up).
 - Reopen, then add, then close again works as in 008; undoing the close or the reopen goes through the bar.

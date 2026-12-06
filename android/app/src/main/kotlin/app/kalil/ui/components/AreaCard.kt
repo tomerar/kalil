@@ -65,13 +65,12 @@ fun AreaCard(
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier.fillMaxWidth().testTag("area_card_$title"),
     ) {
-        Row(
-            Modifier.heightIn(min = 72.dp).padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        // P5-02 (BUG-080): at 200 % text a one-line pill beside the text squeezed the title („Movem/ent“, worst on a
+        // closed day's „Day closed ✓ · Reopen“) — the pill moves under the text, at the end, as Progress stacks.
+        val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE
+        val body: @Composable (Modifier) -> Unit = { m ->
             Row(
-                Modifier.weight(1f).clearAndSetSemantics {
+                m.clearAndSetSemantics {
                     contentDescription = spoken
                     openTag?.let { testTag = it }
                     role = Role.Button
@@ -97,13 +96,31 @@ fun AreaCard(
                     )
                 }
             }
+        }
+        val pillButton: @Composable () -> Unit = {
             pill?.let { p ->
                 FilledTonalButton(
                     onClick = p.onClick,
                     modifier = Modifier.heightIn(min = 48.dp).let { m ->
                         p.description?.let { d -> m.semantics { contentDescription = d } } ?: m
                     }.let { m -> p.tag?.let { m.testTag(it) } ?: m },
-                ) { Text(p.label, maxLines = 1) }
+                ) { Text(p.label, maxLines = if (stacked) Int.MAX_VALUE else 1) }
+            }
+        }
+        val padding = Modifier.heightIn(min = 72.dp).padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
+        if (stacked) {
+            Column(padding, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
+                body(Modifier.fillMaxWidth())
+                pillButton()
+            }
+        } else {
+            Row(
+                padding,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                body(Modifier.weight(1f))
+                pillButton()
             }
         }
     }

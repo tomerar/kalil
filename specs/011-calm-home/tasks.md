@@ -144,9 +144,9 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
   - Accept: all pinned tests green on Food; F60 also run on Food; screenshots he/en/dark/200 %.
   - Built as (drift D11-19): there is no `FoodDayViewModel` — Food reads `TodayViewModel` (one selected day, one state);
     the 1.8 Diary day list (`ui/diary/DiaryScreen.kt`) is unreachable (owner question open: a day list in „ימים
-    קודמים“, 1.9.1). The rows keep their ⋮ (edit, move, copy, delete) beside the tap → editor (D11-20).
+    קודמים“, 1.9.2). The rows keep their ⋮ (edit, move, copy, delete) beside the tap → editor (D11-20).
   - Deferred (drift D11-06, 2026-12-04): item rows (ux §13.5) — Food rows are entries in 1.9.0; owner question in
-    `ops/questions.md` (safer option: 1.9.1 with new screenshots). Built (D11-01): the SC-H4 tests start on home and
+    `ops/questions.md` (safer option: 1.9.2 with new screenshots). Built (D11-01): the SC-H4 tests start on home and
     count the Food card tap (`T608FoodAreaTest` F65_G4 …).
 
 - [x] **T609 Add flow without bouncing + meal tray** (FR-H30…H33; ux-flows §9; G-6)
@@ -171,7 +171,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     to Today except from an origin of Today.
   - Built as (drift D11-19): no `AddGraph`/`AddFlowViewModel` — the flow's `{slot, day, origin, addedGroupIds}`
     live in the Add food entry's `SavedStateHandle` (A-28), and its steps return to it.
-  - Deferred to 1.9.1 (drift D11-10, owner question open in `ops/questions.md`): tap-to-edit inside the tray (✕ only),
+  - Deferred to 1.9.2 (drift D11-10, owner brief 2026-12-05 in `ops/questions.md`): tap-to-edit inside the tray (✕ only),
     the barcode icon inside the search field (the barcode stays a list method), „סרוק עוד“ after a scan
     (`tray_scan_more` not added), and the 2 s highlight of new rows on return to Food.
 
@@ -193,7 +193,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     measured with the existing benchmark module or `adb shell am start -W` ×10 median, logged); screenshots.
   - Built as (drift D11-19, D11-13, D11-04): `TodayUiState` keeps the meal lists (Food reads the same view model; home
     shows only the summaries); the backup-broken banner is first on home, not 6th (owner question open); one
-    medication `AreaCard` (D11-04). Deferred to 1.9.1 (D11-13): the shared-element card → area transition (FR-H73;
+    medication `AreaCard` (D11-04). Deferred to 1.9.2 (D11-13): the shared-element card → area transition (FR-H73;
     the areas use the standard screen transition).
 
 - [x] **T612 Navigation: Today · Food · Progress · More** (FR-H10…H12; ux-flows §1, §8, §10; G-10)
@@ -222,7 +222,7 @@ T604 (swipe removal) may ship early as an alpha if the owner asks; it needs only
     `DeviceLocalStore` flag (set on upgrade only: a fresh install never sees it), all strings of copy.md in
     `values/` and `values-iw/`, `CopyLintTest` (the new bans), the i18n check script.
   - Built as (drift D11-19): the three coach tips show in place of the card (no arrows), naming the place in words
-    (copy.md › Built (T613)); ux §11's "Food card → Food tab → a demo change bar" walk is not built.
+    (copy.md › Built (T613)); ux §11's "Food card → Food tab → a demo change bar" walk is not built (deferred to 1.9.2, `ops/questions.md`).
   - Accept: an upgrade test (1.8 DB + store → first launch shows the card once; a second launch doesn't); a
     fresh-install test (never shows); 0 i18n mismatches; no orphan strings.
 
@@ -247,8 +247,8 @@ true, 2 moved, 11 wrong; findings J-1…J-12, C-1…C-12) + owner answers round 
 | A | Changes | Binding change |
 |---|---|---|
 | A-1 | plan §2, T603 step 2, qa F62 | `ChangeWriter.change {}` = `withContext(NonCancellable) { db.withTransaction { … } }`, stamps with `WriteClock` (B1), **never takes `DataMutex`**. It runs inside the repositories' existing `write {}` (nested `withTransaction` is fine), so the fast recompute and after-hooks stay in the same transaction. F62 "revert during a backup run" = the revert commits before or after the backup's read transaction, never inside it. |
-| A-2 | data-model §1/§3/§5, plan §3, T601, T602, T603 | New column `role TEXT NOT NULL` = `ROW` · `TOUCH` · `DELTA`. `ROW`: before/after snapshot; precondition = current **content** (all columns except `updatedAt`) equals `afterJson`; revert writes `beforeJson` content with a new stamp. `TOUCH`: bookkeeping-only change (`updatedAt`, `importedAt`, `claudeRef`), recorded, never checked, never reverted. `DELTA`: `library_food` side effects store `{useCount: +1, lastUsed…}`; revert applies the inverse to the current row (clamped ≥ 0), no precondition. `day_status`: `ROW` but compared and reverted **field-wise** (only the fields the group changed; `skippedSlots` as set add/remove). `fast_log`: not journaled; every revert runs the fast recompute hook (D-54). ~~Fast start/end/edit groups are `DAY` groups whose revert re-applies the old fast fields via `FoodFastStep`.~~ **Amended (owner 2026-12-04, review R10 (a)):** the fast's start, end and time edit stay out of the journal in 1.9 — the fast's own controls are its Undo (spec › Clarifications 2026-12-04). |
-| A-3 | data-model §1/§7, plan §1/§4, T602, T605, T606; round 5 Q8 | New column `madeDay TEXT NOT NULL` (the logical day the change was **made**) + index `(madeDay, at)`. Bar = the newest group with `at ≥` the start of the current logical day (any affected day), shown only if **that** group's `dismissedAt` is null (replaces `latestUndismissed`). „שינויים (n)“ and the sheet group by `madeDay`; a sentence about another day names it („מאתמול“ / a day label). Retention by `at`. |
+| A-2 | data-model §1/§3/§5, plan §3, T601, T602, T603 | New column `role TEXT NOT NULL` = `ROW` · `TOUCH` · `DELTA`. `ROW`: before/after snapshot; precondition = current **content** (all columns except `updatedAt`) equals `afterJson`; revert writes `beforeJson` content with a new stamp. `TOUCH`: bookkeeping-only change (`updatedAt`, `importedAt`, `claudeRef`), recorded, never checked, never reverted. `DELTA`: `library_food` side effects store `{useCount: +1, lastUsed…}`; revert applies the inverse to the current row (clamped ≥ 0), no precondition. **Amended (1.9.1, drift D191-04):** in a library-only group (a My foods edit) a DELTA whose food definition changed since is refused as "changed since" (F1-15); a later live TOUCH with a real change blocks a ROW revert (F1-05); see data-model › Built as (1.9.1 finish). `day_status`: `ROW` but compared and reverted **field-wise** (only the fields the group changed; `skippedSlots` as set add/remove). `fast_log`: not journaled; every revert runs the fast recompute hook (D-54). ~~Fast start/end/edit groups are `DAY` groups whose revert re-applies the old fast fields via `FoodFastStep`.~~ **Amended (owner 2026-12-04, review R10 (a)):** the fast's start, end and time edit stay out of the journal in 1.9 — the fast's own controls are its Undo (spec › Clarifications 2026-12-04). |
+| A-3 | data-model §1/§7, plan §1/§4, T602, T605, T606; round 5 Q8 | New column `madeDay TEXT NOT NULL` (the logical day the change was **made**) + index `(madeDay, at)`. Bar = the newest group with `at ≥` the start of the current logical day (any affected day), shown only if **that** group's `dismissedAt` is null (replaces `latestUndismissed`). „שינויים (n)“ and the sheet group by `madeDay`; a sentence about another day names it („מאתמול“ / a day label). Retention by `at` (1.9.1: `at` is monotonic, and nothing is pruned while the clock is more than 60 days past the newest change — drift D191-04). |
 | A-4 | plan §2, T603 step 4, R61 | `JournalArchitectureTest` = a source scan for `.upsert(`, `.upsertAll(`, `.clear()` (and the DAOs' write `@Query` methods) whose receiver is one of the journaled DAOs, allowed only in an allow-list of files that call them inside `ChangeTx` (`FoodRepository`, `FoodDrinkStep`, `BodyRepositories`, `MovementRepository` (log rows), `HabitsRepository.checkIn`, `MedicationRepository`, `LibraryRepository` (DELTA/My foods), `ChangeWriter`, `BackupSerializer`/`RestoreService`, migrations). Plus a **runtime completeness check** in debug/test: at commit `ChangeWriter` reads the journaled tables' rows with `updatedAt > mark` and fails if one is not in the group. `CoachContextLoader`, `DataRepoExporter`, `WidgetData`, `diagnostics/*` never reference `ChangeJournalDao`. **Amended (drift D11-18, 2026-12-04):** the runtime completeness check stays a test tool (`StrayProbe` in `T603ChangeWriterTest` A-4/R14), not a debug-build assertion — the alpha is a debug APK the owner keeps his data in (D-43), so an abort would turn a journal gap into a lost write (fresh review R14). |
 | A-5 | T603 Files, plan §2 inventory | The write-path inventory is review §3.5 (adds `ClaudeActions.accept`, the receiver actions, the three notification Undo actions as `revert(groupId)` with `groupId` in the extras, `WaterTileService`, `WeighInsSheet`, Progress workouts, `RecentlyDeletedViewModel`, My foods, `DayStatusRepository`; drops `OutboxImporter`, `ClaudeMeals`). `Source` is a coroutine-context element set at each entry point (receiver, widget, tile, HC worker); repository signatures don't change. |
 | A-6 | data-model §6, T602, T603 | `MedicationRepository.deleteAll` is not journaled and, in its own transaction, hard-deletes every `MED` journal row **and** every group whose summary names a medication; `restoreModuleOnly` does the same before writing. Test: after deleteAll no journal column contains a former medication name, `doseText`, note or task title (D-79, D-80). |
@@ -285,3 +285,13 @@ A-12, A-17, A-29. **T606** A-3 (Q8), A-17, A-31; the Recently-deleted screen sta
 **T609** A-8 (budget 2), A-28. **T610** A-25, A-26, A-27. **T611** A-13, A-14, A-15, A-17, A-25, A-30; water pill
 „+<last drink>“ (Q2). **T612** C-12 table; state-changing new links use `InternalIntents`. **T613** A-16, A-19, A-30.
 **T614** A-11 (local beta, run 114), A-17 (SC-H5 as an owner item).
+
+## 1.9.1 finish (trace, drift D191-18, 2026-12-06)
+Bug fixes and removals only — no new feature. Each commit traces to `ops/finish-prompt.md` and
+`ops/qa/finish-1.9.1-fixplan.md`; each fix has its bug entry and regression test in `ops/qa/bugs.md` (BUG-035…BUG-099).
+
+- [x] **T615** v1.9.1 finish: fixes **F1-00…F1-65** (with F1-24b and F1-40a…F1-40i) from the finish QA, the fresh
+  review (R1–R10) and the 1.9.1 drift report (D191-03, -08, -10, -12); ponytail cuts **PT-01…PT-10**; test-stability
+  commits **QA-3…QA-9**; doc alignment **DOC-01…DOC-12** (drift D191-01…D191-18,
+  `docs/reviews/2026-12-06_1.9.1-drift-report.md`). Evidence: `ops/qa/finish-1.9.1.json`, `ops/build-log.md` › v1.9.1
+  (finish). Open owner questions: `ops/questions.md` 2026-12-05 #1–#11.

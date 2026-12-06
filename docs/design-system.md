@@ -127,8 +127,10 @@ Bento hero number = displayMedium (45/52); greeting = headlineSmall (24/32); til
 (+ `FastingLiveUpdate` on API 36+), `KalilHaptics`.
 
 Real names in code (search for these):
-- `BentoGrid`, `SpotlightTile`, `WaterAnchorTile` → `ui/components/Bento.kt`.
-- `KalilFloatingToolbar`, `KalilLoadingIndicator`, `ConfidenceBadge` → `ui/components/ReviewV2.kt`.
+- `SpotlightTile` → `ui/components/Bento.kt`. `BentoGrid` and `WaterAnchorTile` left with the 1.8 tiles (011 T611;
+  removed in 1.9.1, F1-40d).
+- `KalilFloatingToolbar`, `ConfidenceBadge` → `ui/components/ReviewV2.kt`. `KalilLoadingIndicator` was never used
+  (removed in 1.9.1, F1-40d).
 - `ThemeSwatch` → the private `Swatch` in `ui/settings/AppearanceScreen.kt`.
 - `StoryPager` + `StoryCard` → `StoryScreen` / `StoryPage` in `ui/story/StoryScreen.kt`.
 - `FastingOngoingNotification` + `FastingLiveUpdate` → one class, `FastingOngoing`, in `habits/FastingOngoing.kt`.
@@ -293,7 +295,8 @@ Spec, colours and the generator: `docs/brand/README.md`.
   Horizontal swipe changes the day only on the Food day header, never on rows.
 - **A closed day locks food (D-94).** On a closed day Food shows „היום סגור ✓ · פתח מחדש“ (a tonal row, 48 dp, one
   tap, journaled) in place of „+ הוסף“; a row's ⋮ offers only „פתח מחדש כדי לערוך“ and „העתק להיום“ (no „העתק להיום“
-  when the closed day is today). Food from outside asks „היום סגור. לפתוח ולהוסיף?“ (AlertDialog, confirm first).
+  when the closed day is today). Food from outside asks „‹יום› סגור. לפתוח אותו ולהוסיף?“ (AlertDialog, confirm
+  first; F1-37, 1.9.1: the question always names its day, e.g. „יום שבת · 7.11 סגור. לפתוח אותו ולהוסיף?“).
   Plain water stays open; a drink with calories locks like food.
 - **`AreaCard`** (`ui/components/AreaCard.kt`): `surfaceContainerLow`, shape `large` (Part A §F), 16 dp padding,
   min height 72 dp; a 40 dp icon tile tinted with the area's data colour (Part A §B: calories for Food, water,
@@ -304,7 +307,7 @@ Spec, colours and the generator: `docs/brand/README.md`.
   second node. Shared-element transition card → area title (Part A §C `emphasized`, 300 ms), crossfade when
   animations are off. Built as (011 drift D11-13): `surfaceContainer` and a `titleMedium` title (one step stronger,
   so the card reads on the `surface` home in both themes); the shared-element transition is not built in 1.9.0 — the
-  areas use the app's standard screen transition (deferred in 011 tasks T611, 1.9.1).
+  areas use the app's standard screen transition (deferred in 011 tasks T611, 1.9.2).
 - **`ChangeBar`** (`ui/changes/ChangeBar.kt`): a docked contextual bar, **not a Snackbar** (no `SnackbarHost`, no
   snackbar look; design-research C1). It lives in the Scaffold `bottomBar` slot together with the navigation bar
   (content padding and the FAB lift come for free), full width with no side margins, `surfaceContainerHighest` /
@@ -350,6 +353,13 @@ Spec, colours and the generator: `docs/brand/README.md`.
   24 dp, or 20 dp inside a meal; inner corners 6 dp; 3 dp gaps; `surfaceContainerLow`).
 - **RTL:** ‹ › day arrows and the bar's ✕ mirror; numbers and food names are bidi-isolated (P7); the tray's text
   starts at the start side and „סיום“ is at the end side.
+- **Signed numbers (1.9.1, F1-52, drift D191-13):** in a right-to-left locale a signed value („-0.4“, „+1.2“) is one
+  LTR run with an LRM before its sign, inside the isolate: LRI + LRM + text + PDI (`signedLtr` / `signedRun` in
+  `ui/components/Format.kt`), so it never reads „0.4-“ even where a renderer ignores the isolate. Unsigned runs keep
+  `ltrRun` (LRI…PDI). This refines §G "signs and numbers are bidi-isolated".
+- **Large text stacks (1.9.1, F1-46…F1-54, drift D191-13):** at a font scale ≥ 1.5× (`STACK_FONT_SCALE`) the one-row
+  layouts stack: the AreaCard pill goes under its text, the „שינויים“ row's button under its sentence, EntryRow's kcal
+  under the name (no empty thumb), and home's header row; the hero caption wraps up to 3 lines. Nothing is cut at 200 %.
 - **Tap budgets (P10, 011):**
 
 | Job | Taps |

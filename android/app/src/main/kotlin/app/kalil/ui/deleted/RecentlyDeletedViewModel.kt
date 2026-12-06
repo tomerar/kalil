@@ -3,6 +3,7 @@ package app.kalil.ui.deleted
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.WorkoutType
 import app.kalil.data.repo.DayClock
 import app.kalil.data.repo.FoodRepository
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 enum class DeletedKind { FOOD, WATER, WEIGHT, WORKOUT }
 
@@ -139,7 +139,7 @@ class RecentlyDeletedViewModel
                     e.entry.logicalDay,
                     e.entry.deletedAt ?: 0L,
                     names = e.items.map { it.name },
-                    kcal = e.kcal.roundToInt(),
+                    kcal = e.kcal.roundKcal(),
                 )
             }
             val drinks = deletedDrinks.filter { it.id !in mealDrinks }.map {

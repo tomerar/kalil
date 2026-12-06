@@ -1,6 +1,11 @@
 package app.kalil.ui.daylock
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,6 +37,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
+import android.view.HapticFeedbackConstants as H
 
 /**
  * 011 T612a (D-94): food from outside the Food area — a Claude answer, a „צלם לאחר כך“ photo, a notification's
@@ -171,5 +177,51 @@ class T612aOutsideFoodTest {
         }
         // The source meal never moved.
         assertThat(live("2026-11-06")).hasSize(1)
+    }
+
+    /**
+     * F16 R1 (added 1.9.1 finish): Confirm on a Claude review for a closed day — „ביטול“ in the ask keeps the review
+     * open with its items, nothing written and no haptic; „פתח והוסף“ later saves it once with exactly one CONFIRM.
+     */
+    @Test
+    fun `F16_R1 Confirm refused by a closed day - kept with no haptic, saved once later with one CONFIRM`() {
+        closeToday()
+        val vm = claudeVm()
+        val played = mutableListOf<Int>()
+        val haptics = app.kalil.ui.haptics.KalilHaptics(sdk = 35, clock = { System.nanoTime() / 1_000_000 }) {
+            played += it
+            true
+        }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.kalil.ui.haptics.LocalKalilHaptics provides haptics,
+            ) {
+                KalilTheme {
+                    val ui by vm.state.collectAsState()
+                    if (!ui.loading) {
+                        app.kalil.ui.add.ReviewProposalScreen(ui.review, {}, { _, _ -> }, {}, {}, {}, {}, {
+                            vm.confirm("Oil")
+                        })
+                    }
+                }
+            }
+        }
+        compose.eventually { !vm.state.value.loading }
+        compose.onNodeWithText("Confirm", substring = true).performClick()
+        compose.eventually { asks.ask.value != null }
+        asks.cancel()
+        compose.waitForIdle()
+        assertThat(live()).isEmpty()
+        assertThat(vm.state.value.review.items.map { it.item.name }).containsExactly("ביצה")
+        compose.onNodeWithText("Confirm", substring = true).assertIsEnabled() // the review is still there
+        assertThat(played.filter { it == H.CONFIRM }).isEmpty()
+        compose.onNodeWithText("Confirm", substring = true).performClick() // later: Reopen and add
+        compose.eventually { asks.ask.value != null }
+        answer()
+        compose.eventually { live().size == 1 && vm.state.value.review.done }
+        compose.eventually { played.count { it == H.CONFIRM } == 1 }
+        compose.mainClock.advanceTimeBy(2_000)
+        assertThat(played.count { it == H.CONFIRM }).isEqualTo(1)
+        assertThat(live()).hasSize(1)
     }
 }

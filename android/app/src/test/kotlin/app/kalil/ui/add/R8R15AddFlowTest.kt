@@ -13,6 +13,7 @@ import app.kalil.data.repo.FoodRepository
 import app.kalil.food.LibraryRepository
 import app.kalil.food.MyFoodDraft
 import app.kalil.food.UndoEvents
+import app.kalil.ui.eventuallyIdle
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -53,15 +54,7 @@ class R8R15AddFlowTest {
         t.db.foodItemDao().all().filter { it.deletedAt == null }.map { it.name }.sorted()
     }
 
-    private fun until(check: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
-        while (true) {
-            shadowOf(android.os.Looper.getMainLooper()).idle()
-            if (runCatching(check).getOrDefault(false)) return
-            check(System.currentTimeMillis() < end) { "condition still false after 10000 ms: ${liveNames()}" }
-            Thread.sleep(20)
-        }
-    }
+    private fun until(check: () -> Boolean) = eventuallyIdle({ liveNames() }, check = check)
 
     @Test
     fun `R8 Reopen and add from the flow adds the item to the tray - the next item is logged under its own id`() {

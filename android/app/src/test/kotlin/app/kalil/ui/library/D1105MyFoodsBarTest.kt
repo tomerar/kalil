@@ -92,6 +92,30 @@ class D1105MyFoodsBarTest {
         assertThat(row(r.id).name).isEqualTo("Rice")
     }
 
+    /** D20 (D11-05): an edit of a My food is one change on the bar; its Undo puts the old calories back. */
+    @Test
+    fun `D20 edit - the bar names it and its Undo puts the old calories back`() {
+        val r = runBlocking { rig.library.saveFood(MyFoodDraft(rice))!! }
+        val vm = MyFoodsViewModel(SavedStateHandle(), rig.library, rig.undo)
+        compose.setContent { MyFoodsWithBar(vm) }
+        val before = runBlocking { rig.t.db.changeJournalDao().all().map { it.groupId }.toSet() }
+        runBlocking {
+            rig.library.saveFood(MyFoodDraft(rice.copy(values = Nutrients(150.0, 3.0, 30.0, 0.5)), id = r.id))
+        }
+        compose.eventually { row(r.id).kcalPerServing == 150.0 }
+        barShowsUndo()
+        val edit = runBlocking { rig.t.db.changeJournalDao().all() }.filter { it.groupId !in before }
+        assertThat(edit.map { it.groupId }.toSet()).hasSize(1) // one change
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Rice", substring = true).fetchSemanticsNodes().let {
+            assertThat(it).isNotEmpty() // the list (and the bar's sentence) name it
+        }
+        rig.bar.act()
+        compose.eventually { row(r.id).kcalPerServing == 130.0 }
+        assertThat(row(r.id).name).isEqualTo("Rice")
+        assertThat(row(r.id).deletedAt).isNull()
+    }
+
     @Test
     fun `quick save to My foods - no Saved snackbar, the bar's Undo removes the food`() {
         compose.setContent {

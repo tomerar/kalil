@@ -357,7 +357,7 @@ class BackupServiceTest {
     fun `settings travel in the backup`() = runTest {
         val root = tmp.newFolder("S")
         val (svc, settings) = service { FileBackupFolder(root) }
-        settings.setTheme(app.kalil.data.settings.ThemeMode.DARK)
+        settings.setAppearance(app.kalil.data.settings.AppearanceSettings(mode = "DARK"))
         settings.setBackupFolder("content://s")
         svc.backUpToFolder()
         val parsed = svc.serializer().parse(File(root, OWN_LATEST).readText())

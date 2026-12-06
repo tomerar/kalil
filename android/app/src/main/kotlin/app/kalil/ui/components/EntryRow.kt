@@ -182,7 +182,10 @@ private fun RowBody(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (selected != null) Checkbox(checked = selected, onCheckedChange = null)
-            Thumb(d.photo)
+            // P5-03 (BUG-081): at 200 % text the icon tile and a kcal column beside the name crushed it to a word per
+            // line — the plain tile goes (a real photo stays) and the kcal moves under the name.
+            val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE
+            if (!stacked || d.photo != null) Thumb(d.photo)
             Column(Modifier.weight(1f)) {
                 Text(
                     d.name,
@@ -201,18 +204,9 @@ private fun RowBody(
                 // 008 FR-E24: a photo waiting for details has no numbers yet.
                 if (!waiting) MacroLine(d.proteinG, d.carbsG, d.fatG)
                 if (d.badge != EntryBadge.NONE) Badge(d.badge)
+                if (stacked) Kcal(d.kcal, waiting, gap = 4.dp)
             }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(if (waiting) "—" else formatNumber(d.kcal), style = MaterialTheme.typography.titleMedium)
-                if (!waiting) {
-                    Text(
-                        stringResource(R.string.unit_kcal),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
-                    )
-                }
-            }
+            if (!stacked) Kcal(d.kcal, waiting, gap = 2.dp)
             if (showMenu) RowMenu(d.name, onClick, onDelete, menu!!, menuOpen) { menuOpen = it }
         }
     }
@@ -302,6 +296,22 @@ private fun RowMenu(
                     })
                 }
             }
+        }
+    }
+}
+
+/** The row's calories: the number and its unit ([gap] apart), or „—“ for a photo still waiting (FR-E24). */
+@Composable
+private fun Kcal(kcal: Int, waiting: Boolean, gap: androidx.compose.ui.unit.Dp) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(if (waiting) "—" else formatNumber(kcal), style = MaterialTheme.typography.titleMedium)
+        if (!waiting) {
+            Text(
+                stringResource(R.string.unit_kcal),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = gap, bottom = 2.dp),
+            )
         }
     }
 }

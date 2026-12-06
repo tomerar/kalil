@@ -41,6 +41,7 @@ import app.kalil.R
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.RejectOnInvalid
 import app.kalil.ui.components.shakeOn
+import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.theme.KalilTheme
 
 @Composable
@@ -214,7 +215,14 @@ internal fun ManualItemCard(
         ItemProblem.NAME -> stringResource(R.string.error_item_name)
         ItemProblem.KCAL -> stringResource(R.string.error_item_kcal, maxKcal)
         ItemProblem.GRAMS -> stringResource(R.string.error_range_grams, maxGrams)
-        ItemProblem.MACROS -> stringResource(R.string.error_item_macros)
+        ItemProblem.MACROS -> if (macroAboveMax(item)) {
+            stringResource(
+                R.string.error_item_macros_max,
+                app.kalil.ui.components.formatNumber(app.kalil.core.food.NutritionValidator.MAX_MACRO_G.toInt()),
+            )
+        } else {
+            stringResource(R.string.error_item_macros)
+        }
         null -> null
     }
     app.kalil.ui.components.ItemEditor(
@@ -261,7 +269,7 @@ private fun PickedAmount(item: ItemForm, onAmount: (String, String) -> Unit) {
     var text by androidx.compose.runtime.saveable.rememberSaveable(item.unit) {
         androidx.compose.runtime.mutableStateOf(item.qty)
     }
-    if (text.replace(',', '.').toDoubleOrNull() != item.qty.replace(',', '.').toDoubleOrNull()) text = item.qty
+    if (typedDecimal(text).toDoubleOrNull() != typedDecimal(item.qty).toDoubleOrNull()) text = item.qty
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = text,

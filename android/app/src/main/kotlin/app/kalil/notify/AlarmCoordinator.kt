@@ -61,6 +61,12 @@ interface AlarmPlanner {
 
     /** B8: a planned entry's time came — conditions that read it (the fast) are brought up to date first. */
     suspend fun onPlannedEntry() = Unit
+
+    /**
+     * BUG-090 (F19_R1): what can be shown changed for [changed] (notifications or a channel turned on/off) — a
+     * planner that shows something ongoing (the fast) brings it up now instead of at its next edge.
+     */
+    suspend fun onNotifyAccessChanged(changed: Set<AlarmChannel>) = Unit
 }
 
 /**
@@ -119,8 +125,19 @@ class AlarmCoordinator(
      * shown changed since the last one.
      */
     suspend fun recompute(onlyIfNotifyChanged: Boolean = false) {
-        if (onlyIfNotifyChanged && blockedChannels() == lastBlocked) return
+        val before = lastBlocked
+        if (onlyIfNotifyChanged && blockedChannels() == before) return
         mutex.withLock { recomputeLocked() }
+        // BUG-090: outside the lock (the planner posts through [post]); not on the process's first recompute — the
+        // app start already shows what is ongoing.
+        val after = lastBlocked
+        if (before != null && after != null && after != before) {
+            val changed = (before - after) + (after - before)
+            planners().filter { p -> p.channels.any { it in changed } }.forEach { p ->
+                runCatching { p.onNotifyAccessChanged(changed) }
+                    .onFailure { app.kalil.util.KLog.w(TAG, "access change failed", it) }
+            }
+        }
     }
 
     /** T583 (A-5): the reminder channels that can't show a notification now; tests may replace it. */

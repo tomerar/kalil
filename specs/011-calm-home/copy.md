@@ -174,13 +174,15 @@ the changes list, „שינויים“, everywhere.
 | day_locked_line | Day closed ✓ | היום סגור ✓ |
 | day_locked_reopen | Reopen | פתח מחדש |
 | day_locked_pill | Day closed ✓ · Reopen | היום סגור ✓ · פתח מחדש |
-| day_locked_ask | This day is closed. Reopen it and add? | היום סגור. לפתוח ולהוסיף? |
+| day_locked_ask | %1$s is closed. Reopen it and add? (F1-37: the day named, e.g. „Saturday · 7.11“) | %1$s סגור. לפתוח אותו ולהוסיף? („יום שבת · 7.11“) |
 | day_locked_open_add | Reopen and add | פתח והוסף |
 | day_locked_cancel | Cancel | ביטול |
 | day_locked_cd | Day closed. Reopen to change food | היום סגור. פתח מחדש כדי לשנות אוכל |
 | locked_reopen_to_edit | Reopen to edit | פתח מחדש כדי לערוך |
 | copy_meal_today (closed day row ⋮, D11-08) | Copy to today | העתק להיום |
 | change_day_reopened | Day reopened | היום נפתח מחדש |
+| drink_not_saved_day_closed (widget / tile cup on a closed day, F1-21 / F1-61) | The day is closed, so the drink wasn’t saved. Tap to open Kalil, then reopen the day and add it again. | היום סגור, אז המשקה לא נשמר. הקש כדי לפתוח את קליל, ושם תוכל לפתוח את היום ולהוסיף אותו שוב. |
+| day_locked_not_saved (the day was reopened, but the write still failed, F1-07) | The day is open again, but this didn’t save. You can add it again. | היום נפתח מחדש, אבל זה לא נשמר. אפשר להוסיף שוב. |
 
 Built (T612a): `day_locked_reopen` is the existing `close_day_reopen` (same words); `day_locked_pill` is home's Food
 card pill on a closed day.
@@ -210,4 +212,5 @@ The strings files are the source of truth; this table records where they differ 
 | `change_added_many`, `tray_line` (iw, one) | „נוסף 1 פריט …“ / „נוסף 1 פריט“ with the number, not „נוסף פריט אחד“. |
 | `more_my_foods` (iw) | „האוכל שלי“ (the 1.6 screen's title; owner question open). |
 | `quick_saved`, `my_foods_archived_snack`, `my_foods_restored_snack` | Removed in D11-05: those Undos are in the change bar. |
-
+| `add_row_added` | Removed in 1.9.1 (F1-40g): unused. |
+| (new in 1.9.1) | `changes_row_action_cd` „%1$s — %2$s“ (TalkBack: the row's sentence — its action, F1-49); `error_item_macros_max` „Protein, carbs and fat: up to %1$s g each“ / „חלבון, פחמימות ושומן: עד %1$s גרם כל אחד“ (F1-24); `barcode_camera_off` „The camera didn’t open, or no photo was taken. Scan again, or go back and add the food another way.“ / „המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או לחזור ולהוסיף את האוכל בדרך אחרת.“ (F1-64, drift D191-08); `drink_not_saved_day_closed` and `day_locked_not_saved` are in the day-lock table above (drift D191-11). |

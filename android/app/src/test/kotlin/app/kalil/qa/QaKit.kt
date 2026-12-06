@@ -98,3 +98,22 @@ abstract class FlowTest {
         val ids = AtomicInteger()
     }
 }
+
+/**
+ * v1.9.1 journeys J1–J20: the journal as the owner's changes — one entry per group, oldest first, with what the
+ * journeys assert (kind, area, source, the group it reverts) and the rows it touched.
+ */
+data class JournalGroup(
+    val groupId: String,
+    val kind: app.kalil.core.journal.Kind,
+    val area: app.kalil.core.journal.Area,
+    val source: app.kalil.core.journal.Source,
+    val revertsGroupId: String?,
+    val rowIds: List<String>,
+)
+
+fun app.kalil.data.KalilDatabase.journalGroups(): List<JournalGroup> =
+    kotlinx.coroutines.runBlocking { changeJournalDao().all() }.groupBy { it.groupId }.map { (id, rows) ->
+        val r = rows.first()
+        JournalGroup(id, r.kind, r.area, r.source, r.revertsGroupId, rows.map { it.rowId })
+    }

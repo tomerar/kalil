@@ -78,7 +78,7 @@ class WeeklySummaryTest {
     }
 
     @Test
-    fun `SM-T-17 a summary saved just before a crash still gets its notice - once`() = runTest {
+    fun `SM-T-17 F11_R1 a summary saved just before a crash still gets its notice - once`() = runTest {
         seed()
         t.advance(44 * hour) // Mon 11-09 09:00
         val s = summary()

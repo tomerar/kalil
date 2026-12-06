@@ -1,5 +1,6 @@
 package app.kalil.core.journal
 
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -18,7 +19,7 @@ object SummaryOf {
         val primary = rows.filter { it.role == Role.ROW }.ifEmpty { rows.filter { it.role == Role.DELTA } }
         val area = hint ?: areaOf(primary)
         val base = when (area) {
-            Area.FOOD -> food(primary)
+            Area.FOOD -> food(primary, rows)
             Area.WATER -> water(primary)
             Area.WEIGHT -> weight(primary)
             Area.MOVEMENT -> movement(primary)
@@ -77,12 +78,16 @@ object SummaryOf {
         }
     }
 
-    private fun food(rows: List<RowChange>): ChangeSummary {
+    private fun food(rows: List<RowChange>, all: List<RowChange> = rows): ChangeSummary {
         val entries = rows.filter { it.table == JournalTables.FOOD_ENTRY }
         val items = rows.filter { it.table == JournalTables.FOOD_ITEM }
         val kind = foodKind(rows, entries, items)
         val deleted = kind == Kind.DELETE
-        val shown = items.filter { (if (deleted) it.before else it.after) != null }
+        // BUG-076: a meal moved from ⋮ or selection only touches its items (their `updatedAt`) — still what moved.
+        val moved = all.filter { it.table == JournalTables.FOOD_ITEM && it.role == Role.TOUCH }
+            .takeIf { kind == Kind.MOVE && items.isEmpty() }
+            .orEmpty()
+        val shown = items.ifEmpty { moved }.filter { (if (deleted) it.before else it.after) != null }
         // A My foods change alone (no meal): the food's own name.
         val named = shown.ifEmpty { rows.filter { it.table == JournalTables.LIBRARY_FOOD } }
         val names = named.mapNotNull { (if (deleted) it.before else it.after)?.str("name") }
@@ -202,7 +207,7 @@ object SummaryOf {
     private fun kcal(rows: List<RowChange>, after: Boolean): Int? = rows
         .mapNotNull { (if (after) it.after else it.before)?.num("kcal") }
         .takeIf { it.isNotEmpty() }
-        ?.sum()?.roundToInt()
+        ?.sum()?.roundKcal() // RR3 (BUG-102): a damaged row's NaN never fails the write it summarizes
 
     private fun slotOf(row: JsonObject?): MealSlot? = row?.str("mealSlot")?.let { s ->
         MealSlot.entries.firstOrNull {

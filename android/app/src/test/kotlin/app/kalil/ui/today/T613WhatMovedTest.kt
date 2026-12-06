@@ -59,7 +59,7 @@ class T613WhatMovedTest {
     private fun shows() = runBlocking { source.shouldShow() }
 
     @Test
-    fun `F65_R1 A-16 an in-place update with 1_8 data shows it once - Got it ends it for good`() {
+    fun `F65_R1 F13_R1 A-16 an in-place update with 1_8 data shows it once - Got it ends it for good`() {
         oldWeight()
         assertThat(shows()).isTrue()
         assertThat(shows()).isTrue() // until he answers

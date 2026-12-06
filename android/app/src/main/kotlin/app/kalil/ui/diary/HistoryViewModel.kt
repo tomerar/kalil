@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -60,17 +61,22 @@ class HistoryViewModel
                 weights.observeLatest(),
                 targetHistory.observeAll(),
             ) { totals, profile, weight, history ->
-                val rows = DayHistory.rows(totals, today, clock.nowMillis()) { day ->
+                // F1-36c (H4-13): the clock's day at each update — History may stay open across 04:00.
+                val now = LocalDate.parse(clock.today()).coerceAtLeast(today)
+                val rows = DayHistory.rows(totals, now, clock.nowMillis()) { day ->
                     profile?.let { CurrentTarget.kcal(it, weight?.kg, day.toString(), history) } ?: 0
                 }
-                HistoryUiState(false, today, oldest, rows, rows.associate { it.day to it.mark })
+                HistoryUiState(false, now, oldest, rows, rows.associate { it.day to it.mark })
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), HistoryUiState())
 
-        /** Today shows [day] (today itself = back to today). */
+        /**
+         * Today shows [day] (today itself = back to today). F1-36c: against the clock's day now, never the one History
+         * was opened on — a pick made on yesterday's "today" would be over at once (home showed today, not [day]).
+         */
         fun open(day: LocalDate) {
-            val today = state.value.today ?: return
-            selectedDay.jumpTo(day, today)
+            if (state.value.today == null) return
+            viewModelScope.launch { selectedDay.jumpTo(day, LocalDate.parse(clock.today())) }
         }
 
         private companion object {

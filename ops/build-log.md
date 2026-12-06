@@ -2730,3 +2730,787 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   covers the data path.
 - Local beta: `app.kalil.beta` 1.9.0-beta.114 (10900114), fixed key 3F:24:7B…, smoke OK, 20.1 MB, sha256 4c674638…;
   sent as a chat file. Next run number 115.
+
+## v1.9.1 (finish)
+- Phase 0 (2026-12-05): branch `finish-1.9.1` from main 189214c. Checklist `ops/qa/finish-1.9.1.json` (506 items: 63
+  flows × 7 shapes, J1–J20, I01–I10, D01–D23 owner decisions, Q01–Q12 quality). 27 flow-shapes have no catalog case
+  yet (to design in Phase 3). No emulator/device and no ponytail/EGM plugin in this container (noted per item).
+- Phase 0 baseline gate (one run, `--rerun-tasks --continue`, 7 read-only reviewers running at the same time):
+  ktlint, detekt, lint green; `:core:test` green; `:app:testDebugUnitTest` 1939 tests, **1 failed** (F49ProteinLowIntakeTest
+  F49_G2 — full-run only, passes alone), 1 skipped; buildSrc tests, `verifyRoborazziDebug`, `assembleDebug` green;
+  `qa_coverage.py --check` 820/820. Flakes are now checklist item B41 (no flaky test allowed at the end).
+- Phase 1 ponytail (plugin not installable here; its review skill run by a fresh agent from the plugin's own
+  SKILL.md): no Must fix; ~360 lines removable with proof; F03_B1 guards a dead banner rule → fix plan F1-40.
+- Phase 2: six fresh hunters → fix plan `ops/qa/finish-1.9.1-fixplan.md` (F1-01…F1-41: 1 S1 security, 1 S1 photo,
+  ~12 S2, ~18 S3, S4 polish). Not-bugs and assumed questions logged there and in `ops/questions.md`.
+- F1-01 red: F101PhotoPathTraversalTest.`F1-01 a traversal photoPath from a GitHub snapshot is dropped…` —
+  StringIndexOutOfBoundsException at GitHubRestore.restorePhotos (a malformed `logicalDay` after the restore committed);
+  the restored `photoPath` "../f101-secret.jpg" was kept as is (no check anywhere).
+- F1-01 green: same test — `PhotoStore.isSafePath` (`^photos/\d{4}/\d{2}/[A-Za-z0-9-]+\.jpg$`) drops a bad path at
+  parse (the meal stays, photo null), `PhotoStore.resolve` (canonical path inside files/photos) guards every read/write
+  (export, GitHub/folder photo restore, Claude round, notification, display); a malformed day is skipped in the photo
+  restore and the repo export. The code part landed early in e2b90e2 (swept by an unrelated docs commit).
+- F1-02 red: F102SnapClosedDayTest (both tests) — `value of: isFile() expected to be true`: after „ביטול“ on a closed
+  day the preview photo / the snap-later shot was already moved out of cache/capture (orphaned in files/photos).
+- F1-02 green: same tests — `FoodRepository.snapPhoto` (food/SnapPhoto.kt) copies the photo in (`PhotoStore.copyIn`),
+  deletes the capture file only once the entry is written; on a closed day it drops its copy and replaces the writer's
+  ask with a re-run from the capture file. „שמור לאחר כך“ keeps the preview open until saved (Cancel = the photo and
+  the preview stay; „פתח והוסף“ = one entry, preview closes). F42*, T612a*, F30* green.
+- F1-03 red: F103UndoRefusedTest (both) — `expected to be false`: `undo` of a log edited since returned true (the legacy
+  inverse deleted the edited meal), and of a Claude meal's delete after its re-import revived a second live copy.
+- F1-03 green: same tests — `FoodRepository.undo` falls back to the legacy inverse only for an event without a group or
+  a `Missing` group; `Changed` returns false and writes nothing. Journal/Revert/Undo/T603 suites green.
+- F1-04 red: F104LatestRowGroupTest — `latestGroupOf(food_entry, E)` returned the item-add group (E only TOUCHed there)
+  instead of the meal's own group; „נמחקו לאחרונה“ / a notification Undo reverted that one (removed the other item).
+- F1-04 green: same test — `ChangeJournalDao.latestGroupOf` takes only groups where the row's role is ROW; T606, T603,
+  Journal, Revert, F64 suites green. (The hunter's full scenario needs „הסר“ on the meal add after an item was added,
+  which F1-05 now refuses; the test pins the query and `revertWrites` instead.)
+- F1-05 red: F105RevertTouchedSinceTest (:core) — `expected: Changed([food_entry e1]) but was: Ready(tombstone e1, i1)`:
+  undo of a meal add was planned although a later group added an item to that meal (e1 only TOUCHed).
+- F1-05 green: same test (4 cases: refused; allowed once the item add is undone; refused again after its redo; a
+  bookkeeping-only Claude round never blocks, R16; the newest group still undoes) + app F105UndoAfterItemAddedTest —
+  `Revert.plan(…, later)`: a ROW of the group TOUCHed by a later group still in effect with a real change = changed
+  since; `ChangeWriter.revert` passes the later groups (`ChangeJournalDao.after`). :core:test, RevertPropertyTest,
+  A17RevertPropertyRoomTest, Journal/Revert/T603/T606/Undo/ChangeBar/F6x suites green (285 tests).
+- F1-06 red: F106ReviewClosedDayTest — TimeoutCancellationException waiting for `!saving`: Confirm on a closed day left
+  the photo review stuck in "saving" (no finally), the writer's plain re-run never finished the screen.
+- F1-06 green: same test — `ReviewProposalViewModel.confirm` catches DayClosedException, asks with its own
+  continuation (`instead`: the same Confirm → done) and leaves "saving" in `finally`. ReviewProposal*, F05*, F42PendingReview,
+  T612a* green.
+- F1-07 red: F107DayLockRerunFailsTest — `expected to be empty but was: [IllegalStateException: the row is gone]`: a
+  „פתח והוסף“ re-run that throws (anything but DayClosedException) was uncaught in viewModelScope = an app crash.
+- F1-07 green: same test — `DayLockViewModel.openAndAdd` catches it (the writer already rolled back; a closed day again
+  is re-asked by the writer), the day stays open, the queue moves on, and the app snackbar says
+  `day_locked_not_saved` (en + iw). T612a*, string/i18n tests, lint green.
+- F1-08 red: F108RevertDuringRestoreTest — `expected not to be Reverted but was: Reverted(…)`: an Undo that had read its
+  group before a restore committed applied the old rows over the restored data and journaled a REVERT of a group the
+  restore had removed. (TestDb's single connection blocks reads during a transaction, so the race is reproduced with
+  the revert paused between its read and its transaction, by a revert hook, while the restore commits.)
+- F1-08 green: same test — `ChangeWriter.revert` re-reads the group inside its transaction (gone/different → nothing
+  written, Missing); `RestoreService` drops the waiting closed-day asks (`DayLockAsks.clear`) and the Undo offers
+  (`UndoEvents.clear`) when a restore completes (full restore and module-only). Journal/Revert/A17/T603/T606/Undo/
+  Restore/Backup/DayLock/T612a/F10x suites green (395 tests, 1 skipped as before).
+- Batch A gate (2026-12-05): ktlintCheck + detekt + lintDebug green; `:core:test` 869/869; `:app:testDebugUnitTest` on
+  Architecture/Journal/Revert/DayLock/Backup/Restore/Undo/T60x/T61x/F10x/F4x/F0x/Sync/DataRepo/GitHub/Today/
+  ReviewProposal/F30/Snap/Claude/String = 1134 tests, 1 skipped (as before), 1 failed: T416HistoryTest L9 (calendar →
+  a past day; `eventually` 10 s timeout under load; passes alone, code untouched by Batch A) → flake noted for B41.
+- F1-09 red: F109RequestCountersTest (both) — `ComposeTimeoutException` waiting for the close-day heading after
+  `scenario.recreate()`: MainActivity's request counters restarted at 0 while Today's saved `handled…` stayed at 1, so
+  the next evening-check tap (and weight / „צלם ארוחה“) read as handled. The weight case was red earlier still: a tap
+  while Today was showing never showed the dialog (KalilApp's navigate(Today){launchSingleTop} replaced Today's entry
+  and the `remember`ed dialog flag was dropped).
+- F1-09 green: same tests — MainActivity saves/restores the weight, snap-now and close-day counters
+  (`onSaveInstanceState`); KalilApp acts on them through `OnNewRequest` (last handled value saved, so a restored
+  counter never re-navigates on recreate) and does not navigate when Today is already showing. The test runs without
+  the w411dp qualifier (a dialog with a text field never idles under it, T604 note). AppShell/MainShell, closeday.*,
+  F01*, ui.today.* = 286 tests green; ktlint green.
+- F1-10 red: F110ChangeBarDayBoundaryTest (both) — with Kalil open across 04:00 (no resume): the bar's Undo deleted
+  yesterday's meal (`expected: null but was: 1794085260000` deletedAt), and today's first change never showed — the
+  bar still showed yesterday's (its `today` was read only at init and on resume).
+- F1-10 green: same tests — `ChangeBarViewModel` reads the clock's day on each update (the stored day is only a
+  trigger) and `act` hides (refreshDay) instead of reverting a group made on another day. ChangeBar*, changes.*, T60*,
+  F6*, Undo* = 281 tests green; ktlint + detekt green.
+- F1-11 red: F111TabsAfterOnboardingTest — `expected [TODAY, PROGRESS] but was [TODAY, FOOD, PROGRESS]`: right after
+  onboarding the graph's start is still the onboarding route (not on the stack), so a tab's
+  `popUpTo(findStartDestination)` popped nothing and every tab stacked on the last one.
+- F1-11 green: same test — every tab switch / jump to Today pops up to `TodayRoute` (`popUpToToday`), the stack's real
+  root on a normal start and after onboarding alike; `findStartDestination` is no longer used. F01*, Shell, T608/T609/
+  T612, F6*, Nav*, F109 = 141 tests green; ktlint + detekt green.
+- F1-12 red: F112MyFoodsOnPastDayTest (3) — `logicalDay expected 2026-11-05 but was 2026-11-07`: My foods and the
+  label form (a barcode miss) opened from Add food on an earlier day logged onto today; `MyFoodsDest` /
+  `MyFoodEditDest` had no day and KalilApp did not pass one.
+- F1-12 green: same tests — both routes carry `day`; Add food passes its day to My foods, the barcode miss passes the
+  scan's day to the label form; `MyFoodsViewModel.log` and the label log in `MyFoodEditViewModel.save` hand it to
+  `LibraryRepository.logMyFood(day = …)`. ui.library.*, F25/F38/F40, T408/T413/T511, Barcode* = 113 tests green;
+  ktlint + detekt green. (Disk full mid-run: the VM volume had 194 MB left; pruned Gradle build-cache entries older
+  than 3 h, 15 G → 2.5 G — cache only.)
+- F1-13 red: F113StepAddsReachTrayTest › `a food logged in My foods from Add food is in the tray…` —
+  `TrayUi(items=[], …)`: a log saved on a step of the add flow (My foods here; manual, barcode, the label form and
+  review the same way) never reached the tray — `AddFlow` only knew Add food's own "+" logs (ux §9: "Save returns here;
+  the tray updates").
+- F1-13 green: same tests (+ a guard: a log offered before the flow opened is not the flow's) — `AddFoodViewModel`
+  takes each `UndoEvent.Logged` the steps offer while the flow is open into the tray (`AddFlow.fromStep`, never an
+  entry twice; ×N key `step`), and its own logs enter the tray before their Undo is offered. ui.add.*, ui.library.*,
+  F37–F39, F63, T612a, Undo* = 354 tests green; ktlint + detekt green.
+- F1-14 red: F114StatePushChainTest — `expected SUCCEEDED but was null`: the :50 STATE run re-armed itself first with
+  `scheduleStatePush()` (REPLACE) on its own unique name `sync-state`, which cancelled and deleted the running run —
+  `state/now.json` was never pushed.
+- F1-14 green: same test — `SyncWorker` re-arms the next :50 run in a `finally` (NonCancellable) with
+  APPEND_OR_REPLACE, chained after the running run (the next delay is computed when this one ends); a STATE run that
+  used up its retries ends SUCCEEDED so the chained next run is not failed with it. F114, *Sync*, F07, work.*,
+  ClaudeFeed* = 62 tests green; ktlint + detekt green.
+- Batch B gate (2026-12-05, one run `--continue`): ktlintCheck + detekt + lintDebug green; `:core:test` 869/869;
+  `:app:testDebugUnitTest` 1960 tests, 1 skipped (as before), 1 failed: T414DrinksTodayTest F26_G1 (`condition still
+  false after 10000 ms` under full-run load; passes alone, code untouched by Batch B) → flake noted for B41.
+- F1-15 red: F115DeltaPreconditionTest (:core, 3 of 5) — `expected: Changed([library_food f1]) but was:
+  Ready(writes=[RowWrite(library_food f1, values={})])`; F115MyFoodsUndoTest — `expected Changed but was Reverted`:
+  a My foods rename undone after a second rename wrote only a stamp and journaled a REVERT (DELTA never refused).
+- F1-15 green: same tests — `Revert.plan`: in a group of library rows only (a My foods edit) a DELTA row whose
+  definition fields (all but `JournalTables.USE_FIELDS` and bookkeeping) changed since, or that is gone, is changed
+  since; a log's side-effect delta stays an inverse (T601 DELTA tests unchanged). `:core:test` 874/874; Revert/Journal/
+  T603/T606/Library/MyFood/F105 = 142 tests green.
+- F1-16 red: F116SheetChainActionTest (both) — `expected Reverted but was Changed([food_entry …, food_item …])`: after
+  add → undo → redo → undo (and delete → undo → redo) the sheet offered a verb on an older link of the chain too; its
+  revert compared the `deletedAt` stamp the later links had rewritten.
+- F1-16 green: same tests — `ChangeGroups.sheet` gives no action to a group that has any revert (the chain's newest
+  link carries it; `revertedAt` unchanged). `:core:test` 874/874; ui.changes.*, T606, F6* = 106 tests green.
+- F1-17 red: F117MedUndoPreconditionTest (2 of 3) — `deletedAt expected: null but was: 1794031260001` (the answer's
+  Undo after a dose edit tombstoned the edited dose) and `expected: 3 pills but was: 1 pill` (the first medication
+  edit's Undo overwrote the second): `MedicationRepository.undo` had no precondition.
+- F1-17 green: same tests — `MedUndo.Rows.written` (each module row's `updatedAt` as the write left it, `sealed()` at
+  every write that returns an Undo); `undoNow` writes nothing when a row's stamp changed since (returns true: no
+  „stayed ended“ line). The switch's settings are not compared. app.kalil.med.*, ui.med.*, F46–F52, T58*, *Med* =
+  143 tests green.
+- F1-18 red: F118RoundOnClosedDayTest — `DayClosedException: day 2026-11-07 is closed`: `FoodRepository.roundRefs`
+  (only `claudeRef` + stamp, a TOUCH) on a PARTIAL day was refused as a food write.
+- F1-18 green: same test — `DayLock.lockedDay` ignores TOUCH rows (bookkeeping, R16); item and entry content changes
+  still lock. `:core:test` 874/874 incl. DayLockTest; F118, *DayLock*, T612*, D1103, F42, F10*, closeday.*, T603 = 162 tests green.
+- F1-19 red: F119DayLockAskRotationTest — `ComposeTimeoutException` waiting for „This day is closed. Reopen it and
+  add?“ after `scenario.recreate()`: the snap-shortcut ask on a closed day was dropped with the activity
+  (`DayLockAsks.dropInApp`), as was every in-app capture ask.
+- F1-19 green: same test (the ask is back after the recreate; „Reopen and add“ reopens the day and launches the
+  camera) — `DayLockAsks.Ask.key`; `DayLockViewModel.ask(day, kind, key)` + `bind/unbind`; `rememberDayLockAsk`
+  (DayLockDialog.kt, host `LocalDayLockHost`) and `rememberDayCapture` (FoodSelection.kt) on Today and Food; the
+  snap shortcut uses kind "snap". `dropInApp` keeps keyed asks. `LocalDayLockAsk` and the lambda `ask(day, then)`
+  had no caller left and went. F119, daylock.*, T612*, F109, ui.food.*, closeday.*, ui.today.*, Snap*, F01*, F6*,
+  Shell = 512 tests green; ktlint + detekt green.
+- F1-20 red: F120RerunResultTest (4) — `TimeoutCancellationException` waiting for `done` (edit sheet, manual form,
+  label form) and for the copy's Undo: the writer's plain re-run saved after „פתח והוסף“ but the screen never learned
+  it. (The test then joins the screen's save before answering: taking the ask in the µs between the writer's post and
+  the screen's `instead` raced the replacement.)
+- F1-20 green: same tests — `EditEntryViewModel.persist`, `ManualEntryViewModel.persist`, `MyFoodEditViewModel`
+  (`logLabel`) and `TodayViewModel.moveCopy` catch DayClosedException, `instead(e) { the same save }` and rethrow (the
+  screen still ends its save as before). ui.edit/add/library/today/daylock.*, T612*, *Edit* = 387 tests green;
+  ktlint + detekt green.
+- F1-21 red: F121OutsideOnClosedDayTest (2; the receiver's Accept and the widget/tile cup first moved, unchanged, into
+  `acceptFromNotification` / `cupFromOutside`) — `expected size 1 but was 0` (Accept on a closed day cancelled the
+  notification before the write was refused) and `expected [The day is closed, so the drink wasn’t saved…] but was
+  []` (the widget cup said nothing): both questions lived only in memory.
+- F1-21 green: same tests — Accept cancels the notification only after a write (DayClosedException → it stays; the
+  message stays open); `cupFromOutside` posts `drink_not_saved_day_closed` (en + iw) on the water channel, tap opens
+  Kalil (`ReminderScheduler.drinkNotSaved`). The in-memory ask still shows while the process lives. notify.*,
+  widget.*, *Claude*, T419*, String/I18n/Copy = 382 tests green; ktlint + detekt green.
+- F1-22 red: F122CloseDayActionDayTest (2; the receiver's close-day dispatch first moved, unchanged, into
+  `CloseDayPlanner.handle`) — „I didn't eat“ / „About: regular“ tapped at 06:00 the next day: `expected [DINNER] but
+  was []` and `expected to contain DINNER but was [BREAKFAST, LUNCH]` (they acted on the new day); F122RepeatYesterday
+  DayTest — timeout waiting for the row to be read again: „כמו אתמול“ copied the 6th's lunch onto the 7th after 04:00.
+- F1-22 green: same tests — close-day actions carry `EXTRA_DAY` = the notification's day; `known/regular/skip` take
+  it (`quickLog(day=)`, `EstimateRequest(day=)`; none = today for a question posted before); the answer opens that
+  day's sheet. `AddFoodViewModel.repeatYesterday` re-reads the row at the tap and copies nothing when its day changed.
+  closeday.*, notify.*, ui.add.*, T505, T511, F4* = 376 tests green, 1 failed: F47DoseCardTest F47_G1 (`condition
+  still false after 30000 ms` under load; passes alone, med code untouched) → flake noted for B41. ktlint + detekt
+  green.
+- F1-23 red: F123TraySlotScopeTest — after Apple for lunch and the picker set to dinner: `condition still false after
+  10000 ms: empty dinner tray TrayUi(items=[Item(… name=Apple …)], summary=Summary(count=1, kcal=52), times={…=1}`
+  (the tray kept the first meal).
+- F1-23 green: same test — `AddFlow(…, slot)` partitions the flow's live entries by the picked meal: the line, items,
+  ×N marks and the meal total are that meal's; line 2 of another meal's add/removal waits for it
+  (`TrayChange.Removed.slot`). ui.add.*, T609*, F37QuickSave, F113 = 68 tests green; ktlint + detekt green.
+- F1-21 follow-up: the gate's lintDebug found `MissingPermission` on `ReminderScheduler.drinkNotSaved`'s notify (the
+  permission is checked by `canNotify()` first, as in its neighbours) → the same `@SuppressLint("MissingPermission")
+  // checked by canNotify()`. lintDebug, ktlint, detekt, F121 green.
+- Batch C1 gate (2026-12-05, F1-15…F1-23, one run `--continue`): ktlintCheck + detekt + lintDebug green (lint's one
+  error — `MissingPermission` on the new not-saved notice — fixed in a4e59e7); `:core:test` 874/874;
+  `:app:testDebugUnitTest` 1978 tests, 0 failed (1 skipped = BackupFixtureTest "write current fixture", the opt-in
+  fixture writer's assumption). Full-run-only flake seen while iterating, not in this run: F47DoseCardTest F47_G1
+  (B41). Schema 6 (FROZEN_V6_SHA256), backup format 4 and goldens untouched.
+- F1-24 red: F124ItemCapTest (3) — manual `itemProblem` with protein 5000 g: `expected: MACROS but was: null`; the
+  amount step at 40 servings of a 700 kcal pizza: `expected: null but was: Nutrients(kcal=28000.0, …)` (Log on);
+  barcode 2000 g of a 500 kcal/100 g product: `expected to be false` (`done` — a 10,000 kcal item saved).
+- F1-24 green: same tests — `amountStep` marks `overCap` above 2,500 kcal or 1,000 g of a macro (preview null, Log
+  off, the field says „between 0 and 2,500“; Add food's and My foods' Log refuse it); the barcode refuses the eaten
+  amount above the caps (`overCap`, the kcal message instead of the grams one); manual macros ≤ 1,000 g with a new
+  `error_item_macros_max` (en + iw). F124, ui.add.*, ui.library.*, F28*, F40*, F04* = 183 tests green.
+- F1-25 red: F125LabelClosedDayTest — after the label form's log met a closed day, „לא עכשיו“, the day reopened and
+  a second Save: `expected: null but was: ClashPrompt(name=Bar, …)` (the form clashed with the product it had just
+  saved; „שמור כחדש“ would make „Bar (2)“).
+- F1-25 green: same test — the label form keeps the saved row's id (`SAVED_ID`, saved state); a second Save updates
+  that row and logs it, no clash question. ui.library.*, ui.daylock.* (F120 incl.), T413*, F112* = 54 tests green.
+- F1-26 red: F126DoubleTapNavTest (2) — two taps inside one frame on home's Water card and on ⚙: `copies(...)
+  expected: 1 but was: 2` (WaterDest / SettingsRoute twice on the stack; one Back left him on the same screen).
+- F1-26 green: same tests — home's area cards, ⚙, the section links, My foods, „נמחקו לאחרונה“ and the story open
+  only while home is in front (`NavBackStackEntry.ifFront`: RESUMED); request-driven navigation (capture, snap,
+  close day) is unchanged. ui.today/more/areas.*, AppShell*, ui.F1*, LoggingFlowTest, ui.deleted.*, F42*, T61* = 275
+  tests, 1 failed: TodayT419FixesTest FT-01 coffee (does not use KalilApp; passes alone) → flake noted for B41.
+- F1-27 red: F127PastDayCardAskTest — a closed earlier day, home's past-day card „Add a meal to this day“: `expected:
+  null but was: 2026-11-06` (manual entry opened for the closed day; no „היום סגור“ ask).
+- F1-27 green: same test — the card goes through home's `capture(MANUAL)`, the gated path the Food card's „+ הוסף“
+  uses: an open earlier day still opens manual entry for that day (re-audit E-10; F04_M3, T408 unchanged), a closed
+  one asks first. The card itself stays (E-10 kept it; ux §2.3 hides the quick actions, not this card). ui.today.*,
+  F04*, T408*, ui.daylock.*, ui.food.* = 246 tests green.
+- F1-28 red: F128MicroOncePerFiringTest — the posted micro prompt's Done broadcast twice, then its Skip: `expected
+  [DONE] but was [DONE, DONE, SKIPPED]` (the action lock only serialised the taps; each wrote a row).
+- F1-28 green: same test (the next firing still writes its own row) — each prompt carries `EXTRA_FIRING` (a UUID per
+  firing); `logMicro(…, firing)` derives the row id from it and inserts only when absent
+  (`MicroWorkoutLogDao.insertIfAbsent`, IGNORE — a DAO method, no schema change), as water's NEW-13 `addOnce`. The
+  in-app Done (no firing) is unchanged. movement.*, F10*, notify.*, *Journal* (R61 JournalArchitectureTest), F06* =
+  122 tests green.
+- F1-29 red: F129HealthUpdateUndoTest (the sync's choice of days first moved, unchanged, into
+  `HealthConnectWeights.toImport(Reading…)`, the HC client stays outside) — a scale update 80 → 79.5, its change
+  undone, the next sync with the same record: `expected to be empty but was: {2026-11-07=79.5}` (the Undo was
+  re-imported).
+- F1-29 green: same test (a newer weigh-in still comes in) — a day whose row changed in Kalil after Health Connect
+  last changed the record (`updatedAt > metadata.lastModifiedTime`; a revert stamps newer) is left as it is, as a
+  delete after the record already was (review M2). health.*, *Weight*, *Health*, *Journal*, ui.changes.* = 56 tests
+  green.
+- F1-30 red: F130PublishScriptRetiredTest (runs `python3 scripts/publish_release.py` with the network pointed at a
+  dead proxy) — `expected: 3 but was: 1`: the retired script still called the GitHub API (and with a token would
+  have made a beta the Latest release).
+- F1-30 green: same test (`--dry-run` and a full publish both exit 3 with the D-92 line, no API call) — the script is
+  a refusing stub; the publish code went (D-92: only Actions › release publishes). Kept as a file because
+  ops/local-release.md §5 and the kalil-release skill name it as retired.
+- F1-31 red: F131RestoreSafetyAutoBackupTest — `backup_rules.xml expected to contain: file:restore-safety/ but was:
+  [… file:crash/, file:restore-pending/]` (each Replace restore's full safety copy counted toward the 25 MB Auto
+  Backup quota; above it the cloud backup stops silently, S-3).
+- F1-31 green: same test — `restore-safety/` excluded in backup_rules.xml and in data_extraction_rules.xml (cloud +
+  device transfer); AutoBackupRulesTest green. „Keep the newest 3“ not done: the backup contract says safety copies
+  are never pruned automatically and the phone's copy can be the only one (no folder) — data safety, the safer
+  option; logged in ops/questions.md (v1.9.1 finish, item 4, assumed, to confirm).
+- F1-32 red: F132AlreadySavedNextTapTest — Add food restored with the id its last "+" already used, then "+" Rice:
+  `condition still false after 10000 ms: rice logged TrayUi(items=[] …)` (the write met its own id, AlreadySaved: no
+  item, no tray, the id rotated — the tap was lost); F132DoubleDoneTest — two taps on ✕ „סיום“ in one frame, Add food
+  opened from Food: `not on FoodRoute: [null, TodayRoute]` (the second `backToOrigin` popped Food too).
+- F1-32 green: same tests — `AddFoodViewModel.logOnce`: an AlreadySaved "+" gets a fresh id and writes once more (in
+  the same NonCancellable write); Add food's „סיום“ / Back leave only while Add food is the current entry. F132*,
+  ui.add.*, ui.more.*, ui.food.*, T609*, F113*, AppShell* = 97 tests green.
+- Batch C2 gate (2026-12-05, F1-24…F1-32, one run `--continue`): `:app:testDebugUnitTest` 1991 tests, 0 failed (1
+  skipped = BackupFixtureTest "write current fixture", the opt-in fixture writer); `:core:test` 874/874 (up to date,
+  :core untouched); lintDebug green. ktlint + detekt found layout/line-length issues in the new code (KalilApp `ifFront`
+  lambdas, a KDoc placed between openFood's KDoc and the function, BarcodeScreen/ViewModel lines, an import order,
+  F129's DataStore line) → reformatted, no behaviour change; then ktlintCheck + detekt + lintDebug green and F124, F126,
+  F129, F132, F40*, F28* = 78 tests green. Full-run-only flake seen while iterating, not in the gate run:
+  TodayT419FixesTest FT-01 coffee (passes alone; B41). Schema 6 (FROZEN_V6_SHA256), backup format 4 and goldens
+  untouched (no schemas/ or golden file changed; the micro log's `insertIfAbsent` is a DAO method).
+- F1-33 red: F133DayStatusRevertTypeTest — close a day that had no `day_status` row, undo it: `typeof(markedComplete)
+  expected: integer but was: text` (the field-wise default „no state“ is a JSON boolean; `sqlValue` wrote it as 'false').
+- F1-33 green: same test — `ChangeWriter.sqlValue` writes a JSON boolean as INTEGER 1/0. A17RevertPropertyRoomTest's
+  "cleared day row" check expected the bug (`markedComplete=false`); corrected to `markedComplete=0` (schema 6: the
+  column's affinity is INTEGER). data.journal.*, ui.changes.*, closeday.*, daylock.*, *Day* = 267 tests green.
+- F1-34 red: F134NoOpUndoTest — skip lunch, unskip it by hand, then undo the skip (A-2's set arithmetic leaves the
+  day as it is): `expected instance of: RevertResult.Changed but was: Reverted(groupId=…)` (a group with no journal
+  rows; the row stamped; the skip stayed in „שינויים“ with a „בטל“ that did nothing again).
+- F1-34 green: same test (no new journal row, the row's `updatedAt` unchanged) — a revert whose writes leave every row
+  of the group as it was (bookkeeping aside) rolls back and returns `Changed` (FR-H41: the rows no longer match
+  `after`). data.journal.*, ui.changes.*, closeday.*, daylock.*, *Day* = 267 tests green (A17 incl.).
+- F1-38 red: F138JournalClockTest (2) — two water changes, the clock then 400 days ahead, the daily prune: `expected: 0
+  but was: 2` (the whole journal went on the clock's word); a water add, the clock 2 h back, its delete: the newest
+  group `expected: <the delete> but was: <the add>` (`at` behind the older group; the bar, „שינויים“ and
+  `latestGroupOf` read the newest by `at`).
+- F1-38 green: same tests — the journal's `at` is never behind its newest group (`ChangeJournalDao.newestAt`, a DAO
+  query, no schema change); the prune waits while the clock is more than 60 days (2 × the window) past the newest
+  change — a jump or a long break; the next change gives the window its reference again (F62_E2/E3 unchanged: 31 days
+  go, 30 days and a bit go). A jump followed by a new change is indistinguishable from a real absence and prunes as
+  the spec says (FR-H45). data.journal.*, ui.changes.*, *Journal*, *DailyChecks*, F62* = 93 tests green.
+- F1-24b red: F124bMacroCapTest (2) — the meal's edit sheet with protein typed "5000" one character at a time, Save:
+  `invalid expected: [0] but was: []` (saved); a My foods meal part with fat 1500: `problem expected: MACROS_MAX but
+  was: null` (the meal was saved).
+- F1-24b green: same tests — `macrosAboveMax(protein, carbs, fat)` (manual's `macroAboveMax` now delegates to it) in
+  the edit sheet's `ItemValues.ok` and My foods' `part`; the sheet says `error_item_macros_max` for that item, My foods
+  `FormProblem.MACROS_MAX` (same string) and marks the part's macro field. F124*, ui.edit.*, ui.library.*,
+  ui.add.Manual*, F40*, T419*, F120* = 201 tests green.
+- F1-39 red: `KALIL_CHANNEL=release ./gradlew :app:preReleaseBuild -Pkalil.allowDebugSignedRelease=true` (no secrets)
+  → BUILD SUCCESSFUL: the public app.kalil could be built signed with the committed debug key (the guard checked only
+  missing secrets; secrets holding the debug keystore passed too). F139SigningGuardTest (buildSrc): `Unresolved
+  reference 'SigningGuard'` (no cert check exists).
+- F1-39 green: F139SigningGuardTest (4; buildSrc 25/25) — buildSrc `SigningGuard`: the release variant's signing cert
+  (SHA-256, the same digest release.yml's apksigner step refuses) is checked in `preReleaseBuild`; `KALIL_CHANNEL=
+  release` with the debug cert is refused, override or not. Gradle runs: release + override → refused (D-92 line);
+  release with the debug keystore as the secrets → refused; release with another key → ok; `KALIL_CHANNEL=beta` (alpha
+  key, D-44) → ok; local + override (ci.yml's smoke release) → ok; local without secrets/override → refused as before.
+- F1-35 red: F135FoodEntryPolishTest (4) — (a) Add food: "+" Apple, "Ric" typed, a process death (a new view model
+  from the saved state, the field's saved state restored): `fieldText() expected: Ric but was an empty string` (the
+  log counter restarted at 0, so the field's saved „cleared at 1“ mark cleared it; the results stayed on "Ric");
+  (b) the tray's „שמור לאוכל שלי“: `line 2 expected: Added(… quickKcal=350.0 …) but was: null` while the dialog is
+  open, before any save (a Cancel lost the Undo line); (c) manual entry kcal "1,200": `expected: 1200.0 but was: 1.2`;
+  (d) the edit sheet's „מחק“ twice: `[Deleted(…), Deleted(…)]` (two Undo offers).
+- F1-35 green: same tests — (a) `AddFoodViewModel`'s log counter is kept in the saved state (`add_logged`); (b) line 2
+  is cleared in the dialog's Save, not when it opens; (c) `typedDecimal` (ui/components/Format.kt): a comma in the en/he
+  thousands shape ("1,200", "12,500": lead 1–9, groups of three) groups thousands, any other is a decimal comma
+  ("12,5", "0,500", "1,20") — used by every food-entry number field (manual, edit sheet, My foods, barcode, review,
+  item pick, Claude feed; weights and workouts untouched); (d) `EditEntryViewModel.delete` runs once at a time (as
+  `duplicate`, CR-02). Test note: under Robolectric the quick-save dialog over the focused search never lets Compose
+  idle (other dialogs do), so (b) drives the clock by hand and reads line 2 from the tray state. F135, ui.add.*,
+  ui.edit.*, ui.library.*, ui.claude.*, F04*, F37*, F40*, F124*, T419* = 391 tests green.
+- F1-36 red: F136HomePolishTest (3) — (a) the rings legend open, a rotation (StateRestorationTester): `could not find
+  … 'Today's three rings'` (plain `remember`); (b) `coach_next expected to contain: below but was: This card always
+  shows the one thing worth doing now — tap it.` (011 T613: the tips show in place, no arrows, so a tip names its
+  place — „This card“ reads as the tip itself; „always“ is not so on an earlier or a planned day); (c) History opened
+  on Sat 7.11 and left open past 04:00, a tap on Sat: `condition still false … (null)` (the pick was made on the stale
+  „today“, so it was over at once and home showed Sunday).
+- F1-36 green: same tests — (a) home's dialogs are saveable: Today's weight dialog, rings legend, day timeline and
+  break-fast question (`PendingCaptureSaver`, also Food's), the Weight area's weigh-in editor (kept by row id), the
+  drink editor's time picker; (b) coach_next en „The card below shows the one thing worth doing now. Tap it to start.“,
+  iw „הכרטיס למטה מראה את הדבר האחד ששווה לעשות עכשיו. הקש עליו כדי להתחיל.“ („הקש“ as coach_1); (c)
+  `HistoryViewModel.open` picks against the clock's day now and the rows read the clock's day at each update. Test
+  note: the weigh-in editor (a dialog with a focused field) never idles under StateRestorationTester, so the legend is
+  the rotation regression; the editor's fix is the same `rememberSaveable`. F136, ui.today.*, ui.food.*, ui.areas.*,
+  ui.diary.*, T416*, i18n*, Copy*, F10*, *Fast* = 308 tests green; no screenshot shows tip 2.
+- F1-37 red: F137DayLockPolishTest (4) — (a) „פתח והוסף“ on an in-app ask whose screen is gone: `expected: 1 but was
+  : 0` failures (the day reopened, nothing was added, nothing was said); (b) the tray's „בטל“ on a day closed since:
+  `value of: getLast() expected: Added(…) but was: null` (line 2 gone before the undo landed — a „ביטול“ lost it); (c)
+  the question for Fri 6.11: `contains '6.11'` not found after 10 s (it said only „היום סגור“); (d) an ask whose day
+  was reopened meanwhile writes once, journals no second reopen — passes (by design, kept as evidence).
+- F1-37 green: same tests — (a) a keyed in-app ask whose kind has no screen showing fails (`error`) into the „didn't
+  save“ snackbar line (the day stays open, as the line says); (b) `AddFlow.undoLast` keeps line 2 until the revert ran
+  (one at a time, a double tap reverts once); a closed day asks through `DayLockAsks.instead` and line 2 goes when that
+  revert lands; „ביטול“ keeps it; (c) `day_locked_ask` takes the day: en "%1$s is closed. Reopen it and add?", iw
+  „%1$s סגור. לפתוח אותו ולהוסיף?“ with „יום שבת · 7.11“ (weekday always — no ambiguous „היום“); T612a/F119 expect
+  the named question (copy.md row updated); (d) stale asks: by design (D-94: an ask is never lost; named by day now).
+  DayLockAsks KDoc corrected (a write's ask runs the write again, not "only data"). Test note: F137b first captured
+  line 2 before its name filled — it now waits for "Apple". ui.daylock.*, ui.F1*, ui.add.*, data.journal.*, i18n.*,
+  ui.library.F1*, ui.today.F1* = 182 tests (180 green before the two expectation updates, then 24/24 for those).
+- Batch D1 gate (F1-33…F1-39, F1-24b): ktlintCheck + detekt (after a layout-only fix: four lines rewrapped in
+  ChangeWriter, AddFoodViewModel, FoodDayScreen, TodayScreen — no behaviour change), lintDebug green; :core:test
+  874/874; buildSrc 25/25; full :app:testDebugUnitTest 2008 tests, 0 failures, 1 skipped (BackupFixtureTest's
+  writer, `assumeTrue(KALIL_WRITE_FIXTURE)`, as before); no B41 timeouts this run. Schema 6 (FROZEN_V6_SHA256),
+  backup format 4, goldens and alpha-debug.keystore untouched.
+- F1-40 ponytail removals (B40; each removal re-proved by grep over src/main + src/test of every module just before
+  it — only the declaration and its own tests remained):
+  - 40a: F03_B1 repointed from `BackupStatusViewModel.broken` to the real banner `TodayUiState.backupBroken`
+    (`todayViewModel(t, s)`, also counts a stale backup, R06) — green with the old class still present (7/7), then
+    `ui/today/BackupStatusViewModel.kt` deleted (no injection site, no screen used it). No test removed.
+  - 40b: `MovementUndo` + `MovementViewModel.undo` (flow) / `undo()`, `TodayViewModel.mealMoveUndo` / `mealMoveUndos`
+    / `undoMealMove` (nobody collected them; R3: the change bar undoes a workout, a quick exercise and a meal move
+    through the journal) and strings `snack_workout_logged`, `snack_micro_logged`, `snack_meal_time_moved` (en + iw).
+    Trimmed, not removed: TodayT419FixesTest „FT-09 Move … offers Undo“ → „FT-09 Move … is one journaled change —
+    the bar's Undo puts the window back“ (repointed first and green with the old code present: the move's journal
+    group, `latestGroupOf(meal_window)`, reverted through `ChangeJournalRepository.revert` — the live path); „FT-09
+    FT2-05 Hebrew“ drops only its `snack_meal_time_moved` assert (the deleted string). Proof: `git grep` of the
+    symbols and keys in android/ = none left; the window move stays covered by T418MealMoveTest F27_G2 and the
+    journal by T603ChangeWriterTest. `MovementRepository.deleteMicro` now has only a test caller (MovementDriftTest)
+    — not on the list, kept. Note: TodayT419FixesTest „FT-01 the Water card …“ timed out once in a 68-test filtered
+    run and passed alone (19/19) — B41 candidate, not chased.
+  - 40c: `TileDetailSheet`, `TileSheetActions`, `enum TileSheet` and the WEIGHT/WORKOUTS/MICRO branches of
+    `ui/today/DetailSheets.kt` (+ the generic `SheetBody`, its buttons and `TileSheetSamples.today`); the one live
+    use, the steps body at the top of the Movement area (`AreaScreens.kt`), is now `StepsWeekContent(movement)` —
+    the same layout (its 6 `tile_sheet_steps_*` goldens verify byte-identical, AreasScreenshotTest 2/2 green).
+    Strings `weight_open_chart`, `weight_week_cd`, `workouts_week_cd`, `micro_week_cd`, `tile_workouts` (en + iw).
+    Tests: T461DetailSheetsTest „T461 the weight sheet reads its 7 weigh-ins, gaps as none“ removed — it rendered
+    only `TileSheetContent(TileSheet.WEIGHT)` (dead branch; `git grep TileSheet` in src/main before = AreaScreens'
+    STEPS call only). Today's `weightWeek` stays covered by T461 „Today keeps the last weigh-in of each of the 7
+    days“ and „V1-11“ (kept) and is read live by HomeCards' Weight card. ShellScreenshotTest „T461 tile detail
+    sheets“ → „T461 steps week“ (steps only); 18 goldens `tile_sheet_{weight,workouts,micro}_*` deleted (no
+    producer left), no golden re-recorded. ~200 lines.
+  - 40d: `BentoGrid`, `WaterAnchorTile` (+ its private `GAP`) from `ui/components/Bento.kt`, string `cd_open_water`
+    (en + iw), `KalilLoadingIndicator` from `ui/components/ReviewV2.kt`; `SpotlightTile` / `STACK_FONT_SCALE` stay
+    (Today and NextActionCard use them). design-system.md §I "real names in code" updated. No test referenced them
+    (`git grep` = none); i18n.*, components.*, TodayT419FixesTest green. ~125 lines.
+  - 40e: `DiaryRoute` (the 1.8 Diary tab's route; no nav graph used it) removed; `DiaryScreen`'s title defaults to
+    `food_calendar` („Past days“ / „ימים קודמים“, as `PastDaysRoute` passed it) and string `nav_diary` (en + iw)
+    removed. Re-recorded only `HistoryScreenshotTest.diaryList` → the 8 `history_diary_*` goldens (pixel diff
+    confined to the title box in each, e.g. he 100 % (828,78)–(1162,134); the title read „Diary“/„יומן“, now „Past
+    days“/„ימים קודמים“ — what the owner sees from Food's 📅). No other golden changed; ui.diary.*, T612Navigation,
+    i18n.* green. No test removed.
+  - 40f: repository helpers without callers — `FoodRepository.possibleDuplicateDrink`, `FoodRepository.restoreWithDraft`
+    (wrote outside the journal; „Keep mine“ on a deleted meal is `restoreWithEdit`, journaled), `WaterRepository.addOnce`
+    (+ `WaterEntryDao.insertIfAbsent`, reached only from it — a DAO method, no schema change), `WeightRepository
+    .restoreWeight`, `LibraryRepository.revertSave`, `AlarmLedger.clearSnooze`, `BackupScheduler.runNow` + `NOW`,
+    `SettingsStore.setTheme`. Proof: `git grep` of each name in android/ after the change = none (QuickDrink's KDoc
+    reworded). Tests:
+    · DrinkLinkTest „T414b L11 the same drink within a few minutes is a possible duplicate“ — removed; it called only
+      `possibleDuplicateDrink`. The rule itself stays tested in :core `DrinkCupsTest` (`DrinkCups.isPossibleDuplicate`,
+      now without an app caller — a :core change, left for a test-first follow-up like 40i's TodayLayout).
+    · T419DrinkFixesTest „CR-04 Keep mine from the old form (restoreWithDraft) brings the drink back too“ — removed;
+      it called only `restoreWithDraft`. The live „Keep mine“ path keeps its drink test: the test above it
+      (`restoreWithEdit`, line 139, „…brings the drink back too“).
+    · WeighInsTest „A-05 remove then Undo brings it back, newer“ and „A-05 Undo after a new weigh-in that day keeps
+      one live row“ — removed; they undid through `restoreWeight` only. The live Undo (journal revert of
+      `deleteWeight`) is covered by T603ChangeWriterTest „R4 Undo of a weigh-in's delete on a day weighed again
+      refuses — one live weigh-in per day“ (both behaviours: refuses while a newer one lives, brings the old one back
+      once it's gone) and T606RecentlyDeletedRevertTest.
+    · F38SaveToMyFoodsTest F38_B4 and F38_R1 — kept, repointed from `revertSave` to the change bar's path (the save's
+      `library_food` journal group reverted through `ChangeJournalRepository.revert`, `undoInBar`); 20/20 green.
+    · SettingsStoreTest, BackupServiceTest „settings travel in the backup“ — kept, switched to `setAppearance(mode =
+      DARK)` (the setter Settings › Appearance uses; same `THEME` key).
+    DrinkLink, T419DrinkFixes, ui.progress.*, data.settings.*, backup.*, F38, data.journal.* (R61 architecture rule
+    green), notify.*, F03*, F06*, ui.deleted.* = 339 tests green after the F38 repoint.
+  - 40g: 26 unreferenced strings removed from values/ and values-iw/ together (the other 3 of the 29 —
+    `snack_meal_time_moved`, `snack_micro_logged`, `snack_workout_logged` — went with their code in 40b):
+    add_food_favorites, add_food_recents, add_food_search_all, add_row_added, close_day_round_failed, coming_soon,
+    day_complete, day_complete_hint, drinks_add_last_short, drinks_more, edit_entry_title, med_card_due_cd,
+    med_card_due_day_cd, med_form_suggestions, my_recipe_pick, my_recipe_search, quick_kcal, ring_water,
+    snack_water_added, snack_water_removed, sum_no_doses, tile_open_week, water_custom, water_empty, water_remove,
+    water_sheet_title. Proof: re-run of the strings scan after 40b–40g lists no unreferenced key (en 1875, iw 1872;
+    the 3 en-only are the language names and whats_new_version, as before); no test named any of them.
+    StringParityTest, CopyLintTest, NoGeminiCopyTest green.
+  - 40h: first R3OneUndoSurfaceTest „R3 F1-40h every Undo event kind carries the group of the change that made it“
+    (new; green before any change, 4/4): Logged, Moved, Copied, Edited, Deleted, DeletedMany, WaterLogged,
+    DrinkEdited, WaterDeleted, Replaced from the real FoodRepository each carry a group that is in the journal
+    (DayChanged: the class's existing Today and close-day-sheet tests). Then `EntryEvents` (ui/food/FoodHosts.kt)
+    shrank to: every event → the change bar; a quick-calories log → its snackbar with `snack_logged` and „שמור
+    לאוכל שלי“ (its text was always `snack_logged`). Gone with the per-kind texts, each now without a main caller:
+    `dayChangedText`, `movedDay` (TodayScreen.kt), `TodayViewModel.movedTo` / `deletedItemCount` (+
+    `DELETED_LOOKBACK_MS`), strings snack_claude_updated, snack_close_unskipped, snack_copied, snack_day_closed,
+    snack_day_fasted, snack_day_partial, snack_drink_removed, snack_drink_saved, snack_edited, snack_moved,
+    snap_saved, snap_saved_other and plurals snack_deleted_meal, snack_deleted_many (en + iw; the strings scan lists
+    none unreferenced after). Tests trimmed:
+    · TodayRound2FixesTest „FT2-15 the moved snackbar names the day in words“ — removed; it called only `movedDay`.
+      The bar names a moved meal's day from the journal summary (T605/T613 tests, unchanged).
+    · TodayT419FixesTest „FT-03 CR-13 D4-06 delete copy counts items …“ → „FT-03 D4-06 delete copy - one item“ and
+      the Hebrew twin → „FT-03 FT-13 Hebrew - הפריט נמחק, מחק פריט אחד“: the asserts of the deleted plurals and of
+      `deletedItemCount` (dead) dropped; `snack_deleted` (close-day sheet) and `select_delete_n` (selection bar)
+      asserts kept.
+    · CopyLintTest close-day partial copy: `snack_day_partial` dropped from its key list (deleted string);
+      `close_day_closed_partial` still checked, same words.
+    ui.changes.*, ui.today.*, ui.food.*, ui.closeday.*, ui.add.*, i18n.*, D1105MyFoodsBar, F04* green (0 failures).
+  - 40i (nice): `whats_new_items` — „…and in the steps details on Today.“ → „…and in the Movement area.“ / iw
+    „…ובפרטי הצעדים ב„היום“.“ → „…ובאזור „תנועה“.“ (the steps details live in the Movement area since T611; no
+    golden shows the dialog; TodayRound2FixesTest FT2-07 + i18n.* green). The `formatDay` / `formatKg` merge was NOT
+    done: not a pure move — Today's `formatDay` gives "" for an unparsable day while RecentlyDeleted's gives the
+    raw day, and Today's `formatKg` keeps 1 decimal while Setup's keeps 2 (pace 0.25 kg); one shared helper would
+    change one of them. `TodayLayout.slots/columns` (core) left as planned.
+  - Batch D2 gate (F1-40a…i): ktlintCheck + detekt (after a layout-only fix, 71c1721: an unused import left by 40h
+    in TodayScreen, three test lines rewrapped), lintDebug, :core:test 874/874, :app:assembleDebug green;
+    :app:testDebugUnitTest 2003 tests (2008 before: −6 removed with proof above — T461 weight sheet, T414b L11,
+    CR-04 restoreWithDraft, two A-05 restoreWeight, FT2-15 movedDay — +1 new R3 F1-40h), 1 skipped (BackupFixtureTest
+    writer, as before), 1 failure that passes alone (B41): F41CloseDaySheetTest „F43_M1 F42_G3 a pending photo …“
+    (10 s `eventually` on its last Undo, 11.2 s in the full run; 12/12 alone). Earlier runs of this batch showed the
+    same kind once each: F41 „FR-E08 A-4 Didn't eat …“ (full run whose Gradle daemon was OOM-killed) and
+    TodayT419FixesTest „FT-01 the Water card is the visible way …“ (first Compose test of a fork, 12.5 s; green alone
+    and in the full run). Roborazzi verify: every screenshot test green — goldens changed only as listed (40c: 18
+    `tile_sheet_{weight,workouts,micro}_*` deleted; 40e: 8 `history_diary_*` re-recorded). Schema 6
+    (FROZEN_V6_SHA256), backup format 4, backup goldens and alpha-debug.keystore untouched; no migration.
+- B41 flaky tests (2026-12-05; commits e703c06, ba7bd35, b556b3d, 0bf692d; test code only — no production change,
+  no assertion changed, nothing skipped). Machine: 4 CPUs, cgroup 14.3 GB, one Gradle build at a time,
+  `--max-workers=2`, one test JVM (maxParallelForks 1, 3 GB; GC log ≤ 440 MB live — no GC pressure).
+  - Red evidence (full runs unless noted): run0 (no load) 2003 tests, 2 failed — T508 F36_B2 + T508 „a manual entry
+    is remembered“ (`IllegalStateException` at the @After `resetMain`, caused at TestMainDispatcher: Main used
+    concurrently with setting it); load2 (4 `yes` hogs) 1 failed — F135 F1-35d (Truth at :190, an Undo event
+    missing); load1 (targeted, 4 hogs) T473 F33_G1 (`eventually` 10 s at :124); gate1 (whole gate, 16 min) F41
+    FR-E08 (`eventually` at the helper); prove3 (2 hogs) EditRound3 FT3-01 („missing (1): MEAL_CHANGED, but was []“)
+    + F135 F1-35b (line 2 `name=""` vs „Quick calories“); prove4 (no load) T414 F26_G1 (second cup, 10 s). A chaos
+    run (a temporary TestDb query/transaction executor sleeping 0–N ms per query, `-Dkalil.b41.slowIoMs`, removed
+    again) reproduced the rest deterministically: EditEntrySheetTest T403 P10 G11 / T403 L14 / F23_U1, F23 G2/G4,
+    F47 G1/B3/I2, F48 M2/B2, D1104 injection, F41 F43_M1, and in the chaos full run (old tree) F39 F37_B1 + F39_G3
+    (Main reset under a live collector, :47). Environment: the Gradle daemon was OOM-killed 3× (dmesg „Memory
+    cgroup out of memory“, 4.0–6.7 GB anon RSS; lint + Kotlin daemon ~3.5 GB + test JVM 3 GB); each time its test
+    worker survived as an orphan (PPID 1, ~2.6 GB, still running tests) and loaded the next runs — the earlier
+    „only in full runs whose daemon was killed“ notes.
+  - Root causes (one mechanism, three shapes): Room/DataStore data reaches the screen off the main thread in several
+    emissions, and a test acted on a state that was not yet the one it meant. (1) Work left on Main after the test:
+    a view model's save `finally` or an unscoped `CoroutineScope(Main)` collector resumed while @After reset Main
+    (T508, ManualEntryViewModelTest, F39, MyFoodViewModelsTest, F112, F113) → each test cancels its collectors and
+    `stopViewModels` before `resetMain`. (2) An event read before it is delivered: an Unconfined collector's resume
+    queues behind its sender (F135 F1-35d end marker; EditRound2/3 join the dismiss and wait for the expected
+    Not-saved answers; F1-35b waits for line 2's name). (3) A tap or Undo aimed at a screen still changing: late
+    header/banner/area cards moved the scrolled-to node off screen (touch outside the window, or LazyColumn
+    disposing the item and its open sheet) → shared `clickOnScreen` (clicks only while the node is visible, else
+    scrolls back; still one click) used by `TodayRig.tap`, plus `TodayRig.screenLoaded()` before tapping (F47,
+    D1104, F48, T416 L9, T419 FT-01, T414); the change bar still on an earlier group → `TodayRig.barOnNewest()`
+    before `bar.act()` (F47_G1, D1104); F41's `onAllNodes(Undo)[0]` could be the bar's Undo of an earlier change →
+    the sheet's own Undo (FR-E08, F43_M1); the edit sheet used before its form loaded (EditEntrySheetTest, F23);
+    T473 steps before the app saw the handoff flag (read on IO); F47_B3 waited for words both days share → waits
+    for the refreshed clock; F47_I2 formatted before the restored view model's first state; T414 tapped the pill
+    while the card redrew with the first cup. No timeout raised; no JVM change.
+  - Proof (`:app:testDebugUnitTest --rerun-tasks`, full): prove1 (no load) 2003 tests, 0 failed, 1 skipped, 11m43s;
+    prove2 (no load) 2003/0/1, 11m01s; prove3 (2 hogs) 2 failed → fixed (b556b3d); prove4 (no load) 1 failed → fixed
+    (0bf692d); then on 0bf692d: prove5 (no load) 2003/0/1, 10m59s; prove6 (2 `yes` hogs) 2003/0/1, 11m38s;
+    prove7 (no load) 2003/0/1, 10m58s — three green full runs in a row on the final tree, one under a CPU hog.
+    ktlintCheck + detekt green. Schema 6 (FROZEN_V6_SHA256), backup format 4, goldens and alpha-debug.keystore
+    untouched.
+  - Still to watch: F49_G2 and ChangeBarUiTest F61_G1 never failed in these 10+ full runs (both now tap through
+    `clickOnScreen`/loaded screens); T606 and other Unconfined collectors that assert „no such event“ right after a
+    join have the same queued-resume shape (no failure seen); the test task's 15-min timeout fired once under chaos
+    (slowed IO, 1988/2003 run) — real full runs take 11–12 min here; the orphan test worker from an OOM-killed daemon
+    (PID 4892) was not killed (not allowed) and stayed through all runs.
+- Phase 3a journeys J1–J20 (QA, 2026-12-05): journey tests on the existing rigs; names start `J##` (grep them).
+  TodayRig now builds its Water/Weight repositories as Hilt does (the shared stamper + journal writer) — before, a
+  weigh-in from the rig's home wrote no journal row; 540 rig tests (closeday, ui.today/med/daylock/food/library/
+  diary/areas/claudemeal, F04/F09/F15/F1xx, F23/F24/F124b) green after.
+- F1-41 red: F65HomeBudgetTest „J19 BUG-074 04-00 with home open …“ — home moved to Nov 8 at the minute tick, but the
+  bar still read „Added: Biscuit“ 10 s later (`condition still false`): nothing re-read the bar's day with Kalil open.
+- F1-41 green: same test — `ChangeBarViewModel.dayTicks` (a minute, off the main thread) collected by `ChangeBarHost`
+  while resumed calls `refreshDay()`. F65HomeBudgetTest + ui.changes.* green.
+- QA-J batch 1 (J2 J3 J11 J16 J19): F65HomeBudgetTest J2/J3/J11/J16/J19 + F06ReminderReceiversTest J16 green; shared
+  `journalGroups()` (QaKit) and TodayRig `Today(onCraving)`; F65HomeBudgetTest + ui.changes.* + F06* green.
+- F1-42 red: F65HomeBudgetTest „J4 F63_U1 BUG-075 lunch …“ — the tray said „Lunch: 3 added · 308 kcal“, home's Food
+  card and Food's day „307“ for 307.5 kcal (Today cut the fraction, the tray rounds).
+- F1-42 green: same test — TodayViewModel rounds (`roundToInt`) the day's total, meal totals and rows. Full
+  :app:testDebugUnitTest 2010 tests, 1 failure (T473 F33_G1, B41 load flake, green alone); screenshots unchanged.
+- F1-43 red: SummaryOfTest „BUG-076 a move of two meals names their items …“ — names [] and count 1 (J15's sheet read
+  „Moved  to Dinner“).
+- F1-43 green: `SummaryOf.food` names and counts a MOVE from its TOUCH items; :core green, ui.changes/ui.food/
+  data.journal green.
+- F1-44 red: ChangeSentenceTest „BUG-077 a copy into another day names it once …“ — „Copied 2 items to 5.12 · from
+  5.12“.
+- F1-44 green: `ChangeSentence.of` adds no day words to a copy whose day is its target; ui.changes green.
+- QA-J batch 2 (J1 J4 J5 J18 J20): F01 J1 en/he (typed per character, denied at Android's dialog, DB + journal), F65 J4 (found BUG-075), T420b J5, F02 J18 (journal reset line, What moved once), F41/T609 J20 green.
+- QA-J batch 3 (J7 J8 J9 J12 J13 J15; J6 J10 J14 J17 by existing tests): T612Navigation J7, ChangeBarUi J8/J13, ChangesSheetUi J9 en+he, T612aDayLockUi J12 partial+fasted, T608 J15 (found BUG-076/077); device steps in manual-tests (QA pass 1.9.1 finish); questions #5–#6. ktlint + detekt green.
+- Phase 3a end: ktlintCheck + detekt green; full :core:test 875/875, :app:testDebugUnitTest 2025 (0 failed, 1 skipped as before). J1–J20: 15 pass, 5 device-only (J1 J4 J5 J16 J18 steps in manual-tests). Bugs BUG-074…077 fixed (F1-41…F1-44).
+- Phase 5 visual/a11y review fixes (P5-01…P5-12; P5-08 deferred to 1.9.2, P5-13 to the owner's question round).
+- F1-45 red: TodayRulesTest „BUG-078 P5-04 a closed day (D-94) asks for no meal …“ (compile red, then with the bare
+  parameter: SnapMeal(LUNCH)); F41CloseDaySheetTest „BUG-078 P5-04 …“ — expected DrinkWater/None, but was SnapFirstMeal.
+- F1-45 green: `TodayRules.nextAction(dayClosed)` + TodayViewModel; :core today.* green, F41CloseDaySheetTest 14/14,
+  T611HomeTest, TodayViewModelTest green; home_closed 100 % goldens re-recorded (sample without the meal ask).
+- F1-46 red: P5LargeTextLayoutTest „BUG-079 P5-01 home's greeting keeps one line at 200 percent“ — expected 1, but was 3.
+- F1-46 green: TodayScreen HeaderRow (greeting + chips full width at ≥ 1.5×); re-recorded only 200 % home goldens
+  (today_lunch, today_rings_hint, today_usual_chips, home_what_moved, today_ahead light, today_status_line light).
+- F1-47 red: P5LargeTextLayoutTest „BUG-080 P5-02 …“ — the Movement card's text 163.7 dp wide, expected > 308 dp.
+- F1-47 green: AreaCard stacks the pill under the text at ≥ 1.5×; new home_closed 200 % goldens; re-recorded
+  med_card_*_200pct and today_usual_chips_*_200pct (their area cards).
+- F1-48 red: P5LargeTextLayoutTest „BUG-081 P5-03 …“ — name 3 lines (≤ 2 expected); with only EntryRow fixed, the
+  not-logged line still > 2.
+- F1-48 green: EntryRow (no plain tile, kcal under the name at ≥ 1.5×) + MealSlotSection MissedLine (button under the
+  line); re-recorded food_today/food_closed/today_selection/components_cards 200 % goldens.
+- F1-49 red: ChangesSheetUiTest „BUG-082 P5-11 each row's Remove names its subject for TalkBack …“ — no button whose
+  description says „Remove“ and „Toast“.
+- F1-49 green: ChangesSheet RowButton (cd „label — sentence“), string changes_row_action_cd en/he; ui.changes.* and
+  i18n.* (parity) green; all screenshot goldens byte-identical. (Also: P5LargeTextLayoutTest import order for ktlint.)
+- F1-50 red: P5LargeTextLayoutTest „BUG-083 P5-05 …“ — „Planned“ 7 lines, expected 1.
+- F1-50 green: HistorySheet Legend → FlowRow; re-recorded history_calendar_{light,dark}_en_200pct (he fitted already).
+- F1-51 red: P507ChangesLargeTextTest „BUG-084 P5-07 …“ (native graphics; ChangesSheetUiTest's legacy graphics measure
+  no real lines) — the edit's sentence 6 lines, expected ≤ 2.
+- F1-51 green: ChangesSheet row stacks at ≥ 1.5×, filters FlowRow; WeighInRow date in Kalil's locale; new goldens
+  changes_sheet(+_deleted), recently_deleted, area_weight, change_bar_docked (36); every existing golden byte-identical;
+  ui.changes/ui.progress/ui.areas green.
+- F1-52 red: SignedKgRtlTest „BUG-085 P5-06 a signed kg in Hebrew - an LRM before the sign …“ — got „⁦-0.4⁩ ק״ג“
+  without the LRM.
+- F1-52 green: Format.kt `signedRun`/`signedLtr`; signedKg, HomeCards weight trend, WeeklySummaryCard trend use it;
+  N-11 (SignedKgRtlTest) asserts the LRM form; qa.*, ui.today.*, ui.progress.*, ui.story.* green; goldens
+  byte-identical (the LRM is zero-width). Device check: manual-tests › QA pass 1.9.1 finish — Phase 5 › P5-06.
+- F1-53 (P5-09, BUG-086): not reproduced — the FAB shows only with DayFooter, whose 96 dp bottom clears it. Guard
+  P509FoodFabClearanceTest (2) green; mutation (96 → 16 dp) turns the 200 % case red. No code change.
+- F1-54 (P5-10, BUG-087): no unit test reaches the ring's text (clearAndSetSemantics) — before/after compared in the
+  goldens: today_over 100 % caption ~8 sp → body size on three lines; 200 % fraction off the stroke. KalilRing hero:
+  caption maxLines 3, +8 dp margin at ≥ 1.5×. Re-recorded today_over_*_100pct and the 200 % home goldens.
+- F1-55 red: CopyLintTest „BUG-088 P5-12 no oops, mistake or careful in any Hebrew string“ — [weight_unusual,
+  weigh_unusual_text].
+- F1-55 green: the two Hebrew strings reworded (a swapped digit / fix the number); i18n.* (parity, copy lint) green;
+  goldens byte-identical.
+- P5-08 (BUG-089): deferred to 1.9.2 with D11-10 (questions #7); P5-13 (mockup look differences) left for the owner's
+  question round, unchanged. questions #8: the closed day's calm next-step card (assumed keep).
+- Phase 5 fixes gate: ktlintCheck + detekt green; :core:test 876/876; :app:testDebugUnitTest 2041 (0 failed, 1 skipped
+  as before; +16 tests); full :app:verifyRoborazziDebug green (10m29s / 11m41s). Schema 6, backup format 4 and
+  alpha-debug.keystore untouched.
+- F1-56 red: F19FastingLiveTest „F19_R1 notifications back on mid-fast …“ — `expected not to be: null`: granted again
+  and back in the app (`recompute(onlyIfNotifyChanged = true)`), no ongoing notification until the 14:00 edge (BUG-090).
+- F1-56 green: same test — `AlarmPlanner.onNotifyAccessChanged` (called by `recompute` when the blocked channels
+  changed, outside the lock); `FastingAlarms` runs `FastingOngoing.update()`. F19*, F56*, T419*, AlarmCoordinator* green.
+- QA-3b (2026-12-06): D01–D23 pass; I01/I03/I04/I06 pass, I02/I05/I07–I10 device-only. 27 flow-shape gaps → catalog
+  cases (added 1.9.1 finish) + tests (one was BUG-090 / F1-56) + device steps; qa_coverage 847/847; the 441 flow-shape
+  items set from it (365 pass, 76 device-only). Quality: Q04/Q05/Q07 tests + device steps, Q06/Q12 tests, Q03 device
+  only; Q10/Q11 left for fresh-context reviewers. Gate twice (second with --rerun): ktlint, detekt, :core:test 876,
+  :app:testDebugUnitTest 2087 (0 failed, 1 skipped), verifyRoborazziDebug green; goldens, schema 6, backup format 4
+  and alpha-debug.keystore untouched.
+- Fresh review R1–R10 + ponytail (2026-12-06, @2a7b0d0). R1 verified: `popUpToToday(save = true)` keeps AddFoodDest's
+  view model collecting the shared `UndoEvents` bus while Today logs.
+- F1-57 red: F113StepAddsReachTrayTest „BUG-091 R1 …“ (3, with no-op `stepOpened/stepsClosed` stubs) — expected the
+  tray empty, but was [Item(…, name=Toast, kcal=120.0)] in each.
+- F1-57 green: same tests; `AddFlow` step flag + day check, AddFoodRoute wraps its step callbacks, KalilApp passes
+  `inBackStack`; ui.add.*, F39*, F63*, F65*, ui.daylock.* green (129).
+- F1-58 red: F117MedUndoPreconditionTest „BUG-092 R2 …“ (2) — legacy ACTION_UNDO / ACTION_TASK_UNDO without a group:
+  dose and next repeat `deletedAt` expected not null, but was null.
+- F1-58 green: `undoNow` checks stamps only for a sealed token; med.*, notify.Med*, qa.F4*, qa.F5* green.
+- F1-59 red: F114StatePushChainTest „BUG-093 R3 …“ (a configured repo nothing answers at) — expected the chain
+  [first], but was [a second STATE run, first].
+- F1-59 green: SyncWorker re-arms only on a final outcome; F114*, work.*, sync.*, F07* green.
+- F1-60 red: F160NonFiniteKcalTest „BUG-094 R4 a day whose kcal add up to NaN opens without a crash“ (+∞ and −∞ in two
+  rows; NaN itself is stored as NULL by SQLite) — `loading` expected false, but stayed true.
+- F1-60 green: `roundKcal()` (NaN → 0, else `roundToInt()`); ui.today.* 194 run — F65 J4 failed once under load
+  („Lunch now 308 kcal“ asserted without a wait, a second emission), green 3/3 alone → QA-7.
+- QA-7: F65HomeBudgetTest J4 waits for „Lunch now 308 kcal“ (the tray's meal total, a second emission) before its
+  `assertExists` — same expectation; F65* green.
+- F1-61 red: F121OutsideOnClosedDayTest „BUG-095 R5 …“ — expected the notice to contain "Tap to open Kalil", but was
+  "…Tap to open the day and add it."
+- F1-61 green: drink_not_saved_day_closed en + iw (masculine, no banned words); 011 spec D-94 bullet + copy.md row
+  (D191-03); F121*, i18n.* (parity, copy lint) green.
+- R6 verified in part: F1-45 hides the meal ask, both FastClosesSoon variants and SuggestLifeMode on a closed day. The
+  review's "fast-ending prompt" does not exist (`fastEvent` yields a card only for `Eating` and `Open`, never for
+  `Fasting`); both cards read „…— זמן טוב למה שתכננת.“ (an invitation to eat) — kept hidden, logged as questions #11.
+- F1-62 red: TodayRulesTest „BUG-096 R6 D191-10 a closed day still suggests a life mode …“ — expected SuggestLifeMode,
+  but was None (and BUG-078's test, updated to the same decision).
+- F1-62 green: `nextAction` keeps SuggestLifeMode on a closed day; :core:test, ktlintCheck, detekt green; F41*,
+  TodayViewModelTest, T611* green.
+- F1-63 red: F138JournalClockTest „BUG-097 R7 …“ — expected 1794031200000 (now), but was 1828591200000 (the far-future
+  change's time); a clock set back 2 h gave the new change the newest's same `at` (not greater).
+- F1-63 green: `changeAt` (60-day cap from JournalRetention.WAIT_MS, newest + 1 ms); data.journal.*, ui.changes.* green.
+- PT-01 (R9): Revert.plan's comment names the DELTA-only = My foods edit assumption. PT-02 (R10): WaterRepository.add
+  takes in its one-caller `newEntry`; QuickDrink.idFor's comment no longer names the removed `addOnce`.
+- R8 (S4, optional) considered, kept: `error("no screen shows …")` in DayLockViewModel.ask is caught by openAndAdd's
+  generic handler (F1-37 says „not added“); a dedicated exception type would add a class and change nothing.
+- Ponytail must-fix, each verified first: PT-03 PhotoStore.keep (no caller in main or tests since F1-02); PT-04
+  dayCapture(askOpen) (only T612aDayLockUiTest used it — the test now checks the same rule through internal
+  `gated`/`openCapture`, same expectations); PT-05 dropInApp / Ask.inApp / screenGone / KalilApp's DisposableEffect (the
+  one in-app poster, DayLockViewModel.ask, always sets a key, so `removeAll { inApp && key == null }` never removed
+  anything; T612aDayLockTest „R13 an in-app ask leaves with the screen …“ removed — it solely tested dropInApp on a
+  keyless in-app ask production never posts).
+- Ponytail should-consider done: PT-06 NutritionValidator.overItemCap (:core, test-first: compile red → green; barcode
+  and My foods use it); PT-07 macrosAboveMax → ui/components/Format.kt; PT-08 CaptureKey ("METHOD|SLOT") for
+  PendingCaptureSaver and rememberDayCapture; PT-09 MedicationRepository.undoOf — the one sealing constructor (all 13
+  sites); PT-10 `eventuallyIdle` in Eventually.kt replaces the copies in F123, F132AlreadySaved, F136, F137, R8R15 and
+  R3OneUndoSurface (which now idles too). Not replaced (not true copies): F102 checks before it idles (an idle first
+  runs the work that takes the ask — tried, red, reverted); F42 also waits for Compose; F06/F07/F12/T414e/T418 have no
+  such loop (other shapes).
+- Ponytail should-consider considered, kept (one line each): cap error message ×5 — each sits in a different field
+  layout (item card, edit sheet, recipe part, barcode, amount step); a helper would take the layout as parameters.
+  OnNewRequest vs TodayRoute's three handlers — the same pattern; sharing it means moving a private KalilApp helper
+  and rewriting three working handlers (one guards the snap with the closed-day ask) for no behavior change.
+  StackOnLargeText ×4 — the four stacks differ in alignment and spacing; a shared composable risks golden changes for
+  no behavior. CloseDayPlanner known/regular/skip(onDay default) — the receiver passes the notification's day (null
+  for one posted before 1.9.1, read as today); the tests use the default.
+  publish_release.py stub + F130PublishScriptRetiredTest — the owner's call, kept as instructed.
+- Drift report (docs/reviews/2026-12-06_1.9.1-drift-report.md, D191-01…D191-18) committed as QA-6; code-side items:
+- F1-64 red: F164BarcodeNoCameraTest „BUG-098 D191-08 …“ (3, with an unguarded `launchPhotoScan` stub and a CAMERA_OFF
+  phase showing the old text) — ActivityNotFoundException thrown; no node "The camera didn’t open" (en) / „המצלמה לא
+  נפתחה“ (he).
+- F1-64 green: guarded launch, CAMERA_OFF message + „סרוק שוב“, strings en + iw; manual-tests I09 expects the built
+  message; F164*, Barcode*, F40*, i18n.*, F65* green.
+- F1-65 red: CopyLintTest „BUG-099 D191-12 the English weigh-in warning matches the Hebrew - no typo“ — [weight_unusual,
+  weigh_unusual_text] still say "typo".
+- F1-65 green: en reworded; i18n.*, F08*, T419* green.
+- Drift report doc side (doc fixed to match the code; [skip ci]): DOC-01 D191-01 (1.9.1 → 1.9.2 in 011 tasks/spec/ux/§P;
+  D11-13 and the ux §11 walk on the 1.9.2 list); DOC-02 D191-02 (the closed-day question names its day: D-94, spec, ux
+  §14, §P); DOC-03 D191-04 (data-model "Built as (1.9.1 finish)", plan, A-2/A-3, ux §13.7 redone original); DOC-04
+  D191-05 + D191-06 (backup contract: `restore-safety/` out of Auto Backup and device transfer; photo-path validation
+  on restore, format stays 4; data-repo-layout); DOC-05 D191-07 (manual-tests and integrations map use the on-screen
+  labels, I09 = the built message); DOC-06 D191-11 (copy.md: the four new strings + barcode_camera_off, add_row_added
+  removed, a duplicated drink row dropped); DOC-07 D191-13 (§P signed numbers LRI+LRM+PDI, the ≥ 1.5× stacking rule);
+  DOC-08 D191-14/15/16 (PastDaysRoute, the past-day card in ux §2.3, 008 snackbars superseded by 011 A-10); DOC-09
+  D191-17 (SigningGuard in local-release, the kalil-release skill, P0-02); DOC-10 D191-18 (T615 trace section in 011
+  tasks.md); DOC-11 D191-03/D191-10 doc lines (D-94, ux §2.1/§14); DOC-12 D191-09 (function table: life mode stays in
+  the avatar menu, questions #2 pending). Owner-pending, no code: D191-05 (A-25 amended after #4), D191-09 (#2).
+- QA-11: the gate's lint found 3 RestrictedApi/config errors — F1-57's `navController.currentBackStack` (now the public
+  `getBackStackEntry(destinationId)` via `holds(entry)`), F1-59's `result !is Result.Retry` (now a `retry` flag from the
+  same rule), and ChangeBarUiTest F12_M1's `LocalContext…resources.configuration` (now `LocalConfiguration.current`,
+  same test). F113*, F114*, ChangeBarUiTest, F65* green; ktlint/detekt/lint green.
+- Final gate @1c61bb7: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
+  :app:assembleDebug` green — :core 878/878, :app 2100 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture
+  writer), goldens verified; `qa_coverage.py --check` 847/847. (Two earlier runs lost the Gradle daemon to memory held by
+  stale Kotlin/test workers; stopped them and reran.) finish-1.9.1.json: Q08, Q10, Q11 → pass with evidence.
+- Fresh review 2 (RR1–RR4, no S1/S2):
+- F1-66 red: F138JournalClockTest „BUG-100 RR2 … a notification's Undo finds the last written group“ — expected the
+  restore's group, but was the far-future delete's (`latestGroupOf` ordered by `at` first).
+- F1-66 green: `latestGroupOf` and `createdBy` order by `_rowid_ DESC` (query-only; FROZEN_V6_SHA256 unchanged);
+  data.journal.*, F129*, TodayT419Fixes*, migration/schema tests green.
+- RR2 considered, kept: `groups()`/`groupsNow()` stay ordered by `at` (then `_rowid_`) — the change bar shows only
+  groups made today (`madeDay`), and „שינויים“ lists by time; a far-future group is on another day.
+- F1-67 red: F114StatePushChainTest „RR4 a state run ended by a cancellation from inside, not a stop, still re-arms the
+  next run“ — the run FAILED and the chain had no next run.
+- F1-67 green: `SyncWorker` re-arms on `!isStopped` (the CancellationException catch removed); F114*, work.*, sync.*
+  green.
+- F1-68 red: in the wider ui.* + qa.* run the RR4 test failed again — the run FAILED and WorkManager failed the next
+  :50 run chained after it (APPEND_OR_REPLACE while the run is still running makes it a dependant); F1-67 alone passed
+  in isolation only by timing.
+- F1-68 green: a state run's error that is not a stop is logged and ends as `Result.success()` (F1-14's rule for an
+  exhausted retry); push and pull runs still fail. The RR4 test now also expects SUCCEEDED; F114* (twice), work.*,
+  sync.* green.
+- F1-69 red: KcalRoundingTest (compile red: no `roundKcal`); F169NonFiniteShownTest with the ui changes stashed — 3
+  red: "Cannot round NaN value" in MealTray and RecentlyDeletedViewModel, and 16 bare `roundToInt()` sites listed; the
+  wider run then showed the meal's delete itself failing in `SummaryOf.kcal` — SummaryOfTest „BUG-102 …“ red (Cannot
+  round NaN value).
+- F1-69 green: `:core` `roundKcal()` used by every shown kcal/grams in ui/, `MealTray.summary`, `SummaryOf`; TodayViewModel's
+  `roundToIntSafe`/`roundKcal` merged into it; F160's KDoc fixed; :core test, F169*, F160*, data.journal.*, ui.* + qa.*
+  green.
+- RR3 considered, kept: the three bounded `roundToInt()` in ui/ (TripleRings' coerced fraction, WorkoutDialog's checked
+  distance, the pace slider); :core's coach/target sums (CoachContext, WeeklySummaryStats, AdaptiveTdee) — they read
+  validated averages, not a screen; outside the finding.
+- F1-70 red: F170TrayStepTabSwitchTest „BUG-103 RR1 after a tab switch with My foods open …“ (KalilApp, Food › Add food
+  › My foods, a save-state tab switch, a lunch logged, back) — the tray showed the lunch. (A first try passed only
+  because the test switched tab before My foods' transition ended: Add food was still composed, so its dispose ran off
+  the stack; the test now lets the transition end, as on a device.)
+- F1-70 green: `AddFlow.stepOpened()` says whether it is the first step; the route then calls `watchSteps`, which
+  KalilApp wires to `whenLeft(entry)` — an OnDestinationChangedListener (public API) that closes the steps once
+  `holds(entry)` is false and removes itself. F170* (2), ui.add.*, F132*, F126*, LoggingFlow*, T612Navigation* green.
+- F1-69's test file renamed F168 → F169NonFiniteShownTest (fix ids: F1-68 was RR4's second step); same tests.
+- RR1 considered, kept: an Activity recreated (rotation) with a step on top drops the listener while the view model
+  keeps the flag; Add food's own dispose check still closes it when Add food leaves off the stack. Rare (rotate on My
+  foods, then a notification's tab switch, then a log elsewhere); a fix would need the flag in the entry's saved state.
+- Leave (review 2), considered, kept: AddFlow.fromStep's null day read across 04:00 (a step's log at 04:00 checks
+  against the new day — the tray is today's flow); T612a covers `gated` directly (the route is covered by F1-37's tests).
+- QA-14: the confirming gate's detekt flagged `SyncWorker.doWork` (CyclomaticComplexMethod 17 > 15) after F1-68's
+  catch; the outcome → Result mapping moved to `resultOf` (same rules). ktlint/detekt, F114*, work.* green.
+- Final gate @a4a4840: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
+  :app:assembleDebug` green — :core 882/882, :app 2107 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture writer),
+  goldens verified unchanged; `qa_coverage.py --check` 847/847. Schema 6 / backup format 4 untouched.
+- Fresh review 3 (@adb77b1, RX1–RX5, no S1/S2).
+- F1-71 red: F171TrayStepRecreateTest „RX1 BUG-104 after a recreate with My foods open from Add food, a tab switch
+  still ends its step“ (MainActivity: Food › „+“ › Add food › My foods, `scenario.recreate()`, open-progress intent, a
+  meal per slot logged, Food, Back) — the tray showed the meal. Controls: the same without the tab switch (with and
+  without the recreate) shows it in the tray, so the step survives the recreate and only the watch was lost.
+- F1-71 green: one app-level watch in KalilApp (`DisposableEffect(navController)`, OnDestinationChangedListener) marks
+  `AddFlowSteps.left()` once the Add food entry it saw is off the back stack; AddFlow compares the mark its step opened
+  at. The per-step `whenLeft`, `holds`, the route's dispose check and `inBackStack`/`watchSteps` removed (the app watch
+  covers a pop, „סיום“ and a tab switch whether Add food is composed or not). The lookup is by destination id — the
+  KClass `getBackStackEntry<AddFoodDest>()` read the stack one change late inside the listener (seen while fixing).
+  F171, F170* (2), ui.add.*, F132*, F126*, LoggingFlow*, T612Navigation*, F119* green.
+- F1-72 red: ReviewProposalViewModelTest „RX3 the review's total reads as the tray rounds it - 306,6 kcal is 307, not
+  306“ — 306 (`toInt()`).
+- F1-72 green: the review's item row and total, the planned snack row and `plannedKcal` use `roundKcal()` (display
+  only; saved values untouched). ui.add.Review*, ui.claudemeal.*, ui.today.*, *Craving*, *Snack* green; the goldens'
+  samples are whole numbers (no golden changes).
+- RX4 considered, kept (verified): `groups()`/`groupsNow()` ordering by `MAX(_rowid_)` would change nothing on its own
+  — the bar and the sheet re-sort in `:core` (`ChangeGroups.newestFirst`, by `at`; `isReverted` reads the same order),
+  so it is not a query-only change. `ChangeWriter` keeps `at` monotonic (`newestAt + 1`), so `at` order is write order
+  except after a clock set more than 60 days ahead, whose group is on a later `madeDay` and never in today's bar.
+  Documented in `specs/011-calm-home/data-model.md` (Order). No test changed.
+- RX5 considered, kept: `roundKcal()` also rounds grams on screen (same safe rule: a finite value rounds, NaN/∞ read
+  0); a second name for the same function would add nothing.
+- RX2 assumed, to confirm (ops/questions.md #14): `AddFlow`'s open step is not saved across a process death.
+- QA-18/QA-19: the gate's ktlint (F171's comment line) and detekt (F1-71's comment line) asked for shorter lines.
+- Final gate (review 3) @QA-19: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
+  :app:assembleDebug` green — :core 882/882, :app 2109 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture
+  writer), goldens verified unchanged; `qa_coverage.py --check` 847/847. Schema 6 / backup format 4 untouched.
+- Fresh review 4 (adb77b1..85b6504, F1-71/F1-72): no S1/S2/product bug. Carried to 1.9.2, test hygiene only (no
+  behavior change, so no new gate round): (S3) `AddFlow.stepsClosed()` has no production caller and
+  `F113StepAddsReachTrayTest:159` drives it instead of `AddFlowSteps.left()` (the real path is covered by F170/F171 UI
+  tests) — point F113 at `AddFlowSteps.left()` and drop or mark `stepsClosed()` test-only; (S4) reword the KDoc note
+  "the KClass lookup reads it one change late" (KalilApp.kt:280) or cite it; a 306.6 → 307 assertion for
+  `TodayViewModel.plannedKcal` / HabitCards; a KDoc line that `AddFlowSteps` is process-wide.
+- QA-21 gate stability (2026-12-06; test code + the test task's timeout only — no production change, no assertion
+  weakened, nothing skipped, no timeout raised as a fix). Machine: 4 CPUs, one Gradle build, `--max-workers=2`.
+  - T473 F33_G1 red: reproduced under load (`app.kalil.qa.*`, 6 `yes` hogs: 1 of 2 runs; alone 10/10 green even with
+    4 hogs). The failing wait is the OFF Snap's `waitClock { opened.size == 1 }` (:181), not the Send — the UI dump
+    showed „Did it work?“ still open on Food and events SNAP_TAP, SOURCE_PICK, HANDOFF_SENT, ANSWER_IMPORTED, SAVED.
+    Root cause (test-only): the first import read `local.handoffAskPending()` to decide whether to answer the
+    question, but the app stores the send (HANDOFF_SENT + „ask at the next import“) on Dispatchers.IO after the share
+    (`SnapLoop.handoffSent`); under load the read came first, the answer was skipped, the import then asked (A-15),
+    the dialog stayed up and the next Snap was rightly ignored behind it (KalilApp's `askWorked` guard). Not a user
+    race: he is in Claude far longer than that write. Fix: wait for the stored send after the share (`sendStored()`),
+    and `importAndConfirm(asks = …)` says which import asks (ON: must ask; OFF: asserts it does not).
+  - T473 green: 10/10 consecutive runs of `app.kalil.qa.*` (475 tests each) under 6 `yes` hogs, T473 8/8 every run.
+  - Step A timeout red (run 2 of the last double gate): a real hang, caught with `CI=true` started-logging + jstack —
+    T610AreasTest „D21 R4 …“ parked at :101 `runBlocking { weights.logToday(81.6) }` on the Robolectric main thread,
+    every other thread idle, load 0.04. Root cause (test-only): the editor's Delete (`viewModelScope`, Main) holds
+    `WeightRepository.writeLock` until it resumes on Main after its commit; `eventually` saw the committed
+    `deletedAt` in that window, and the runBlocking write blocked Main while waiting for the lock — a deadlock
+    (production has no runBlocking). A probe (Main-launched delete, commit seen without idling Main, then a
+    runBlocking write) hung deterministically; with the write off Main while Main idles it finished. Fix: `offMain {}`
+    in T610 (the write runs on IO, `compose.eventually` idles Main until it is done). Same shape searched: the other
+    test-side Weight/Water writes (ChangeBarViewModelTest, T604) follow no app-launched write. T610 10/10 under 6 hogs.
+  - Found on the way (full runs under load / at 08:14 UTC): F07_M5 „Keep mine …“ (TimeoutCancellation, once in 10
+    stressed qa runs): `conflict = true` and `saving = false` are two updates that run on Room's thread under the
+    test's Unconfined Main, so a Keep mine sent between them found the save still running and did nothing → waits
+    for the conflict as the sheet shows it (`awaitConflict`: conflict, not saving); 10/10 under 6 hogs. F01 J1 (en +
+    he) red at 08:14 UTC, deterministic in the breakfast window: home's lazy list starts with the „Breakfast time“
+    card, the area cards are below the fold and not composed → each card is scrolled to before `assertExists`; green
+    at 08:16 (inside the window). T608 J15 (once): `bar("Copy")` found no selection bar after the move — the second
+    selection now starts once the screen shows the move (both rows under Dinner, bar on the move; B41 shape) and
+    asserts „2 selected“ as the first one did; 10/10 under 6 hogs. (T608's root cause is inferred, not reproduced.)
+  - Suite timing (no hang, `--rerun-tasks`, CI=true): `:app:testDebugUnitTest` alone 2109 tests in 10m52s of test
+    time (13m59s build incl. recompiles), slowest class F41CloseDaySheetTest 48.5 s, slowest test 10.4 s; step A
+    shape (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest`, lint next to the tests) test task
+    10m57s / 10m52s (lintAnalyzeDebug 3m46s–4m06s), step total 15m35s. The task timeout goes 15 → 30 min
+    (infrastructure: it guards against hangs; the measured ~11 min run had ~4 min margin, which load ate once).
+  - Final step A on the fixed tree: green — :app 2109 (0 failed, 1 skipped), ktlintCheck + detekt + lint green.
+    Schema 6, backup format 4, goldens untouched.
+
+### 2026-12-06 — Phase 6 gate ×2 green (after QA-21), HEAD 8b25303
+- `scratchpad/gate2.sh` twice in a row with `--rerun-tasks`: run 1 A/B/C green (step A 16m36s, C 12m57s); run 2
+  A/B/C green (step A 16m41s). `:core` 882/882, `:app` 2109 (0 failed, 1 skipped — BackupFixtureTest's opt-in writer),
+  buildSrc tests, ktlint, detekt, lint, `verifyRoborazziDebug` (goldens unchanged), `assembleDebug`, qa_coverage
+  847/847. No flaky test in either run. Schema 6 (`FROZEN_V6_SHA256` unchanged), backup format 4.
+
+### 2026-12-06 — v1.9.1 local beta (run 115) + upgrade over 1.9.0
+- `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=115 :app:assembleRelease` → `app.kalil.beta` 1.9.1-beta.115 (versionCode
+  10901115), 20.1 MB, SHA-256 5e9fbb234bb750ff781c0a94a2479479bfc624ad1cdd9977aca10c208bb7ccac. `release_smoke.py` OK.
+- Upgrade over 1.9.0: aapt2 — same package as `kalil-beta-1.9.0.114.apk` (versionCode 10900114 → 10901115); apksigner —
+  same fixed beta certificate (D-43/D-44), so it installs over 1.9.0 and keeps the data. Data path: Q12UpgradeFrom190Test
+  (a 1.9.0 schema-6 file with real-shaped seed + module + journaled changes reopened by 1.9.1 — identity hash equal, every
+  row count equal, the 1.9.0 delete still revertible) green in both gate runs. Delivered as a chat file. Next run number 116.
+- Build note: `clean` on a non-UTF-8 locale fails on Hebrew test-class file names → run Gradle with `LC_ALL=C.UTF-8`.
+
+### 2026-12-06 — v1.9.1 merged (PR #33, e6e2ba8) + the one question round
+- PR #33 merged to main (after merging main's 012/013 docs in; no android/ change from main). Beta 1.9.1-beta.115
+  sent as a chat file; Hebrew report with a 15-minute phone test sent.
+- One AskUserQuestion round (four groups covering `ops/questions.md` 2026-12-05 #1–#14): the owner took (a), the
+  recommended option, on every one — nothing to change; recorded as answered in `ops/questions.md`.

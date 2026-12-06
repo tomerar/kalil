@@ -71,9 +71,18 @@ class F23EditDeleteFlowTest {
             val vm = remember(id) {
                 EditEntryViewModel(SavedStateHandle(mapOf("entryId" to id)), rig.food, rig.undo, rig.t.dayClock)
             }
+            sheet = vm
             KalilTheme { EditEntrySheet(vm, onClose = { open = null }) }
         }
     }
+
+    private var sheet: EditEntryViewModel? = null
+
+    /**
+     * B41: the sheet reads its entry off the main thread; its fields and buttons exist once the form is loaded (a slow
+     * read in a full run left performScrollTo() / assertExists() one step ahead of the sheet).
+     */
+    private fun sheetLoaded() = until { sheet?.state?.value?.form != null }
 
     private fun eaten() = rig.vm.state.value.energy.eatenKcal
 
@@ -97,7 +106,9 @@ class F23EditDeleteFlowTest {
         until { eaten() == 400 }
         with(rig) {
             compose.scrollTo("Shakshuka")
+            sheet = null // the sheet this tap opens, not one opened before
             compose.onNodeWithText("Shakshuka").tap()
+            sheetLoaded()
             val amount = compose.onNode(hasSetTextAction() and hasText("Amount of Shakshuka"))
             until { runCatching { amount.assertIsFocused() }.isSuccess } // the keypad opens on the amount
             amount.type("150") // replaces the selected 300
@@ -117,7 +128,9 @@ class F23EditDeleteFlowTest {
         until { eaten() == 510 }
         with(rig) {
             compose.scrollTo("Rice + Chicken")
+            sheet = null // the sheet this tap opens, not one opened before
             compose.onNodeWithText("Rice + Chicken").tap()
+            sheetLoaded()
             compose.onNodeWithContentDescription("Half of everything in this meal").performScrollTo().tap()
             compose.onNodeWithText("Save").assertIsDisplayed().tap()
         }
@@ -132,7 +145,9 @@ class F23EditDeleteFlowTest {
 
         with(rig) {
             compose.scrollTo("Rice + Chicken")
+            sheet = null // the sheet this tap opens, not one opened before
             compose.onNodeWithText("Rice + Chicken").tap()
+            sheetLoaded()
             compose.onNodeWithContentDescription("Double everything in this meal").performScrollTo().tap()
             compose.onNodeWithText("Save").assertIsDisplayed().tap()
         }
@@ -190,11 +205,13 @@ class F23EditDeleteFlowTest {
                             rig.t.dayClock,
                         )
                     }
+                    sheet = vm
                     EditEntrySheet(vm, onClose = { open = null })
                 }
             }
         }
         open = id // Review › "Enter manually"
+        sheetLoaded()
         compose.onNodeWithText("Nothing in this meal yet. Write what you ate and save.").assertExists()
         listOf("Food" to "Omelette", "Calories" to "310", "Amount" to "150", "Protein" to "21").forEach { (f, v) ->
             val field = compose.onNode(hasSetTextAction() and hasText(f))

@@ -80,8 +80,9 @@ class A17RevertPropertyRoomTest {
             assertWithMessage("step $n: $table rows that existed").that(rows.filterKeys { it in was }).isEqualTo(was)
             rows.filterKeys { it !in was }.forEach { (key, row) ->
                 // A-2: day_status reverts field-wise — a day row the change created stays with its fields cleared.
+                // F1-33: `markedComplete` is INTEGER (schema 6) — cleared is 0, never the TEXT 'false'.
                 val empty = table == JournalTables.DAY_STATUS &&
-                    row.contains("markedComplete=false") &&
+                    row.contains("markedComplete=0") &&
                     row.contains("state=∅") &&
                     row.endsWith("skippedSlots=")
                 if (!empty) {

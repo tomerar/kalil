@@ -122,4 +122,13 @@ class NutritionValidatorTest {
         assertThat(NutritionValidator.macroMismatch(500.0, 0.0, 0.0, 0.0)).isFalse() // kcal only
         assertThat(NutritionValidator.macroMismatch(500.0, 30.0, 60.0, 15.0)).isFalse() // 495 kcal
     }
+
+    @Test
+    fun `PT-06 F1-24 one item over the per-item caps - kcal or any one macro`() {
+        assertThat(NutritionValidator.overItemCap(2500.0, 1000.0, 1000.0, 1000.0)).isFalse() // at the caps
+        assertThat(NutritionValidator.overItemCap(2500.1, 0.0, 0.0, 0.0)).isTrue()
+        assertThat(NutritionValidator.overItemCap(100.0, 1000.1, 0.0, 0.0)).isTrue()
+        assertThat(NutritionValidator.overItemCap(100.0, 0.0, 1000.1, 0.0)).isTrue()
+        assertThat(NutritionValidator.overItemCap(100.0, 0.0, 0.0, 1000.1)).isTrue()
+    }
 }

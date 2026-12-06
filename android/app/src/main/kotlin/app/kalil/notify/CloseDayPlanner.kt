@@ -119,18 +119,20 @@ class CloseDayPlanner
                 .setContentIntent(openSheet(d.day))
                 .setAutoCancel(true)
                 .setSilent(silent)
+            // F1-22 (H2-7, H5-4): each action carries the day it asks about (a tap after 04:00 is still that day).
+            val act = { name: String, s: MealSlot? -> action(name, s, firing, d.day) }
             note.actions.forEach { a ->
                 val (label, intent) = when (a) {
-                    CloseDayAction.KNOWN -> knownLabel(d) to action(ACTION_KNOWN, slot, firing)
+                    CloseDayAction.KNOWN -> knownLabel(d) to act(ACTION_KNOWN, slot)
                     CloseDayAction.ESTIMATE_REGULAR ->
-                        context.getString(R.string.close_day_action_regular) to action(ACTION_REGULAR, slot, firing)
+                        context.getString(R.string.close_day_action_regular) to act(ACTION_REGULAR, slot)
                     CloseDayAction.SKIP_ONE ->
-                        context.getString(R.string.close_day_didnt_eat) to action(ACTION_SKIP, slot, firing)
+                        context.getString(R.string.close_day_didnt_eat) to act(ACTION_SKIP, slot)
                     CloseDayAction.OPEN_SHEET -> context.getString(R.string.close_day_title_today) to openSheet(d.day)
                     CloseDayAction.SKIP_ALL ->
-                        context.getString(R.string.close_day_action_skip_rest) to action(ACTION_SKIP_ALL, null, firing)
+                        context.getString(R.string.close_day_action_skip_rest) to act(ACTION_SKIP_ALL, null)
                     CloseDayAction.LATER -> context.getString(R.string.reminder_later) to
-                        action(ACTION_LATER, null, firing)
+                        act(ACTION_LATER, null)
                 }
                 b.addAction(0, label, intent)
             }
@@ -163,9 +165,28 @@ class CloseDayPlanner
 
         // ---- the actions (ReminderActionReceiver) -------------------------------------------------------------------
 
+        /**
+         * A tap on one of the question's actions, or on the answer's Undo. F1-22: on the day the question was posted
+         * for ([EXTRA_DAY]; a question posted before 1.9.1 has none: today).
+         */
+        suspend fun handle(intent: Intent) {
+            val firing = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID).orEmpty()
+            val slot = intent.getStringExtra(ReminderScheduler.EXTRA_SLOT)
+                ?.let { s -> MealSlot.entries.firstOrNull { it.name == s } }
+            val day = intent.getStringExtra(EXTRA_DAY)
+            when (intent.action) {
+                ACTION_KNOWN -> slot?.let { known(it, firing, day) }
+                ACTION_REGULAR -> slot?.let { regular(it, firing, day) }
+                ACTION_SKIP -> slot?.let { skip(it, day) }
+                ACTION_SKIP_ALL -> skip(null, day)
+                ACTION_LATER -> later()
+                ACTION_UNDO -> undo(intent)
+            }
+        }
+
         /** FR-E10: the known meal for the one open [slot], once per firing; the answer carries its ids. */
-        suspend fun known(slot: MealSlot, firing: String) {
-            val day = clock.today()
+        suspend fun known(slot: MealSlot, firing: String, onDay: String? = null) {
+            val day = onDay ?: clock.today()
             val option = source.read(day).open.firstOrNull { it.slot == slot }?.known ?: return cancel()
             val ids = when (option) {
                 is KnownOption.Yesterday ->
@@ -176,18 +197,24 @@ class CloseDayPlanner
                     )?.newIds
                 is KnownOption.Usual -> {
                     val id = idFor(firing)
-                    val out = library.quickLog(option.foodId, slot, entryId = id, eatenAt = source.eatenAt(day, slot))
+                    val out = library.quickLog(
+                        option.foodId,
+                        slot,
+                        entryId = id,
+                        day = day,
+                        eatenAt = source.eatenAt(day, slot),
+                    )
                     listOf(id).takeIf { out is LogOutcome.Logged }
                 }
             }.orEmpty()
             if (ids.isNotEmpty()) {
-                answer(context.getString(R.string.snack_close_logged, meal(slot)), undoFood(ids, createdBy(ids)))
+                answer(context.getString(R.string.snack_close_logged, meal(slot)), undoFood(ids, createdBy(ids)), day)
             }
         }
 
         /** „בערך: רגילה“: his regular size for [slot] as an estimate (A-2: at the window's middle), once per firing. */
-        suspend fun regular(slot: MealSlot, firing: String) {
-            val day = clock.today()
+        suspend fun regular(slot: MealSlot, firing: String, onDay: String? = null) {
+            val day = onDay ?: clock.today()
             val chip = source.read(day).open.firstOrNull { it.slot == slot }?.sizes
                 ?.firstOrNull { it.size == Size.REGULAR } ?: return cancel()
             val name = context.getString(
@@ -200,6 +227,7 @@ class CloseDayPlanner
                     slot,
                     chip.kcal.toDouble(),
                     name,
+                    day = day,
                     eatenAt = source.eatenAt(day, slot),
                     entryId = idFor(firing),
                 ),
@@ -210,13 +238,13 @@ class CloseDayPlanner
                     meal(slot),
                     context.getString(R.string.size_regular),
                 )
-                answer(text, undoFood(listOf(out.entryId), createdBy(listOf(out.entryId))))
+                answer(text, undoFood(listOf(out.entryId), createdBy(listOf(out.entryId))), day)
             }
         }
 
         /** „לא אכלתי“ (one meal) or „לא אכלתי יותר“ (every open meal; photos stay pending). Undo = unskip those. */
-        suspend fun skip(slot: MealSlot?) {
-            val day = clock.today()
+        suspend fun skip(slot: MealSlot?, onDay: String? = null) {
+            val day = onDay ?: clock.today()
             val open = source.read(day).open.map { it.slot }
             val slots = (slot?.let { setOf(it) } ?: open.toSet()).intersect(open.toSet())
             if (slots.isEmpty()) return cancel()
@@ -224,6 +252,7 @@ class CloseDayPlanner
             answer(
                 context.getString(R.string.snack_close_skipped, slots.joinToString(", ") { meal(it) }),
                 undoSkip(day, slots, group),
+                day,
             )
         }
 
@@ -257,8 +286,7 @@ class CloseDayPlanner
 
         /** The answer replaces the question (its own id: a re-check that cancels the question keeps the Undo). */
         @android.annotation.SuppressLint("MissingPermission") // checked by canNotify()
-        private suspend fun answer(text: String, undo: PendingIntent) {
-            val day = clock.today()
+        private fun answer(text: String, undo: PendingIntent, day: String) {
             val nm = NotificationManagerCompat.from(context)
             nm.cancel(ID)
             if (!canNotify(context)) return
@@ -292,11 +320,12 @@ class CloseDayPlanner
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        private fun action(action: String, slot: MealSlot?, firing: String) = PendingIntent.getBroadcast(
+        private fun action(action: String, slot: MealSlot?, firing: String, day: String) = PendingIntent.getBroadcast(
             context,
             REQUEST_ACTION + ACTIONS.indexOf(action),
             Intent(context, ReminderActionReceiver::class.java).setAction(action)
                 .putExtra(ReminderScheduler.EXTRA_SLOT, slot?.name)
+                .putExtra(EXTRA_DAY, day)
                 .putExtra(ReminderScheduler.EXTRA_ACTION_ID, firing),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

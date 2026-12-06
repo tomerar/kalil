@@ -15,6 +15,7 @@ import app.kalil.food.UndoEvents
 import app.kalil.food.barcode.BarcodeScanner
 import app.kalil.food.barcode.LookupResult
 import app.kalil.food.barcode.OpenFoodFacts
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-enum class BarcodePhase { READY, SCANNING, FOUND, NOT_FOUND, NO_BARCODE, OFFLINE }
+enum class BarcodePhase { READY, SCANNING, FOUND, NOT_FOUND, NO_BARCODE, OFFLINE, CAMERA_OFF }
 
 /** [grams] etc. are text as typed. Values per 100 g. */
 data class BarcodeUiState(
@@ -41,6 +42,8 @@ data class BarcodeUiState(
     val grams: String = "100",
     val done: Boolean = false,
     val invalid: Boolean = false,
+    /** F1-24 (FR-L53): the amount's kcal is above the per-item cap ([NutritionValidator.MAX_KCAL_PER_ITEM]). */
+    val overCap: Boolean = false,
     val saving: Boolean = false,
     /** T407 (L5): the meal it goes to — the slot picker; null = by the time. */
     val slot: MealSlot? = null,
@@ -153,9 +156,13 @@ class BarcodeViewModel
             }
         }
 
+        /** F1-64 (D191-08): the photo way's camera didn't open or took no photo — the screen says so (no crash). */
+        fun cameraUnavailable() = _state.update { it.copy(phase = BarcodePhase.CAMERA_OFF) }
+
         fun retry() = viewModelScope.launch { _state.value.barcode?.let { lookup(it) } }
 
-        fun edit(block: BarcodeUiState.() -> BarcodeUiState) = _state.update { it.block().copy(invalid = false) }
+        fun edit(block: BarcodeUiState.() -> BarcodeUiState) =
+            _state.update { it.block().copy(invalid = false, overCap = false) }
 
         /** Saves the product (per 100 g, with barcode) to the library and logs the eaten amount. */
         fun log() = viewModelScope.launch {
@@ -218,22 +225,26 @@ class BarcodeViewModel
                 grams != null &&
                 grams > 0 &&
                 grams <= NutritionValidator.MAX_GRAMS_PER_ITEM
-            if (!ok) {
-                _state.update { it.copy(invalid = true) }
+            // F1-24 (FR-L53): the eaten amount stays within the per-item caps (kcal, each macro).
+            val share = (grams ?: 0.0) / LibraryRepository.PER_100
+            val overCap = ok &&
+                NutritionValidator.overItemCap(kcal * share, macros[0] * share, macros[1] * share, macros[2] * share)
+            if (!ok || overCap) {
+                _state.update { it.copy(invalid = true, overCap = overCap) }
                 return null
             }
             return LibraryComponent(
                 s.name.trim(),
                 LibraryRepository.PER_100,
-                kcal!!,
+                kcal,
                 macros[0],
                 macros[1],
                 macros[2],
             ) to
-                grams!!
+                grams
         }
 
-        private fun String.num() = replace(',', '.').trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+        private fun String.num() = typedDecimal(this).toDoubleOrNull()?.takeIf { it.isFinite() }
 
         private fun Double.fmt(): String = if (this % 1.0 ==
             0.0

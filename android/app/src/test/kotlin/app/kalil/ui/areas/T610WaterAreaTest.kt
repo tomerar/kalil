@@ -114,6 +114,65 @@ class T610WaterAreaTest {
         assertThat(minus).isAtMost(pinned18)
     }
 
+    /**
+     * D22 (owner 2026-12-04, D-94): on a closed day the Water area logs a plain water cup at once; a cup with calories
+     * (juice) locks like food — it asks „… is closed. Reopen it and add?“; Cancel writes nothing, „Reopen and add“
+     * adds it once.
+     */
+    @Test
+    fun `D22 on a closed day - a water cup logs at once, a juice cup asks first and is added once after the reopen`() {
+        runBlocking {
+            rig.settings.setCups(
+                listOf(
+                    app.kalil.core.food.Cup("water_250", "", app.kalil.core.food.DrinkCatalog.WATER, 250, 0),
+                    app.kalil.core.food.Cup("juice_250", "", "juice", 250, 1),
+                ),
+            )
+            rig.days.setState("2026-11-07", app.kalil.core.day.DayStateKind.COMPLETE)
+        }
+        val lock = app.kalil.ui.daylock.DayLockViewModel(rig.food.changes.dayLockAsks, rig.days)
+        place = Place.WATER
+        compose.setContent {
+            KalilTheme {
+                WaterAreaRoute(onBack = {}, onOpenChanges = {}, viewModel = rig.vm, medVm = rig.medVm)
+                app.kalil.ui.daylock.DayLockDialogHost(lock)
+            }
+        }
+        until { rig.vm.state.value.dayComplete }
+        val water = hasContentDescription("Log Water · 250 ml", substring = true) and hasClickAction()
+        val juice = hasContentDescription("Log Juice", substring = true) and hasClickAction()
+        compose.waitUntilAtLeastOneExists(juice, 10_000)
+        val journal0 = runBlocking { rig.t.db.changeJournalDao().count() }
+        compose.onNode(water).performScrollTo().performClick()
+        until { drinks().size == 1 }
+        compose.waitForIdle()
+        assertThat(
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Reopen it and add?", substring = true))
+                .fetchSemanticsNodes(),
+        ).isEmpty()
+        val journal1 = runBlocking { rig.t.db.changeJournalDao().count() }
+        assertThat(journal1).isGreaterThan(journal0) // the water is journaled, the day stays closed
+        compose.onNode(juice).performScrollTo().performClick()
+        val ask = androidx.compose.ui.test.hasText("Reopen it and add?", substring = true)
+        compose.waitUntilAtLeastOneExists(ask, 10_000)
+        compose.onNode(androidx.compose.ui.test.hasText("Cancel")).performClick()
+        compose.waitUntilDoesNotExist(ask, 10_000)
+        compose.waitForIdle()
+        assertThat(drinks()).hasSize(1)
+        assertThat(rig.live()).isEmpty()
+        assertThat(runBlocking { rig.t.db.changeJournalDao().count() }).isEqualTo(journal1)
+        assertThat(runBlocking { rig.days.get("2026-11-07") }?.state)
+            .isEqualTo(app.kalil.core.day.DayStateKind.COMPLETE)
+        compose.onNode(juice).performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(ask, 10_000)
+        compose.onNode(androidx.compose.ui.test.hasText("Reopen and add")).performClick()
+        until { drinks().size == 2 && rig.live().size == 1 }
+        compose.waitForIdle()
+        assertThat(drinks()).hasSize(2)
+        assertThat(rig.live()).hasSize(1) // the juice's calories, once
+        assertThat(runBlocking { rig.days.get("2026-11-07") }?.state).isNull()
+    }
+
     @Test
     fun `T610 the Water area's Changes is one tap, pre-filtered to its day`() {
         var day: String? = null

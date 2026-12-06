@@ -13,6 +13,8 @@ import app.kalil.data.repo.LogRequest
 import app.kalil.data.repo.NewItem
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvents
+import app.kalil.ui.components.macrosAboveMax
+import app.kalil.ui.components.typedDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -230,7 +232,7 @@ class ManualEntryViewModel
         /** A-7: a portion chip or a typed amount of a picked food — its values follow (or scale his typed ones). */
         fun onAmount(index: Int, qty: String, unit: String) = viewModelScope.launch {
             val form = _state.value.items.getOrNull(index) ?: return@launch
-            val q = qty.replace(',', '.').toDoubleOrNull()
+            val q = typedDecimal(qty).toDoubleOrNull()
             val f = suggest.food(form.pickId, form.bankId, hebrew)
             val next = q?.takeIf { it > 0 }?.let { f?.let { food -> ItemPick.rescale(form, food, it, unit) } }
                 ?: form.copy(qty = qty, unit = unit)
@@ -348,9 +350,9 @@ class ManualEntryViewModel
             forms.mapNotNull { form ->
                 val id = form.bankId ?: return@mapNotNull null
                 val b = checkNotNull(suggest.bankFood(id)) { "bank food $id not readable" }
-                val q = form.qty.replace(',', '.').toDoubleOrNull()
+                val q = typedDecimal(form.qty).toDoubleOrNull()
                 val amount = q?.let { qty -> form.unit?.let { ItemPick.amount(qty, it) } }
-                val grams = form.grams.replace(',', '.').toDoubleOrNull()
+                val grams = typedDecimal(form.grams).toDoubleOrNull()
                 val (qty, last) = amount?.let { app.kalil.food.MyFoods.remembered(it, grams) } ?: (null to grams)
                 app.kalil.data.repo.Promotion(b, hebrew, qty, last)
             }
@@ -377,7 +379,13 @@ class ManualEntryViewModel
                 save = save,
                 promote = promotions(s.items),
             )
-            val outcome = food.log(request)
+            val outcome = try {
+                food.log(request)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // F1-20 (D-94): once reopened, this same log runs here — the form closes with its Undo.
+                food.changes.dayLockAsks.instead(e) { persist(s, items, save) }
+                throw e
+            }
             if (outcome is app.kalil.data.repo.LogOutcome.SaveRefused) {
                 // R7: the save couldn't happen, so nothing was logged — the form stays, he can try again
                 _state.update { it.copy(failed = true, saving = false) }
@@ -410,7 +418,7 @@ class ManualEntryViewModel
             )
         }
 
-        private fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+        private fun String.num(): Double? = typedDecimal(this).takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 
         private companion object {
             const val FORM = "form"
@@ -442,12 +450,12 @@ fun itemProblem(item: ItemForm, unnamedOk: Boolean = true, gramsNeeded: Boolean 
 
 /** A-2: a carried barcode is saved per 100 g — its grams are the one thing it can't do without. */
 private fun barcodeProblem(item: ItemForm, gramsNeeded: Boolean): ItemProblem? {
-    val grams = item.grams.replace(',', '.').trim().toDoubleOrNull()
+    val grams = typedDecimal(item.grams).toDoubleOrNull()
     return ItemProblem.GRAMS.takeIf { gramsNeeded && (grams == null || grams <= 0) }
 }
 
 private fun valueProblem(item: ItemForm): ItemProblem? {
-    fun String.num(): Double? = replace(',', '.').trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+    fun String.num(): Double? = typedDecimal(this).takeIf { it.isNotEmpty() }?.toDoubleOrNull()
     val kcal = item.kcal.num()
     val grams = item.grams.num()
     val macros = listOf(item.protein, item.carbs, item.fat).map { it.num() ?: 0.0 }
@@ -456,10 +464,15 @@ private fun valueProblem(item: ItemForm): ItemProblem? {
     return when {
         kcal == null || kcal !in 0.0..app.kalil.core.food.NutritionValidator.MAX_KCAL_PER_ITEM -> ItemProblem.KCAL
         item.grams.isNotBlank() && (grams == null || grams !in 0.0..maxGrams) -> ItemProblem.GRAMS
-        badNumber || macros.any { it < 0 } -> ItemProblem.MACROS
+        // F1-24 (FR-L53): each macro ≤ 1,000 g per item, as everywhere else.
+        badNumber || macros.any { it !in 0.0..app.kalil.core.food.NutritionValidator.MAX_MACRO_G } ->
+            ItemProblem.MACROS
         else -> null
     }
 }
+
+/** F1-24: a macro is a number above the per-item cap (the message says the limit). */
+fun macroAboveMax(item: ItemForm): Boolean = macrosAboveMax(item.protein, item.carbs, item.fat)
 
 /** An unnamed item: empty = kcal is what's missing; kcal alone is fine (quick); anything more needs a name. */
 private fun nameProblem(item: ItemForm, unnamedOk: Boolean): ItemProblem? {

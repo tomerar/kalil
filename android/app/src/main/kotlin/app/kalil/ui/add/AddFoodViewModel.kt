@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -156,8 +157,11 @@ class AddFoodViewModel
         /** 006 A-16: the app's language now (the route sets it): bank names, and the name a promoted food keeps. */
         private val hebrew = MutableStateFlow(false)
 
-        /** 011 T609: how many logs this flow made — the screen stays (FR-H30); each one clears the search. */
-        private val _logged = MutableStateFlow(0)
+        /**
+         * 011 T609: how many logs this flow made — the screen stays (FR-H30); each one clears the search.
+         * F1-35a (H3-4): kept with the query (process death) — the field's saved „cleared at“ mark compares against it.
+         */
+        private val _logged = MutableStateFlow(handle.get<Int>(LOGGED) ?: 0)
         val logged: StateFlow<Int> = _logged
 
         /** FR-H33: „כמו אתמול“ logs a whole meal and leaves, as 1.8 did. */
@@ -165,7 +169,7 @@ class AddFoodViewModel
         val leave: StateFlow<Boolean> = _leave
 
         /** 011 T609 (A-28): the meal tray — what this flow added, rebuilt from the database after process death. */
-        val flow = AddFlow(handle, food, journal, viewModelScope)
+        val flow = AddFlow(handle, food, journal, viewModelScope, slot, day)
 
         /** FR-M15: „שמור לאוכל שלי“ from the tray after quick calories — the one save writer (with its clash ask). */
         val saves = app.kalil.ui.today.TodaySaves(library, viewModelScope) {}
@@ -304,6 +308,13 @@ class AddFoodViewModel
             refreshUsual()
             // A-31: the hint shows once per install, the first time Add food opens.
             viewModelScope.launch { hint.value = runCatching { local.takeAddFoodHint() }.getOrDefault(false) }
+            // F1-13 (ux §9): a log saved on a step of this flow (manual, barcode, My foods, the label, review) returns
+            // to the tray. The step's Undo offer says what it wrote; the one already offered before this flow is not
+            // the flow's, and this screen's own logs are in the tray already.
+            viewModelScope.launch {
+                val before = undo.flow.replayCache.lastOrNull()
+                undo.flow.collect { e -> if (e !== before && e is app.kalil.food.UndoEvent.Logged) flow.fromStep(e) }
+            }
         }
 
         /** FR-M21: a filter chip while typing (A-13). */
@@ -407,7 +418,7 @@ class AddFoodViewModel
         /** The amount step's Log (2nd tap; a bank food's 3rd from the meal header). */
         fun logStep() {
             val s = step.value ?: return
-            val amount = s.draft.amount() ?: return
+            val amount = s.draft.amount()?.takeUnless { s.overCap } ?: return // F1-24: within the caps
             val bank = stepBank.value
             once(bank?.link ?: s.food.id) {
                 if (bank != null) {
@@ -426,6 +437,13 @@ class AddFoodViewModel
         fun repeatYesterday() {
             val r = repeat.value ?: return
             once(REPEAT_KEY) {
+                // F1-22 (H2-7): read when the sheet opened — on a new day since (04:00) the row is read again and
+                // nothing is copied (never the day before yesterday onto yesterday).
+                val now = usualSource.repeatYesterday(r.slot)
+                if (now?.today != r.today) {
+                    repeat.value = now
+                    return@once null
+                }
                 val action = "usual-repeat:$entryId:${r.slot}"
                 val target = app.kalil.core.food.CopyPlan.Target(java.time.LocalDate.parse(r.today), r.slot)
                 food.copyOnce(action, r.entryIds, target)?.also { undo.emit(it) }?.also { _leave.value = true }
@@ -508,28 +526,38 @@ class AddFoodViewModel
 
         private suspend fun logOnce(key: String, quickKcal: Double?, write: suspend () -> Any?) {
             val outcome = try {
-                withContext(NonCancellable) { write() }
+                withContext(NonCancellable) {
+                    // F1-32 (H3-7): restored after a process death with the id the last "+" already used — this tap
+                    // is a new item: it gets its own id (never dropped as „already saved“).
+                    write().let { first ->
+                        if (first !is LogOutcome.AlreadySaved) return@let first
+                        entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
+                        write()
+                    }
+                }
             } catch (e: app.kalil.data.journal.DayClosedException) {
                 // 011 review R8 (D-94): „פתח והוסף“ runs this same "+" — the tray, the next id and the search follow.
                 food.changes.dayLockAsks.instead(e) { writes.withLock { logOnce(key, quickKcal, write) } }
                 return
             }
+            // F1-13: into the tray before its Undo is offered (the tray also takes offered logs from the flow's steps)
+            if (outcome != null) flow.added(key, outcome, quickKcal)
             (outcome as? LogOutcome)?.let(undo::emit)
             if (outcome != null) {
                 step.value = null
                 stepBank.value = null
                 stepSource.value = null
-                flow.added(key, outcome, quickKcal)
                 // 011 T609: the next item gets its own id; the search clears for it (ux §13.2)
                 entryId = DayClock.newId().also { handle[ENTRY_ID] = it }
                 onQuery("")
-                _logged.update { it + 1 }
+                handle[LOGGED] = _logged.updateAndGet { it + 1 }
             }
         }
 
         companion object {
             private const val ENTRY_ID = "new_entry_id"
             private const val QUERY = "add_query"
+            private const val LOGGED = "add_logged"
             private const val FILTER = "add_filter"
 
             /** FR-M20: section „שלך“ shows at most this many rows. */

@@ -53,7 +53,6 @@ import app.kalil.ui.today.UsualChip
 import app.kalil.ui.today.UsualChipsUi
 import app.kalil.ui.today.slotName
 import coil3.compose.rememberAsyncImagePainter
-import java.io.File
 
 /*
  * 011 T608 (FR-H20…H23, D-86): the meal sections, moved (not rewritten) out of Today — the Food area is their home.
@@ -173,7 +172,9 @@ internal fun Meal(
                 proteinG = e.proteinG,
                 carbsG = e.carbsG,
                 fatG = e.fatG,
-                photo = e.photoPath?.let { rememberAsyncImagePainter(File(context.filesDir, it)) },
+                photo = app.kalil.food.PhotoStore.resolve(context.filesDir, e.photoPath)?.let {
+                    rememberAsyncImagePainter(it)
+                },
                 badge = e.badge,
                 onClick = { rows.click(e) },
                 // The ⋮ or the TalkBack action (FR-H50: never a gesture); Undo in the change bar. D11-08: a closed

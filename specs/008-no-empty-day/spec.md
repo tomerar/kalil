@@ -80,7 +80,8 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   3. „לא אכלתי“;
   4. a trailing „+“ (TalkBack „פרטים לארוחת צהריים“) that opens Add food for that meal and day (the full tools).
 - **FR-E06 — Each action writes at once** and shows the 6 s Undo snackbar (P9: „נרשם: ארוחת צהריים · רגילה · בטל“,
-  „סומן: לא אכלתי צהריים · בטל“). The row leaves the list; Undo brings it back. No confirm.
+  „סומן: לא אכלתי צהריים · בטל“). The row leaves the list; Undo brings it back. No confirm. *(Snackbar superseded by
+  011 A-10 (1.9): the change bar says it and is the Undo; the snackbar strings went in 1.9.1, F1-40g.)*
 - **FR-E07 — The known meal = the first row of Add food's section 1 for that slot and day** (P11: the same rule as
   Add food, 007 FR-M20): „כמו אתמול · 520“ when the day before has live, counted, non-estimate entries in that slot;
   else the top `UsualNow` pick of his own (`UsualPick.Food`, never a bank basic) for `Now(at = the window's middle on
@@ -148,6 +149,7 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   `files/photos/yyyy/MM/`). One writer `FoodRepository.snap(SnapRequest(entryId, photoPath, slot, day))` writes a
   `food_entry` with `source = PHOTO`, `aiStatus = PENDING`, no items, the photo, in one transaction; idempotent by
   `entryId` (SM-F-05). Snackbar: „נשמרה תמונה לארוחת צהריים · בטל“ (Undo = soft delete; the file stays, D-40).
+  *(Snackbar superseded by 011 A-10 (1.9): the change bar says it; `snap_saved*` went in 1.9.1, F1-40g.)*
 - **FR-E22 — PENDING means "a photo waiting for details" (D-75).**
   - The startup sweep (`RecognitionRetired.run`) no longer touches PENDING (the WorkManager cancel and the key removal
     stay); the restore sweep (`RestoreService.sweepAiStatus`) is removed. `AiStatusTransitions.sweep` is retired with
@@ -303,7 +305,8 @@ stands); changing the fasting streak; any change to Claude's hourly review beyon
   - C: „אתמול היה יום גדול. יום אחד לא משנה את המגמה — היום הוא יום רגיל.“ / "Yesterday was a big day. One day
     doesn't change the trend — today is a normal day."
   - Close: „היום סגור ✓“ / "Day closed ✓"; partial: „נסגר כחלקי — לא נכנס לחישוב היעד“ / "Closed as partial — it
-    won't be used for your target".
+    won't be used for your target". *(Superseded by 011 A-10 (1.9): the change bar says it; `snack_day_*` went in
+    1.9.1, F1-40g.)*
 - **FR-E72 — Never:** red, „רצף“ + loss words („נשבר“, „איבדת“, „מתחיל מחדש“) / "streak lost", "start over",
   "broke"; compensation advice („תאכל פחות היום“, "make up for it"); the target never drops after a big day (the
   weekly update is the only mover, plan.md §2). `CopyLintTest` bans the listed phrases in he and en.

@@ -29,10 +29,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kalil.R
+import app.kalil.core.food.roundKcal
 import app.kalil.food.FoodAmount
 import app.kalil.food.Suggestion
 import app.kalil.ui.theme.CardShape
-import kotlin.math.roundToInt
 
 /** 007 T522: where an item's values come from — the line under its name (FR-M02, A-7). */
 enum class ItemSource { MINE, MOH, USDA, EDITED }
@@ -184,7 +184,7 @@ private fun SuggestionList(suggestions: List<Suggestion>, onPick: (Suggestion) -
 /** "1 יחידה בינונית · 76 קק״ל" — the usual amount a pick fills, and its kcal. */
 @Composable
 fun suggestionLine(s: Suggestion): String {
-    val kcal = "${formatNumber(s.kcal.roundToInt())} ${stringResource(R.string.unit_kcal)}"
+    val kcal = "${formatNumber(s.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}"
     val what = when (val a = s.amount) {
         is FoodAmount.Portion -> itemAmountText(a.count, a.name, null)
         is FoodAmount.Grams -> itemAmountText(null, null, a.grams)

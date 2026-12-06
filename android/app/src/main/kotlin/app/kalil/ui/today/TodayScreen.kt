@@ -65,7 +65,6 @@ import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
-import app.kalil.food.UndoEvent
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
@@ -170,7 +169,7 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     var workoutDialog by rememberSaveable { mutableStateOf(false) }
-    var weightDialog by remember { mutableStateOf(false) }
+    var weightDialog by rememberSaveable { mutableStateOf(false) } // F1-36a: a rotation keeps it open
     // Each widget tap opens the dialog once: coming back to Today never reopens it (review).
     var handledWeight by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(weightRequest) {
@@ -189,8 +188,11 @@ fun TodayRoute(
         }
     }
     var handledSnapNow by rememberSaveable { mutableStateOf(0) }
-    val askOpen = app.kalil.ui.daylock.LocalDayLockAsk.current
     val snapScope = androidx.compose.runtime.rememberCoroutineScope()
+    // F1-19: the closed-day ask stays through a rotation; the Today showing then opens the camera.
+    val askOpen = app.kalil.ui.daylock.rememberDayLockAsk("snap") {
+        snapScope.launch { snapNow.launch(viewModel.clockSlot()) }
+    }
     LaunchedEffect(snapNowRequest) {
         if (snapNowRequest > handledSnapNow) {
             handledSnapNow = snapNowRequest
@@ -200,7 +202,7 @@ fun TodayRoute(
             if (closed == null) {
                 snapNow.launch(slot)
             } else {
-                askOpen(closed) { snapScope.launch { snapNow.launch(viewModel.clockSlot()) } }
+                askOpen(closed, "")
             }
         }
     }
@@ -247,7 +249,10 @@ fun TodayRoute(
         onPauseOrDispose {}
     }
     // Back from the background → today again after 30 min (G18, review H2): SelectedDay, driven by MainActivity.
-    var pendingCapture by remember { mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null) }
+    // F1-36a
+    var pendingCapture by rememberSaveable(stateSaver = PendingCaptureSaver) {
+        mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
+    }
     val scope = rememberCoroutineScope()
     val medVm = hiltViewModel<app.kalil.ui.med.MedCardViewModel>()
     val medCard = medicationCardSlot(snackbar, medVm) {
@@ -508,14 +513,13 @@ fun TodayScreen(
     val past = state.dayOffset > 0
     // CR-07: a day ahead shows its planned meals (open, ⋮, swipe); logging something new happens on today.
     val ahead = state.dayOffset < 0
-    val capture = app.kalil.ui.food.dayCapture(
+    val capture = app.kalil.ui.food.rememberDayCapture(
         state,
         onCapture,
         onCaptureOnDay,
         onAddToDay,
         onToday,
         onOpenWater,
-        app.kalil.ui.daylock.LocalDayLockAsk.current,
     )
     // FT3-03: an earlier day's tile logs onto that day (with Undo), as its "More drinks" does; a day ahead's goes to
     // today (its card says so).
@@ -627,7 +631,9 @@ fun TodayScreen(
                         NextActionCard(
                             text = stringResource(R.string.past_day_text),
                             actionLabel = stringResource(R.string.past_day_add),
-                            onAction = { onAddToDay(state.day, null) },
+                            // F1-27 (D-94): manual entry for that day (re-audit E-10), behind the same closed-day
+                            // ask as the Food card's „+ הוסף“ (on an earlier day MANUAL opens manual entry there).
+                            onAction = { capture(CaptureMethod.MANUAL, null) },
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
@@ -772,7 +778,7 @@ private fun Header(
     onRingsHintSeen: () -> Unit = {},
 ) {
     // U-D-11: the three rings explain themselves on tap (a legend with words and numbers).
-    var legend by remember { mutableStateOf(false) }
+    var legend by rememberSaveable { mutableStateOf(false) } // F1-36a
     val openLegend = {
         legend = true
         if (state.ringsHint) onRingsHintSeen() // T478 (A-6): a tap on the rings or on the hint sets it
@@ -823,6 +829,20 @@ private fun HeaderRow(
     onOpenCalendar: () -> Unit,
     onOpenLegend: () -> Unit,
 ) {
+    // P5-01 (BUG-079): at 200 % text the greeting and the chips get the full width (rows of their own) — beside the
+    // arrows, rings, gear and avatar „Good afternoon“ broke mid-word and „This week: 3 of 3“ took three lines.
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= app.kalil.ui.components.STACK_FONT_SCALE
+    val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
+    val chips: @Composable () -> Unit = { HeaderChips(state) }
+    if (large && greeting != null) {
+        Text(
+            greeting,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        )
+    }
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal; the calendar by the date jumps (T416).
         IconButton(
@@ -836,11 +856,10 @@ private fun HeaderRow(
         }
         Column(Modifier.weight(1f)) {
             // DR-32: a time-of-day greeting (headlineSmall, §H), the date under it, and the logging streak.
-            val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
-            if (greeting != null) {
+            if (greeting != null && !large) {
                 Text(greeting, style = MaterialTheme.typography.headlineSmall)
             }
-            // A FlowRow: at 200 % text the streak chip moves under the date instead of squeezing its number.
+            // A FlowRow: at 200 % text the calendar moves under the date instead of squeezing it.
             androidx.compose.foundation.layout.FlowRow(
                 itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -866,36 +885,9 @@ private fun HeaderRow(
                         contentDescription = stringResource(R.string.history_open_calendar),
                     )
                 }
-                // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
-                if (state.dayOffset < 0) {
-                    Text(
-                        stringResource(
-                            if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
-                }
-                // 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count.
-                val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
-                // BUG-032: the open state lives outside the chip's condition, so it survives a process death.
-                var consistencySheet by rememberSaveable { mutableStateOf(false) }
-                val week = state.consistency.week
-                if (week != null && state.dayOffset == 0 && !paused) {
-                    ConsistencyChip(week, { consistencySheet = true })
-                    if (consistencySheet) ConsistencySheet(state.consistency.bars) { consistencySheet = false }
-                }
+                if (!large) chips()
             }
-            if (state.lifeMode != app.kalil.core.layout.LifeMode.NORMAL) {
-                // A neutral chip (never a data colour) that says which mode is on; tap to change.
-                val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
-                val cd = stringResource(R.string.life_mode_chip_cd, name)
-                androidx.compose.material3.AssistChip(
-                    onClick = onOpenLifeMode,
-                    label = { Text(name) },
-                    modifier = Modifier.semantics { contentDescription = cd },
-                )
-            }
+            if (!large) LifeModeChip(state, onOpenLifeMode)
         }
         if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
             IconButton(onClick = onNextDay) {
@@ -962,6 +954,51 @@ private fun HeaderRow(
             }
         }
     }
+    if (large) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) { chips() }
+        LifeModeChip(state, onOpenLifeMode, Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/** The header's day words: „Tomorrow · planned“ and the week's consistency chip (beside the date, or under it). */
+@Composable
+private fun HeaderChips(state: TodayUiState) {
+    // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
+    if (state.dayOffset < 0) {
+        Text(
+            stringResource(
+                if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+    }
+    // 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count.
+    val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
+    // BUG-032: the open state lives outside the chip's condition, so it survives a process death.
+    var consistencySheet by rememberSaveable { mutableStateOf(false) }
+    val week = state.consistency.week
+    if (week != null && state.dayOffset == 0 && !paused) {
+        ConsistencyChip(week, { consistencySheet = true })
+        if (consistencySheet) ConsistencySheet(state.consistency.bars) { consistencySheet = false }
+    }
+}
+
+/** A neutral chip (never a data colour) that says which life mode is on; tap to change. */
+@Composable
+private fun LifeModeChip(state: TodayUiState, onOpenLifeMode: () -> Unit, modifier: Modifier = Modifier) {
+    if (state.lifeMode == app.kalil.core.layout.LifeMode.NORMAL) return
+    val name = stringResource(app.kalil.ui.lifemode.modeName(state.lifeMode))
+    val cd = stringResource(R.string.life_mode_chip_cd, name)
+    androidx.compose.material3.AssistChip(
+        onClick = onOpenLifeMode,
+        label = { Text(name) },
+        modifier = modifier.semantics { contentDescription = cd },
+    )
 }
 
 @Composable
@@ -1281,7 +1318,7 @@ private fun HeroContent(
     onPending: (() -> Unit)?,
 ) {
     // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
-    var timeline by remember { mutableStateOf(false) }
+    var timeline by rememberSaveable { mutableStateOf(false) } // F1-36a
     val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     when (hero) {
@@ -1409,18 +1446,6 @@ private fun Spotlight(
     }
 }
 
-internal fun dayChangedText(res: android.content.res.Resources, e: UndoEvent.DayChanged): String {
-    val meals = e.slots.joinToString(", ") { res.getString(slotName(it)) }
-    return when (e.change) {
-        app.kalil.food.DayChange.CLOSED -> res.getString(R.string.snack_day_closed)
-        app.kalil.food.DayChange.PARTIAL -> res.getString(R.string.snack_day_partial)
-        app.kalil.food.DayChange.FASTED -> res.getString(R.string.snack_day_fasted)
-        app.kalil.food.DayChange.REOPENED -> res.getString(R.string.snack_day_reopened)
-        app.kalil.food.DayChange.SKIPPED -> res.getString(R.string.snack_close_skipped, meals)
-        app.kalil.food.DayChange.UNSKIPPED -> res.getString(R.string.snack_close_unskipped, meals)
-    }
-}
-
 fun slotName(slot: MealSlot) = when (slot) {
     MealSlot.BREAKFAST -> R.string.slot_breakfast
     MealSlot.LUNCH -> R.string.slot_lunch
@@ -1501,15 +1526,6 @@ internal fun MealMoveCard(move: app.kalil.core.reminders.MoveSuggestion, onAnswe
         }
     }
 }
-
-/**
- * FT-21 / FT2-15: a moved meal's day, short and in his language ("Nov 8" / "8 בנוב׳") — never an ambiguous "8.11"
- * (the snackbar names the meal and, for another day, its date).
- */
-internal fun movedDay(day: String, locale: java.util.Locale): String = runCatching {
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
-    LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
-}.getOrDefault(day)
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable
@@ -1642,3 +1658,9 @@ private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
 
 private const val DAY_START_MIN = 4 * 60
 private const val MINUTES_PER_DAY_UI = 24 * 60
+
+/** F1-36a: the break-fast question waiting for an answer (method and meal) survives a rotation. */
+internal val PendingCaptureSaver = androidx.compose.runtime.saveable.Saver<Pair<CaptureMethod, MealSlot?>?, String>(
+    save = { pending -> pending?.let { (method, slot) -> app.kalil.ui.add.CaptureKey.encode(method, slot) } },
+    restore = { text -> app.kalil.ui.add.CaptureKey.decode(text) },
+)

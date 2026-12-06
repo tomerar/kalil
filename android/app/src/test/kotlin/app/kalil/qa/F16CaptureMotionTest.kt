@@ -47,7 +47,7 @@ class F16CaptureMotionTest {
     }
 
     @Test
-    fun `F16_G1 one tap on the main button lists every way to log, labelled (003 FR-E09)`() {
+    fun `F16_G1 F16_U1 one tap on the main button lists every way to log, labelled (003 FR-E09)`() {
         // FR-H05: the main button lives in Food only.
         compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }

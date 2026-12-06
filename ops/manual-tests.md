@@ -729,3 +729,149 @@ Expected result in brackets.
   [2 taps; the day's micro count goes up by one; the bar says so with „בטל“]
 - **F65 G3 (device extra, weigh-in)** — From home tap „שקילה“, type a weight, „שמור“.
   [2 taps; the Weight card shows it; the bar says „משקל: …“ with „בטל“]
+
+## QA pass 1.9.1 finish — journeys (J1–J20, device parts)
+
+The automated parts are the `J##` tests (grep the test names). These are what only a phone can show.
+
+- **J1 [D]** — First run, he, notifications denied, no Claude app.
+  1. On a test phone without the Claude app: uninstall Kalil, install the beta, open it.
+  2. Welcome → „עברית“ → „התחל“ → pick a folder → type birth year, height, weight → goal → day → on the
+     notifications step tap „אפשר התראות“ and answer **Don't allow** in Android's dialog → „אחר כך“ → continue.
+  [home shows the hero with the target, the Food/Water/Weight cards and no "+"; a status line „דבר אחד לראות ›“ whose
+  sheet says reminders can't reach you with „לתקן“; More has no Claude row; RTL with the numbers LTR]
+- **J4 [D]** — The camera barcode in a lunch tray.
+  1. Food → lunch „+ הוסף“ → search and „+“ two foods → quick calories 150 → the barcode button → scan a real
+     product (e.g. cottage cheese).
+  2. Remove one line with ✕ → „סיום“ → open Food and edit one item's amount.
+  [the scanned product joins the tray with its name; the tray, home's Food card and Food's day total show the same
+  number (rounded the same way); after the edit the total moves by that item's change]
+- **J5 [D]** — The real share sheet.
+  1. In the Claude app send a meal photo with two foods; on its answer tap Share → Kalil.
+  2. „אישור“ → Food: open the meal, change one item's amount, „סיום“; open it again → „כל הארוחה“ ×2 → „שמור“.
+  [one row badged „מ-Claude“; both items double; „שינויים“ lists the import and two edits]
+- **J10 [D]** — TalkBack over a long day: see QA pass 1.9.0 F60 E5 (20 entries, explore by touch, nothing deleted).
+- **J16 [D]** — The real notification shade.
+  1. Let the water reminder ring (or wait for it); in the shade tap „+250“ (or the last amount).
+  2. Open Kalil → the bar / „שינויים“.
+  [one cup more; „שינויים“ lists it; its „בטל“ removes exactly that cup]
+- **J17 [D]** — see M-DOSE (a dose from the card and from the notification; off hides it).
+- **J18 [D]** — Reinstall and restore.
+  1. On a test phone with a few days of data and some changes in „שינויים“: Settings › גיבוי › „גבה עכשיו“.
+  2. Uninstall Kalil, install the beta again, open it → „שחזר מגיבוי“ → the same folder → „החלף“.
+  [the same days, meals, water and weights as before; „שינויים“ is empty with the line „השחזור החליף את הנתונים…“;
+  home shows the „מסך „היום“ התחדש“ card once — after „הבנתי“ it never comes back]
+
+## QA pass 1.9.1 finish — Phase 5 visual fixes (device checks)
+- **P5-06 [D]** — A signed weight change in Hebrew (BUG-085, F1-52).
+  1. On a phone with at least 8 days of weigh-ins whose trend went down: Settings › שפה › „עברית“.
+  2. Look at Progress › „משקל“ (the 7-day and 30-day tiles), home's Weight card (its week change) and the weekly
+     review card on Progress.
+  [every change reads with the minus on the left of the number as one run: „-0.4 ק״ג“ / „−0.4“, never „0.4-“; a gain
+  reads „+0.3 ק״ג“; switching to English shows „-0.4 kg“]
+- **P5-01…P5-07 [D]** — 200 % text (BUG-079…081, 083, 084). Settings › Display › Font size to the largest (and
+  Display size large), Hebrew.
+  1. Home: the greeting on its own line, „השבוע: 3 מתוך 3“ on one line; area cards with the pill under the text.
+  2. Close the day (Food › „סגור את היום“) → home: no „רשום ארוחה“ next step; the Food card's „היום סגור ✓ · פתח מחדש“
+     under the text.
+  3. Food: item names in one or two lines, the kcal under the name; „לא נרשם — …“ as a sentence with its button under
+     it; Food's 📅: the legend wraps whole words.
+  4. „שינויים“: each row's sentence full width, its button under it.
+  [no word broken mid-word anywhere; every button still ≥ 48 dp and tappable]
+
+## QA pass 1.9.1 finish — integrations (I02, I05, I07–I10, device parts)
+
+The automated parts are the tests named in `ops/qa/finish-1.9.1.json` › I01–I10. These need a real phone, the real
+GitHub repo, Health Connect, a home-screen widget, the camera or the installer.
+
+- **I02 [D]** — The data repo sync against the real GitHub.
+  1. Settings › Claude › connect a throwaway repo that is **public** → „עדכן עכשיו“.
+     [the plain error that the repo is public; nothing pushed — the repo has no new commit]
+  2. Switch to the real private repo → „עדכן עכשיו“.
+     [a commit appears; the `days/` files have no `change_journal` and no `med*` keys]
+- **I05 [D]** — Health Connect on the phone.
+  1. Install Health Connect; Kalil › Settings › אימונים: turn on steps and weight, grant both.
+  2. Add a weight of 84.0 in Health Connect (or the scale's app); open Kalil.
+     [the Weight card shows 84.0; „שינויים“ lists „משקל: 84.0“ with „מ-Health Connect“]
+  3. Its „הסר“ in „שינויים“, then pull to refresh / reopen Kalil after a minute.
+     [84.0 stays removed — the same record is not imported again]
+  4. In Health Connect revoke Kalil's weight permission; open Kalil › Settings.
+     [a plain explanation with „פתח הרשאות“; the switch does not silently stay on; no crash]
+  5. Walk 200 steps and wait for the sync. [the Movement area shows the steps; nothing in „שינויים“ for steps]
+- **I07 [D]** — A real reboot.
+  1. Set a water reminder 10 minutes from now and the close-day question at the next round time; restart the phone;
+     do not open Kalil. [both notifications arrive on time, once each]
+  2. `adb shell cmd jobscheduler run -f app.kalil.beta 0` (or wait a day) → „שינויים“ › „עוד ימים“.
+     [nothing older than 30 days; the newer days are all there]
+- **I08 [D]** — The widget, the Quick Settings tile and the launcher shortcut.
+  1. Add the Kalil water widget and the checklist widget; tap the widget's cup.
+     [the widget updates; „שינויים“ shows the drink with „מהווידג׳ט“; its „הסר“ removes it]
+  2. Pull down Quick Settings › the Kalil water tile. [one drink logged; „שינויים“: „מהווידג׳ט“]
+  3. Long-press the Kalil icon › „צלם לאחר כך“; take a photo.
+     [Kalil opens on the meal by the clock; the photo waits as „ממתין לפרטים“; the bar names it]
+  4. Close the day, then tap a latte cup on the widget. [nothing saved; a notification says the day is closed and
+     opens Kalil]
+- **I09 [D]** — Barcode with the camera denied (Google's scanner and the camera app own the permission).
+  1. Settings › Apps › Google Play services › Permissions › Camera → Don't allow (and the same for the camera app).
+  2. Kalil › Food › „+ הוסף“ › „סרוק ברקוד“. [no crash; „המצלמה לא נפתחה, או שלא צולמה תמונה. אפשר לסרוק שוב, או
+     לחזור ולהוסיף את האוכל בדרך אחרת.“ with „סרוק שוב“; Back returns to Add food and its other ways; nothing written]
+  3. „סרוק שוב“ — the camera app refuses again. [back in Kalil with the same message; the tray unchanged] (F1-64)
+  4. Allow the camera again and scan a known product. [the product opens; Log adds it to the tray]
+- **I10 [D]** — Update link, the public app next to the beta, a crash report.
+  1. In app.kalil.beta tap Settings › אודות › „עדכון“. [the browser opens the public repo's Latest release with
+     `kalil.apk` and its SHA-256]
+  2. Install `kalil.apk` (app.kalil) next to the beta; Welcome › restore › the same folder.
+     [it finds the beta's backup, says which Kalil wrote it, restores; each app then writes its own files]
+  3. Settings › מתקדם › diagnostics › share the last crash report (or force one in the debug build).
+     [a share sheet with one file from Kalil's private storage; the text has no medication names]
+
+## QA pass 1.9.1 finish — flow gaps (device parts)
+Each step: what to do, then [what you should see]. The automated part of each case is in `ops/qa/coverage.md`.
+- **F13 I1 [D]** — An update install that doesn't finish.
+  1. Download a newer `kalil.apk`; start the install and press Cancel at the installer. [nothing changes]
+  2. Open Kalil. [the old version opens with all his data: today's food, weight, „שינויים“]
+  3. Install again, to the end. [the new version, the same data; What's new once]
+  4. Repeat 1 with the battery saver on and the phone switched off mid-install; turn it on, open Kalil.
+     [the old or the new version opens, never an empty app; all data there]
+- **F13 U1 [A+D]** — The first update (device part).
+  1. Settings › אודות › „עדכון“. [the browser shows the public repo's Latest release with `kalil.apk` and SHA-256]
+  2. Install it over the current version. [What's new in Hebrew, this version's items, once; „הבנתי“ ends it]
+- **F19 U1 [D]** — The first widget.
+  1. Long-press the home screen › Widgets › Kalil › add the checklist widget.
+     [the picker preview and the first render show today's meals, water and weigh-in — never a blank "loading"]
+  2. Tap the widget. [Kalil opens on home]
+  3. Switch to Hebrew and the dark theme; look at the widget. [RTL, readable, the same numbers]
+- **F62 U1 [A+D]** — A stranger undoes an older change (device part).
+  1. Log breakfast, then four more changes (a cup, a lunch, a weigh-in, a snack). Hand the phone to someone who has
+     never used Kalil: "undo this morning's breakfast". [done without help in under a minute, through the bar's
+     „שינויים“ › the breakfast row's „הסר“; the other four stay]
+  2. TalkBack on, the same task. [each row's button says „הסר“ and the change's name]
+- **F60 U1 [A+D]** — No gesture deletes (device part).
+  1. Log eight foods today. Hand the phone to someone who has never used Kalil: "scroll Food fast, up and down, and
+     try to swipe rows away". [nothing is deleted; no bar sentence about a delete; „שינויים“ has nothing new]
+  2. Ask them to delete one food. [they find ⋮ › „מחק“ (2 taps); the bar says „נמחק: …“ with „בטל“]
+
+## QA pass 1.9.1 finish — quality (Q03–Q07, device parts)
+- **Q03 [D]** — Cold start to home not slower than 1.8.1 (SC-H5). USB debugging on, the phone charged, nothing else open.
+  1. With 1.8.1 installed and a week of his data: `android/scripts/perf.sh app.kalil` → note the five TotalTime values
+     and their median. [all five under 1,500 ms]
+  2. Install 1.9.1 over it (same data); open it once and close it (the first run after an update builds caches).
+  3. `android/scripts/perf.sh app.kalil` again. [median not above step 1's median; each run under 1,500 ms]
+  4. Cold-open Kalil by hand three times. [home's hero and the area cards appear together, no blank frame or jump]
+- **Q04 [D]** — „שינויים“ with many changes scrolls smoothly.
+  1. Debug build: log 30 cups of water in a row (the water pill), then open the bar's „שינויים“.
+  2. `adb shell dumpsys gfxinfo app.kalil.beta reset`; fling the list to the end and back five times;
+     `adb shell dumpsys gfxinfo app.kalil.beta`. [janky frames under 5 %; no visible stutter]
+- **Q05 [D]** — No main-thread disk reads on the phone.
+  1. Developer options › „Strict mode enabled“ on.
+  2. Cold-open Kalil; visit Today, Food, Progress, More and each place in More; open „שינויים“; add a cup; log a meal.
+     [the screen never flashes red]
+  3. Turn „Strict mode enabled“ off again.
+- **Q07 [D]** — Offline.
+  1. Airplane mode on (Wi-Fi off). Log a meal from Add food (search the bank), a cup, a weigh-in; undo one from
+     „שינויים“; open Progress and the Weekly Story. [all work; nothing waits on the network]
+  2. Scan a barcode Kalil doesn't know. [„אין חיבור לחיפוש המוצר…“ with Retry and the fields to fill in; nothing
+     lost]
+  3. Settings › „חיבור ל-Claude“ › „עדכן עכשיו“ (only when the data repo is connected). [„אין אינטרנט כרגע. ננסה
+     שוב לבד.“; no crash]
+  4. Airplane mode off; wait a minute. [the sync runs by itself; the data repo has the changes]

@@ -82,6 +82,24 @@ object Widgets {
     }
 }
 
+/** A cup from the widget or the tile, then "✓ saved" with Undo (T414e, B7). */
+internal suspend fun cupFromOutside(
+    drinks: app.kalil.notify.QuickDrink,
+    scheduler: ReminderScheduler,
+    drink: String,
+    ml: Int,
+) {
+    val id = try {
+        drinks.log(drink, ml, null)
+    } catch (_: app.kalil.data.journal.DayClosedException) {
+        // F1-21 (H2-6, D-94): a calorie cup on a closed day — nothing saved. The widget and the tile have no question
+        // of their own that outlives the process: a notification says so and opens Kalil (which asks while it runs).
+        scheduler.drinkNotSaved()
+        return
+    }
+    id?.let { scheduler.answerWater(ml, it, drink) }
+}
+
 /**
  * A cup straight from the widget (no app launch): logged like any drink (a caloric one with its calories, G13), then
  * "✓ saved" with Undo in a notification (T414e: נשמר · בטל, B7), then refresh.
@@ -93,8 +111,8 @@ class AddWaterAction : ActionCallback {
         val graph = context.widgetEntryPoint()
         // 011 A-5: journaled with its source (FR-H47).
         kotlinx.coroutines.withContext(app.kalil.data.journal.ChangeSource(app.kalil.core.journal.Source.WIDGET)) {
-            graph.quickDrink().log(drink, ml, null)
-        }?.let { graph.scheduler().answerWater(ml, it, drink) }
+            cupFromOutside(graph.quickDrink(), graph.scheduler(), drink, ml)
+        }
         Widgets.updateAll(context)
     }
 

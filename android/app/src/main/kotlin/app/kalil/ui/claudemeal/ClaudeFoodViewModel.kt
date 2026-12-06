@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kalil.claude.ClaudeMealInbox
 import app.kalil.data.settings.SettingsStore
+import app.kalil.food.snapPhoto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -63,14 +64,26 @@ class ClaudeFoodViewModel
         /**
          * 008 FR-E20 (D-71): „שמור לאחר כך“ — the previewed photo is kept as a pending entry for the meal of the clock
          * (the same writer as the Today chip and the shortcut); Undo on Today. Nothing goes to Claude.
+         * F1-02: [onSaved] (close the preview) runs once the entry is written — on a closed day only after „פתח והוסף“;
+         * „ביטול“ leaves the photo in the preview.
          */
-        fun saveForLater(file: java.io.File) = viewModelScope.launch {
+        fun saveForLater(file: java.io.File, onSaved: () -> Unit = {}) = viewModelScope.launch {
             val repo = food ?: return@launch
-            val path = photoStore?.let { runCatching { it.keep(file) }.getOrNull() } ?: return@launch
-            val slot = repo.preselect(null, null)
-            val out = repo.snap(app.kalil.data.repo.SnapRequest(app.kalil.data.repo.DayClock.newId(), path, slot))
-            if (out is app.kalil.data.repo.LogOutcome.Logged) undo?.emit(out.undo.with(snapSlot = slot))
+            val store = photoStore ?: return@launch
+            if (!savingLater.add(file.path)) return@launch // a second tap while this one saves
+            try {
+                val slot = repo.preselect(null, null)
+                val id = app.kalil.data.repo.DayClock.newId()
+                repo.snapPhoto(store, file, { app.kalil.data.repo.SnapRequest(id, it, slot) }) { out ->
+                    undo?.emit(out.undo.with(snapSlot = slot))
+                    onSaved()
+                }
+            } finally {
+                savingLater.remove(file.path)
+            }
         }
+
+        private val savingLater = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
         suspend fun askAtSnap(): Boolean = loop.askAtSnap()
 

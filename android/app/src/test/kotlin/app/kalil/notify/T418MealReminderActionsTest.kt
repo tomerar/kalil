@@ -22,6 +22,7 @@ import app.kalil.data.repo.ZoneProvider
 import app.kalil.data.starredFrom
 import app.kalil.di.TimeModule
 import app.kalil.food.LibraryRepository
+import app.kalil.qa.journalGroups
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -224,6 +225,56 @@ class T418MealReminderActionsTest {
         awaitTrue { notifications().isEmpty() }
         fireLunch()
         assertThat(notifications()).isEmpty()
+    }
+
+    /** I06 (011 A-5, FR-H47): „כמו אתמול“ from the notification is one FOOD change with the source NOTIFICATION. */
+    @Test
+    fun `I06 F64_G1 Same as yesterday from the notification is journaled once with the source NOTIFICATION`() {
+        yesterdayLunch()
+        fireLunch()
+        val before = db.journalGroups().size
+        action("Log same as yesterday").send()
+        awaitTrue { liveLunchToday().size == 1 && db.journalGroups().size == before + 1 }
+        val g = db.journalGroups().last()
+        assertThat(g.source).isEqualTo(app.kalil.core.journal.Source.NOTIFICATION)
+        assertThat(g.area).isEqualTo(app.kalil.core.journal.Area.FOOD)
+        assertThat(g.rowIds).contains(liveLunchToday().single().id)
+    }
+
+    @Inject lateinit var days: app.kalil.data.repo.DayStatusRepository
+
+    /**
+     * D23 (D-94): the lunch reminder was posted, then he closed the day in Kalil; „כמו אתמול“ and his favorite tapped
+     * in the shade write nothing and journal nothing, the reminder is not turned into „✓ Saved“, and the question
+     * waits for Kalil — „Reopen and add“ there copies yesterday's lunch once.
+     */
+    @Test
+    fun `D23 a meal action on a closed day writes nothing and leaves the ask for Kalil - reopening adds it once`() {
+        val source = yesterdayLunch()
+        fireLunch()
+        runBlocking { days.setState("2026-11-07", app.kalil.core.day.DayStateKind.COMPLETE) }
+        val journal = runBlocking { db.changeJournalDao().count() }
+        action("Log same as yesterday").send()
+        awaitTrue { food.changes.dayLockAsks.ask.value != null }
+        val ask = food.changes.dayLockAsks.take()!! // the copy's question
+        assertThat(ask.day).isEqualTo("2026-11-07")
+        action("Log ⁨Greek salad⁩").send()
+        awaitTrue { food.changes.dayLockAsks.ask.value != null } // the favorite's question, queued behind it
+        val favorite = food.changes.dayLockAsks.take()!!
+        settle()
+        assertThat(liveLunchToday()).isEmpty()
+        assertThat(runBlocking { db.changeJournalDao().count() }).isEqualTo(journal)
+        assertThat(lunch().extras.getString(Notification.EXTRA_TITLE)).doesNotContain("Saved")
+        runBlocking {
+            days.reopen("2026-11-07")
+            ask.then()
+        }
+        val copies = liveLunchToday()
+        assertThat(copies).hasSize(1)
+        assertThat(copies.single().copiedFromId).isEqualTo(source)
+        assertThat(runBlocking { days.get("2026-11-07") }?.state).isNull()
+        runBlocking { favorite.then() } // its own question, answered: the favorite once
+        assertThat(liveLunchToday()).hasSize(2)
     }
 
     private companion object {

@@ -28,6 +28,7 @@ case names such as `F05_B3_quotaKeepsPhotoPending` are history.
 - **U2** [A] (003 T321) Every onboarding screen says "Step X of Y" for the way he took: 6 steps fresh, 3 restored, 4 with a profile already on the phone; never "4 of 3".
 - **U3** [A] (003 T321) Welcome shows folder restore and Start fresh; the GitHub restore is under "More ways".
 - **U4** [A] (003 T323 R-06) The chosen folder already holds a backup → "Restore this backup" is a button that scans it at once.
+- **M1** [A] Hebrew on Welcome, Start fresh, no Claude app, GitHub never touched and notifications denied at Android's dialog → the 1.9 home in Hebrew with the computed target and the area cards; the status sheet says reminders can't reach him, with Fix; More has no Claude row; no water alarm; one weigh-in journaled. *(added 1.9.1 finish)*
 
 ## F02 Restore after reinstall (US2 · FR-010–FR-014, FR-065)
 - **G1** [A+D] Uninstall → reinstall → Restore from folder → all entities identical (round-trip equality).
@@ -61,6 +62,7 @@ case names such as `F05_B3_quotaKeepsPhotoPending` are history.
 - **R1** [A] Atomicity: checksum verified before replacing `kalil-latest.json`.
 - **U1** [A] First-time: one card says "✓ your data is protected" with time and folder; two visible actions; the rest under "More options" (003 FR-E11).
 - **U2** [A] Backups paused after a big deletion → "keep backing up" or "restore", as buttons (copy-fixes #33).
+- **M1** [A] Changes made while the folder permission is revoked (a meal logged, an older one deleted) → re-pick the folder → the next backup holds both: the new meal and the delete; nothing made in between is lost. *(added 1.9.1 finish)*
 
 ## F04 Log food — favorites, text, manual, barcode (US1 · FR-001–FR-008)
 - **G1** [A] Favorite in ≤ 2 taps → Today updates, scroll to entry, ring animates.
@@ -81,6 +83,7 @@ case names such as `F05_B3_quotaKeepsPhotoPending` are history.
 - **U2** [A] (003 T322) Narrow Hebrew screen: every meal chip is visible (they wrap), in the day's order.
 - **M4** [A] (003 T323 H2/R-01) On an earlier day, a meal's camera goes to that day; water/weight first return to today — nothing lands on a day he isn't looking at.
 - **B5** [A] (003 T323 R-03) Manual entry: the message and red mark name the wrong field (name, calories, grams, macros), en + he.
+- **R1** [A] A food deleted three days ago (the bar has long moved on) → „שינויים“ › „עוד ימים“ › that day › „החזר“ → the same entry back in its day and meal with its items; that day's count back, today's unchanged; one REVERT. *(added 1.9.1 finish)*
 
 ## F05 Claude meal → Share / copy → review → confirm (D-52 · US1 · FR-003–FR-006 · contracts/claude-meal-share.md)
 Since 1.3.0 food is recognised in the owner's Claude app (skill `kalil-meal`); Kalil only imports and confirms.
@@ -163,6 +166,7 @@ Added at T417 (1.4 · US-L10, FR-L13, G9, G10, G13 · contracts/claude-meal-shar
 - **B3** [A] No weigh-ins in the window → "not enough weigh-ins" (never blamed on logging). *(added v0.4.0 QA)*
 - **G2** [A] (003 T320) Weigh-in notification reply "92,4 kg" → saved → the notification says "Saved: 92.4 kg" (en + he) and leaves by itself.
 - **B4** [A] (003 T320) Reply with words or 924 → not saved; the notification says why (just a number / the range) with the reply box again.
+- **U1** [A] First weigh-in: before it, home's Weight card says plainly he hasn't weighed in today; after it, the card shows the trend at that one weigh-in and no week's change (never a made-up trend); one journaled weigh-in; en + he. *(added 1.9.1 finish)*
 
 ## F09 Meal windows, snacking, fasting (US4 · FR-030–FR-035)
 - **G1** [A] Off-schedule log → check-in reason saved; Insights after 7 days.
@@ -202,6 +206,9 @@ Added at T417 (1.4 · US-L10, FR-L13, G9, G10, G13 · contracts/claude-meal-shar
 - **G2** [A+D] Sunday 21:00 → weekly summary of Sun–Sat once; missed Sunday caught up; pushed to `summaries/weekly/`. *(added v0.7.0 QA)*
 - **E1** [A] Coach context stays ≤ 2k tokens with huge notes; nothing invented for missing data. *(added v0.7.0 QA)*
 - **I2** [A] Weekly runs missed for 2 weeks → both summed up, the newest notified. *(added v0.7.0 QA)*
+- **M1** [A] The weekly summary is due Sunday 21:05 while the close-day question posts at 21:00 → both arrive; the summary waits until 21:30 (A-6), never two at once. *(added 1.9.1 finish)*
+- **R1** [A] A weekly summary saved just before a crash still gets its notice after the restart — once. *(added 1.9.1 finish)*
+- **U1** [A] First Sunday after install with only Thursday–Saturday logged → the summary counts those 3 days and averages over them; the card says "Days logged: 3 of 7"; en + he. *(added 1.9.1 finish)*
 
 ## F12 Settings, language, appearance (FR-070–FR-072)
 - **G1** [A] Switch en ↔ he → whole app re-renders, `profile.language` saved and exported.
@@ -210,11 +217,18 @@ Added at T417 (1.4 · US-L10, FR-L13, G9, G10, G13 · contracts/claude-meal-shar
 - **U2** [A] (003 T320) Health Connect weight declined → a plain explanation and "Open permissions" (never a switch silently back off).
 - **U3** [A] (003 T320) Health Connect needs an update → "Update Health Connect", not a dead switch.
 - **U4** [A] (003 T323 A-02) Settings › My goal opens the profile and goal steps filled in; Save changes only what he changed, never adds a weigh-in for the same weight.
+- **M1** [A] Switch English → עברית while the change bar shows "Deleted: Toast" → the bar says the same change in Hebrew („נמחק: Toast“) and its „בטל“ still brings Toast back (a REVERT of that group). *(added 1.9.1 finish)*
+- **I1** [A] Process death right after Settings › Language › עברית → `profile.language` was saved before the switch (backup carries HE) and the app locale is kept across the restart (AppCompat autoStoreLocales / the system's per-app language). *(added 1.9.1 finish)*
+- **R1** [A] A backup restore brings back the language and the appearance; the app applies them at once. *(added 1.9.1 finish)*
 
 ## F13 Updates & signing (D-04, P0-02)
 - **G1** [A+D] Install dev build over previous release and release over dev builds of the same version → succeeds, data intact.
 - **B1** [A] versionCode ordering test across dev/release scheme.
 - **E1** [D] Old v0.1.0 data → current version: migrations run, all screens OK.
+- **M1** [A] The public app (`app.kalil`) next to the beta finds the beta's backup in the shared folder and restores it; afterwards each app writes its own files (D-92 data move). *(added 1.9.1 finish)*
+- **I1** [D] The update install is interrupted (Cancel at the installer, or the battery dies mid-install) → the old version still opens with all data; installing again succeeds over it. *(added 1.9.1 finish)*
+- **R1** [A] After an in-place update from 1.8 the data is all there and „מה זז“ shows once; „הבנתי“ ends it for good. *(added 1.9.1 finish)*
+- **U1** [A+D] First update: Settings › About › Update opens the public Latest release page; after installing, What's new lists this version's items in his language, once. *(added 1.9.1 finish)*
 
 ## F20 First run end-to-end (003 US-E1, US-E3, US-E4 · FR-E05–E08, FR-E10 · D-52: no key to set up)
 - **G1** [A+D] Nothing to set up for food: the Claude tab stays hidden until Claude is connected. Device: fresh install → Snap in Claude → share → confirm, a reminder arrives, Settings › Backup shows a backup.
@@ -228,6 +242,7 @@ Added at T417 (1.4 · US-L10, FR-L13, G9, G10, G13 · contracts/claude-meal-shar
 - **U6** [A] (003 T323 R-04) Connecting Claude: GitHub's key page opens pre-filled, Paste takes the copied key, Save checks at once; plain words ("Update now").
 - **U7** [A] (003 T323 A-01) Right after onboarding, in the same app session, a notification's Fix / Snap / weight still opens its place.
 - **U8** [A] (T353) First "Snap in Claude": the 3 steps (photo → Share → קליל → Confirm) and the skill link once, then Claude opens; later taps open Claude at once. The onboarding step explains the same and counts as seen.
+- **M1** [A] First run with Claude not installed, GitHub skipped and notifications denied → home's status sheet says reminders are off with Fix, More has no Claude row, no water alarm armed → nothing is a dead end. *(added 1.9.1 finish)*
 
 ## F21 Settings hand-offs (003 US-E3 · FR-E05, FR-E07)
 - **G1** [A] Already allowed → the card just confirms ("great — it's set up").

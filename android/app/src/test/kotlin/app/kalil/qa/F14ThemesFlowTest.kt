@@ -117,7 +117,7 @@ class F14ThemesFlowTest {
     }
 
     @Test
-    fun `F14_R1 restoring a backup restores the appearance`() = runTest {
+    fun `F14_R1 F12_R1 restoring a backup restores the appearance`() = runTest {
         val old = TestDb()
         val phone = TestDb()
         BackupSeed.seed(old.db)

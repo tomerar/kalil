@@ -49,6 +49,12 @@ class ReviewProposalViewModelTest {
     }
 
     @Test
+    fun `RX3 the review's total reads as the tray rounds it - 306,6 kcal is 307, not 306`() {
+        val pasta = ReviewItem(NutritionItem("Pasta", null, 306.6, 10.0, 60.0, 2.0, null), false, null)
+        assertThat(ReviewUiState(items = listOf(pasta)).totalKcal).isEqualTo(307)
+    }
+
+    @Test
     fun `F05_G1 F28_B7 edit grams (scales), add an item, hidden fat, a double tap confirms once`() = runTest {
         val id = food.log(
             FoodSource.PHOTO,

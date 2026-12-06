@@ -109,27 +109,50 @@ private fun MealBody(state: MealSlotState, onSnap: () -> Unit, snapLabel: String
     Column {
         when (state) {
             MealSlotState.LOGGED -> entries()
-            MealSlotState.MISSED -> Row(
-                Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.meal_not_logged),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onSnap, modifier = Modifier.heightIn(min = 48.dp)) {
-                    if (snapLabel == null) Icon(Icons.Rounded.PhotoCamera, null)
-                    Text(snapLabel ?: stringResource(R.string.action_snap), modifier = Modifier.padding(start = 6.dp))
-                }
-            }
+            MealSlotState.MISSED -> MissedLine(onSnap, snapLabel)
             MealSlotState.UPCOMING -> Text(
                 stringResource(R.string.meal_later),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
+        }
+    }
+}
+
+/**
+ * „Not logged — snap in Claude or add“ and its button. P5-03 (BUG-081): at 200 % text the button goes under the line —
+ * beside it the line took 4–5 lines of a word or two.
+ */
+@Composable
+private fun MissedLine(onSnap: () -> Unit, snapLabel: String?) {
+    val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val line: @Composable (Modifier) -> Unit = { m ->
+        Text(
+            stringResource(R.string.meal_not_logged),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = m,
+        )
+    }
+    val button: @Composable () -> Unit = {
+        TextButton(onClick = onSnap, modifier = Modifier.heightIn(min = 48.dp)) {
+            if (snapLabel == null) Icon(Icons.Rounded.PhotoCamera, null)
+            Text(snapLabel ?: stringResource(R.string.action_snap), modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+    if (stacked) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            line(Modifier.padding(top = 8.dp))
+            button()
+        }
+    } else {
+        Row(
+            Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            line(Modifier.weight(1f))
+            button()
         }
     }
 }

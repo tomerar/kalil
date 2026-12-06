@@ -19,6 +19,7 @@ import app.kalil.data.entity.MedDoseEntity
 import app.kalil.med.MedDraft
 import app.kalil.med.MedSave
 import app.kalil.med.plan
+import app.kalil.ui.clickOnScreen
 import app.kalil.ui.eventually
 import app.kalil.ui.today.TodayRig
 import com.google.common.truth.Truth.assertThat
@@ -88,6 +89,7 @@ class F47DoseCardTest {
     private fun show() {
         rig.withMed = true
         compose.setContent { rig.Today() }
+        until { rig.screenLoaded() } // B41: tap once the screen is in
     }
 
     @Test
@@ -110,7 +112,7 @@ class F47DoseCardTest {
         assertThat(shown("med_undo_$id")).isFalse()
         // 011 T605 / D11-04: the change bar says it (the medication's name only, D-80); its „בטל“ undoes it: no row,
         // the card is due again (F47 R1).
-        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
+        until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) && rig.barOnNewest() } // B41: the dose's own bar
         rig.bar.act()
         until { rows().isEmpty() }
         until { shown("med_taken_$id") }
@@ -198,6 +200,8 @@ class F47DoseCardTest {
         until { cardSays("Taken 13:00") }
         rig.t.advance(24 * hour) // Sunday 13:00
         rig.medVm.refresh()
+        // B41: Saturday's line also says „Next: Saturday“ — wait for Sunday's state, not for words both days share.
+        until { rig.medVm.state.value.now == rig.t.clock.millis() }
         card()
         until { cardSays("Next: Saturday") }
         assertThat(cardSays("Taken 13:00")).isFalse()
@@ -212,9 +216,10 @@ class F47DoseCardTest {
         rig.withMed = true
         val restore = StateRestorationTester(compose)
         restore.setContent { rig.Today() }
+        until { rig.screenLoaded() } // B41: tap once the screen is in
         card()
         until { shown("med_took_$id") }
-        compose.onNodeWithTag("med_took_$id").performClick()
+        compose.onNodeWithTag("med_took_$id").clickOnScreen()
         until { shown("med_when_DUE") }
         restore.emulateSavedInstanceStateRestore()
         card()
@@ -224,6 +229,8 @@ class F47DoseCardTest {
         // A process death: a new view model on the same data — the same answer again is refused, never doubled.
         rig.restartMed()
         compose.waitForIdle() // the new card subscribes to its view model's answers
+        // B41: …and has its first state — the snackbar's time is in that state's zone (the placeholder's is the JVM's).
+        until { rig.medVm.state.value.on }
         val due = runBlocking {
             DoseSchedule.dueOn(
                 rig.med.medications().single().plan(),

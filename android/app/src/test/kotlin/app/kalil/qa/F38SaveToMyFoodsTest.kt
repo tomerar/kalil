@@ -218,7 +218,7 @@ class F38SaveToMyFoodsTest {
             vm.onSaveToMyFoods(true)
             vm.save()
             assertThat(vm.awaitClash().canUpdate).isTrue()
-            library.revertSave(made) // gone (Undo elsewhere) while the dialog was open
+            undoInBar(made.foodId) // gone (Undo elsewhere) while the dialog was open
             vm.onClash(ClashAnswer.UPDATE)
             val s = withContext(Dispatchers.Default) { withTimeout(10_000) { vm.state.first { it.failed } } }
             assertWithMessage("R7: never 'saved' when nothing was saved").that(s.done).isFalse()
@@ -229,6 +229,14 @@ class F38SaveToMyFoodsTest {
             assertThat(t.db.foodEntryDao().all()).isEmpty()
             assertThat(dao.all().single().deletedAt).isNotNull()
         }
+
+    /** The change bar's Undo (011 R3): the save is one journal group, reverted through the journal. */
+    private suspend fun undoInBar(foodId: String) {
+        val table = app.kalil.core.journal.JournalTables.LIBRARY_FOOD
+        val group = t.db.changeJournalDao().all().last { it.tableName == table && it.rowId == foodId }.groupId
+        assertThat(app.kalil.data.journal.ChangeJournalRepository(t.db, food.changes).revert(group))
+            .isInstanceOf(app.kalil.data.journal.RevertResult.Reverted::class.java)
+    }
 
     private suspend fun <T> real(block: suspend () -> T): T =
         withContext(Dispatchers.Default) { withTimeout(10_000) { block() } }
@@ -410,7 +418,7 @@ class F38SaveToMyFoodsTest {
     @Test
     fun `F38_R1 Undo of a new save tombstones the new row`() = runTest {
         val saved = library.saveOwner(OwnerSave("Cake", listOf(LibraryComponent("Cake", null, 300.0, 0.0, 0.0, 0.0))))!!
-        library.revertSave(saved)
+        undoInBar(saved.foodId)
         assertThat(dao.get(saved.foodId)!!.deletedAt).isNotNull()
         assertThat(library.clash("Cake", SaveShape.ITEM)).isNull()
     }

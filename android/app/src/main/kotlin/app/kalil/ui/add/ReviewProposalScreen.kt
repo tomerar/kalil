@@ -53,15 +53,16 @@ import app.kalil.R
 import app.kalil.core.food.HiddenFat
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
-import java.io.File
 
 @Composable
 fun ReviewProposalRoute(
@@ -177,7 +178,7 @@ fun ReviewProposalScreen(
         ) {
             val context = LocalContext.current
             // A-14: a photo whose file is gone (a restore without the photos) shows a placeholder, never fails.
-            val photoFile = state.photoPath?.let { File(context.filesDir, it) }
+            val photoFile = app.kalil.food.PhotoStore.resolve(context.filesDir, state.photoPath)
             val photoMissing = photoFile != null && !remember(photoFile) { photoFile.exists() }
             if (photoFile != null && !photoMissing) {
                 Image(
@@ -291,7 +292,7 @@ private fun ItemRow(r: ReviewItem, onGrams: (Double) -> Unit, onEdit: () -> Unit
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "${formatNumber(i.kcal.toInt())} ${stringResource(R.string.unit_kcal)}",
+                    "${formatNumber(i.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}",
                     style = MaterialTheme.typography.labelLarge,
                 )
                 IconButton(onClick = onRemove) {
@@ -446,7 +447,7 @@ internal fun ItemEditFields(
         }
     }
 
-    fun num(t: String) = t.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    fun num(t: String) = typedDecimal(t).toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
     val k = num(kcal)
     val g = grams.takeIf { it.isNotBlank() }?.let(::num)
     val valid = name.isNotBlank() &&

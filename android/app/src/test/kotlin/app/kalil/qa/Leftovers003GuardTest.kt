@@ -99,9 +99,25 @@ class SignedKgRtlTest {
             Text(text)
         }
         compose.waitForIdle()
-        // One LRI…PDI isolate (U+2066…U+2069) so "-0.4" is drawn left to right, with no RLM inside.
-        assertThat(text).contains("\u2066-0.4\u2069")
+        // One LRI…PDI isolate (U+2066…U+2069) so "-0.4" is drawn left to right, with no RLM inside (P5-06: an LRM
+        // leads the run, BUG-085).
+        assertThat(text).contains("\u2066\u200E-0.4\u2069")
         assertThat(text).doesNotContain("\u200F")
+    }
+
+    @Test
+    fun `BUG-085 P5-06 a signed kg in Hebrew - an LRM before the sign, inside the isolate, so it never reads 0_4-`() {
+        var text = ""
+        compose.setContent {
+            text = signedKg(-0.4)
+            Text(text)
+        }
+        compose.waitForIdle()
+        // A renderer without isolate support still sees a strong L before "-0.4" (UAX #9 W7: the digits and the
+        // sign resolve to L), so the minus stays on the left.
+        assertThat(text).isEqualTo("\u2066\u200E-0.4\u2069 ק״ג")
+        assertThat(app.kalil.ui.components.signedRun("+1.2")).isEqualTo("\u2066\u200E+1.2\u2069")
+        assertThat(app.kalil.ui.components.signedRun("\u200F-3")).isEqualTo("\u2066\u200E-3\u2069")
     }
 
     @Test

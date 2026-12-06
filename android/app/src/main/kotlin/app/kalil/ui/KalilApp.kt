@@ -15,7 +15,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -95,7 +94,7 @@ fun KalilApp(
     androidx.compose.runtime.LaunchedEffect(openProgressRequest, inOnboarding) {
         if (openProgressRequest > 0 && !inOnboarding) {
             navController.navigate(ProgressRoute) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                popUpToToday(save = true)
                 launchSingleTop = true
             }
         }
@@ -105,22 +104,19 @@ fun KalilApp(
             navController.openClaude() // 011 T612 (ux §10): More › Claude
         }
     }
-    androidx.compose.runtime.LaunchedEffect(snapNowRequest, closeDayRequest.first, inOnboarding) {
-        if ((snapNowRequest > 0 || closeDayRequest.first > 0) && !inOnboarding) {
+    // F1-09: these counters survive a recreate (MainActivity saves them), so each opens Today once per new value.
+    // Already on Today: no navigate — launchSingleTop would replace Today's entry and drop what the tap just opened.
+    val toToday: () -> Unit = {
+        if (navController.currentDestination?.hasRoute(TodayRoute::class) != true) {
             navController.navigate(TodayRoute) {
-                popUpTo(navController.graph.findStartDestination().id)
+                popUpToToday()
                 launchSingleTop = true
             }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(weightRequest, inOnboarding) {
-        if (weightRequest > 0 && !inOnboarding) {
-            navController.navigate(TodayRoute) {
-                popUpTo(navController.graph.findStartDestination().id)
-                launchSingleTop = true
-            }
-        }
-    }
+    OnNewRequest(snapNowRequest, !inOnboarding, toToday)
+    OnNewRequest(closeDayRequest.first, !inOnboarding, toToday)
+    OnNewRequest(weightRequest, !inOnboarding, toToday)
     val claudeFood: app.kalil.ui.claudemeal.ClaudeFoodViewModel = hiltViewModel()
     val claudeVisible by claudeFood.claudeConnected.collectAsStateWithLifecycle()
     val moreVm: app.kalil.ui.more.MoreViewModel = hiltViewModel()
@@ -275,6 +271,21 @@ fun KalilApp(
     // V2-02: he left Kalil while a Snap waited for focus — it ends there; a later return never fires it.
     // R3-06: the same while the paste hint shows — Claude never opens from the background.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    // Review 3 RX1 (BUG-104, F1-57): one watch for the app, on the controller this activity has now (a recreate brings
+    // a new one): once the Add food entry it saw leaves the back stack — a pop, „סיום“, a tab switch that saves its
+    // stack away — the steps that flow opened end, whether or not Add food is composed under a step.
+    androidx.compose.runtime.DisposableEffect(navController) {
+        var addFood: String? = null
+        val watch = androidx.navigation.NavController.OnDestinationChangedListener { controller, _, _ ->
+            // By destination id: the back stack as it is now (the KClass lookup reads it one change late).
+            val now = controller.graph.findNode<AddFoodDest>()
+                ?.let { d -> runCatching { controller.getBackStackEntry(d.id).id }.getOrNull() }
+            if (addFood != null && now != addFood) app.kalil.ui.add.AddFlowSteps.left()
+            addFood = now
+        }
+        navController.addOnDestinationChangedListener(watch)
+        onDispose { navController.removeOnDestinationChangedListener(watch) }
+    }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
@@ -342,8 +353,6 @@ fun KalilApp(
     val changeBar: app.kalil.ui.changes.ChangeBarViewModel = hiltViewModel()
     // D-94 (T612a): one place asks „היום סגור. לפתוח ולהוסיף?“ for any food on a closed day (the app's own or outside).
     val dayLock: app.kalil.ui.daylock.DayLockViewModel = hiltViewModel()
-    // 011 review R13: an in-app ask holds this composition's navigation; it leaves with it (rotation, recreation).
-    androidx.compose.runtime.DisposableEffect(dayLock) { onDispose { dayLock.screenGone() } }
     // 011 T606: the changes sheet opens over any screen (the bar's „שינויים (n)“, More › „שינויים“).
     var changesOpen by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(false)
@@ -371,6 +380,11 @@ fun KalilApp(
     // 011 A-29: „בטל: …“ on the rows of the area where the bar's change happened.
     val undoAction = app.kalil.ui.changes.rememberUndoAction(changeBar)
     if (!inOnboarding) app.kalil.ui.daylock.DayLockDialogHost(dayLock)
+    // F1-07: the waiting write failed after the reopen — said kindly, never a crash.
+    val dayLockFailed = stringResource(app.kalil.R.string.day_locked_not_saved)
+    androidx.compose.runtime.LaunchedEffect(dayLock) {
+        dayLock.failed.collect { appSnackbar.showSnackbar(dayLockFailed, withDismissAction = true) }
+    }
     if (changesOpen) {
         app.kalil.ui.changes.ChangesSheet(
             viewModel = hiltViewModel(),
@@ -408,9 +422,7 @@ fun KalilApp(
                                 selected = selected,
                                 onClick = {
                                     navController.navigate(top.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
+                                        popUpToToday(save = true)
                                         launchSingleTop = true
                                         restoreState = true
                                     }
@@ -460,7 +472,7 @@ fun KalilApp(
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
                 app.kalil.ui.components.LocalPasteHint provides pasteHint,
                 app.kalil.ui.changes.LocalUndoAction provides undoAction,
-                app.kalil.ui.daylock.LocalDayLockAsk provides dayLock::ask,
+                app.kalil.ui.daylock.LocalDayLockHost provides dayLock,
             ) {
                 NavHost(
                     navController = navController,
@@ -471,7 +483,7 @@ fun KalilApp(
                     popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
                     popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                 ) {
-                    composable<TodayRoute> {
+                    composable<TodayRoute> { home ->
                         ProvideNavScope {
                             androidx.compose.foundation.layout.Column {
                                 app.kalil.ui.claudemeal.ClaudeClipboardBanner(onImport = {
@@ -487,25 +499,30 @@ fun KalilApp(
                                             // T473 (A-10 rule 7, P-03): on his tap only
                                             claudeFood.record(app.kalil.core.claude.LoopEventType.CRAVING_OPEN)
                                         },
-                                        onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
+                                        onOpenStory = { story ->
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.StoryDest(story))
+                                            }
+                                        },
                                         onAddToDay = {
                                             day,
                                             slot,
                                             ->
                                             navController.navigate(ManualEntryDest(slot = slot?.name, day = day))
                                         },
-                                        onOpenSettings = { navController.navigate(SettingsRoute()) },
+                                        onOpenSettings = { home.ifFront { navController.navigate(SettingsRoute()) } },
                                         onOpenRecentlyDeleted = {
-                                            navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
+                                            }
                                         },
-                                        onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
-                                        onOpenSection = { navController.navigate(SettingsRoute(it.name)) },
+                                        onOpenMyFoods = { home.ifFront { navController.navigate(MyFoodsDest()) } },
+                                        onOpenSection = { s ->
+                                            home.ifFront { navController.navigate(SettingsRoute(s.name)) }
+                                        },
                                         onOpenProgress = {
                                             navController.navigate(ProgressRoute) {
-                                                popUpTo(navController.graph.findStartDestination().id) {
-                                                    saveState =
-                                                        true
-                                                }
+                                                popUpToToday(save = true)
                                                 launchSingleTop = true
                                                 restoreState = true
                                             }
@@ -525,13 +542,18 @@ fun KalilApp(
                                         },
                                         onOpenReview = { id -> navController.navigate(ReviewDest(id)) },
                                         // 011 T611 (ux §2.2): the area cards open their areas.
-                                        onOpenFood = { navController.openFood() },
+                                        onOpenFood = { home.ifFront { navController.openFood() } },
+                                        // F1-26 (H4-4): a second quick tap during the transition opens nothing.
                                         onOpenWaterArea = {
-                                            navController.navigate(app.kalil.ui.navigation.WaterDest)
+                                            home.ifFront { navController.navigate(app.kalil.ui.navigation.WaterDest) }
                                         },
-                                        onOpenWeight = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
+                                        onOpenWeight = {
+                                            home.ifFront { navController.navigate(app.kalil.ui.navigation.WeightDest) }
+                                        },
                                         onOpenMovement = {
-                                            navController.navigate(app.kalil.ui.navigation.MovementDest)
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.MovementDest)
+                                            }
                                         },
                                     )
                                 }
@@ -541,14 +563,18 @@ fun KalilApp(
                     composable<AddFoodDest> { entry ->
                         val day = entry.toRoute<AddFoodDest>().day // T408: the sheet's other ways keep the day
                         // 011 T609 (FR-H30): a log stays here; „סיום“ / Back leave to where the flow started.
+                        // F1-32 (H3-8): a second „סיום“ / Back in the same frame leaves nothing more (never Food too).
+                        val leave = {
+                            if (navController.currentBackStackEntry?.id == entry.id) navController.backToOrigin()
+                        }
                         AddFoodRoute(
-                            onBack = { navController.backToOrigin() },
+                            onBack = leave,
                             onLogged = {},
-                            onDone = { navController.backToOrigin() },
+                            onDone = leave,
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
-                            onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name)) },
+                            onMyFoods = { slot -> navController.navigate(MyFoodsDest(slot = slot?.name, day = day)) },
                             // 007 FR-M05 / A-14: „לא מצאת…“ → manual entry with the name (or the kcal) and the meal.
                             onManual = { slot, name, kcal ->
                                 navController.navigate(
@@ -596,7 +622,7 @@ fun KalilApp(
                             onBack = { navController.popBackStack() },
                             // T413 (G30): a miss → the My food form with the barcode only; Save logs it.
                             onCreateFromLabel = { code ->
-                                navController.navigate(MyFoodEditDest(barcode = code, slot = slot))
+                                navController.navigate(MyFoodEditDest(barcode = code, slot = slot, day = barcodeDay))
                             },
                             // 007 FR-M25 / A-2: manual entry carries the barcode; Claude only gets the meal and day.
                             onManual = { code ->
@@ -832,7 +858,7 @@ private fun NavHostController.openClaudeMeal() = navigate(ClaudeMealDest) {
 /** 011 T612 (ux §10): OPEN_FEED → the More tab, then Claude on top of it (Back returns to More). */
 private fun NavHostController.openClaude() {
     navigate(app.kalil.ui.navigation.MoreRoute) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpToToday(save = true)
         launchSingleTop = true
         restoreState = true
     }
@@ -857,9 +883,17 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
     }
 }
 
+/**
+ * F1-26 (H4-4): a tap opens a screen only while this one is in front (RESUMED) — a second quick tap, landing while
+ * the first screen slides in, opens nothing (never the same screen twice on the stack).
+ */
+private inline fun androidx.navigation.NavBackStackEntry.ifFront(open: () -> Unit) {
+    if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) open()
+}
+
 /** The Food tab (011 T608), as a tab switch keeps each tab's stack. */
 private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.FoodRoute) {
-    popUpTo(graph.findStartDestination().id) { saveState = true }
+    popUpToToday(save = true)
     launchSingleTop = true
     restoreState = true
 }
@@ -886,6 +920,14 @@ internal fun NavHostController.backToOrigin() {
 internal fun NavHostController.backToAdd() {
     if (!popBackStack<AddFoodDest>(inclusive = false)) backToOrigin()
 }
+
+/**
+ * F1-11: the tabs' root. Today is the bottom of the stack on every start — also right after onboarding, whose graph
+ * still starts at the onboarding route (not on the stack then, so popping up to the graph's start did nothing and
+ * the tabs stacked).
+ */
+private fun androidx.navigation.NavOptionsBuilder.popUpToToday(save: Boolean = false) =
+    popUpTo<TodayRoute> { saveState = save }
 
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {
@@ -947,4 +989,16 @@ private class SnapJobs {
     var opening: kotlinx.coroutines.Job? = null
 
     fun busy() = finding?.isActive == true || opening?.isActive == true
+}
+
+/** F1-09: runs [action] once for each new [request] counter value; the last handled one is saved (recreate-safe). */
+@Composable
+private fun OnNewRequest(request: Int, enabled: Boolean, action: () -> Unit) {
+    var handled by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(request, enabled) {
+        if (enabled && request > handled) {
+            handled = request
+            action()
+        }
+    }
 }

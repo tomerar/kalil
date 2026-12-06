@@ -129,8 +129,6 @@ class AlarmLedger(private val file: File) {
         it.copy(snoozes = it.snoozes - replaced + (key to record))
     }
 
-    fun clearSnooze(channel: AlarmChannel) = update { it.copy(snoozes = it.snoozes - it.snoozesOf(channel).keys) }
-
     /** T418: a smart nudge of [channel] was posted at [at]; only the last two days are kept. */
     fun nudged(channel: AlarmChannel, at: Long) = update {
         val kept = (it.nudges(channel) + at).filter { t -> t > at - NUDGE_KEEP_MILLIS }

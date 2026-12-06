@@ -7,6 +7,7 @@ import app.kalil.core.food.HiddenFat
 import app.kalil.core.food.NutritionItem
 import app.kalil.core.food.NutritionValidator
 import app.kalil.core.food.PortionMath
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.AiStatus
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
@@ -83,7 +84,9 @@ data class ReviewUiState(
     /** 008 FR-E36: a photo waiting for details offers his rough sizes for its meal. */
     val sizes: List<app.kalil.core.day.SizeChip> = emptyList(),
 ) {
-    val totalKcal: Int get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).toInt()
+    /** RX3: rounded as the tray and Food show it (306.6 reads 307 everywhere). */
+    val totalKcal: Int
+        get() = (items.sumOf { it.item.kcal } + (PortionMath.hiddenFat(hiddenFat)?.kcal ?: 0.0)).roundKcal()
 }
 
 /**
@@ -195,6 +198,18 @@ class ReviewProposalViewModel
             // Owner tapped Confirm: final items replace the proposal, all remembered (FR-005) — one transaction,
             // NonCancellable (SM-F-09); its Undo puts the proposal back.
             val version = shownVersion ?: return@launch _state.update { it.copy(saving = false) }
+            try {
+                save(version, s, items)
+            } catch (e: app.kalil.data.journal.DayClosedException) {
+                // F1-06 (D-94): the day is closed — this screen's own ask; once reopened, the same Confirm finishes
+                // the review. „ביטול“ leaves the review as it is.
+                food.changes.dayLockAsks.instead(e) { save(version, s, items) }
+            } finally {
+                _state.update { it.copy(saving = false) }
+            }
+        }
+
+        private suspend fun save(version: Long, s: ReviewUiState, items: List<app.kalil.data.repo.NewItem>) {
             when (val r = food.confirmProposal(entryId, version, s.slot, items)) {
                 is ConfirmOutcome.Confirmed -> {
                     undo.emit(r.undo)

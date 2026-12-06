@@ -85,6 +85,10 @@ object NutritionValidator {
         else -> null
     }
 
+    /** 010 FR-L53 (F1-24): one logged item above the per-item caps — its kcal, or any one macro. */
+    fun overItemCap(kcal: Double, proteinG: Double, carbsG: Double, fatG: Double): Boolean =
+        kcal > MAX_KCAL_PER_ITEM || maxOf(proteinG, carbsG, fatG) > MAX_MACRO_G
+
     /**
      * kcal and macros disagree by more than 25 % (contract: keep, but flag). Only checked when some
      * macro is given — a kcal-only manual item is fine.
