@@ -90,6 +90,7 @@ fun ProgressRoute(
         patterns = patterns,
         movement = movement,
         onDeleteWorkout = movementViewModel::deleteWorkout,
+        onEditWorkout = movementViewModel.workoutEdit,
         weekly = weekly,
         latestStory = storyViewModel.all.collectAsStateWithLifecycle().value?.firstOrNull()?.row?.id,
         onOpenStory = onOpenStory,
@@ -115,6 +116,8 @@ fun ProgressScreen(
     patterns: app.kalil.habits.PatternsUi? = null,
     movement: app.kalil.ui.movement.MovementUi? = null,
     onDeleteWorkout: (String) -> Unit = {},
+    /** 012 A-6: the workout editor's save. */
+    onEditWorkout: app.kalil.ui.movement.WorkoutEdit = app.kalil.ui.movement.WorkoutEdit { _, _, _, _, _ -> },
     weekly: WeeklyReviewUi? = null,
     /** 002 FR-D10: the newest stored Weekly Story, viewable any time. */
     latestStory: String? = null,
@@ -144,7 +147,7 @@ fun ProgressScreen(
             when (tab) {
                 ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns) { pastFasts = true }
                 ProgressTab.TARGET -> targetTab(state)
-                ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout)
+                ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout, onEditWorkout)
                 ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory, consistency)
             }
         }
@@ -255,12 +258,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.insightsTab(
 private fun androidx.compose.foundation.lazy.LazyListScope.workoutsTab(
     movement: app.kalil.ui.movement.MovementUi?,
     onDeleteWorkout: (String) -> Unit,
+    onEditWorkout: app.kalil.ui.movement.WorkoutEdit,
 ) {
     val m = movement?.takeIf { it.summary != null }
     if (m == null) {
         item { EmptyState(stringResource(R.string.progress_workouts_empty), "") }
     } else {
-        item { app.kalil.ui.movement.WorkoutsCard(m, onDeleteWorkout) }
+        item { app.kalil.ui.movement.WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
     }
 }
 

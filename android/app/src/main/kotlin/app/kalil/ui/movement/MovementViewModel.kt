@@ -47,7 +47,14 @@ data class MovementUi(
     val microWeek: List<Int> = emptyList(),
     /** 009 FR-RX42: this week's brisk walking minutes and goal (null until read). */
     val walk: app.kalil.movement.WalkWeek? = null,
+    /** 012 A-18: the zone a watch workout's start time is shown in (the DayClock's; fixed in screenshots). */
+    val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
 )
+
+/** 012 A-6: the workout editor's save — id, type, minutes, distance (m), note. */
+fun interface WorkoutEdit {
+    fun save(id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?)
+}
 
 @HiltViewModel
 class MovementViewModel
@@ -123,6 +130,7 @@ class MovementViewModel
                 ),
                 microWeek = WeekSeries.of(history.associate { it.day to it.microDone }, today).map { it ?: 0 },
                 walk = movement.walkWeek(keep = stepsOn),
+                zone = clock.zone(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MovementUi())
 
@@ -143,6 +151,13 @@ class MovementViewModel
         }
 
         fun deleteWorkout(id: String) = viewModelScope.launch { movement.deleteWorkout(id) }
+
+        /** 012 A-6: the one workout editor, typed or from the watch (keeps id, source and start). */
+        fun editWorkout(id: String, type: WorkoutType, durationMin: Int, distanceM: Int?, note: String?) =
+            viewModelScope.launch { runCatching { movement.updateWorkout(id, type, durationMin, distanceM, note) } }
+
+        /** [editWorkout] as the cards' editor callback. */
+        val workoutEdit = WorkoutEdit { id, type, min, distance, note -> editWorkout(id, type, min, distance, note) }
 
         companion object {
             private const val STOP_TIMEOUT = 5_000L

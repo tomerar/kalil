@@ -39,7 +39,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   then re-import (stays deleted), typed same day/type (skipped), closed day (imported, FR-W16).
 - [x] **T624** Settings › Health switch „אימונים מהשעון“ + status line + „מה שכבר נכנס נשאר“ (FR-W01, W15);
   Movement link „לחבר את השעון“ with ✕ (FR-W02); Movement-area open triggers import (FR-W03 c). Mockups 1 and 3.
-- [ ] **T625** Imported rows: watch mark + „מהשעון“ in Movement and Progress; TalkBack; editor unchanged (FR-W12).
+- [x] **T625** Imported rows: watch mark + „מהשעון“ in Movement and Progress; TalkBack; editor unchanged (FR-W12).
   Counts in week / ring / Claude / repo unchanged in code — add one test per consumer proving an imported row counts
   (FR-W11).
 - [ ] **T626** `MovementAlarms`: import before the workout reminder and the 19:00 nudge, 5 s timeout, failure = old

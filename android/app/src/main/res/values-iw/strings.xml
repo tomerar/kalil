@@ -2184,4 +2184,18 @@
     <string name="hc_rationale_extra">קליל קורא אימונים ושינה כדי למלא אותם בשבילך. הוא לא קורא קלוריות שנשרפו.</string>
     <string name="movement_connect_watch">לחבר את השעון</string>
     <string name="movement_connect_watch_hide">הסתר</string>
+    <!-- 012 שורות אימון מהשעון (copy.md, A-21) -->
+    <string name="workout_from_watch">מהשעון</string>
+    <string name="workout_edit">ערוך</string>
+    <string name="workout_km">%s ק״מ</string>
+    <plurals name="workout_watch_a11y">
+        <item quantity="one">%1$s, דקה אחת, %3$s, מהשעון</item>
+        <item quantity="two">%1$s, %2$d דקות, %3$s, מהשעון</item>
+        <item quantity="other">%1$s, %2$d דקות, %3$s, מהשעון</item>
+    </plurals>
+    <plurals name="workout_watch_a11y_plain">
+        <item quantity="one">%1$s, דקה אחת, מהשעון</item>
+        <item quantity="two">%1$s, %2$d דקות, מהשעון</item>
+        <item quantity="other">%1$s, %2$d דקות, מהשעון</item>
+    </plurals>
 </resources>

@@ -32,8 +32,8 @@
  {
   "release": "1.9.2",
   "task": "T625 imported rows mark + counts",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "T625WatchRowTest 2 + T625WatchWorkoutCountsTest 4 green; workouts_card_watch golden x8; Areas/T610/movement tests green"
  },
  {
   "release": "1.9.2",

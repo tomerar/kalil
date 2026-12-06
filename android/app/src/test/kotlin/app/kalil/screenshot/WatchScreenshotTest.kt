@@ -40,6 +40,18 @@ class WatchScreenshotTest {
             )
         }
     }
+
+    /** T625 (FR-W12, mockup 3): the workouts card — a watch run with its mark and start time above a typed gym. */
+    @Test
+    fun watchWorkoutRows() = captureMatrix("workouts_card_watch") {
+        app.kalil.ui.movement.WorkoutsCard(
+            app.kalil.ui.movement.MovementUi(
+                summary = MovementSamples.week.summary,
+                recent = listOf(WatchSamples.run, WatchSamples.gym),
+                zone = WatchSamples.zone,
+            ),
+        )
+    }
 }
 
 /** A watch run this morning (07:10 Bangkok, 32 min, 5.1 km) and a typed gym yesterday. */
@@ -56,4 +68,6 @@ object WatchSamples {
         null,
         MeasureSource.HEALTH_CONNECT,
     )
+    val gym = WorkoutLogEntity("g", 0, 0, null, "2026-11-06", WorkoutType.GYM, 45)
+    val zone: ZoneId = ZoneId.of("Asia/Bangkok")
 }

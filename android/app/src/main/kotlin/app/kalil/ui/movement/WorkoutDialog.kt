@@ -36,12 +36,16 @@ fun WorkoutDialog(
     initialType: WorkoutType,
     initialMinutes: Int?,
     onDismiss: () -> Unit,
+    /** 012 A-6: editing a stored workout — its distance, note and a title instead of „רישום אימון“. */
+    initialDistanceM: Int? = null,
+    initialNote: String? = null,
+    title: String? = null,
     onSave: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
     var type by rememberSaveable { mutableStateOf(initialType) }
     var minutes by rememberSaveable { mutableStateOf(initialMinutes?.toString().orEmpty()) }
-    var km by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
+    var km by rememberSaveable { mutableStateOf(initialDistanceM?.let { kmText(it) }.orEmpty()) }
+    var note by rememberSaveable { mutableStateOf(initialNote.orEmpty()) }
     val duration = minutes.toIntOrNull()
     val validDuration = duration != null && duration in 1..MAX_MINUTES
     val distanceM = km.replace(',', '.').toDoubleOrNull()?.takeIf {
@@ -51,7 +55,7 @@ fun WorkoutDialog(
     val validDistance = !withDistance || km.isBlank() || distanceM != null
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.workout_log_title)) },
+        title = { Text(title ?: stringResource(R.string.workout_log_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,6 +114,10 @@ fun WorkoutDialog(
     )
 }
 
+/** 5100 m → "5.1" (the field's own text; "." whatever the locale, as the field accepts). */
+internal fun kmText(meters: Int): String =
+    java.math.BigDecimal(meters).movePointLeft(KM_DIGITS).stripTrailingZeros().toPlainString()
+
 /** 330 → "5:30". */
 fun paceText(secPerKm: Int): String = String.format(
     java.util.Locale.ROOT,
@@ -121,6 +129,7 @@ fun paceText(secPerKm: Int): String = String.format(
 private const val MAX_MINUTES = 600
 private const val MAX_KM = 200.0
 private const val M_PER_KM = 1000
+private const val KM_DIGITS = 3
 private const val MINUTE_CHARS = 3
 private const val KM_CHARS = 6
 private const val NOTE_CHARS = 200

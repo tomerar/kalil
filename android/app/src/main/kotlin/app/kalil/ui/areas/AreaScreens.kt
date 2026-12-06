@@ -213,6 +213,7 @@ fun MovementAreaRoute(
         onOpenChanges,
         viewModel::deleteWorkout,
         onOpenSteps,
+        onEditWorkout = viewModel.workoutEdit,
         watchLink = if (watchLink) {
             WatchLink(onConnect = { watchLauncher.launch(viewModel.watchPermissions()) }, onHide = {
                 viewModel.hideWatchLink()
@@ -235,6 +236,7 @@ fun MovementAreaScreen(
     onOpenChanges: () -> Unit,
     onDeleteWorkout: (String) -> Unit,
     onOpenSteps: () -> Unit = {},
+    onEditWorkout: app.kalil.ui.movement.WorkoutEdit = app.kalil.ui.movement.WorkoutEdit { _, _, _, _, _ -> },
     watchLink: WatchLink? = null,
     onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
@@ -257,7 +259,7 @@ fun MovementAreaScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.area_quick_workout)) }
         }
-        item { WorkoutsCard(m, onDeleteWorkout) }
+        item { WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
         if (watchLink != null) item { WatchLinkRow(watchLink) }
     }
     if (logging) {
