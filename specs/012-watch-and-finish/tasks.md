@@ -68,7 +68,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   `preserveExisting` reads `source` once (FR-W73). Tests.
 
 ## Phase 7 — QA, review, release
-- [ ] **T633** QA F66–F70 in seven shapes (`kalil-qa`), registered in `android/scripts/qa_coverage.py` (add
+- [x] **T633** QA F66–F70 in seven shapes (`kalil-qa`), registered in `android/scripts/qa_coverage.py` (add
   `specs/012-watch-and-finish/qa-flows.md` to FLOWS); full suite incl. F01–F65 green; SC-W2 regression pins with every
   switch off.
 - [ ] **T634** Fresh-context review (`/ponytail-review` + an independent reviewer subagent) and `/egm:egm-drift-report`;

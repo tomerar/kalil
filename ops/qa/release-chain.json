@@ -80,8 +80,8 @@
  {
   "release": "1.9.2",
   "task": "T633 QA F66-F70",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "qa_coverage --check 903/903 (F66–F70 in FLOWS, 54 [A] + 2 [D]); 11 new tests + F-ids on existing; SC-W1…W5 named in report-1.9.2.md; FR-W70/W72 text per A-1"
  },
  {
   "release": "1.9.2",

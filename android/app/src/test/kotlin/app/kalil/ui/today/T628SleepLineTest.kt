@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -104,6 +105,28 @@ class T628SleepLineTest {
         assertThat(minutes(hc)).isNull()
         // FR-W35: the line changed nothing — no row, no journal entry.
         assertThat(runBlocking { t.db.changeJournalDao().newestAt() }).isNull()
+    }
+
+    @Test
+    fun `F68_I1 rotation with the line shown - still shown, and after ✕ still hidden across a rotation`() {
+        val hc = sleep()
+        val vm = SleepLineViewModel(hc, t.dayClock) // a ViewModel outlives the rotation
+        val rotation = StateRestorationTester(compose)
+        rotation.setContent {
+            KalilTheme {
+                val m by vm.minutes.collectAsStateWithLifecycle()
+                m?.let { SleepLineCard(it, onDismiss = vm::dismiss) }
+            }
+        }
+        compose.eventually { runCatching { compose.onNodeWithTag(SLEEP_LINE_TAG).assertExists() }.isSuccess }
+        rotation.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(EN).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hide for today").performClick()
+        compose.eventually { runCatching { compose.onNodeWithTag(SLEEP_LINE_TAG).assertDoesNotExist() }.isSuccess }
+        rotation.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SLEEP_LINE_TAG).assertDoesNotExist()
+        assertThat(minutes(hc)).isNull() // the ✕ state is the day on disk, not screen state
     }
 
     @Test

@@ -157,14 +157,14 @@ anything it brought, for good (a deleted import never comes back).
 
 ### C — Corrupt-database protection (A-25)
 - **FR-W70** Kalil's Room open helper never deletes a corrupt database. `onCorruption` (the framework default deletes
-  the file) is replaced: the file and its `-wal`/`-shm` are **moved** to `files/corrupt/<timestamp>/` first; the newest
-  3 such folders are kept.
+  the file) is replaced: the file and its `-wal`/`-shm` are **moved** to `files/corrupt/<timestamp>/` first; every such
+  folder is kept, none is pruned (Amendment A-1, owner 2026-12-06).
 - **FR-W71** On the next start, if `files/corrupt/` has a folder newer than the last good open, Kalil shows a recovery
   screen before anything else (reusing NewerDataScreen's layout and its D-93 FileProvider share):
   „לא הצלחנו לפתוח את הנתונים“ · „שחזר מהגיבוי האחרון“ (the existing restore flow, latest backup preselected) ·
   „שתף עותק לבדיקה“ · „התחל מחדש“ (with a second confirmation; the corrupt copy stays). Never onboarding silently.
 - **FR-W72** `restore-safety/` is excluded from Android Auto Backup (`backup_rules.xml` and
-  `data_extraction_rules.xml`) and keeps only its newest 3 copies.
+  `data_extraction_rules.xml`), and so is `corrupt/` (A-27); every copy in both is kept, none is pruned (Amendment A-1).
 - **FR-W73** `FolderBackupWriter.preserveExisting` reads `source` once (no check-then-read race).
 
 ## Tap budgets (P10)

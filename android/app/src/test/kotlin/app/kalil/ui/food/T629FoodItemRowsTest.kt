@@ -117,7 +117,7 @@ class T629FoodItemRowsTest {
     }
 
     @Test
-    fun `FR-W54 TalkBack - each item reads its name, calories and where it came from`() {
+    fun `F69_E2 FR-W54 TalkBack - each item reads its name, calories and where it came from`() {
         claudeLunch()
         showWithEditor()
         compose.scrollTo("Falafel")
@@ -160,7 +160,7 @@ class T629FoodItemRowsTest {
     }
 
     @Test
-    fun `SC-W5 A-19 fix one item of a 4-item Claude meal - the item row, type, Save is shorter than on 1_9_1`() {
+    fun `F69_G1 F69_U1 SC-W5 A-19 fix one item of a 4-item Claude meal - item row, type, Save beats 1_9_1`() {
         val id = claudeLunch()
         showWithEditor()
         compose.scrollTo("Salad")
@@ -322,7 +322,7 @@ class T629FoodItemRowsTest {
     }
 
     @Test
-    fun `D-94 FR-W54 a closed day's item rows open read-only - Reopen to edit, never the editor`() {
+    fun `F69_E1 D-94 FR-W54 a closed day's item rows open read-only - Reopen to edit, never the editor`() {
         claudeLunch()
         runBlocking {
             DayStatusRepository(rig.t.db.dayStatusDao(), rig.t.dayClock, changes = rig.food.changes)
@@ -337,7 +337,7 @@ class T629FoodItemRowsTest {
 
     @Test
     @Config(qualifiers = "iw-w360dp-h800dp-xxhdpi", fontScale = 2f)
-    fun `FR-W54 Hebrew RTL at 200 percent - the label and the rows read in Hebrew, each row at least 48 dp`() {
+    fun `F69_E2 FR-W54 Hebrew RTL at 200 percent - label and rows read in Hebrew, each row at least 48 dp`() {
         claudeLunch()
         showWithEditor()
         compose.scrollTo("\u2068מ-Claude\u2069 · \u206813:00\u2069")

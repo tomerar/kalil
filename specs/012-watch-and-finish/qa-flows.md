@@ -20,6 +20,7 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 - **B3** [A] Client throws → no row, no crash, masked log.
 - **M1** [A] Typed GYM + watch RUN same day → both.
 - **M2** [A] Typed RUN + watch RUN same day → only the typed.
+- **M3** [A] (A-24, assumed) A watch run imported, then the same run typed → both rows stay; both count.
 - **E1** [A] 9-min session skipped; 25-min walk skipped; 35-min walk imported.
 - **E2** [A] Session starting 03:50 belongs to the previous logical day.
 - **E3** [A] Two apps export the same session (≥ 50 % overlap, same type) → one row, the longer.
@@ -27,6 +28,7 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 - **I1** [A] Process killed between read and write → next open imports once.
 - **R1** [A] Delete an imported workout → re-import → stays deleted (tombstone).
 - **R2** [A] Edit an imported workout to 40 min → re-import → still 40.
+- **R3** [A] (A-24, assumed) A typed run deleted → the watch session it blocked imports on the next run.
 - **R4** [D] (A-29) After a Replace restore, a watch session deleted in the last 7 days may come back: the backup is the
   truth and its tombstones replace the phone's — delete it again. Documented, no code.
 - **U1** [A] Movement link „לחבר את השעון“ → permission → imported; the link is gone.
@@ -70,6 +72,7 @@ account's Health Connect data (Health Connect's own "add test data" or a second 
 - **G1** [A] Garbled `kalil.db` fixture → moved to `files/corrupt/<ts>/` → recovery screen → restore latest → data back, marker cleared.
 - **B1** [A] No backup folder → restore disabled with „אין גיבוי בתיקייה“; share works.
 - **M1** [A] Corrupt marker and a newer-data state → the corrupt screen first.
+- **M2** [A] (T633, A-2 d) Corrupt marker set and the smart-scale weight import on and granted → nothing read, no row; cleared → it imports.
 - **E1** [A] Fourth corruption → four folders, none deleted (A-1).
 - **I1** [A] Kill during the move → the original is still there (delete only after a verified copy).
 - **R1** [A] „התחל מחדש“ needs two confirmations; the corrupt copy stays.

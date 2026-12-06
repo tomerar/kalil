@@ -110,14 +110,15 @@ class T630AddFlowDetailsTest {
 
     private fun live() = runBlocking { t.db.foodEntryDao().all().filter { it.deletedAt == null } }
 
-    private fun vm() = app.kalil.data.testAddFood(
-        SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name)),
-        library,
-        undo,
-        food,
-        t,
-        bank = emptyList(),
-    ).also { made += it }
+    private fun vm(handle: SavedStateHandle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))) =
+        app.kalil.data.testAddFood(
+            handle,
+            library,
+            undo,
+            food,
+            t,
+            bank = emptyList(),
+        ).also { made += it }
 
     /** Add food as KalilApp hosts it; a tray item to edit opens [EditEntrySheet] as `EntryEditorHost` does. */
     private fun show(vm: AddFoodViewModel) = compose.setContent {
@@ -235,6 +236,74 @@ class T630AddFlowDetailsTest {
     }
 
     @Test
+    fun `F69_G3 scan, Scan another, scan, Scan another, scan - three items in one tray, 1 + 1 + 1 taps`() {
+        show(vm())
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Scan a barcode"), 10_000)
+        taps = 0
+        scanIcon().tap()
+        stepLogs(FoodSource.BARCODE, "Cornflakes")
+        compose.waitUntilAtLeastOneExists(hasText("Lunch: 1 added", substring = true), 10_000)
+        listOf("Milk" to 2, "Banana" to 3).forEach { (name, n) ->
+            compose.waitUntilAtLeastOneExists(hasText("Scan another"), 10_000)
+            compose.onNodeWithText("Scan another").tap()
+            stepLogs(FoodSource.BARCODE, name)
+            compose.waitUntilAtLeastOneExists(hasText("Lunch: $n added", substring = true), 10_000)
+        }
+        assertThat(taps).isEqualTo(3) // P10: 1 + 1 + 1
+        assertThat(methods).containsExactly(CaptureMethod.BARCODE, CaptureMethod.BARCODE, CaptureMethod.BARCODE)
+        assertThat(live()).hasSize(3)
+        assertThat(live().map { it.mealSlot }.toSet()).containsExactly(MealSlot.LUNCH)
+    }
+
+    /** F69 I1: the editor's draft is screen state — a process death drops it; the saved item and the tray stay. */
+    @Test
+    fun `F69_I1 process death with the tray editor open - the tray rebuilds, no half-saved item`() {
+        saveFood("Apple", 52.0)
+        val handle = SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))
+        var current by mutableStateOf(vm(handle))
+        var editing by mutableStateOf<MealTray.Item?>(null)
+        compose.setContent {
+            KalilTheme {
+                AddFoodRoute(
+                    onBack = {},
+                    onLogged = {},
+                    onMethod = { _, _ -> },
+                    viewModel = current,
+                    onEditItem = { editing = it },
+                )
+                editing?.let { item ->
+                    val sheet = remember(item) {
+                        app.kalil.ui.edit.EditEntryViewModel(SavedStateHandle(), food, undo, t.dayClock)
+                            .also { it.open(item.entryId, item.itemId) }
+                            .also { made += it }
+                    }
+                    app.kalil.ui.edit.EditEntrySheet(sheet, onClose = { editing = null })
+                }
+            }
+        }
+        addBySearch("Apple")
+        compose.waitUntilAtLeastOneExists(hasText("Lunch: 1 added · 52 kcal"), 10_000)
+        compose.onNodeWithText("Lunch: 1 added · 52 kcal").tap()
+        compose.onNodeWithTag(TRAY_ITEM_TAG).tap()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Twice this item"), 10_000)
+        compose.onNodeWithContentDescription("Twice this item").tap()
+        until { compose.onAllNodes(hasText("Amount of Apple") and hasText("200")).fetchSemanticsNodes().isNotEmpty() }
+        val groups = t.db.journalGroups()
+        val entry = live().single()
+        // The process dies: the screen state (the open editor and its draft) is gone, a new view model reads the
+        // same saved state (A-17 of 011) — as T609's F63_I2 does.
+        compose.runOnIdle {
+            editing = null
+            current = vm(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
+        }
+        compose.waitUntilAtLeastOneExists(hasText("Lunch: 1 added · 52 kcal"), 10_000)
+        compose.onNode(hasText("Amount of Apple")).assertDoesNotExist()
+        assertThat(runBlocking { food.get(entry.id) }!!.kcal).isEqualTo(52.0)
+        assertThat(t.db.journalGroups()).isEqualTo(groups)
+        assertThat(live()).hasSize(1)
+    }
+
+    @Test
     fun `FR-W62 F63_B2 an item from the search never offers Scan another`() {
         saveFood("Apple", 52.0)
         show(vm())
@@ -249,7 +318,7 @@ class T630AddFlowDetailsTest {
     }
 
     @Test
-    fun `FR-W60 A-32 A-19 a one-item tray row opens the item editor in 1 tap - x2, Save, back to the tray`() {
+    fun `F69_G2 FR-W60 A-32 A-19 a one-item tray row opens the item editor in 1 tap - x2, Save, back to the tray`() {
         saveFood("Apple", 52.0)
         show(vm())
         addBySearch("Apple")
@@ -356,7 +425,7 @@ class T630AddFlowDetailsTest {
     }
 
     @Test
-    fun `A-11 reduce motion - the tint is there at once, static (no fade)`() {
+    fun `F69_E3 A-11 reduce motion - the tint is there at once, static (no fade)`() {
         var tint = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {

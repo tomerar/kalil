@@ -153,6 +153,39 @@ class T623WatchWorkoutsImportTest {
         assertThat(rows().filter { it.deletedAt == null }).hasSize(2)
     }
 
+    /** A-24 pin (assumed, ops/questions.md): typed wins only before the import; an imported run is never taken back. */
+    @Test
+    fun `F66_M3 A-24 a watch run imported, then the same run typed - both rows stay and both count`() = runTest {
+        val hc = watch()
+        reader.sessions = listOf(run())
+        assertThat(hc.importIfEnabled()).isEqualTo(1)
+        val weekBefore = movement.summary().week.done
+        t.advance(MINUTE)
+        movement.logWorkout(WorkoutType.RUN, 32, null, null)
+        t.advance(MINUTE)
+        assertThat(hc.importIfEnabled()).isEqualTo(0)
+        val live = rows().filter { it.deletedAt == null }
+        assertThat(live.map { it.source })
+            .containsExactly(MeasureSource.HEALTH_CONNECT, MeasureSource.MANUAL)
+        // The week counts workout days: the same day stays one day, nothing is taken back (FR-W11).
+        assertThat(movement.summary().week.done).isEqualTo(weekBefore)
+        assertThat(movement.summary().doneToday).isTrue()
+    }
+
+    /** A-24 pin (assumed, ops/questions.md): the skipped session is not remembered — the next read imports it. */
+    @Test
+    fun `F66_R3 A-24 a typed run deleted - the skipped watch session imports on the next run`() = runTest {
+        val hc = watch()
+        movement.logWorkout(WorkoutType.RUN, 30, null, null)
+        reader.sessions = listOf(run())
+        assertThat(hc.importIfEnabled()).isEqualTo(0)
+        t.advance(MINUTE)
+        movement.deleteWorkout(rows().single().id)
+        t.advance(MINUTE)
+        assertThat(hc.importIfEnabled()).isEqualTo(1)
+        assertThat(rows().filter { it.deletedAt == null }.map { it.id }).containsExactly("hc-a")
+    }
+
     @Test
     fun `FR-W16 a closed day still takes a watch workout - no question`() = runTest {
         val hc = watch()

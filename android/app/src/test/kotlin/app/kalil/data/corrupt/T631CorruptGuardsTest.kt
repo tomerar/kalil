@@ -10,6 +10,7 @@ import app.kalil.data.TestDb
 import app.kalil.data.journal.ChangeWriter
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.WeightRepository
 import app.kalil.data.repo.WriteClock
 import app.kalil.data.secrets.SecretKey
 import app.kalil.data.secrets.SecretStore
@@ -17,6 +18,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.food.PhotoStore
 import app.kalil.health.FakeHealthReader
 import app.kalil.health.HealthConnectSleep
+import app.kalil.health.HealthConnectWeights
 import app.kalil.health.HealthConnectWorkouts
 import app.kalil.health.HealthReader
 import app.kalil.movement.MovementRepository
@@ -167,7 +169,39 @@ class T631CorruptGuardsTest {
         assertThat(t.db.workoutLogDao().all().map { it.id }).containsExactly("hc-a")
     }
 
+    /** T633 gap (a): the smart scale's weights refuse too — through the T633 seam, no Health Connect client. */
+    @Test
+    fun `F70_M2 A-2 d the smart scale's weight import refuses while marked - no read, no row`() = runTest {
+        val stamps = WriteClock.forDatabase(t.dayClock, t.db)
+        val changes = ChangeWriter(t.db, t.dayClock, stamps)
+        val weights = WeightRepository(t.db.weightEntryDao(), t.dayClock, stamps, changes)
+        val s = settings("w").apply { setHealthConnectWeight(true) }
+        val today = t.dayClock.today()
+        val now = t.dayClock.nowMillis()
+        var reads = 0
+        val hc = HealthConnectWeights(ctx, t.db, weights, s, t.dayClock).apply {
+            source = object : HealthConnectWeights.WeightSource {
+                override suspend fun granted() = true
+
+                override suspend fun read(days: Long): Map<String, HealthConnectWeights.Reading> {
+                    reads++
+                    return mapOf(today to HealthConnectWeights.Reading(today, 84.0, now - MINUTE, now - MINUTE))
+                }
+            }
+        }
+
+        assertThat(hc.importIfEnabled()).isEqualTo(0)
+        assertThat(reads).isEqualTo(0)
+        assertThat(t.db.weightEntryDao().all()).isEmpty()
+
+        CorruptionState.clear(ctx.filesDir)
+        assertThat(hc.importIfEnabled()).isEqualTo(1)
+        assertThat(reads).isEqualTo(1)
+        assertThat(t.db.weightEntryDao().all().single().kg).isEqualTo(84.0)
+    }
+
     private companion object {
         const val RUNNING = 56
+        const val MINUTE = 60_000L
     }
 }

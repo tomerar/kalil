@@ -49,26 +49,45 @@ class HealthConnectWeights
         suspend fun granted(): Boolean = available() &&
             client().permissionController.getGrantedPermissions().containsAll(permissions)
 
+        /**
+         * 012 T633: Health Connect's two calls of an import — the grant and the read — as a seam, so a test proves the
+         * A-2 (d) refusal without a Health Connect client. The app always uses the client ([granted], [readDays]).
+         */
+        internal interface WeightSource {
+            suspend fun granted(): Boolean
+
+            suspend fun read(days: Long): Map<String, Reading>
+        }
+
+        @androidx.annotation.VisibleForTesting
+        internal var source: WeightSource = object : WeightSource {
+            override suspend fun granted() = this@HealthConnectWeights.granted()
+
+            override suspend fun read(days: Long) = readDays(days)
+        }
+
         /** Imports the last [days] days when the owner turned it on. Returns how many days changed. */
         suspend fun importIfEnabled(days: Long = DAYS): Int {
             if (app.kalil.data.corrupt.CorruptionState.blocked()) return 0 // 012 A-2 (d): no import while damaged
-            if (!settings.current().healthConnectWeight || !granted()) return 0
-            return runCatching {
-                val now = Instant.ofEpochMilli(clock.nowMillis())
-                val records = client().readRecords(
-                    ReadRecordsRequest(WeightRecord::class, TimeRangeFilter.after(now.minus(days, ChronoUnit.DAYS))),
-                ).records
-                // The last weigh-in of each logical day (same day rule as manual entries).
-                val byDay = records.map {
-                    Reading(
-                        clock.stamp(it.time.toEpochMilli()).logicalDay,
-                        it.weight.inKilograms,
-                        it.time.toEpochMilli(),
-                        it.metadata.lastModifiedTime.toEpochMilli(),
-                    )
-                }.groupBy { it.day }.mapValues { (_, rs) -> rs.maxBy { it.time } }
-                importReadings(byDay).size
-            }.onFailure { app.kalil.util.KLog.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
+            if (!settings.current().healthConnectWeight || !source.granted()) return 0
+            return runCatching { importReadings(source.read(days)).size }
+                .onFailure { app.kalil.util.KLog.w(TAG, "Health Connect import failed", it) }.getOrDefault(0)
+        }
+
+        /** The last weigh-in of each logical day of the last [days] days (same day rule as manual entries). */
+        private suspend fun readDays(days: Long): Map<String, Reading> {
+            val now = Instant.ofEpochMilli(clock.nowMillis())
+            val records = client().readRecords(
+                ReadRecordsRequest(WeightRecord::class, TimeRangeFilter.after(now.minus(days, ChronoUnit.DAYS))),
+            ).records
+            return records.map {
+                Reading(
+                    clock.stamp(it.time.toEpochMilli()).logicalDay,
+                    it.weight.inKilograms,
+                    it.time.toEpochMilli(),
+                    it.metadata.lastModifiedTime.toEpochMilli(),
+                )
+            }.groupBy { it.day }.mapValues { (_, rs) -> rs.maxBy { it.time } }
         }
 
         /** Writes the days of [byDay] that [toImport] takes, as one journaled change; returns them. */

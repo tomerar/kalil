@@ -57,7 +57,7 @@ class T629EntryPartsTest {
     }
 
     @Test
-    fun `FR-W52 two items of a 4-item meal move as ONE new meal - one MOVE group of 2, revert re-joins`() = runTest {
+    fun `F69_R1 two items of a 4-item meal move as ONE new meal - one MOVE group of 2, revert re-joins`() = runTest {
         val id = meal("Hummus", "Pita", "Salad", "Falafel")
         val chosen = setOf(itemId(id, "Pita"), itemId(id, "Salad"))
         val before = t.db.journalGroups().size
@@ -117,6 +117,46 @@ class T629EntryPartsTest {
         assertThat(live()).isEmpty()
         assertThat(lastSummary().count).isEqualTo(2)
     }
+
+    @Test
+    fun `F69_B1 the last item of a meal deleted - the meal is gone, its undo brings the meal and the item back`() =
+        runTest {
+            val id = meal("Hummus", "Pita")
+            food.deleteParts(listOf(EntryPart(id, setOf(itemId(id, "Pita")))))
+            val hummus = itemId(id, "Hummus")
+            val undo = food.deleteParts(listOf(EntryPart(id, setOf(hummus))))!!
+            assertThat(food.get(id)!!.entry.deletedAt).isNotNull()
+            assertThat(live()).isEmpty()
+            assertThat(food.revertGroup(undo.groupId!!)).isInstanceOf(RevertResult.Reverted::class.java)
+            assertThat(food.get(id)!!.entry.deletedAt).isNull()
+            assertThat(food.get(id)!!.items.map { it.id }).containsExactly(hummus)
+            assertThat(live().map { it.entry.id }).containsExactly(id)
+        }
+
+    @Test
+    fun `F69_M1 two items from two meals moved to dinner - one group, its undo puts each back in its own meal`() =
+        runTest {
+            val a = meal("Hummus", "Pita", "Salad")
+            val b = meal("Toast", "Jam")
+            val pita = itemId(a, "Pita")
+            val jam = itemId(b, "Jam")
+            val before = t.db.journalGroups().size
+            val undo = food.moveParts(
+                listOf(EntryPart(a, setOf(pita)), EntryPart(b, setOf(jam))),
+                CopyPlan.Target(nov7, MealSlot.DINNER),
+            )!!
+            assertThat(t.db.journalGroups()).hasSize(before + 1)
+            assertThat(food.get(a)!!.items.map { it.name }).containsExactly("Hummus", "Salad")
+            assertThat(food.get(b)!!.items.map { it.name }).containsExactly("Toast")
+            val dinner = live().filter { it.entry.mealSlot == MealSlot.DINNER }
+            assertThat(dinner.flatMap { it.items }.map { it.id }).containsExactly(pita, jam)
+            assertThat(food.revertGroup(undo.groupId!!)).isInstanceOf(RevertResult.Reverted::class.java)
+            assertThat(food.get(a)!!.items.map { it.id }).contains(pita)
+            assertThat(food.get(a)!!.items).hasSize(3)
+            assertThat(food.get(b)!!.items.map { it.id }).contains(jam)
+            assertThat(food.get(b)!!.items).hasSize(2)
+            assertThat(live().map { it.entry.id }).containsExactly(a, b)
+        }
 
     @Test
     fun `FR-W52 an item and a whole meal deleted together are one group`() = runTest {

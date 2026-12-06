@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.model.MeasureSource
+import app.kalil.core.model.WorkoutType
 import app.kalil.data.TestDb
 import app.kalil.data.journal.ChangeWriter
 import app.kalil.data.repo.WriteClock
@@ -58,14 +59,16 @@ class T626WatchBeforeReminderTest {
 
     @After fun close() = t.close()
 
-    private suspend fun CoroutineScope.alarms(on: Boolean): MovementAlarms {
+    private suspend fun CoroutineScope.alarms(on: Boolean, planType: WorkoutType? = null): MovementAlarms {
         val settings = SettingsStore(
             PreferenceDataStoreFactory.create(scope = this) { tmp.newFile("s.preferences_pb").also { it.delete() } },
         )
         if (on) settings.setHealthConnectWorkouts(true)
         // A plan for today (Saturday) at 09:00 — its reminder and the 19:00 nudge are due.
         val sat = MovementRepository.maskOf(java.time.DayOfWeek.SATURDAY)
-        movement.plans().first().let { movement.savePlan(it.copy(daysMask = sat, timeMin = 9 * 60)) }
+        movement.plans().first().let {
+            movement.savePlan(it.copy(daysMask = sat, timeMin = 9 * 60, type = planType ?: it.type))
+        }
         return MovementAlarms(
             app,
             movement,
@@ -87,6 +90,16 @@ class T626WatchBeforeReminderTest {
         alarms.fire(MovementKind.NUDGE)
         assertThat(nm.allNotifications).isEmpty()
         assertThat(reader.sessionReads).isEqualTo(3) // once per reminder, never in the planner
+    }
+
+    @Test
+    fun `F67_M1 the plan says GYM, the watch has a RUN - the day is done, no reminder, no nudge`() = runTest {
+        val alarms = alarms(on = true, planType = WorkoutType.GYM)
+        alarms.fire(MovementKind.WORKOUT)
+        alarms.fire(MovementKind.NUDGE)
+        assertThat(nm.allNotifications).isEmpty()
+        assertThat(t.db.workoutLogDao().all().single().type).isEqualTo(WorkoutType.RUN)
+        assertThat(movement.summary().doneToday).isTrue() // any workout, as typed today
     }
 
     @Test

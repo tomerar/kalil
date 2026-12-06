@@ -150,7 +150,7 @@ class T627SleepPrivacyTest {
     }
 
     @Test
-    fun `SCW3_backup a format-4 backup carries no sleep field or value`() = runTest {
+    fun `F68_R2 SCW3_backup a format-4 backup carries no sleep field or value`() = runTest {
         readShowDismiss()
         val json = BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) { error("no folder") }.exportJson()
         assertThat(json).contains("\"formatVersion\":4")
@@ -158,7 +158,7 @@ class T627SleepPrivacyTest {
     }
 
     @Test
-    fun `SCW3_repo the data-repo export has no sleep anywhere`() = runTest {
+    fun `F68_R2 SCW3_repo the data-repo export has no sleep anywhere`() = runTest {
         readShowDismiss()
         val exporter = DataRepoExporter(
             t.db,
@@ -175,7 +175,7 @@ class T627SleepPrivacyTest {
     }
 
     @Test
-    fun `SCW3_coach Claude's coach context has no sleep`() = runTest {
+    fun `F68_R2 SCW3_coach Claude's coach context has no sleep`() = runTest {
         readShowDismiss()
         val loader = CoachContextLoader(
             t.db,

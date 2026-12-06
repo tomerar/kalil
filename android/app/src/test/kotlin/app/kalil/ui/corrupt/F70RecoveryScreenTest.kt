@@ -1,8 +1,10 @@
 package app.kalil.ui.corrupt
 
+import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -29,6 +31,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.TestName
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import javax.inject.Inject
@@ -62,6 +65,8 @@ class F70RecoveryScreenTest {
                 ApplicationProvider.getApplicationContext(),
             )
             hilt.inject()
+            // FileProvider caches its roots per authority; each Robolectric test has its own files dir (F70_B1).
+            app.kalil.clearFileProviderCache()
             runBlocking { settings.setOnboardingDone(true) }
             File(files, CorruptionState.DIR).deleteRecursively()
             CorruptionState.resetForTest()
@@ -120,6 +125,23 @@ class F70RecoveryScreenTest {
         assertThat(CorruptionState.marked(files)).isFalse()
         assertThat(copy.readBytes()).isEqualTo(byteArrayOf(9, 9, 9))
         assertThat(runBlocking { settings.current().onboardingDone }).isFalse()
+    }
+
+    @Test
+    fun `at start F70_B1 no backup folder - restore disabled with its reason, the kept copy still shares`() {
+        compose.waitUntilAtLeastOneExists(title, WAIT_MS)
+        compose.waitUntilAtLeastOneExists(hasText("No backup in the folder"), WAIT_MS)
+        compose.onNodeWithText("Restore latest backup").assertIsNotEnabled()
+        compose.onNodeWithText("Share a copy for checking").assertIsEnabled().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("The copy is ready", substring = true), WAIT_MS)
+        val chooser = shadowOf(compose.activity).nextStartedActivity
+        assertThat(chooser.action).isEqualTo(Intent.ACTION_CHOOSER)
+        @Suppress("DEPRECATION")
+        val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertThat(send.action).isEqualTo(Intent.ACTION_SEND)
+        assertThat(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
+        assertThat(copy.readBytes()).isEqualTo(byteArrayOf(9, 9, 9)) // shared, never moved or deleted
+        assertThat(CorruptionState.marked(files)).isTrue()
     }
 
     @Test

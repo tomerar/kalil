@@ -1715,3 +1715,15 @@ show in place of the card).
 17. **Damaged database and newer data together (T631, F70 M1).** The recovery screen comes first; once the marker is
    cleared the newer-data screen shows (a restore there fails safely — the newer file can't be opened). Assumed: (a)
    as built (qa-flows M1). — status: assumed (a), to confirm.
+18. **A watch run imported, then the same run typed (T633, A-24, F66 M3).** Both rows stay and both count (the week
+   counts workout days, so that day still counts once; Movement shows two rows). Typed wins only before an import
+   (FR-W08); an imported run is never taken back by a later typed one. Assumed: (a) as built — he deletes the one he
+   doesn't want. (b) A typed run of the same type and day hides the imported one. — status: assumed (a), to confirm.
+19. **A typed run deleted after it blocked a watch session (T633, A-24, F66 R3).** The skipped session is not
+   remembered: the next import (within the 7-day window) brings the watch run in. Assumed: (a) as built. (b) A session
+   skipped once stays skipped. — status: assumed (a), to confirm.
+20. **A test seam in `HealthConnectWeights` (T633 gap (a); A-30 said "untouched").** To prove the smart-scale refusal
+   while the database is marked damaged (A-2 d) without a Health Connect client, the grant check and the read moved
+   behind a small internal `WeightSource` (the app's default calls the client exactly as before; the import logic and
+   order are unchanged). Assumed: (a) the seam (test-only, behaviour unchanged; `I05`, `F129` green). (b) Keep the
+   class untouched and leave the refusal untested. — status: assumed (a), to confirm.
