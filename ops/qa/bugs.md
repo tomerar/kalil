@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-099 The English weigh-in warning still said "a typo" — S4 — status: verified
+Flow: F08 weight (shape: bad)  ·  Build: 1.9.1 finish (drift D191-12)
+Steps: a weigh-in more than 2 kg from the trend, in English (the dialog, and the reminder's reply notification).
+Expected: the same meaning as the Hebrew BUG-088 reworded („אולי ספרה התחלפה בהקלדה“, „לתקן את המספר“).
+Actual: "a typo, or a real change" / "fix a typo".
+Fix: en "maybe two digits swapped while typing, or a real change" / "save it, or fix the number."
+Regression test CopyLintTest „BUG-099 D191-12 …“.
+
 ### BUG-098 Barcode with no usable camera: an unguarded camera launch, and a dead "Reading…" screen — S3 — status: fixed (device check I09)
 Flow: F40 barcode, I09 (shape: bad)  ·  Build: 1.9.1 finish (drift D191-08)
 Steps: Google's scanner fails (camera denied) → the photo way launches the camera app → none installed, or it

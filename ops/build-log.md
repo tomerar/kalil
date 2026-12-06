@@ -3355,3 +3355,6 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   נפתחה“ (he).
 - F1-64 green: guarded launch, CAMERA_OFF message + „סרוק שוב“, strings en + iw; manual-tests I09 expects the built
   message; F164*, Barcode*, F40*, i18n.*, F65* green.
+- F1-65 red: CopyLintTest „BUG-099 D191-12 the English weigh-in warning matches the Hebrew - no typo“ — [weight_unusual,
+  weigh_unusual_text] still say "typo".
+- F1-65 green: en reworded; i18n.*, F08*, T419* green.

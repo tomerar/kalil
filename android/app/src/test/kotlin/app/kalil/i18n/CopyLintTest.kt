@@ -272,4 +272,14 @@ class CopyLintTest {
             .map { (attrs, text) -> name.find(attrs)?.groupValues?.get(1) to text }
         assertWithMessage("Hebrew strings with a judging word").that(bad).isEmpty()
     }
+
+    /** D191-12 (BUG-099): BUG-088 reworded the weigh-in warning in Hebrew only — English says the same, no "typo". */
+    @Test
+    fun `BUG-099 D191-12 the English weigh-in warning matches the Hebrew - no typo`() {
+        val name = Regex("""name="([^"]+)"""")
+        val keys = setOf("weight_unusual", "weigh_unusual_text")
+        val bad = values("values").map { (attrs, text) -> name.find(attrs)?.groupValues?.get(1) to text }
+            .filter { (key, text) -> key in keys && text.contains("typo", ignoreCase = true) }
+        assertWithMessage("English weigh-in strings that still say typo").that(bad).isEmpty()
+    }
 }

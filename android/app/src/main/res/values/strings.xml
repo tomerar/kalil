@@ -375,7 +375,7 @@
     <string name="weekly_not_enough">Only %1$d of the last 14 days were complete (%2$d needed), so nothing changed. Log fully or mark days complete — next week will be sharper.</string>
     <string name="weekly_goal_reached">You reached your goal weight 🎉 Switch to maintenance in Progress to keep it.</string>
     <string name="weekly_regain">Your trend has been over 1.5 kg above your goal for a week. A few organized days bring it back — your target is set for that.</string>
-    <string name="weight_unusual">That\'s more than 2 kg from your trend — a typo, or a real change (salty dinner, travel)? Save it if it\'s right.</string>
+    <string name="weight_unusual">That\'s more than 2 kg from your trend — maybe two digits swapped while typing, or a real change (salty dinner, travel)? Save it if it\'s right.</string>
     <string name="weight_save_anyway">Save anyway</string>
     <string name="progress_empty_title">No weigh-ins yet</string>
     <string name="progress_empty_body">Weigh in a few mornings this week — the trend line smooths out daily water swings.</string>
@@ -1406,7 +1406,7 @@
     <string name="claude_wiz_step0">0. Only once: a private place for your data on GitHub (skip if you already have kalil-data)</string>
     <string name="claude_wiz_create_repo">Create kalil-data on GitHub</string>
     <string name="weigh_unusual">Not saved yet: %1$s is far from your last weight (%2$s)</string>
-    <string name="weigh_unusual_text">Tap to check it in Kalil — save it, or fix a typo.</string>
+    <string name="weigh_unusual_text">Tap to check it in Kalil — save it, or fix the number.</string>
     <string name="claude_meal_fat_included">The oil or sauce Claude assumed is already in these numbers — add more only if there was extra.</string>
     <string name="weigh_ins_title">Weigh-ins</string>
     <string name="weigh_ins_open">All weigh-ins — fix or remove</string>
