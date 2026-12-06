@@ -73,7 +73,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   switch off.
 - [x] **T634** Fresh-context review (`/ponytail-review` + an independent reviewer subagent) and `/egm:egm-drift-report`;
   fix accepted findings; record in `docs/reviews/`.
-- [ ] **T635** ✅ Release 1.9.2 (`kalil-checkpoint`, `kalil-release`): version, CHANGELOG (he/en: watch workouts,
+- [x] **T635** ✅ Release 1.9.2 (`kalil-checkpoint`, `kalil-release`): version, CHANGELOG (he/en: watch workouts,
   sleep line, item rows, add-flow, safety), README status, `docs/decisions.md` D-95…D-98, `docs/risks.md` R67…R71,
   CLAUDE.md state; local beta (next run number per `ops/local-release.md`); then ONE AskUserQuestion round with the
   "assumed, to confirm" list and the new screenshots (Food item rows, Settings › Health, home sleep line).

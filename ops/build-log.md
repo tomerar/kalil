@@ -3608,3 +3608,35 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
     11m02s), qa_coverage 903/903; run 2 A/B/C exit 0 (15m38s / 10s / 9s, step C from the build cache) — :app 2270 tests, 0 failed, 1 skipped (BackupFixtureTest's
     opt-in writer); :core 981/981; buildSrc 25/25; qa_coverage 903/903. No flaky test in either run (F70 start-over
     green both times). Schema 6, backup format 4, backup goldens untouched.
+
+### 2026-12-06 — v1.9.2 release checkpoint (T635)
+- REL commit `58dc739`: `android/version.properties` PATCH=2 (1.9.2); CHANGELOG `[1.9.2]` (en + he lines, known issues
+  A-29 and R68's residual, counts); README current version + optional watch features; PRIVACY's Health Connect row
+  (workouts, sleep in memory only, calories burned never); D-95…D-98 and R67…R71 shipped in 1.9.2 (A-25, no new rows;
+  R68 residual kept); CLAUDE.md D-01…D-102, 012 "Amendments A-1…A-34 bind", current state 1.9.2.
+- `whats_new_version` stays `1.8.0` (1.9.0 showed the „מה זז“ card, 1.9.1 kept it — owner (a) 1.9.1 #12): no What's new
+  dialog for 1.9.2; `ops/questions.md` 2026-12-06 #23 assumed (a), to confirm.
+- Gate after the bump (`scratchpad/gate2.sh`, `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks`, buildSrc test, verifyRoborazziDebug + assembleDebug, qa_coverage) at 58dc739: A/B/C exit 0 (14m56s /
+  4s / 10m39s) — :app 2270 tests, 0 failed, 1 skipped (BackupFixtureTest's opt-in writer); :core 981/981; buildSrc
+  25/25; goldens verified; qa_coverage 903/903. No flaky test.
+- Migration proof (kalil-migration check, no schema/backup change in 1.9.2):
+  - `MigrationTest.FROZEN_V6_SHA256` = 88460a1b68b7161f467388d312eae99977ae64911b25a915e44293c4de2f90bc, unchanged vs
+    origin/main 800b41f; `sha256sum android/app/schemas/app.kalil.data.KalilDatabase/6.json` = the same value on this
+    branch and on origin/main (schema JSON 6 unchanged; no 7.json).
+  - `BackupSerializer.CURRENT` = 4 on both (backup format 4 unchanged).
+  - `git diff --stat origin/main -- android/app/schemas android/app/src/test/resources/fixtures` is empty (backup
+    goldens backup-v1…v4.json byte-identical). `contracts/backup-format.md` only gained the 1.9.2 "Damaged database"
+    and A-29 notes (documentation; no field changed). MigrationTest 13/13 and Q12UpgradeFrom190Test green in the gate.
+- Local beta run **116**: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=116 :app:assembleRelease` → `app.kalil.beta`
+  1.9.2-beta.116 (versionCode 10902116), 21,236,196 bytes (20.3 MB; +135,416 bytes vs 1.9.1-beta.115), SHA-256
+  0f4332dc871bf9aaf6e151faf480815a87f1d141be47ee20d02cc16e32950327. `release_smoke.py` OK (117 serializers, 12
+  components, 5 workers, 0 missing). Upgrade over 1.9.1: aapt2 — same package as `kalil-beta-1.9.1.115.apk`
+  (10901115 → 10902116); apksigner — same fixed beta certificate (SHA-256 3f247ba3…13d11684), so it installs over
+  1.9.1 and keeps the data; schema 6 unchanged, so the 1.9.1 database opens as is. Internal chat file only (D-92),
+  never published. Next run number 117 (`ops/local-release.md`).
+- Checkpoint: T620–T635 done; Goldfish A-1…A-32 + review amendments A-33/A-34; fresh, ponytail and drift reviews
+  resolved (T634); BUG-106…109 fixed with regression tests; QA 903/903 (F66–F70 added); [D] cases F66 R4, F67 I1 and the
+  device corrupt-file path in `ops/manual-tests.md`. Owner actions: the one AskUserQuestion round (`ops/questions.md`
+  2026-12-06 v1.9.2 assumed list, incl. #21–#23), PR/merge by the release owner, then Actions › release (D-92).
+- **v1.9.2 closed** (branch `012-watch-and-finish`; beta 1.9.2-beta.116; next run number 117).

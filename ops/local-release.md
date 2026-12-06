@@ -59,7 +59,12 @@ key 3F:24:7B…, smoke OK (19.6 MB); sha256 75a4df43…891512fe; schema 5 / back
 (owner 2026-12-04: no public release yet).
 **v1.9.0 (2026-12-05):** calm home, safe changes (011), beta 1.9.0 run **114**, `app.kalil.beta` 1.9.0-beta.114 (code
 10900114), fixed key 3F:24:7B…, smoke OK (20.1 MB); sha256 4c674638…fec30c703; schema 6 / backup format 4; sent to the owner
-as a chat file. **Next run number: 115.**
+as a chat file.
+**v1.9.1 (2026-12-06):** the finish pass, beta 1.9.1 run **115**, `app.kalil.beta` 1.9.1-beta.115 (code 10901115), fixed
+key 3F:24:7B…, smoke OK (20.1 MB); sha256 5e9fbb23…08bb7ccac; schema 6 / backup format 4; sent as a chat file.
+**v1.9.2 (2026-12-06):** the watch fills in (012), beta 1.9.2 run **116**, `app.kalil.beta` 1.9.2-beta.116 (code 10902116),
+fixed key 3F:24:7B…, smoke OK (20.3 MB); sha256 0f4332dc…2e950327; schema 6 / backup format 4; a chat file only.
+**Next run number: 117.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

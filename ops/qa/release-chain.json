@@ -92,8 +92,8 @@
  {
   "release": "1.9.2",
   "task": "T635 release 1.9.2 + beta",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "REL 58dc739; gate A/B/C exit 0 (:app 2270/0 failed, :core 981, buildSrc 25, qa 903/903); schema 6 + FROZEN_V6 + format 4 + fixtures unchanged vs origin/main; beta 1.9.2-beta.116 (10902116) sha256 0f4332dc…2e950327, same fixed key as 115, smoke OK"
  },
  {
   "release": "1.9.3",
