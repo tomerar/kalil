@@ -557,6 +557,7 @@ fun KalilApp(
                             onLogged = {},
                             onDone = leave,
                             inBackStack = { navController.holds(entry) },
+                            watchSteps = { onLeft -> navController.whenLeft(entry, onLeft) },
                             onMethod = { method, slot ->
                                 navController.capture(method, slot, openClaude, pasteFromClaude, day, fromAdd = true)
                             },
@@ -921,6 +922,26 @@ private fun androidx.navigation.NavOptionsBuilder.popUpToToday(save: Boolean = f
  */
 private fun NavHostController.holds(entry: androidx.navigation.NavBackStackEntry): Boolean =
     runCatching { getBackStackEntry(entry.destination.id).id == entry.id }.getOrDefault(false)
+
+/**
+ * Review 2 RR1 (F1-57): calls [onLeft] once [entry] is no longer on the back stack, checked on every destination
+ * change — a step pushed on top keeps it; a pop, „סיום“ or a tab switch that saves the stack away removes it.
+ */
+private fun NavHostController.whenLeft(entry: androidx.navigation.NavBackStackEntry, onLeft: () -> Unit) {
+    addOnDestinationChangedListener(
+        object : androidx.navigation.NavController.OnDestinationChangedListener {
+            override fun onDestinationChanged(
+                controller: androidx.navigation.NavController,
+                destination: androidx.navigation.NavDestination,
+                arguments: android.os.Bundle?,
+            ) {
+                if (holds(entry)) return
+                controller.removeOnDestinationChangedListener(this)
+                onLeft()
+            }
+        },
+    )
+}
 
 /** Leaves onboarding for Today, clearing the onboarding back stack. */
 private fun NavHostController.enterMain() = navigate(TodayRoute) {

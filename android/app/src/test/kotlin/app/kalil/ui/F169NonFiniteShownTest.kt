@@ -49,7 +49,7 @@ import app.kalil.core.food.MealTray as TrayCore
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-class F168NonFiniteShownTest {
+class F169NonFiniteShownTest {
     @get:Rule val compose = createComposeRule()
 
     private val t = TestDb()

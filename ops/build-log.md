@@ -3394,13 +3394,26 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-68 green: a state run's error that is not a stop is logged and ends as `Result.success()` (F1-14's rule for an
   exhausted retry); push and pull runs still fail. The RR4 test now also expects SUCCEEDED; F114* (twice), work.*,
   sync.* green.
-- F1-69 red: KcalRoundingTest (compile red: no `roundKcal`); F168NonFiniteShownTest with the ui changes stashed — 3
+- F1-69 red: KcalRoundingTest (compile red: no `roundKcal`); F169NonFiniteShownTest with the ui changes stashed — 3
   red: "Cannot round NaN value" in MealTray and RecentlyDeletedViewModel, and 16 bare `roundToInt()` sites listed; the
   wider run then showed the meal's delete itself failing in `SummaryOf.kcal` — SummaryOfTest „BUG-102 …“ red (Cannot
   round NaN value).
 - F1-69 green: `:core` `roundKcal()` used by every shown kcal/grams in ui/, `MealTray.summary`, `SummaryOf`; TodayViewModel's
-  `roundToIntSafe`/`roundKcal` merged into it; F160's KDoc fixed; :core test, F168*, F160*, data.journal.*, ui.* + qa.*
+  `roundToIntSafe`/`roundKcal` merged into it; F160's KDoc fixed; :core test, F169*, F160*, data.journal.*, ui.* + qa.*
   green.
 - RR3 considered, kept: the three bounded `roundToInt()` in ui/ (TripleRings' coerced fraction, WorkoutDialog's checked
   distance, the pace slider); :core's coach/target sums (CoachContext, WeeklySummaryStats, AdaptiveTdee) — they read
   validated averages, not a screen; outside the finding.
+- F1-70 red: F170TrayStepTabSwitchTest „BUG-103 RR1 after a tab switch with My foods open …“ (KalilApp, Food › Add food
+  › My foods, a save-state tab switch, a lunch logged, back) — the tray showed the lunch. (A first try passed only
+  because the test switched tab before My foods' transition ended: Add food was still composed, so its dispose ran off
+  the stack; the test now lets the transition end, as on a device.)
+- F1-70 green: `AddFlow.stepOpened()` says whether it is the first step; the route then calls `watchSteps`, which
+  KalilApp wires to `whenLeft(entry)` — an OnDestinationChangedListener (public API) that closes the steps once
+  `holds(entry)` is false and removes itself. F170* (2), ui.add.*, F132*, F126*, LoggingFlow*, T612Navigation* green.
+- F1-69's test file renamed F168 → F169NonFiniteShownTest (fix ids: F1-68 was RR4's second step); same tests.
+- RR1 considered, kept: an Activity recreated (rotation) with a step on top drops the listener while the view model
+  keeps the flag; Add food's own dispose check still closes it when Add food leaves off the stack. Rare (rotate on My
+  foods, then a notification's tab switch, then a log elsewhere); a fix would need the flag in the entry's saved state.
+- Leave (review 2), considered, kept: AddFlow.fromStep's null day read across 04:00 (a step's log at 04:00 checks
+  against the new day — the tray is today's flow); T612a covers `gated` directly (the route is covered by F1-37's tests).

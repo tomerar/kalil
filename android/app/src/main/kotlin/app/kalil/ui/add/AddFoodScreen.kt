@@ -71,13 +71,18 @@ fun AddFoodRoute(
     onManual: (MealSlot?, String?, String?) -> Unit = { slot, _, _ -> onMethod(CaptureMethod.MANUAL, slot) },
     /** F1-57: whether this screen's entry is still on the back stack (false once a tab switch saved it away). */
     inBackStack: () -> Boolean = { true },
+    /**
+     * Review 2 RR1: called when the flow's first step opens; calls its argument once this screen's entry leaves the
+     * back stack (checked on every destination change — with a step on top this screen is not composed).
+     */
+    watchSteps: (onLeft: () -> Unit) -> Unit = {},
     /** 011 T609: „סיום“ / Back — leaves the flow to where it started (every item is already saved). */
     onDone: () -> Unit = onBack,
 ) {
     // F1-57 (BUG-091): a step opened from here is the flow's; leaving the back stack ends it (a tab switch keeps
     // this view model, but logs on the other tab are not the flow's).
     val step: (() -> Unit) -> Unit = { open ->
-        viewModel.flow.stepOpened()
+        if (viewModel.flow.stepOpened()) watchSteps(viewModel.flow::stepsClosed)
         open()
     }
     androidx.compose.runtime.DisposableEffect(Unit) {

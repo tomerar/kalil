@@ -133,12 +133,16 @@ class AddFlow(
     /**
      * F1-57 (BUG-091, review R1): a step this flow opened (a method, My foods, manual entry) — only its logs are the
      * flow's. Kept while the flow is on the back stack (the Claude app's round trip resumes Add food before the review
-     * logs); a tab switch that saves the flow away ends it ([stepsClosed]).
+     * logs); a tab switch that saves the flow away ends it ([stepsClosed]) — review 2 RR1: checked on every
+     * destination change, since with a step on top Add food has already left composition.
      */
     @Volatile private var stepOpen = false
 
-    fun stepOpened() {
+    /** True when no step was open yet — the route then watches the back stack until the flow leaves it (RR1). */
+    fun stepOpened(): Boolean {
+        val first = !stepOpen
         stepOpen = true
+        return first
     }
 
     fun stepsClosed() {

@@ -2,6 +2,19 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-103 After a tab switch with a step open, a meal logged elsewhere came back in Add food's tray — S3 — status: verified
+Flow: F37 add food, F61 tray (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 2 RR1)
+Steps: Food › „+ הוסף“ (lunch) → My foods → a notification switches tab (`popUpToToday(save = true)`, e.g. open progress)
+→ the usual lunch logged on Today → back to Food (its stack comes back) → Add food.
+Expected: an empty tray (that lunch is not the flow's).  Actual: the lunch was in the tray — F1-57's step flag was cleared
+only when Add food's own screen left composition off the stack, but with a step on top it had already left (still on
+the stack), so the flag stayed on.
+Fix: the flow's first step registers an `OnDestinationChangedListener` (`whenLeft`) that closes the steps on the first
+destination change where Add food's entry is no longer on the stack (`holds(entry)`), then removes itself; the
+dispose check stays.
+Regression tests F170TrayStepTabSwitchTest (2, route level through KalilApp: no tab switch → in the tray; tab switch →
+not).
+
 ### BUG-102 A damaged row's NaN calories crashed the screens that show them, and its delete — S3 — status: verified
 Flow: F37–F40 add food, F64 „נמחקו לאחרונה“, My foods (shape: bad)  ·  Build: 1.9.1 finish (fresh review 2 RR3)
 Steps: a damaged row (SQLite keeps ±∞; +∞ and −∞ add up to NaN — not reachable through Kalil's writers) → the meal
@@ -13,7 +26,7 @@ Fix: one `:core` `roundKcal()` (app.kalil.core.food; not finite → 0, half up, 
 (and grams/protein) in ui/, `MealTray.summary` and `SummaryOf`'s kcal; TodayViewModel's two private helpers merged
 into it (its usual chips and drink rows now round half up like the tray, BUG-075); HomeCards' meal kcal is already an
 Int. The F1-60 KDoc and F160's test KDoc corrected.
-Regression tests KcalRoundingTest (3), SummaryOfTest „BUG-102 …“, F168NonFiniteShownTest (3: the tray, Recently
+Regression tests KcalRoundingTest (3), SummaryOfTest „BUG-102 …“, F169NonFiniteShownTest (3: the tray, Recently
 deleted, no bare `roundToInt()` left in ui/ outside three bounded inputs).
 
 ### BUG-101 A time-out inside the :50 state run broke the state-push chain — S4 — status: verified
