@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-083 The history calendar's legend at 200 % text: „Planned“ a letter per line — S3 — status: verified
+Flow: T416 history calendar (Food's 📅), 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-05)
+Steps: font size 200 % → Food → 📅.
+Expected: the legend's three words wrap as whole words.
+Actual: one Row held „Complete day“, „Some logging“ and „Planned“; the last got a letter per line (7 lines).
+Fix: the legend is a FlowRow (8 dp between lines); 100 % unchanged. Regression test P5LargeTextLayoutTest „BUG-083
+P5-05 the calendar legend wraps whole words at 200 percent“ — red before (7 lines), green after.
+
 ### BUG-082 „שינויים“: TalkBack read a bare „הסר“ / „החזר“ / „פתח“ on each row — S4 — status: verified
 Flow: F62 changes sheet, Q02 TalkBack pass (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review P5-11)
 Steps: TalkBack on → open „שינויים“ → swipe to a row's button.

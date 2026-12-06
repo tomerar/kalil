@@ -62,4 +62,24 @@ class P5LargeTextLayoutTest {
         val missed = compose.onNodeWithText("Not logged", substring = true, useUnmergedTree = true)
         assertThat(missed.lines()).isAtMost(2)
     }
+
+    @Test
+    fun `BUG-083 P5-05 the calendar legend wraps whole words at 200 percent`() {
+        val today = java.time.LocalDate.of(2026, 11, 7)
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.food.MonthCalendar(
+                    month = java.time.YearMonth.of(2026, 11),
+                    marks = emptyMap(),
+                    today = today,
+                    oldest = today.minusYears(1),
+                    shown = today,
+                    onMonth = {},
+                    onOpen = {},
+                )
+            }
+        }
+        // In one Row with „Complete day“ and „Some logging“, „Planned“ got a letter per line.
+        assertThat(compose.onNodeWithText("Planned").lines()).isEqualTo(1)
+    }
 }

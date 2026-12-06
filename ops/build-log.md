@@ -3256,3 +3256,5 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   description says „Remove“ and „Toast“.
 - F1-49 green: ChangesSheet RowButton (cd „label — sentence“), string changes_row_action_cd en/he; ui.changes.* and
   i18n.* (parity) green; all screenshot goldens byte-identical. (Also: P5LargeTextLayoutTest import order for ktlint.)
+- F1-50 red: P5LargeTextLayoutTest „BUG-083 P5-05 …“ — „Planned“ 7 lines, expected 1.
+- F1-50 green: HistorySheet Legend → FlowRow; re-recorded history_calendar_{light,dark}_en_200pct (he fitted already).

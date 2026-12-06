@@ -216,10 +216,12 @@ private fun DayCell(
 
 @Composable
 private fun Legend() {
-    Row(
+    // P5-05 (BUG-083): a FlowRow — at 200 % text a Row squeezed „Planned“ to a letter per line.
+    androidx.compose.foundation.layout.FlowRow(
         Modifier.fillMaxWidth().padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         listOf(
             DayMark.COMPLETE to R.string.history_legend_complete,
