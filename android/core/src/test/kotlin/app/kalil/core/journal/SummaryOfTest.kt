@@ -251,4 +251,24 @@ class SummaryOfTest {
         assertThat(ChangeSummary.decode(task.encode())).isEqualTo(task)
         assertThat(SummaryOf.rows(listOf(c(JournalTables.WEIGHT_ENTRY, null, at))).medPart).isNull()
     }
+
+    @Test
+    fun `BUG-102 RR3 deleting a damaged meal whose kcal add up to NaN summarizes as 0, never throws`() {
+        val s = SummaryOf.rows(
+            listOf(
+                c("food_entry", entry("e1"), entry("e1", del = 5L)),
+                c(
+                    "food_item",
+                    item("i1", "e1", "Toast", Double.POSITIVE_INFINITY),
+                    item("i1", "e1", "Toast", Double.POSITIVE_INFINITY, del = 5L),
+                ),
+                c(
+                    "food_item",
+                    item("i2", "e1", "Soup", Double.NEGATIVE_INFINITY),
+                    item("i2", "e1", "Soup", Double.NEGATIVE_INFINITY, del = 5L),
+                ),
+            ),
+        )
+        assertThat(s.kcal ?: 0).isEqualTo(0)
+    }
 }

@@ -1,5 +1,6 @@
 package app.kalil.core.journal
 
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -206,7 +207,7 @@ object SummaryOf {
     private fun kcal(rows: List<RowChange>, after: Boolean): Int? = rows
         .mapNotNull { (if (after) it.after else it.before)?.num("kcal") }
         .takeIf { it.isNotEmpty() }
-        ?.sum()?.roundToInt()
+        ?.sum()?.roundKcal() // RR3 (BUG-102): a damaged row's NaN never fails the write it summarizes
 
     private fun slotOf(row: JsonObject?): MealSlot? = row?.str("mealSlot")?.let { s ->
         MealSlot.entries.firstOrNull {

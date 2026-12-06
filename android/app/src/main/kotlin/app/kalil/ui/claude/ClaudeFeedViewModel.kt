@@ -7,6 +7,7 @@ import app.kalil.claude.AcceptResult
 import app.kalil.claude.ClaudeActions
 import app.kalil.claude.ProposedChange
 import app.kalil.core.food.NutritionItem
+import app.kalil.core.food.roundKcal
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.MessageFeedback
 import app.kalil.core.model.MessageState
@@ -44,7 +45,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 enum class FeedFilter { ALL, CORRECTIONS, SUMMARIES, INSIGHTS }
 
@@ -293,7 +293,7 @@ class ClaudeFeedViewModel
                 )
             }
 
-            private fun defaultRow(p: ProposedChange) = DiffRow(p.item.name, "—", p.item.kcal.roundToInt().toString())
+            private fun defaultRow(p: ProposedChange) = DiffRow(p.item.name, "—", p.item.kcal.roundKcal().toString())
 
             private fun stringList(text: String): List<String> = runCatching {
                 json.parseToJsonElement(text).jsonArray.mapNotNull { (it as? JsonPrimitive)?.content }
@@ -337,7 +337,7 @@ class ClaudeFeedViewModel
                         it["label"]?.jsonPrimitive?.content.orEmpty(),
                         value,
                         goal,
-                        "${value.roundToInt()} / ${goal.roundToInt()}",
+                        "${value.roundKcal()} / ${goal.roundKcal()}",
                     )
                 }
             }

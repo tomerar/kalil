@@ -2,6 +2,7 @@ package app.kalil.ui.add
 
 import androidx.lifecycle.SavedStateHandle
 import app.kalil.core.food.MealTray
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.data.journal.ChangeJournalRepository
 import app.kalil.data.journal.DayClosedException
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** 011 T609 (ux §13.4): the tray's last change — line 2, with „בטל“ (and „שמור לאוכל שלי“ after quick calories). */
 sealed interface TrayChange {
@@ -94,7 +94,7 @@ class AddFlow(
         val head = live.lastOrNull()?.entry ?: return@flatMapLatest flowOf(null to null)
         food.observeDay(head.logicalDay).map { day ->
             head.mealSlot to day.filter { it.entry.mealSlot == head.mealSlot && it.counts }
-                .sumOf { it.kcal }.roundToInt()
+                .sumOf { it.kcal }.roundKcal()
         }
     }.catch { emit(null to null) }
 

@@ -13,8 +13,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
 /**
- * F1-60 (BUG-094, fresh review R4): home reads a day whose calories are not a number (a damaged row: +∞ and −∞ add up
- * to NaN; SQLite keeps infinities) without crashing — BUG-075's `roundToInt()` throws on NaN where `toInt()` gave 0.
+ * F1-60 (BUG-094, fresh review R4): home reads a day whose calories are not a number (a damaged row: SQLite keeps
+ * infinities, and one item at +∞ plus one at −∞ add up to NaN) without crashing — BUG-075's `roundToInt()` throws on
+ * NaN where `toInt()` gave 0. Review 2 RR3 (BUG-102): the sum rounds through the shared `roundKcal()`, where a value
+ * that is not finite (NaN, and ±∞ too) reads 0.
  */
 @RunWith(AndroidJUnit4::class)
 class F160NonFiniteKcalTest {

@@ -3394,3 +3394,13 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-68 green: a state run's error that is not a stop is logged and ends as `Result.success()` (F1-14's rule for an
   exhausted retry); push and pull runs still fail. The RR4 test now also expects SUCCEEDED; F114* (twice), work.*,
   sync.* green.
+- F1-69 red: KcalRoundingTest (compile red: no `roundKcal`); F168NonFiniteShownTest with the ui changes stashed — 3
+  red: "Cannot round NaN value" in MealTray and RecentlyDeletedViewModel, and 16 bare `roundToInt()` sites listed; the
+  wider run then showed the meal's delete itself failing in `SummaryOf.kcal` — SummaryOfTest „BUG-102 …“ red (Cannot
+  round NaN value).
+- F1-69 green: `:core` `roundKcal()` used by every shown kcal/grams in ui/, `MealTray.summary`, `SummaryOf`; TodayViewModel's
+  `roundToIntSafe`/`roundKcal` merged into it; F160's KDoc fixed; :core test, F168*, F160*, data.journal.*, ui.* + qa.*
+  green.
+- RR3 considered, kept: the three bounded `roundToInt()` in ui/ (TripleRings' coerced fraction, WorkoutDialog's checked
+  distance, the pace slider); :core's coach/target sums (CoachContext, WeeklySummaryStats, AdaptiveTdee) — they read
+  validated averages, not a screen; outside the finding.

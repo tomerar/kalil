@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kalil.core.food.roundKcal
 import app.kalil.core.habits.FastHistory
 import app.kalil.core.habits.WindowSpec
 import app.kalil.core.logicalday.LogicalDay
@@ -60,7 +61,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.roundToInt
 
 data class EntryUi(
     val id: String,
@@ -979,12 +979,12 @@ class TodayViewModel
         private suspend fun chip(u: app.kalil.food.UsualFood): UsualChip? = when (u) {
             is app.kalil.food.UsualFood.Mine -> {
                 val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(u.food, library.usual(u.food)) ?: return null
-                UsualChip(u.food.id, u.food.name, kcal.roundToIntSafe(), u)
+                UsualChip(u.food.id, u.food.name, kcal.roundKcal(), u)
             }
             is app.kalil.food.UsualFood.Basic -> {
                 val f = app.kalil.food.BankFoods.transient(u.food, hebrew)
                 val kcal = app.kalil.ui.add.AddFoodViewModel.rowKcal(f, app.kalil.food.MyFoods.usual(f)) ?: return null
-                UsualChip(u.food.link, f.name, kcal.roundToIntSafe(), u)
+                UsualChip(u.food.link, f.name, kcal.roundKcal(), u)
             }
         }
 
@@ -1095,16 +1095,8 @@ class TodayViewModel
                 else -> entry?.kcal ?: 0.0
             }
             val time = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
-            WaterItem(w.id, time, w.ml, w.drink, kcal.roundToIntSafe(), min)
+            WaterItem(w.id, time, w.ml, w.drink, kcal.roundKcal(), min)
         }
-
-        private fun Double.roundToIntSafe(): Int = if (isFinite()) kotlin.math.round(this).toInt() else 0
-
-        /**
-         * BUG-075: rounded half up like the meal tray; F1-60 (BUG-094): a damaged row's NaN (+∞ and −∞) reads 0 —
-         * `roundToInt()` would throw and home would never load.
-         */
-        private fun Double.roundKcal(): Int = if (isNaN()) 0 else roundToInt()
 
         private fun List<EntryWithItems>.kcal() = filter { it.counts }.sumOf { it.kcal }.roundKcal()
 

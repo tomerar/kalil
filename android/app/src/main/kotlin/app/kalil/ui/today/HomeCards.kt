@@ -37,7 +37,6 @@ import app.kalil.ui.theme.HeroShape
 import app.kalil.ui.theme.KalilTheme
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * 011 T611 (FR-H03, A-14): a meal is due. With his usual for it: „כרגיל: <name> · <kcal>“ (one tap logs it) and
@@ -173,7 +172,7 @@ internal fun HomeAreaCards(
 private fun foodSummary(state: TodayUiState): String {
     // T601's :core line: logged meals with their kcal, „—“ for a meal whose time has passed.
     val logged = state.meals.filter { it.state == app.kalil.core.today.SlotState.LOGGED }
-        .associate { it.slot to it.kcal.toDouble().roundToInt() }
+        .associate { it.slot to it.kcal }
     val passed = state.meals.filter { it.state == app.kalil.core.today.SlotState.MISSED }.map { it.slot }.toSet()
     val parts = AreaSummaries.food(logged, state.meals.map { it.slot }, passed).map { p ->
         stringResource(

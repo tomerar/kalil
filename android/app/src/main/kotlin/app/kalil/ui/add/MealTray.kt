@@ -38,11 +38,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kalil.R
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.isolate
 import app.kalil.ui.today.slotName
-import kotlin.math.roundToInt
 
 /** The tray's actions: „סיום“, ✕ on an item, line 2's „בטל“ and (after quick calories) „שמור לאוכל שלי“. */
 class TrayActions(
@@ -113,7 +113,7 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            "${formatNumber(item.kcal.roundToInt())} ${stringResource(R.string.unit_kcal)}",
+                            "${formatNumber(item.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -142,7 +142,7 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
 private fun LastChange(change: TrayChange, actions: TrayActions) {
     val quick = (change as? TrayChange.Added)?.quickKcal
     val text = when {
-        quick != null -> stringResource(R.string.tray_quick, formatNumber(quick.roundToInt()))
+        quick != null -> stringResource(R.string.tray_quick, formatNumber(quick.roundKcal()))
         change is TrayChange.Removed -> stringResource(R.string.tray_removed, isolate(change.name))
         else -> stringResource(R.string.tray_added, isolate((change as TrayChange.Added).name))
     }

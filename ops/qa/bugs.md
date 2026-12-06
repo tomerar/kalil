@@ -2,6 +2,20 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-102 A damaged row's NaN calories crashed the screens that show them, and its delete — S3 — status: verified
+Flow: F37–F40 add food, F64 „נמחקו לאחרונה“, My foods (shape: bad)  ·  Build: 1.9.1 finish (fresh review 2 RR3)
+Steps: a damaged row (SQLite keeps ±∞; +∞ and −∞ add up to NaN — not reachable through Kalil's writers) → the meal
+tray, Recently deleted, My foods, Add food's rows, Claude's progress rows… or delete that meal.
+Expected: the screen opens and the number reads 0 (as home since BUG-094); the delete goes through.  Actual: ~16 ui
+sites (and the tray line, and the journal summary of the delete in :core) rounded with `roundToInt()`, which throws on
+NaN — the screen crashed; the delete failed inside ChangeWriter.
+Fix: one `:core` `roundKcal()` (app.kalil.core.food; not finite → 0, half up, clamps beyond Int) for every shown kcal
+(and grams/protein) in ui/, `MealTray.summary` and `SummaryOf`'s kcal; TodayViewModel's two private helpers merged
+into it (its usual chips and drink rows now round half up like the tray, BUG-075); HomeCards' meal kcal is already an
+Int. The F1-60 KDoc and F160's test KDoc corrected.
+Regression tests KcalRoundingTest (3), SummaryOfTest „BUG-102 …“, F168NonFiniteShownTest (3: the tray, Recently
+deleted, no bare `roundToInt()` left in ui/ outside three bounded inputs).
+
 ### BUG-101 A time-out inside the :50 state run broke the state-push chain — S4 — status: verified
 Flow: F07 Claude companion, data-repo sync schedule (shape: interruption)  ·  Build: 1.9.1 finish (fresh review 2 RR4)
 Steps: the :50 state run → something inside it throws a CancellationException (a time-out) while WorkManager never

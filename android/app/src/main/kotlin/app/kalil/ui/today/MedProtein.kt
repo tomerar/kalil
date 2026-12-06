@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.food.roundKcal
 import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
 import app.kalil.core.med.ProteinGapResult
@@ -36,7 +37,6 @@ import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.isolate
 import app.kalil.ui.med.MedCardViewModel
 import app.kalil.ui.med.TodayIntake
-import kotlin.math.roundToInt
 
 /**
  * 009 T570 (FR-RX20, RX21): what the module adds under Today's protein bar — the first-meal hint and the protein
@@ -89,7 +89,7 @@ fun ProteinGapChips(gap: ProteinGapResult, onChip: (String) -> Unit, modifier: M
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val log = stringResource(R.string.med_protein_chip_log)
             gap.chips.forEach { f ->
-                val grams = formatNumber(f.proteinG.roundToInt())
+                val grams = formatNumber(f.proteinG.roundKcal())
                 val label = if (f.fromBank) {
                     stringResource(R.string.med_protein_chip_bank, isolate(f.name), grams)
                 } else {

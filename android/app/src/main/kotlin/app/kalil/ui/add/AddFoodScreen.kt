@@ -51,13 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.showUndo
-import kotlin.math.roundToInt
 
 @Composable
 fun AddFoodRoute(
@@ -492,7 +492,7 @@ private fun NoFavoritesLine() {
 /** 006 FR-B10: "1 יחידה בינונית · 76 קק״ל" — the amount "+" logs and its kcal; without one, the stored kcal. */
 @Composable
 private fun pickLine(amount: PickAmount?, fallbackKcal: Double): String {
-    val kcal = "${formatNumber((amount?.kcal ?: fallbackKcal).roundToInt())} ${stringResource(R.string.unit_kcal)}"
+    val kcal = "${formatNumber((amount?.kcal ?: fallbackKcal).roundKcal())} ${stringResource(R.string.unit_kcal)}"
     val what = amount?.amount?.let { a ->
         when (a) {
             is app.kalil.food.FoodAmount.Portion -> app.kalil.ui.components.itemAmountText(a.count, a.name, null)
@@ -525,7 +525,7 @@ private fun PickRow(
     val spoken = stringResource(
         R.string.pick_row_cd,
         line.substringBeforeLast(" · ", ""),
-        formatNumber((amount?.kcal ?: fallbackKcal).roundToInt()),
+        formatNumber((amount?.kcal ?: fallbackKcal).roundKcal()),
     ).removePrefix(", ")
     val dontSuggest = stringResource(R.string.add_food_dont_suggest)
     Row(
@@ -597,9 +597,9 @@ private fun PickRow(
 @Composable
 private fun RepeatRow(r: app.kalil.food.RepeatYesterday, onRepeat: () -> Unit) {
     val items = androidx.compose.ui.res.pluralStringResource(R.plurals.repeat_items, r.items, r.items)
-    val kcal = "${formatNumber(r.kcal.roundToInt())} ${stringResource(R.string.unit_kcal)}"
+    val kcal = "${formatNumber(r.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}"
     val line = listOf(items, kcal).joinToString(" · ")
-    val spoken = stringResource(R.string.repeat_row_cd, items, formatNumber(r.kcal.roundToInt()))
+    val spoken = stringResource(R.string.repeat_row_cd, items, formatNumber(r.kcal.roundKcal()))
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .clickable(onClickLabel = stringResource(R.string.repeat_add_cd), onClick = onRepeat)
