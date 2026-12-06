@@ -870,6 +870,8 @@ Each step: what to do, then [what you should see]. The automated part of each ca
 - **Q07 [D]** — Offline.
   1. Airplane mode on (Wi-Fi off). Log a meal from Add food (search the bank), a cup, a weigh-in; undo one from
      „שינויים“; open Progress and the Weekly Story. [all work; nothing waits on the network]
-  2. Scan a barcode Kalil doesn't know. [„אין חיבור“ with Retry and the other three ways; nothing lost]
-  3. Settings › Claude / sync › „סנכרן עכשיו“. [a plain message that it will retry; no crash]
+  2. Scan a barcode Kalil doesn't know. [„אין חיבור לחיפוש המוצר…“ with Retry and the fields to fill in; nothing
+     lost]
+  3. Settings › „חיבור ל-Claude“ › „עדכן עכשיו“ (only when the data repo is connected). [„אין אינטרנט כרגע. ננסה
+     שוב לבד.“; no crash]
   4. Airplane mode off; wait a minute. [the sync runs by itself; the data repo has the changes]

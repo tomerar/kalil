@@ -3475,71 +3475,71 @@
   "id": "Q03",
   "area": "quality",
   "what": "Phase 5: cold start to home not slower than 1.8.1 (SC-H5)",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "No device or emulator here, so nothing can be measured automatically. Budget SC-H5; android/scripts/perf.sh 1.8.1 vs 1.9.1 median; steps: ops/manual-tests.md › QA pass 1.9.1 finish — quality, Q03."
  },
  {
   "id": "Q04",
   "area": "quality",
   "what": "Phase 5: changes sheet with 600 groups scrolls smoothly",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "Q04ChangesSheet600Test: 600 groups in a day; rows+days built in <100 ms warm (cold <1 s, measured ~7 ms); lazy list composes <30 rows; scrolls to the 30-day line. Frame times: manual Q04 (gfxinfo)."
  },
  {
   "id": "Q05",
   "area": "quality",
   "what": "Phase 5: no main-thread DB reads (StrictMode in debug)",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "Q05MainThreadDbTest (Hilt app, production DB without allowMainThreadQueries — Room refuses main-thread queries, asserted): every tab, every place in More, About, Changes with seeded data — no failure. No runBlocking in src/main. Phone StrictMode flash: manual Q05."
  },
  {
   "id": "Q06",
   "area": "quality",
   "what": "Phase 5: no alarm/worker re-arms in a loop (K-4 class), notifications allowed and denied",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "F56NotificationsDeniedTest: Q06 allowed day with reminders+fast (≤1 per channel per hour), Q06 K-4 ten triggers in a row arm identical alarms (allowed and denied), F56_G1 ×2, F56_B1, F56_E1, F56_E2, F56_M1; F19FastingLiveTest SM-T-13 F19_E1; workers: BackupSchedulerTest (daily once, no starvation), SyncSchedulerCoveredTest SM-D-15; all periodic work uses enqueueUniquePeriodicWork."
  },
  {
   "id": "Q07",
   "area": "quality",
   "what": "Phase 5: offline — everything except sync works with no network",
-  "status": "todo",
-  "evidence": ""
+  "status": "device-only",
+  "evidence": "Q07OfflineRuleTest: only NetworkModule, OpenFoodFacts, GitHubClient, SyncService reach the network; offline cases F40BarcodeTest.F40_B2, F04LoggingFlowTest.F04_B1, SyncServiceTest T590 A-18 (Retry + plain error), T504AddFoodBankTest.F34_U1; whole suite runs without network. Airplane-mode walk: manual Q07."
  },
  {
   "id": "Q08",
   "area": "quality",
   "what": "Phase 1: /ponytail-review clean",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "Phase 1: ponytail-review from the plugin's own SKILL.md (plugin not installable) by a fresh agent — no Must fix; F1-40a…i removals done and gated. Finish delta (F1-56 AlarmPlanner.onNotifyAccessChanged, I05 importReadings extraction) checked against the same SKILL.md by the QA agent (not a fresh one): no findings."
  },
  {
   "id": "Q09",
   "area": "quality",
   "what": "Phase 6: gate green twice, no flaky test",
-  "status": "todo",
-  "evidence": "baseline 2026-12-05: ktlint/detekt/lint ok, :app 1939 tests 1 failed (F49_G2 flake), buildSrc ok, Roborazzi ok, assembleDebug ok, coverage 820/820"
+  "status": "pass",
+  "evidence": "2026-12-06 gate run twice (second with --rerun on every test task): ktlintCheck, detekt, :core:test 876/876, :app:testDebugUnitTest 2087 (0 failed, 1 skipped as before), verifyRoborazziDebug green both times; qa_coverage 847/847. T473 F33_G1 and F49_G2 green in both runs."
  },
  {
   "id": "Q10",
   "area": "quality",
   "what": "Phase 6: fresh review clean",
   "status": "todo",
-  "evidence": ""
+  "evidence": "Not done: a fresh-context reviewer cannot be started from this QA agent (no agent tool). Needs a fresh review of 399e6c8..HEAD (F1-56 + tests) by the caller."
  },
  {
   "id": "Q11",
   "area": "quality",
   "what": "Phase 6: EGM drift report clean",
   "status": "todo",
-  "evidence": ""
+  "evidence": "Not done: EGM drift needs fresh-context reviewers (plugin sources in /tmp/claude-0/egm), which this QA agent cannot start. qa_coverage (catalog vs tests vs manual) is green 847/847."
  },
  {
   "id": "Q12",
   "area": "quality",
   "what": "Phase 7: upgrade from 1.9.0 with real-shaped data, schema 6, nothing lost",
-  "status": "todo",
-  "evidence": ""
+  "status": "pass",
+  "evidence": "Q12UpgradeFrom190Test: a 1.9.0 file (schema 6; seed + seedV4 module + journaled add/delete) reopened by 1.9.1 — identity hash = schemas 6.json, every table's row count equal, the 1.9.0 delete still revertible. MigrationTest FROZEN_V6_SHA256 unchanged, F62_R2 v5→v6, F13UpdateFlowTest.F13_G1."
  },
  {
   "id": "B01",

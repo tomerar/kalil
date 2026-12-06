@@ -3286,3 +3286,9 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   and back in the app (`recompute(onlyIfNotifyChanged = true)`), no ongoing notification until the 14:00 edge (BUG-090).
 - F1-56 green: same test — `AlarmPlanner.onNotifyAccessChanged` (called by `recompute` when the blocked channels
   changed, outside the lock); `FastingAlarms` runs `FastingOngoing.update()`. F19*, F56*, T419*, AlarmCoordinator* green.
+- QA-3b (2026-12-06): D01–D23 pass; I01/I03/I04/I06 pass, I02/I05/I07–I10 device-only. 27 flow-shape gaps → catalog
+  cases (added 1.9.1 finish) + tests (one was BUG-090 / F1-56) + device steps; qa_coverage 847/847; the 441 flow-shape
+  items set from it (365 pass, 76 device-only). Quality: Q04/Q05/Q07 tests + device steps, Q06/Q12 tests, Q03 device
+  only; Q10/Q11 left for fresh-context reviewers. Gate twice (second with --rerun): ktlint, detekt, :core:test 876,
+  :app:testDebugUnitTest 2087 (0 failed, 1 skipped), verifyRoborazziDebug green; goldens, schema 6, backup format 4
+  and alpha-debug.keystore untouched.

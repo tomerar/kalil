@@ -1625,3 +1625,11 @@ Food's 📅 since 1.9.0), journaling the fast's hand actions (R10), and „אל 
    says „אתה בכיוון.“ with its usual button (Claude / „הוסף אוכל“, from 14:00 „בא לי לנשנש“) — a tap that would add
    food asks „היום סגור. לפתוח ולהוסיף?“ first. Assumed: (a) keep this calm card. (b) A closed-day wording without a
    food button (new strings). — status: assumed (a), to confirm.
+9. **Appearance: say what contrast and reduce motion change (flow gap F14-U1).** Settings › Appearance names every
+   choice (themes as radio buttons, the reduce-motion switch), but contrast and reduce motion have no line saying what
+   they change. Assumed: (a) keep as is in 1.9.1 (fixes and tests only; F14 U1 tests what is built). (b) Add one
+   line under each in 1.9.2 (new strings, en + he). — status: assumed (a), to confirm.
+10. **The first Weekly Story (flow gap F18-U1).** A week he installed in mid-week gets no story (the code: "no story for
+   a week before Kalil was set up"); his first story comes the Monday after his first full week. Assumed: (a) keep —
+   nothing "rough" about days he wasn't here (F18 U1 tests it). (b) A short "welcome week" story for the part-week. —
+   status: assumed (a), to confirm.
