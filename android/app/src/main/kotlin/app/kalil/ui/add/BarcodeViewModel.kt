@@ -225,10 +225,7 @@ class BarcodeViewModel
             // F1-24 (FR-L53): the eaten amount stays within the per-item caps (kcal, each macro).
             val share = (grams ?: 0.0) / LibraryRepository.PER_100
             val overCap = ok &&
-                (
-                    kcal * share > NutritionValidator.MAX_KCAL_PER_ITEM ||
-                        macros.any { it * share > NutritionValidator.MAX_MACRO_G }
-                )
+                NutritionValidator.overItemCap(kcal * share, macros[0] * share, macros[1] * share, macros[2] * share)
             if (!ok || overCap) {
                 _state.update { it.copy(invalid = true, overCap = overCap) }
                 return null

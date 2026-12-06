@@ -310,10 +310,7 @@ fun amountStep(f: LibraryFoodEntity, draft: AmountDraft, usual: AmountDraft = dr
         }
     }
     // F1-24 (FR-L53): one logged item stays within the per-item caps (kcal, each macro).
-    val overCap = item?.second?.let { v ->
-        v.kcal > NutritionValidator.MAX_KCAL_PER_ITEM ||
-            maxOf(v.proteinG, v.carbsG, v.fatG) > NutritionValidator.MAX_MACRO_G
-    } == true
+    val overCap = item?.second?.let { NutritionValidator.overItemCap(it.kcal, it.proteinG, it.carbsG, it.fatG) } == true
     val shown = item.takeUnless { overCap }
     return AmountStep(f, draft, units, shown?.second, shown?.first, usual, overCap)
 }
