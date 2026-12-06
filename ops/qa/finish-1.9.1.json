@@ -3511,7 +3511,7 @@
   "area": "quality",
   "what": "Phase 1: /ponytail-review clean",
   "status": "pass",
-  "evidence": "Phase 1: ponytail-review from the plugin's own SKILL.md (plugin not installable) by a fresh agent — no Must fix; F1-40a…i removals done and gated. Finish delta (F1-56 AlarmPlanner.onNotifyAccessChanged, I05 importReadings extraction) checked against the same SKILL.md by the QA agent (not a fresh one): no findings."
+  "evidence": "Phase 1 as before. Finish ponytail review: Must-fix 3/3, each verified dead first — PT-03 5fcb6cc PhotoStore.keep, PT-04 4437dfa dayCapture, PT-05 3262bdb dropInApp/Ask.inApp/screenGone (one test that solely tested dropInApp removed, said in the commit). Should-consider done: PT-06 0103097 overItemCap in :core (test-first, NutritionValidatorTest), PT-07 a231405 macrosAboveMax, PT-08 c80f042 CaptureKey, PT-09 2e19419 undoOf (always sealed), PT-10 eb48647 eventuallyIdle. The rest skipped with one line each in ops/build-log.md (cap message ×5, OnNewRequest, StackOnLargeText, CloseDayPlanner defaults, publish_release.py kept as instructed)."
  },
  {
   "id": "Q09",
@@ -3524,15 +3524,15 @@
   "id": "Q10",
   "area": "quality",
   "what": "Phase 6: fresh review clean",
-  "status": "todo",
-  "evidence": "Not done: a fresh-context reviewer cannot be started from this QA agent (no agent tool). Needs a fresh review of 399e6c8..HEAD (F1-56 + tests) by the caller."
+  "status": "pass",
+  "evidence": "Fresh review @2a7b0d0 (R1–R10, no S1): R1 F1-57 cc4d7f5 (F113StepAddsReachTrayTest; lint follow-up QA-11 1c61bb7), R2 F1-58 a173eef (F117MedUndoPreconditionTest), R3 F1-59 b641033 (F114StatePushChainTest), R4 F1-60 c2f278e (F160NonFiniteKcalTest), R5 F1-61 8f52c81 (F121OutsideOnClosedDayTest), R6 F1-62 69750bc (TodayRulesTest; premise corrected — no fast-ending card exists and both fast heads-ups invite eating, so only the life-mode suggestion is restored; questions 2026-12-05 #11), R7 F1-63 3cbcbd5 (F138JournalClockTest), R8 skipped as YAGNI (error() as control flow in one place, no behavior gain; build log), R9 PT-01 5d57272 (comment), R10 PT-02 4c461e4. Bugs BUG-091…BUG-097 in ops/qa/bugs.md."
  },
  {
   "id": "Q11",
   "area": "quality",
   "what": "Phase 6: EGM drift report clean",
-  "status": "todo",
-  "evidence": "Not done: EGM drift needs fresh-context reviewers (plugin sources in /tmp/claude-0/egm), which this QA agent cannot start. qa_coverage (catalog vs tests vs manual) is green 847/847."
+  "status": "pass",
+  "evidence": "Drift report docs/reviews/2026-12-06_1.9.1-drift-report.md (QA-6 588ec4b), D191-01…D191-18 all handled. Code: D191-03 F1-61 8f52c81, D191-08 F1-64 c851b8d (F164BarcodeNoCameraTest, BUG-098), D191-10 F1-62 69750bc (TodayRulesTest, BUG-096), D191-12 F1-65 3a42e5b (CopyLintTest, BUG-099). Docs: DOC-01 09aacc2 (D191-01), DOC-02 3d9c017 (-02), DOC-03 c5a3d1c (-04), DOC-04 81d6bca (-05, -06), DOC-05 157e1e4 (-07), DOC-06 b56418e (-11), DOC-07 f19fad2 (-13), DOC-08 7fea2f0 (-14, -15, -16), DOC-09 74c3501 (-17), DOC-10 1d1816b (-18, T615 trace), DOC-11 d0e7241 (-03/-10 doc lines), DOC-12 2fd6f28 (-09). Owner rulings pending, recorded not blocking: D191-05 (questions #4: amend 010 A-25 after the answer), D191-09 (#2). qa_coverage --check 847/847."
  },
  {
   "id": "Q12",

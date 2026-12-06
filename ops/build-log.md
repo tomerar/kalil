@@ -3373,3 +3373,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   `getBackStackEntry(destinationId)` via `holds(entry)`), F1-59's `result !is Result.Retry` (now a `retry` flag from the
   same rule), and ChangeBarUiTest F12_M1's `LocalContext…resources.configuration` (now `LocalConfiguration.current`,
   same test). F113*, F114*, ChangeBarUiTest, F65* green; ktlint/detekt/lint green.
+- Final gate @1c61bb7: `ktlintCheck detekt lint :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
+  :app:assembleDebug` green — :core 878/878, :app 2100 (0 failed, 1 skipped = BackupFixtureTest's opt-in fixture
+  writer), goldens verified; `qa_coverage.py --check` 847/847. (Two earlier runs lost the Gradle daemon to memory held by
+  stale Kotlin/test workers; stopped them and reran.) finish-1.9.1.json: Q08, Q10, Q11 → pass with evidence.
