@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-080 Home's area cards at 200 % text: „Movem/ent“, a pill squeezing the title — S3 — status: verified
+Flow: F65 home area cards (FR-H02), D-94 closed pill, 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review
+P5-02)
+Steps: font size 200 % → home → look at the area cards (worst on a closed day: „Day closed ✓ · Reopen“).
+Expected: the card's title and summary read as words; the pill stays a 48 dp button.
+Actual: the one-line pill had no width cap and took most of the row; the title broke mid-word („Movem/ent“).
+Fix: AreaCard stacks at ≥ 1.5× text (STACK_FONT_SCALE, as Bento/Progress): text full width, the pill under it at the
+end (it may wrap); 100 % unchanged. Regression test P5LargeTextLayoutTest „BUG-080 P5-02 an area card's text keeps the
+card's width …“ — red before (164 dp of 411), green after. New goldens home_closed_*_200pct.
+
 ### BUG-079 Home's header at 200 % text: „Good afternoo/n“ and a three-line week chip — S3 — status: verified
 Flow: F65 home, cross-cutting 200 % pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-01)
 Steps: font size 200 % → open home.

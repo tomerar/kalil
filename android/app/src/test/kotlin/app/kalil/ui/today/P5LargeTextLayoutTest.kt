@@ -3,7 +3,10 @@ package app.kalil.ui.today
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.theme.KalilTheme
@@ -32,5 +35,21 @@ class P5LargeTextLayoutTest {
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}) } }
         // Beside ‹ › rings ⚙ avatar it took three lines: „Good / afternoo / n“.
         assertThat(compose.onNodeWithText("Good afternoon").lines()).isEqualTo(1)
+    }
+
+    @Test
+    fun `BUG-080 P5-02 an area card's text keeps the card's width at 200 percent, the pill goes under it`() {
+        compose.setContent {
+            KalilTheme { TodayScreen(TodaySamples.lunchtime, {}, movement = app.kalil.screenshot.MovementSamples.week) }
+        }
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val movement = androidx.compose.ui.test.SemanticsMatcher("Movement card text") { n ->
+            n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { emptyList() }
+                .any { it.startsWith("Movement, ") }
+        }
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(movement)
+        val text = compose.onNode(movement, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // Beside a one-line pill the title was squeezed to „Movem/ent“; under 200 % the text takes the card's width.
+        assertThat((text.right - text.left).value).isGreaterThan((root.right - root.left).value * 0.75f)
     }
 }

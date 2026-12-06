@@ -45,10 +45,10 @@ class FoodScreenshotTest {
 
     /**
      * D-94: home's Food card pill on a closed day reopens it. P5-04 (BUG-078): a closed day has no meal next step
-     * (TodayRules.nextAction).
+     * (TodayRules.nextAction); P5-02 (BUG-080): at 200 % the pill sits under the card's text.
      */
     @Test
-    fun homeClosed() = captureMatrix("home_closed", MATRIX.filter { it.fontScale == 1f }) {
+    fun homeClosed() = captureMatrix("home_closed") {
         app.kalil.ui.today.TodayScreen(
             TodaySamples.lunchtime.copy(
                 dayState = app.kalil.core.day.DayStateKind.COMPLETE,
