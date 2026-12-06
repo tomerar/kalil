@@ -38,11 +38,16 @@ import kotlinx.coroutines.launch
 class EntryEditor internal constructor(
     private val entry: MutableState<String?>,
     private val session: MutableState<String>,
+    private val item: MutableState<String?>,
 ) {
     val open: String? get() = entry.value
 
-    fun open(id: String) {
+    /** 012 T629 (FR-W51): the item the sheet opened on (its item editor); null = the whole meal. */
+    val openItem: String? get() = item.value
+
+    fun open(id: String, itemId: String? = null) {
         session.value = app.kalil.data.repo.DayClock.newId()
+        item.value = itemId
         entry.value = id
     }
 
@@ -67,7 +72,8 @@ fun EntryEditorHost(
 ): EntryEditor {
     val entry = rememberSaveable { mutableStateOf<String?>(null) }
     val session = rememberSaveable { mutableStateOf("") }
-    val editor = remember { EntryEditor(entry, session) }
+    val item = rememberSaveable { mutableStateOf<String?>(null) }
+    val editor = remember { EntryEditor(entry, session, item) }
     LaunchedEffect(editRequest) {
         editRequest?.let {
             editor.open(it)
@@ -81,7 +87,7 @@ fun EntryEditorHost(
     val sheetContext = LocalContext.current
     editor.open?.let { id ->
         val sheet = hiltViewModel<app.kalil.ui.edit.EditEntryViewModel>(key = "edit-${editor.sessionId}")
-        LaunchedEffect(sheet, id) { sheet.open(id) }
+        LaunchedEffect(sheet, id) { sheet.open(id, editor.openItem) }
         app.kalil.ui.edit.EditEntrySheet(
             sheet,
             onClose = { editor.close() },

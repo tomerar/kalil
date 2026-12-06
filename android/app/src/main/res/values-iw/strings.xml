@@ -2205,4 +2205,17 @@
         <item quantity="two">%1$s, %2$d דקות, מהשעון</item>
         <item quantity="other">%1$s, %2$d דקות, מהשעון</item>
     </plurals>
+    <!-- 012 T629 (FR-W50…W54, A-20, A-21): Food item rows -->
+    <string name="entry_group_label">%1$s · %2$s</string>
+    <string name="group_copied">הועתק</string>
+    <string name="item_row_cd">%1$s, %2$s קלוריות, %3$s</string>
+    <string name="item_row_cd_plain">%1$s, %2$s קלוריות</string>
+    <plurals name="editor_whole_entry">
+        <item quantity="one">כל הארוחה (פריט אחד)</item>
+        <item quantity="two">כל הארוחה (%d פריטים)</item>
+        <item quantity="other">כל הארוחה (%d פריטים)</item>
+    </plurals>
+    <string name="item_half_cd">חצי מהפריט</string>
+    <string name="item_as_logged_cd">הפריט כפי שנרשם</string>
+    <string name="item_double_cd">פי שניים מהפריט</string>
 </resources>

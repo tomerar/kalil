@@ -334,7 +334,8 @@ class TodayT419FixesTest {
         compose.setContent { rig.Food() }
         compose.scrollTo("Apple")
         compose.runOnIdle { rig.vm.selectAll() }
-        until { rig.vm.selection.value.size == 2 }
+        // 012 A-9: selection is keyed by rows — the two-item lunch is two item rows (Rice, Chicken) + Apple.
+        until { rig.vm.selection.value.size == 3 }
         compose.onNode(hasText("Delete") and hasClickAction()).performClick()
         until { runCatching { compose.onNodeWithText("Delete all 3 items of this day?").assertExists() }.isSuccess }
     }

@@ -137,6 +137,7 @@ fun FoodDayRoute(
         onCaptureOnDay = onCaptureOnDay,
         onAddToDay = onAddToDay,
         onOpenEntry = { e -> if (e.needsReview) onOpenReview(e.id) else editor.open(e.id) },
+        onOpenItem = { e, item -> editor.open(e.id, item) },
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCloseDay = { closeDaySheet = state.day },
         onReopenDay = viewModel::reopenDay,
@@ -207,6 +208,8 @@ fun FoodDayScreen(
     onCaptureOnDay: (CaptureMethod, MealSlot?, String) -> Unit = { _, _, _ -> },
     onAddToDay: (String, MealSlot?) -> Unit = { _, _ -> },
     onOpenEntry: (EntryUi) -> Unit = {},
+    /** 012 T629 (FR-W51): an item row of a multi-item meal — that item's editor (default: the meal's). */
+    onOpenItem: (EntryUi, String) -> Unit = { e, _ -> onOpenEntry(e) },
     /** The row's ⋮ › „מחק“ and the TalkBack action (FR-H50: never a gesture). */
     onDeleteEntry: (String) -> Unit = {},
     onCloseDay: () -> Unit = {},
@@ -269,6 +272,7 @@ fun FoodDayScreen(
                     sameAsToday = ahead,
                     onReopen = onReopenDay,
                     copyToToday = if (past) ({ ids, slot -> copyIdsToToday(state, ids, slot, entryActions) }) else null,
+                    onOpenItem = onOpenItem,
                 )
                 items(state.meals, key = { it.slot.name }) { section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0

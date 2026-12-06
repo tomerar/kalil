@@ -1681,3 +1681,13 @@ show in place of the card).
    system, the Settings status line says „עוד אין לילה מהשעון“ until the next open reads again (once, after 05:00).
    Assumed: (a) memory only. (b) Store `{day, minutes}` device-locally as the spec allowed. — status: assumed (a), to
    confirm.
+9. **Food item rows: what keeps the 1.9.1 meal row (T629, FR-W50).** Assumed: (a) a one-item meal and a meal waiting for
+   review keep the 1.9.1 row and the meal editor (SC-W2 pins); only counted meals of 2+ items show item rows. (b) Item
+   rows for every meal. — status: assumed (a), to confirm.
+10. **Group label of a copied Claude meal (T629, A-20).** A-20's order puts Claude first, so a copy of a Claude meal says
+   „מ-Claude“; „כמו אתמול“ cannot be told apart from another copy without new data, so every other copy says „הועתק“.
+   Assumed: (a) as built. (b) „הועתק“ wins over Claude. — status: assumed (a), to confirm.
+11. **The item editor (T629, FR-W51).** ×½ ×1 ×2 act on the item as it was logged (×1 returns to it); the editor shows
+   only the item (meal and time live in „כל הארוחה“); the photo shows on the first item row only; deleting the last
+   item deletes the meal (A-9). Assumed: (a) as built. (b) Show meal/time in the item editor too. — status: assumed
+   (a), to confirm.

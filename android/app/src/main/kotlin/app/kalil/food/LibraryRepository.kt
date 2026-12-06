@@ -485,6 +485,11 @@ class LibraryRepository
             return food.log(LogRequest(FoodSource.LIBRARY, items, slot, entryId = entryId, usedFoodId = f.id))
         }
 
+        /** 012 T629 (A-20): each live My-foods meal's name, by id (a logged meal's group label in Food). */
+        fun observeMealNames(): Flow<Map<String, String>> = dao.observeLive().map { foods ->
+            foods.filter { it.isMeal }.associate { it.id to it.name }
+        }
+
         /** 007 A-10: the clash a save of [name] as [shape] would meet (null = none). Read only. */
         suspend fun clash(name: String, shape: SaveShape): SaveClash? = writes.clash(name, shape)
 

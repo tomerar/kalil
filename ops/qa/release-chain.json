@@ -56,8 +56,8 @@
  {
   "release": "1.9.2",
   "task": "T629 Food item rows",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "T629FoodRowsPinTest 6 (green on 1.9.1 and after), T629FoodItemRowsTest 13, T629EntryPartsTest 9; SC-W5 4 -> 3 taps; goldens food_item_rows/food_item_editor x8; ktlint+detekt+lint green"
  },
  {
   "release": "1.9.2",

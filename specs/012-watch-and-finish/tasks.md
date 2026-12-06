@@ -52,7 +52,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   Mockup 2. Screenshot he/en, light/dark, 200 %.
 
 ## Phase 4 — Food item rows (D11-06)
-- [ ] **T629** Regression pins first (entry rows' tap counts). Then item rows + group label + item editor with
+- [x] **T629** Regression pins first (entry rows' tap counts). Then item rows + group label + item editor with
   „כל הארוחה (N פריטים)“ + item selection (delete/move/copy, split on move, re-join on revert) + bar sentences +
   TalkBack (FR-W50…W55). Per 011 mockup 4. New Food goldens; SC-W5 tap test.
 

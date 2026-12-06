@@ -397,6 +397,8 @@ class TodayRig(dir: File) {
         onOpenCalendar: () -> Unit = {},
         onOpenChanges: () -> Unit = {},
         onCloseDay: () -> Unit = {},
+        /** 012 T629: an item row of a multi-item meal (default: the meal's editor, as `FoodDayScreen`). */
+        onOpenItem: ((EntryUi, String) -> Unit)? = null,
     ) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
@@ -418,6 +420,7 @@ class TodayRig(dir: File) {
                             onOpenCalendar = onOpenCalendar,
                             onCapture = onCapture,
                             onOpenEntry = onOpenEntry,
+                            onOpenItem = onOpenItem ?: { e, _ -> onOpenEntry(e) },
                             onDeleteEntry = { vm.deleteEntry(it) },
                             onCloseDay = onCloseDay,
                             onReopenDay = { vm.reopenDay() },

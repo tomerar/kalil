@@ -127,9 +127,10 @@ class F23EditDeleteFlowTest {
         compose.setContent { TodayWithSheet() }
         until { eaten() == 510 }
         with(rig) {
-            compose.scrollTo("Rice + Chicken")
+            // 012 FR-W50: a meal of two items shows one row per item; the rig's item tap opens the meal's sheet.
+            compose.scrollTo("Rice")
             sheet = null // the sheet this tap opens, not one opened before
-            compose.onNodeWithText("Rice + Chicken").tap()
+            compose.onNodeWithText("Rice").tap()
             sheetLoaded()
             compose.onNodeWithContentDescription("Half of everything in this meal").performScrollTo().tap()
             compose.onNodeWithText("Save").assertIsDisplayed().tap()
@@ -144,9 +145,10 @@ class F23EditDeleteFlowTest {
         assertThat(back).containsExactly("Rice", 260.0, "Chicken", 250.0)
 
         with(rig) {
-            compose.scrollTo("Rice + Chicken")
+            // 012 FR-W50: a meal of two items shows one row per item; the rig's item tap opens the meal's sheet.
+            compose.scrollTo("Rice")
             sheet = null // the sheet this tap opens, not one opened before
-            compose.onNodeWithText("Rice + Chicken").tap()
+            compose.onNodeWithText("Rice").tap()
             sheetLoaded()
             compose.onNodeWithContentDescription("Double everything in this meal").performScrollTo().tap()
             compose.onNodeWithText("Save").assertIsDisplayed().tap()

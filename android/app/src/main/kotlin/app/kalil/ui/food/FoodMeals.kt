@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -159,6 +160,11 @@ internal fun Meal(
         },
     ) {
         section.entries.forEach { e ->
+            if (e.itemRows) {
+                // 012 T629 (FR-W50, FR-W54): a multi-item meal reads as its items under one light label.
+                ItemRows(e, section.slot, rows, locked, undo, e.id == highlightEntryId)
+                return@forEach
+            }
             EntryRow(
                 // 008 FR-E24: a photo without details reads „תמונה · 13:10“.
                 name = e.name.ifBlank {
@@ -198,6 +204,88 @@ internal fun Meal(
         }
     }
 }
+
+/**
+ * 012 T629 (FR-W50…W54, ux §13.5, 011 mockup 4): a multi-item meal as one row per item under a light group label
+ * („מ-Claude · 13:06“, A-20). Each row is keyed by its item id (A-9): a tap opens that item's editor, ⋮ and selection
+ * act on the item. TalkBack reads the label, then each item („חומוס, 180 קלוריות, מ-Claude“). A closed day's rows
+ * open read-only, as meal rows do (D-94).
+ */
+@Composable
+private fun ItemRows(
+    e: EntryUi,
+    slot: MealSlot,
+    rows: MealRows,
+    locked: Boolean,
+    undo: app.kalil.ui.changes.UndoAction?,
+    highlight: Boolean,
+) {
+    val context = LocalContext.current
+    val source = groupSource(e)
+    Text(
+        // P7: each part bidi-isolated — „מ-Claude“ must not take the time into its Latin run in Hebrew.
+        if (source == null) {
+            app.kalil.ui.components.isolate(e.time)
+        } else {
+            stringResource(
+                R.string.entry_group_label,
+                app.kalil.ui.components.isolate(source),
+                app.kalil.ui.components.isolate(e.time),
+            )
+        },
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp).testTag(GROUP_LABEL_TAG),
+    )
+    e.items.forEachIndexed { i, item ->
+        val kcal = formatNumber(item.kcal)
+        val spoken = if (source == null) {
+            stringResource(R.string.item_row_cd_plain, item.name, kcal)
+        } else {
+            stringResource(R.string.item_row_cd, item.name, kcal, source)
+        }
+        EntryRow(
+            name = item.name,
+            kcal = item.kcal,
+            proteinG = item.proteinG,
+            carbsG = item.carbsG,
+            fatG = item.fatG,
+            // The meal's photo stays on its first row.
+            photo = if (i == 0) {
+                app.kalil.food.PhotoStore.resolve(context.filesDir, e.photoPath)?.let { rememberAsyncImagePainter(it) }
+            } else {
+                null
+            },
+            onClick = { rows.clickItem(e, item.id) },
+            onDelete = if (locked) null else ({ rows.onDelete(item.id) }),
+            menu = if (locked) rows.lockedMenu(e, slot, item.id) else rows.itemMenu(item.id, slot),
+            onLongClick = { if (!locked) rows.actions.onSelect(item.id) },
+            selected = rows.selectedItem(e, item.id),
+            amount = if (item.qty != null ||
+                item.grams != null
+            ) {
+                itemAmountText(item.qty, item.unit, item.grams)
+            } else {
+                null
+            },
+            undo = undo,
+            spoken = spoken,
+            modifier = Modifier.testTag(ITEM_ROW_TAG).highlighted(highlight),
+        )
+    }
+}
+
+/** A-20: the label's source words — „מ-Claude“, „הועתק“, the My-foods meal's name — or null for the time only. */
+@Composable
+private fun groupSource(e: EntryUi): String? = when (e.group) {
+    app.kalil.ui.today.GroupKind.CLAUDE -> stringResource(R.string.change_source_claude)
+    app.kalil.ui.today.GroupKind.COPIED -> stringResource(R.string.group_copied)
+    app.kalil.ui.today.GroupKind.MEAL -> e.groupName
+    app.kalil.ui.today.GroupKind.TIME -> null
+}
+
+const val GROUP_LABEL_TAG = "food_group_label"
+const val ITEM_ROW_TAG = "food_item_row"
 
 /** 008 FR-E08: a skipped meal's quiet line above its chips. */
 internal fun mealFooter(
@@ -375,28 +463,49 @@ internal class MealRows(
     val onReopen: () -> Unit = {},
     /** D11-08: copies these entries into the same meal today; null when the shown day is today. */
     val copyToToday: ((List<String>, MealSlot) -> Unit)? = null,
+    /** 012 T629 (FR-W51): an item row of a multi-item meal opens that item's editor. */
+    val onOpenItem: (EntryUi, String) -> Unit = { e, _ -> onOpen(e) },
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
 
     fun click(e: EntryUi) = if (selecting) actions.onToggle(e.id) else onOpen(e)
 
+    /** 012 T629: an item row — toggles its item while selecting, else opens the item's editor. */
+    fun clickItem(e: EntryUi, itemId: String) = if (selecting) actions.onToggle(itemId) else onOpenItem(e, itemId)
+
     fun selected(e: EntryUi): Boolean? = if (selecting) e.id in selection else null
 
-    /** The meal header's checkbox state: all, some or none of its rows selected. */
+    /** An item row is selected by its own id (or with its whole meal). */
+    fun selectedItem(e: EntryUi, itemId: String): Boolean? =
+        if (selecting) itemId in selection || e.id in selection else null
+
+    /** The meal header's checkbox state: all, some or none of its rows selected (012 T629: item rows count each). */
     fun mealState(section: MealSectionUi): androidx.compose.ui.state.ToggleableState {
-        val n = section.entries.count { it.id in selection }
+        val rowIds = section.entries.flatMap { e -> e.rowIds.map { it to e.id } }
+        val n = rowIds.count { (row, entry) -> row in selection || entry in selection }
         return when (n) {
             0 -> androidx.compose.ui.state.ToggleableState.Off
-            section.entries.size -> androidx.compose.ui.state.ToggleableState.On
+            rowIds.size -> androidx.compose.ui.state.ToggleableState.On
             else -> androidx.compose.ui.state.ToggleableState.Indeterminate
         }
     }
 
-    /** D11-08: a closed day's row — „פתח מחדש כדי לערוך“ and, on a past day, „העתק להיום“ (a waiting photo: reopen). */
-    fun lockedMenu(e: EntryUi, slot: MealSlot): EntryRowMenu = EntryRowMenu(
+    /**
+     * D11-08: a closed day's row — „פתח מחדש כדי לערוך“ and, on a past day, „העתק להיום“ (a waiting photo: reopen).
+     * [rowId] = the item of an item row (012 T629), else the meal.
+     */
+    fun lockedMenu(e: EntryUi, slot: MealSlot, rowId: String = e.id): EntryRowMenu = EntryRowMenu(
         locked = true,
         onReopen = onReopen,
-        onCopyToToday = copyToToday?.takeIf { !e.needsReview }?.let { copy -> { copy(listOf(e.id), slot) } },
+        onCopyToToday = copyToToday?.takeIf { !e.needsReview }?.let { copy -> { copy(listOf(rowId), slot) } },
+    )
+
+    /** 012 T629 (FR-W52): an item row's ⋮ — move, copy, duplicate and select act on the item. */
+    fun itemMenu(itemId: String, slot: MealSlot): EntryRowMenu = EntryRowMenu(
+        onMove = { onPick(MoveCopyRequest(listOf(itemId), copy = false, setOf(slot))) },
+        onCopy = { onPick(MoveCopyRequest(listOf(itemId), copy = true, setOf(slot))) },
+        onDuplicate = { actions.onDuplicate(itemId) },
+        onSelect = { actions.onSelect(itemId) },
     )
 
     /** A meal still waiting for review only opens, deletes or is selected (it isn't counted, so it isn't copied). */

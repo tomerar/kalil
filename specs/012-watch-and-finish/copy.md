@@ -33,12 +33,18 @@ languages, `<plurals>` (iw: one, two, other). Final wording may be tuned in T633
 | sleep_line_dismiss | Hide for today | הסתר להיום |
 
 ## Food item rows
+Reused (A-21, no new key): `change_source_claude` („מ-Claude“) for the group label; the change bar and „שינויים“ say
+item deletes and moves with `change_deleted` / `change_moved` / `change_moved_many` (the journal names the item).
 | Key | en | iw |
 |---|---|---|
 | entry_group_label | %1$s · %2$s | %1$s · %2$s |
-| editor_whole_entry | Whole meal (%d items) | כל הארוחה (%d פריטים) |
-| bar_item_deleted | Deleted: %s | נמחק: %s |
-| bar_items_moved | (plurals) Moved %1$d items to %2$s | (plurals) הועברו %1$d פריטים ל%2$s |
+| group_copied | Copied | הועתק |
+| item_row_cd | %1$s, %2$s calories, %3$s | %1$s, %2$s קלוריות, %3$s |
+| item_row_cd_plain | %1$s, %2$s calories | %1$s, %2$s קלוריות |
+| editor_whole_entry | (plurals) one: Whole meal (%d item) · other: Whole meal (%d items) | (plurals) one: כל הארוחה (פריט אחד) · two/other: כל הארוחה (%d פריטים) |
+| item_half_cd | Half of this item | חצי מהפריט |
+| item_as_logged_cd | This item as logged | הפריט כפי שנרשם |
+| item_double_cd | Twice this item | פי שניים מהפריט |
 
 ## Add flow
 | Key | en | iw |

@@ -406,8 +406,16 @@ internal class FoodDrinkStep(
         }
 
     /** T420b (T414 follow-up): copies of [source]'s live drinks for its [copy] (item ids mapped old → new). */
-    suspend fun copyFor(source: String, copy: FoodEntryEntity, itemIds: Map<String, String>) {
-        val rows = water.forFoodEntry(source).filter { it.deletedAt == null }
+    suspend fun copyFor(
+        source: String,
+        copy: FoodEntryEntity,
+        itemIds: Map<String, String>,
+        /** 012 T629: some items were copied — only drinks owned by one of them come along. */
+        partial: Boolean = false,
+    ) {
+        val rows = water.forFoodEntry(source).filter {
+            it.deletedAt == null && (!partial || it.foodItemId in itemIds.keys)
+        }
         if (rows.isEmpty()) return
         val at = writeClock.stamp()
         rows.forEach { w ->

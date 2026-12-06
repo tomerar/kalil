@@ -183,7 +183,9 @@ anything it brought, for good (a deleted import never comes back).
 - **SC-W2** With every switch off, 1.9.2 behaves exactly as 1.9.1 (regression pins).
 - **SC-W3** No sleep value exists in Room, the backup file, the repo export or the coach context (tests).
 - **SC-W4** A corrupt-database fixture is never deleted, and the recovery screen restores the latest backup.
-- **SC-W5** Fixing one item of a 4-item Claude meal takes 2 taps.
+- **SC-W5** Fixing one item of a 4-item Claude meal takes 2 taps. Measured (A-19, T629): 1.9.1 = 4 taps (meal row → the
+  item's amount field → type → „שמור“; `Pin191.SC_W5`); 1.9.2 = 3 taps including save (item row → type → „שמור“), the
+  field focused on open — ≤ 3 and 1.9.1 − 1 (`T629FoodItemRowsTest`).
 
 ## Risks (to add to docs/risks.md)
 | ID | Risk | Likelihood · Impact | Prevention |
