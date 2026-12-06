@@ -3196,7 +3196,7 @@
   "area": "journey",
   "what": "Water „+330“ (last amount) from home and from a notification action; both journaled with their source",
   "status": "device-only",
-  "evidence": "F65HomeBudgetTest.J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP; F06ReminderReceiversTest.J16 F64_G1 the notification +250 is journaled with source NOTIFICATION - its Undo reverts that group. Shade: ops/manual-tests.md QA pass 1.9.1 finish J16"
+  "evidence": "F65HomeBudgetTest.J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP; F06RemindersFlowTest.J16 F64_G1 the notification +250 is journaled with source NOTIFICATION - its Undo reverts that group. Shade: ops/manual-tests.md QA pass 1.9.1 finish J16"
  },
  {
   "id": "J17",
