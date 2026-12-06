@@ -98,8 +98,8 @@
  {
   "release": "1.9.3",
   "task": "T640 STEP 0",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "Goldfish G13-01…36 (S1 2/S2 11/S3 15/S4 8) → A-1…A-36; plan refs re-checked; placement-map.md (51 screens, 17 empty states, 21 setSmallIcon, 4 medication → ic_stat_plain); questions 1–11"
  },
  {
   "release": "1.9.3",

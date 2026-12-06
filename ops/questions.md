@@ -1753,3 +1753,30 @@ fresh review raised stay for a later version: R-4 — offer this phone's `restor
 copy (open it read-only, export the readable tables to a backup file, offer it first). Not built in 1.9.2.
 
 ## 2026-12-06 — v1.9.3 (013): assumed, to confirm
+
+Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_013-goldfish-review.md`):
+1. **The bubble's name** (spec › Assumed 1). (a) No name of its own — it is „קליל“. (b) Give it a name. — status: assumed (a), to confirm.
+2. **Breastfeeding offer numbers** (spec › Assumed 2). (a) Pace ≤ 0.5 kg/week and floor ≥ 1,800 kcal, offered only when
+   the current values are not already stricter. (b) Other numbers. — status: assumed (a), to confirm.
+3. **Existing-user safety card** (spec › Assumed 3). (a) Once after the update, ✕ hides it for good on this phone (it may
+   show once more after a reinstall, A-32). (b) Never for existing users. — status: assumed (a), to confirm.
+4. **How an accepted safety offer is undone** (G13-02, A-2; health privacy → the safer option). The profile is not in the
+   „שינויים“ journal, and a journal line "safety check: protein 0.8" would reveal the answer. (a) The result screen's
+   „בטל“ undoes it at once; afterwards the values are changed in Settings › „היעד שלי“; nothing is labelled „בדיקת בטיחות“.
+   (b) Add the profile to the journal (new stored area, bigger change). — status: assumed (a), to confirm.
+5. **Where the safety check sits in onboarding** (G13-05, A-5). (a) Right after the profile is saved (before „היום שלי“),
+   so an offer changes a real profile. (b) Before the goal step (offers would need a second code path). — status: assumed (a), to confirm.
+6. **Way back from „שמירה“ after the pregnancy offer** (G13-11, A-11). (a) Running „בדיקת בטיחות“ again with "none of these"
+   offers „חזרה לירידה במשקל“. (b) No way back in 1.9.3 except „בטל“ right away. — status: assumed (a), to confirm.
+7. **Fewer bubble places than the spec table** (G13-03/04/13/16/17/18/19, `specs/013-bubble-brand/placement-map.md`):
+   no bubble on the Food, Weight and Progress headers, the setup/goal steps, celebrations or food search (each sits next
+   to kcal/kg); the empty Food day gets a MEDIUM bubble; „Claude reads“ becomes the empty Claude feed. (a) As mapped.
+   (b) Keep the spec's places even near numbers (breaks P16 / SC-B3). — status: assumed (a), to confirm.
+8. **Break-mode art** (G13-21, A-21). `companions/30.png` is a suitcase, which reads as "travel". (a) Break uses the
+   sleepy mood (draft_12); the suitcase is not shipped. (b) Use the suitcase for Break anyway. — status: assumed (a), to confirm.
+9. **Kalil's grammatical gender** (G13-30, A-30). (a) Masculine everywhere: „איך קליל מחשב“ (most strings already say
+   „הוא מסביר“, „קליל מתחיל“). (b) Feminine „איך קליל מחשבת“ as in the spec. — status: assumed (a), to confirm.
+10. **„מה זה קליל“ and Claude sync** (G13-07, A-7). (a) Say the data stays on the phone and in his backup, "and leaves only
+    if you connect Claude yourself". (b) Keep the absolute "stays on your phone". — status: assumed (a), to confirm.
+11. **The brand page shows all eight moods in a row** (G13-22, A-22), the one exception to "one bubble per screen".
+    (a) Yes, static. (b) One bubble only. — status: assumed (a), to confirm.

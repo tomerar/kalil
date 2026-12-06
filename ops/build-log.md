@@ -3647,3 +3647,10 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   loaded in this session; reviewers read their SKILL.md files from clones. Skill advice is input, not authority
   (owner 2026-12-06): P1–P16, design-system §P/§Q and the constitution win. T651: edge-to-edge on every screen.
 - Baseline: android/ at 0ab3219 equals the 1.9.2 release tree (gate green at 58dc739 + doc-only merge c366dfd).
+- T640 STEP 0 (docs only, no code, no Gradle): Goldfish review `docs/reviews/2026-12-06_013-goldfish-review.md` —
+  36 findings (S1 2 · S2 11 · S3 15 · S4 8, 5 rejected) → tasks.md Amendments A-1…A-36 (S1: `planStart` = earliest of
+  createdAt / first weight / first target row, so a reinstall + Merge never freezes the owner's target; safety offers
+  applied through the existing writers with an in-screen „בטל“, never journaled or labelled). plan.md file:line refs
+  re-checked against 0ab3219 ("re-checked T640"). `specs/013-bubble-brand/placement-map.md`: 51 screen rows + 17 empty
+  states (19 + 6 bubbles placed) and 21 `setSmallIcon` calls in 11 files + the tile (4 medication → `ic_stat_plain`).
+  No schema / backup change confirmed. Questions 1–11 logged.
