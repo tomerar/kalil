@@ -58,7 +58,29 @@ class MovementViewModel
         private val db: KalilDatabase,
         private val clock: DayClock,
         settings: SettingsStore,
+        private val watch: app.kalil.health.HealthConnectWorkouts,
+        private val deviceLocal: app.kalil.data.local.DeviceLocalStore,
     ) : ViewModel() {
+        /**
+         * 012 FR-W02 (P8 second way): Movement's „לחבר את השעון“ — while the switch is off and Health Connect is here,
+         * until connected or ✕ (hidden for good, device-only).
+         */
+        val watchLink: StateFlow<Boolean> = combine(settings.healthConnectWorkouts, deviceLocal.changes) { on, _ ->
+            !on && watch.available() && !deviceLocal.watchLinkHidden()
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), false)
+
+        /** What the link's permission dialog asks (the same as Settings' switch). */
+        fun watchPermissions(): Set<String> = watch.permissions()
+
+        fun onWatchPermissionResult(granted: Set<String>) = viewModelScope.launch {
+            if (watch.onPermissionResult(granted)) deviceLocal.hideWatchLink()
+        }
+
+        fun hideWatchLink() = viewModelScope.launch { deviceLocal.hideWatchLink() }
+
+        /** FR-W03 (c): the Movement area opened — the watch's workouts come in (nothing when the switch is off). */
+        fun importWatch() = viewModelScope.launch { watch.importIfEnabled() }
+
         val state: StateFlow<MovementUi> = combine(
             movement.observeSummary(),
             movement.observeSettings(),

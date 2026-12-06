@@ -387,7 +387,7 @@
     <string name="reason_clamped">אתה שורף בערך %1$s קק״ל ביום — שינוי של עד 150 קק״ל השבוע.</string>
     <string name="reason_floor">נשאר ברמה בטוחה: רצפת הקלוריות שלך, או השמירה על המשקל כשהיא נמוכה יותר.</string>
     <string name="reason_not_enough">היעד יתעדכן כשיהיו %2$d ימים רשומים במלואם מתוך 14 האחרונים (עכשיו %1$d).</string>
-    <string name="settings_health">צעדים ומשקל מאפליקציות אחרות</string>
+    <string name="settings_health">בריאות ושעון</string>
     <string name="health_import_weight">ייבא משקל מ-Health Connect</string>
     <string name="health_weight_note">שקילות ממשקל חכם יופיעו בקליל. משקל שהקלדת ליום תמיד גובר.</string>
     <string name="health_unavailable">Health Connect לא זמין בטלפון הזה — רישום משקל ידני עובד מצוין.</string>
@@ -2172,4 +2172,16 @@
     <string name="coach_1">הקש על כרטיס כדי לפתוח את התחום</string>
     <string name="coach_2">כל יומן האוכל נמצא כאן, בלשונית „אוכל“</string>
     <string name="coach_3">אחרי כל שינוי, „בטל“ נשאר למטה עד שתסגור</string>
+    <!-- 012 הגדרות › בריאות ושעון, הקישור בתנועה (copy.md, A-21) -->
+    <string name="health_workouts">אימונים מהשעון</string>
+    <string name="health_workouts_sub">ריצות, חדר כושר והליכות של 30+ דקות נכנסים לתנועה לבד</string>
+    <string name="health_workouts_off_keeps">מה שכבר נכנס נשאר</string>
+    <string name="health_workouts_none">עוד לא הגיעו אימונים מהשעון</string>
+    <string name="health_workouts_last">אחרון: %1$s, %2$s</string>
+    <string name="health_workouts_denied">קליל לא קיבל גישה לאימונים שלך. אפשר לאשר את זה ב-Health Connect.</string>
+    <string name="health_unavailable_any">Health Connect לא זמין בטלפון הזה — הכול עובד גם ידנית.</string>
+    <string name="health_needs_update_any">צריך לעדכן את Health Connect כדי שקליל יוכל לקרוא ממנו.</string>
+    <string name="hc_rationale_extra">קליל קורא אימונים ושינה כדי למלא אותם בשבילך. הוא לא קורא קלוריות שנשרפו.</string>
+    <string name="movement_connect_watch">לחבר את השעון</string>
+    <string name="movement_connect_watch_hide">הסתר</string>
 </resources>

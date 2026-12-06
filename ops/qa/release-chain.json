@@ -26,8 +26,8 @@
  {
   "release": "1.9.2",
   "task": "T624 Settings/Movement UI",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "T624WatchSettingsTest 9 green; settings_health golden x8; F08/T610/Areas green; ktlint+detekt green"
  },
  {
   "release": "1.9.2",

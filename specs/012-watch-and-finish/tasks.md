@@ -37,7 +37,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   `ChangeWriter` (`Source.HEALTH_CONNECT`, one group per run); `SettingsStore.healthConnectWorkouts`; foreground call in
   `KalilApplication`. Tests with a fake client: import, re-import (no change), edit then re-import (edit kept), delete
   then re-import (stays deleted), typed same day/type (skipped), closed day (imported, FR-W16).
-- [ ] **T624** Settings › Health switch „אימונים מהשעון“ + status line + „מה שכבר נכנס נשאר“ (FR-W01, W15);
+- [x] **T624** Settings › Health switch „אימונים מהשעון“ + status line + „מה שכבר נכנס נשאר“ (FR-W01, W15);
   Movement link „לחבר את השעון“ with ✕ (FR-W02); Movement-area open triggers import (FR-W03 c). Mockups 1 and 3.
 - [ ] **T625** Imported rows: watch mark + „מהשעון“ in Movement and Progress; TalkBack; editor unchanged (FR-W12).
   Counts in week / ring / Claude / repo unchanged in code — add one test per consumer proving an imported row counts

@@ -395,7 +395,7 @@
     <string name="reason_clamped">You burn about %1$s kcal a day — changed by at most 150 kcal this week.</string>
     <string name="reason_floor">Kept at a safe level: your calorie floor, or your maintenance when that is lower.</string>
     <string name="reason_not_enough">Your target updates once %2$d of the last 14 days are fully logged (now %1$d).</string>
-    <string name="settings_health">Steps and weight from other apps</string>
+    <string name="settings_health">Health &amp; watch</string>
     <string name="health_import_weight">Import weight from Health Connect</string>
     <string name="health_weight_note">Weigh-ins from a smart scale appear in Kalil. A weight you type for a day always wins.</string>
     <string name="health_unavailable">Health Connect isn\'t available on this phone — weight works fine by hand.</string>
@@ -2127,4 +2127,16 @@
     <string name="coach_1">Tap a card to open its area</string>
     <string name="coach_2">Your full food diary lives here, in the Food tab</string>
     <string name="coach_3">After every change, Undo stays at the bottom until you close it</string>
+    <!-- 012 Settings › Health & watch, Movement's link (copy.md, A-21) -->
+    <string name="health_workouts">Workouts from your watch</string>
+    <string name="health_workouts_sub">Runs, gym and walks of 30+ min appear in Movement by themselves</string>
+    <string name="health_workouts_off_keeps">What already came in stays</string>
+    <string name="health_workouts_none">No workouts from the watch yet</string>
+    <string name="health_workouts_last">Last: %1$s, %2$s</string>
+    <string name="health_workouts_denied">Kalil didn\'t get access to your workouts. You can allow it in Health Connect.</string>
+    <string name="health_unavailable_any">Health Connect isn\'t available on this phone — everything works by hand.</string>
+    <string name="health_needs_update_any">Health Connect needs an update before Kalil can read from it.</string>
+    <string name="hc_rationale_extra">Kalil reads your workouts and sleep to fill them in for you. It never reads calories burned.</string>
+    <string name="movement_connect_watch">Connect your watch</string>
+    <string name="movement_connect_watch_hide">Hide</string>
 </resources>

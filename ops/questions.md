@@ -1672,3 +1672,6 @@ show in place of the card).
    when the typed run is there first; typing one the watch already imported leaves both (both count), and deleting a
    typed run lets the watch's copy import next time. Assumed: (a) keep this simple rule (P15: the watch fills in; he
    deletes the extra one in Movement). (b) Detect the pair later and hide one. — status: assumed (a), to confirm.
+7. **Where „מה שכבר נכנס נשאר“ shows (T624, FR-W15).** Assumed: (a) under the workouts switch while it is off and the
+   watch already brought at least one workout (the moment the sentence answers "what happens to them"); while on, the
+   line shows the last workout instead. (b) Always under the switch. — status: assumed (a), to confirm.
