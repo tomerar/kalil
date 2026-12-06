@@ -363,7 +363,13 @@ class F01OnboardingFlowTest {
             app.kalil.R.string.area_food,
             app.kalil.R.string.area_water,
             app.kalil.R.string.area_weight,
-        ).forEach { compose.onNode(hasContentDescription(str(it) + ",", substring = true)).assertExists() }
+        ).forEach {
+            // QA-21: home is a lazy list — in a meal window („Breakfast time“ card) the area cards start below the
+            // fold and are not composed yet, so each is scrolled to before it is checked (failed 08:14 UTC).
+            val card = hasContentDescription(str(it) + ",", substring = true)
+            compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(card)
+            compose.onNode(card).assertExists()
+        }
         compose.onAllNodes(hasContentDescription(str(app.kalil.R.string.capture_open_menu))).assertCountEquals(0)
         // The status line sits below the area cards in home's lazy list: scroll the list to it.
         compose.onAllNodes(hasScrollToNodeAction()).onFirst()

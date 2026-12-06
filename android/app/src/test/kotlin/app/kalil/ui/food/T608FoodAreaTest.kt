@@ -435,10 +435,19 @@ class T608FoodAreaTest {
         }
         until { rig.live().filter { it.entry.id in setOf(apple, bread) }.all { it.entry.mealSlot == MealSlot.DINNER } }
         until { rig.vm.selection.value.isEmpty() }
+        // QA-21 (B41 shape): the move reaches the screen in several emissions — the rows regroup under Dinner and the
+        // change bar takes the move. A hold aimed at a row that is still moving selected nothing (no „Copy“, full
+        // run under lint): the next selection starts once the screen shows the move.
+        until {
+            val dinner = rig.vm.state.value.meals.single { it.slot == MealSlot.DINNER }.entries.map { it.id }
+            dinner.containsAll(listOf(apple, bread)) && rig.barOnNewest()
+        }
+        compose.waitForIdle()
         with(rig) {
             compose.scrollTo("Apple")
             compose.onNodeWithText("Apple").hold()
             compose.onNodeWithText("Bread").tap()
+            compose.onNodeWithText("2 selected").assertExists()
             bar("Copy").tap()
         }
         compose.waitUntilAtLeastOneExists(hasText("Tomorrow · 8.11") and hasAnyAncestor(isDialog()), 10_000)
