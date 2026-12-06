@@ -3282,3 +3282,7 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - Phase 5 fixes gate: ktlintCheck + detekt green; :core:test 876/876; :app:testDebugUnitTest 2041 (0 failed, 1 skipped
   as before; +16 tests); full :app:verifyRoborazziDebug green (10m29s / 11m41s). Schema 6, backup format 4 and
   alpha-debug.keystore untouched.
+- F1-56 red: F19FastingLiveTest „F19_R1 notifications back on mid-fast …“ — `expected not to be: null`: granted again
+  and back in the app (`recompute(onlyIfNotifyChanged = true)`), no ongoing notification until the 14:00 edge (BUG-090).
+- F1-56 green: same test — `AlarmPlanner.onNotifyAccessChanged` (called by `recompute` when the blocked channels
+  changed, outside the lock); `FastingAlarms` runs `FastingOngoing.update()`. F19*, F56*, T419*, AlarmCoordinator* green.

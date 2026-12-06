@@ -95,6 +95,11 @@ class FastingAlarms
         /** B8: a planned meal's time came — the fast log reads it now. */
         override suspend fun onPlannedEntry() = habits.syncFastLog()
 
+        /** BUG-090 (F19_R1): notifications back on mid-fast — the ongoing notification returns now, not at the edge. */
+        override suspend fun onNotifyAccessChanged(changed: Set<AlarmChannel>) {
+            if (AlarmChannel.FAST_ONGOING in changed) ongoing.update()
+        }
+
         /** Refresh tick or "End fast" from the ongoing notification. */
         suspend fun onOngoing(action: String?) {
             if (action == FastingOngoing.ACTION_END) habits.endFastNow()

@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-090 Notifications turned back on mid-fast: the ongoing fasting notification stays away until the window opens — S3 — status: verified
+Flow: F19 lock screen notifications (shape: recovery)  ·  Build: 1.9.1 finish (flow gap F19-R1)
+Steps: a fast is running with POST_NOTIFICATIONS denied (or notifications off) → he turns them on in the system
+settings → back in Kalil.
+Expected (002 US-D6, catalog F19 R1): the ongoing notification comes back with the right remaining time.
+Actual: `MainActivity.onResume` re-armed FAST_ONGOING only for its next phase edge (`FastingOngoing.nextWake`) — no
+notification until the eating window opened (up to ~16 h on 16:8).
+Fix: `AlarmCoordinator.recompute` tells the planners whose channels' access changed (`onNotifyAccessChanged`, outside
+the lock, never on the process's first recompute); `FastingAlarms` updates the ongoing notification at once.
+Regression test F19FastingLiveTest „F19_R1 notifications back on mid-fast …“ (BUG-090).
+
 ### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: deferred to 1.9.2 (D11-10)
 Flow: T609 add flow, ux §13.1, mockup 5 (shapes: good)  ·  Build: 1.9.1 finish (Phase 5 review P5-08)
 Steps: Food → „+ הוסף“ (Add food).
