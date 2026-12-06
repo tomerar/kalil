@@ -121,7 +121,9 @@ interface ChangeTx {          // used inside block
 - **Navigation (H2):** `TopLevelDestination` = TODAY, FOOD, PROGRESS, MORE.
   - New routes: `FoodRoute(day)`, `WaterRoute(day)`, `WeightRoute`, `MovementRoute(day)`, `MedRoute` (gated),
     `ChangesSheet(day)`, `MoreRoute`.
-  - `DiaryRoute`'s calendar becomes a sheet launched from `FoodRoute`.
+  - `DiaryRoute`'s calendar becomes a sheet launched from `FoodRoute`. **Built as (1.9.1, F1-40e, drift D191-14):**
+    `DiaryRoute` and `nav_diary` are gone; past days are `PastDaysRoute`, a full-screen Dialog titled `food_calendar`
+    „ימים קודמים“, opened by Food's 📅.
   - `ClaudeRoute` stays a destination reached from More and from the Food FAB long-press.
   - Predictive back: Navigation Compose ≥ 2.8, `enableOnBackInvokedCallback="true"` (check the manifest).
 - **Scaffold:** one app-level `Scaffold` owns the bottom bar, the FAB (on FOOD only, FR-H05) and a `ChangeBarHost`

@@ -80,6 +80,9 @@ Rules:
 ### 2.3 Past days on Today
 ‹ › switches the day. Past days show the same summary in read-only form: the quick actions are hidden and the
 cards open their area on that day. The Food card's „+ הוסף“ stays and adds to the shown day, as the 1.8 FAB did.
+The 1.8 past-day card „הוסף ארוחה ליום הזה“ / "Add a meal to this day" (`past_day_add`, 008 E-10) stays as the
+second way (P8); since F1-27 (1.9.1) it goes through the same capture as Add food and asks first on a closed day
+(§14; drift D191-15).
 
 ### 2.4 Status sheet
 It collects the 1.8 banners that are not data-safety: reminders blocked or limited, sync token rejected, keys prompt,
