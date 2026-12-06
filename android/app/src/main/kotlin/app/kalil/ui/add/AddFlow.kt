@@ -49,6 +49,8 @@ data class TrayUi(
     val last: TrayChange? = null,
     val slot: MealSlot? = null,
     val mealKcal: Int? = null,
+    /** 012 T630 (FR-W62): bumped by each scan the flow logged; > 0 = „סרוק עוד“ leads the tray for 10 s. */
+    val scan: Int = 0,
 )
 
 /**
@@ -70,6 +72,9 @@ class AddFlow(
 ) {
     private val adds = MutableStateFlow(MealTray.decode(handle.get<ArrayList<String>>(ADDS)))
     private val last = MutableStateFlow<TrayChange?>(null)
+
+    /** 012 T630 (FR-W62): how many scans this flow logged (the tray's „סרוק עוד“ follows each). */
+    private val scans = MutableStateFlow(0)
 
     private val all: Flow<List<EntryWithItems>> = adds.flatMapLatest { list ->
         val ids = list.map { it.entryId }.distinct()
@@ -98,8 +103,10 @@ class AddFlow(
         }
     }.catch { emit(null to null) }
 
-    val tray: StateFlow<TrayUi> = combine(scoped, adds, last, meal) { (s, live, elsewhere), a, l, m ->
-        val items = live.map { e -> MealTray.Item(e.entry.id, e.items.joinToString(", ") { it.name }, e.kcal) }
+    val tray: StateFlow<TrayUi> = combine(scoped, adds, last, meal, scans) { (s, live, elsewhere), a, l, m, scan ->
+        val items = live.map { e ->
+            MealTray.Item(e.entry.id, e.items.joinToString(", ") { it.name }, e.kcal, e.items.singleOrNull()?.id)
+        }
         TrayUi(
             items,
             MealTray.summary(items),
@@ -114,6 +121,7 @@ class AddFlow(
             },
             m.first,
             m.second,
+            scan,
         )
     }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_MS), TrayUi())
 
@@ -159,9 +167,15 @@ class AddFlow(
         scope.launch {
             val entry = runCatching { food.get(event.entryId)?.entry }.getOrNull() ?: return@launch
             if (entry.logicalDay != (day ?: food.today())) return@launch
-            if (adds.value.none { it.entryId == event.entryId }) added(STEP_KEY, LogOutcome.Logged(event))
+            if (adds.value.none { it.entryId == event.entryId }) {
+                added(STEP_KEY, LogOutcome.Logged(event))
+                if (entry.source == app.kalil.core.model.FoodSource.BARCODE) scans.update { it + 1 } // FR-W62
+            }
         }
     }
+
+    /** 012 T630 (FR-W63, A-11): every entry the flow added — Food tints them for 2 s after „סיום“. */
+    fun addedIds(): Set<String> = adds.value.mapTo(LinkedHashSet()) { it.entryId }
 
     /** Tray ✕: a journaled delete; line 2 becomes „הוסר: <name> · בטל“. */
     fun remove(entryId: String) = scope.launch {

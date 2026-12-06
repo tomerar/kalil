@@ -71,6 +71,10 @@ fun AddFoodRoute(
     onManual: (MealSlot?, String?, String?) -> Unit = { slot, _, _ -> onMethod(CaptureMethod.MANUAL, slot) },
     /** 011 T609: „סיום“ / Back — leaves the flow to where it started (every item is already saved). */
     onDone: () -> Unit = onBack,
+    /** 012 T630 (FR-W63, A-11): „סיום“ / Back with the flow's entry ids — Food tints them for 2 s. */
+    onFinish: (Set<String>) -> Unit = { onDone() },
+    /** 012 T630 (FR-W60, A-32): a tray item to edit; null = the one entry editor sheet, hosted here. */
+    onEditItem: ((app.kalil.core.food.MealTray.Item) -> Unit)? = null,
 ) {
     // F1-57 (BUG-091): a step opened from here is the flow's until the flow leaves the back stack (a tab switch keeps
     // this view model, but logs on the other tab are not the flow's) — RX1: KalilApp's one watch ends it.
@@ -107,6 +111,10 @@ fun AddFoodRoute(
         onPauseOrDispose { }
     }
     val quickName = stringResource(R.string.quick_kcal_item)
+    // 012 T630 (FR-W60, A-32): a tray item opens the one editor — the item's for a one-item entry, the meal's for more.
+    val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    val editor = app.kalil.ui.food.EntryEditorHost(snackbar)
+    val scan = { step { onMethod(CaptureMethod.BARCODE, state.slot) } }
     AddFoodScreen(
         state,
         onBack,
@@ -138,12 +146,15 @@ fun AddFoodRoute(
         ),
         tray = tray,
         trayActions = TrayActions(
-            onDone = onDone,
+            onDone = { onFinish(viewModel.flow.addedIds()) },
             onRemove = viewModel.flow::remove,
             onUndo = viewModel.flow::undoLast,
             onSaveQuick = { quickSave = it },
+            onEdit = onEditItem ?: { item -> editor.open(item.entryId, item.itemId) },
+            onScanMore = scan,
         ),
         clearKey = logged,
+        snackbar = snackbar,
     )
 }
 
@@ -184,6 +195,8 @@ fun AddFoodScreen(
     trayActions: TrayActions = TrayActions(onDone = onBack),
     /** 011 T609: a new value clears the search field (after each log; ux §13.2). */
     clearKey: Int = 0,
+    snackbar: androidx.compose.material3.SnackbarHostState =
+        androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
 ) {
     state.step?.let { step ->
@@ -199,7 +212,6 @@ fun AddFoodScreen(
     }
     // 011 T609: Back leaves the flow like „סיום“ (to its origin, never to a step inside it).
     androidx.activity.compose.BackHandler(onBack = trayActions.onDone)
-    val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     state.dismissed?.let { name ->
         val text = stringResource(R.string.add_food_dismissed, name)
         val undo = stringResource(R.string.action_undo)
@@ -249,6 +261,15 @@ fun AddFoodScreen(
                         onQuery(it)
                     },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    // 012 T630 (FR-W61, A-31): the scanner from the field's end (48 dp); the method button went.
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { onMethod(CaptureMethod.BARCODE, state.slot) },
+                            modifier = Modifier.testTag(SEARCH_SCAN_TAG),
+                        ) {
+                            Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.search_scan_barcode))
+                        }
+                    },
                     placeholder = { Text(stringResource(R.string.add_food_search_kcal)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
@@ -294,9 +315,6 @@ fun AddFoodScreen(
                         highlighted = pasteHint.highlighted,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Method(Icons.Rounded.QrCodeScanner, R.string.capture_barcode) {
-                        onMethod(CaptureMethod.BARCODE, state.slot)
-                    }
                     Method(Icons.Rounded.Keyboard, R.string.capture_manual, Modifier.testTag("method-manual")) {
                         onMethod(CaptureMethod.MANUAL, state.slot)
                     }
@@ -307,6 +325,8 @@ fun AddFoodScreen(
         }
     }
 }
+
+const val SEARCH_SCAN_TAG = "add_search_scan"
 
 /** 007 FR-M10 (A-31): once per install — calories can be typed in the search. */
 @Composable

@@ -57,7 +57,7 @@ takes the recommended option, is logged in `ops/questions.md` ("assumed, to conf
   TalkBack (FR-W50…W55). Per 011 mockup 4. New Food goldens; SC-W5 tap test.
 
 ## Phase 5 — Add-flow details (D11-10)
-- [ ] **T630** Tray item edit (FR-W60), barcode icon in the field (FR-W61, keep the button if it is the only other door),
+- [x] **T630** Tray item edit (FR-W60), barcode icon in the field (FR-W61, keep the button if it is the only other door),
   „סרוק עוד“ (FR-W62), 2 s highlight on return with reduced-motion fallback (FR-W63). F63 cases re-run.
 
 ## Phase 6 — Corrupt-database protection (A-25)

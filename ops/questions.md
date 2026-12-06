@@ -1691,3 +1691,13 @@ show in place of the card).
    only the item (meal and time live in „כל הארוחה“); the photo shows on the first item row only; deleting the last
    item deletes the meal (A-9). Assumed: (a) as built. (b) Show meal/time in the item editor too. — status: assumed
    (a), to confirm.
+12. **The tray's editor (T630, FR-W60, A-32).** A tray item of a one-item entry opens Food's editor sheet on that item
+   (the T629 item editor: ×½ ×1 ×2, „כל הארוחה“), several items open the meal editor; both close back onto the tray.
+   Assumed: (a) the one sheet (P11). (b) A separate tray-only editor. — status: assumed (a), to confirm.
+13. **When „סרוק עוד“ shows (T630, FR-W62).** Only after a log of the flow whose source is the barcode (a product found
+   or typed on the scan screen); a miss saved through manual entry or a label is not a scan. A new scan restarts the
+   10 s. Assumed: (a) as built. (b) After any step. — status: assumed (a), to confirm.
+14. **The 2 s tint after „סיום“ (T630, FR-W63, A-11).** Back and ✕ leave like „סיום“ and tint too; the list scrolls to
+   the latest entry the flow added; a flow begun on home returns home with no tint. With reduce motion every Food tint
+   (a single log's too, DR-35) is static — no fade in or out. Assumed: (a) as built. (b) Tint only on „סיום“. — status:
+   assumed (a), to confirm.

@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -67,7 +68,7 @@ internal fun Meal(
     rows: MealRows,
     onCraving: (() -> Unit)? = null,
     pastDay: Boolean = false,
-    highlightEntryId: String? = null,
+    highlightIds: Set<String> = emptySet(),
     /** FT2-02: a day ahead — no per-meal "+" (anything added from there goes to today, the card says so). */
     aheadDay: Boolean = false,
     usual: UsualChipsActions = UsualChipsActions(),
@@ -162,7 +163,7 @@ internal fun Meal(
         section.entries.forEach { e ->
             if (e.itemRows) {
                 // 012 T629 (FR-W50, FR-W54): a multi-item meal reads as its items under one light label.
-                ItemRows(e, section.slot, rows, locked, undo, e.id == highlightEntryId)
+                ItemRows(e, section.slot, rows, locked, undo, e.id in highlightIds)
                 return@forEach
             }
             EntryRow(
@@ -199,7 +200,7 @@ internal fun Meal(
                     Modifier.kalilShared(
                         app.kalil.ui.navigation.SharedKeys.entry(e.id),
                     )
-                }.highlighted(e.id == highlightEntryId),
+                }.highlighted(e.id in highlightIds),
             )
         }
     }
@@ -521,16 +522,18 @@ internal class MealRows(
     }
 }
 
-/** DR-35: a soft tint behind the entry just logged; it fades in and out (a plain fade with reduce motion). */
+/** DR-35: a soft tint behind the entry just logged; it fades in and out (012 A-11: static with reduce motion). */
 @Composable
 internal fun Modifier.highlighted(on: Boolean): Modifier {
     val reduced = app.kalil.ui.theme.rememberReduceMotion()
-    val color by androidx.compose.animation.animateColorAsState(
-        if (on) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+    val target = if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    // 012 A-11: reduce motion = a static tint for the 2 s, no fade in or out.
+    val animated by androidx.compose.animation.animateColorAsState(
+        target,
         app.kalil.ui.theme.KalilMotion.fade(reduced),
         label = "highlight",
     )
-    return background(color, app.kalil.ui.theme.KalilShapeScale.medium)
+    return background(if (reduced) target else animated, app.kalil.ui.theme.KalilShapeScale.medium)
 }
 
 internal fun hhmm(min: Int) = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)

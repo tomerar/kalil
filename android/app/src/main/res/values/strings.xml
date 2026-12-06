@@ -2170,4 +2170,6 @@
     <string name="item_half_cd">Half of this item</string>
     <string name="item_as_logged_cd">This item as logged</string>
     <string name="item_double_cd">Twice this item</string>
+    <string name="search_scan_barcode">Scan a barcode</string>
+    <string name="tray_scan_more">Scan another</string>
 </resources>

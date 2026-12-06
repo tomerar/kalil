@@ -435,8 +435,8 @@ class F65HomeBudgetTest {
         until { rig.live().size == 3 }
         compose.waitUntilAtLeastOneExists(hasText("Logged 350 kcal"), 10_000)
         // The barcode step (the scan itself is the camera: device-only, ops/manual-tests.md J4)
-        compose.scrollTo("Barcode")
-        with(rig) { compose.onNodeWithText("Barcode").tap() }
+        // 012 A-31 (FR-W61): the scanner is the search field's icon (Add food's „ברקוד“ button went).
+        with(rig) { compose.onNodeWithContentDescription("Scan a barcode").tap() }
         until { at == At.BARCODE }
         barcodeVm!!.codeScanned("7290000066318")
         compose.waitUntilAtLeastOneExists(hasText("Log it"), 10_000)

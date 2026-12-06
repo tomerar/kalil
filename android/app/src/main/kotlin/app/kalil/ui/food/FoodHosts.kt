@@ -107,17 +107,20 @@ fun EntryEditorHost(
     return editor
 }
 
-/** DR-35 / F16 M1: the entry to scroll to once, and the one tinted for 2 s. */
+/** DR-35 / F16 M1: the entry to scroll to once, and the ones tinted for 2 s (012 A-11: a set). */
 @Stable
 class EntryFocus {
     var scrollTo by mutableStateOf<String?>(null)
         private set
-    var highlight by mutableStateOf<String?>(null)
+    var highlight by mutableStateOf<Set<String>>(emptySet())
         internal set
 
-    fun show(id: String) {
-        scrollTo = id
-        highlight = id
+    fun show(id: String) = show(setOf(id), id)
+
+    /** 012 T630 (FR-W63): Add food's „סיום“ — every entry the flow added is tinted; the list scrolls to [to]. */
+    fun show(ids: Set<String>, to: String? = ids.lastOrNull()) {
+        scrollTo = to
+        highlight = ids
     }
 
     fun scrolled() {
@@ -134,9 +137,9 @@ class EntryFocus {
 fun EntryEvents(viewModel: TodayViewModel, snackbar: SnackbarHostState): EntryFocus {
     val focus = remember { EntryFocus() }
     LaunchedEffect(focus.highlight) {
-        if (focus.highlight != null) {
+        if (focus.highlight.isNotEmpty()) {
             kotlinx.coroutines.delay(app.kalil.ui.theme.KalilMotion.HIGHLIGHT_MILLIS)
-            focus.highlight = null
+            focus.highlight = emptySet()
         }
     }
     val logged = stringResource(R.string.snack_logged)

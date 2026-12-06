@@ -2218,4 +2218,6 @@
     <string name="item_half_cd">חצי מהפריט</string>
     <string name="item_as_logged_cd">הפריט כפי שנרשם</string>
     <string name="item_double_cd">פי שניים מהפריט</string>
+    <string name="search_scan_barcode">סריקת ברקוד</string>
+    <string name="tray_scan_more">סרוק עוד</string>
 </resources>

@@ -62,8 +62,8 @@
  {
   "release": "1.9.2",
   "task": "T630 add-flow details",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "T630AddFlowDetailsTest 11 green x3; F63 re-run (T609AddFlowTest, T609AddFlowNavTest, F170, F65 J4) green; goldens add_food* re-recorded + add_food_scan_more x8"
  },
  {
   "release": "1.9.2",

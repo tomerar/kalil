@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,12 +45,17 @@ import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.isolate
 import app.kalil.ui.today.slotName
 
-/** The tray's actions: „סיום“, ✕ on an item, line 2's „בטל“ and (after quick calories) „שמור לאוכל שלי“. */
+/**
+ * The tray's actions: „סיום“, ✕ on an item, line 2's „בטל“ and (after quick calories) „שמור לאוכל שלי“; 012 T630: a tap
+ * on an item edits it (FR-W60, A-32) and „סרוק עוד“ opens the scanner again (FR-W62).
+ */
 class TrayActions(
     val onDone: () -> Unit = {},
     val onRemove: (String) -> Unit = {},
     val onUndo: () -> Unit = {},
     val onSaveQuick: (Double) -> Unit = {},
+    val onEdit: (app.kalil.core.food.MealTray.Item) -> Unit = {},
+    val onScanMore: () -> Unit = {},
 )
 
 /**
@@ -69,6 +75,8 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
         modifier = modifier.fillMaxWidth().imePadding().testTag(TRAY_TAG),
     ) {
         Column(Modifier.navigationBarsPadding().animateContentSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            // FR-W62: the tray's first action, on its own line (the meal's line stays whole at 200 %).
+            if (summary != null) ScanMore(tray.scan, actions.onScanMore)
             if (summary != null) {
                 val line = pluralStringResource(
                     R.plurals.tray_line,
@@ -105,18 +113,26 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 tray.items.forEach { item ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            item.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            "${formatNumber(item.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        // 012 T630 (FR-W60, A-32): one tap on the item edits it; ✕ stays.
+                        Row(
+                            Modifier.weight(1f).heightIn(min = 48.dp).testTag(TRAY_ITEM_TAG).clickable(
+                                onClickLabel = stringResource(R.string.action_edit),
+                            ) { actions.onEdit(item) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                item.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "${formatNumber(item.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         IconButton(onClick = { actions.onRemove(item.entryId) }) {
                             Icon(Icons.Rounded.Close, stringResource(R.string.tray_remove, item.name))
                         }
@@ -134,6 +150,25 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                 }
             }
         }
+    }
+}
+
+/** 012 T630 (FR-W62): „סרוק עוד“ leads the tray for 10 s after each scan the flow logged ([scan] > 0 changed). */
+@Composable
+private fun ScanMore(scan: Int, onScanMore: () -> Unit) {
+    if (scan <= 0) return
+    var shown by androidx.compose.runtime.remember(scan) { mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(scan) {
+        kotlinx.coroutines.delay(SCAN_MORE_MILLIS)
+        shown = false
+    }
+    if (!shown) return
+    androidx.compose.material3.FilledTonalButton(
+        onClick = onScanMore,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(TRAY_SCAN_MORE_TAG),
+    ) {
+        Icon(Icons.Rounded.QrCodeScanner, null)
+        Text(stringResource(R.string.tray_scan_more), maxLines = 1, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
@@ -174,3 +209,8 @@ private fun LastChange(change: TrayChange, actions: TrayActions) {
 
 const val TRAY_TAG = "meal_tray"
 const val TRAY_LAST_TAG = "meal_tray_last"
+const val TRAY_ITEM_TAG = "meal_tray_item"
+const val TRAY_SCAN_MORE_TAG = "meal_tray_scan_more"
+
+/** FR-W62: how long „סרוק עוד“ stays after a scan. */
+const val SCAN_MORE_MILLIS = 10_000L

@@ -82,7 +82,7 @@ class TodayPolishUiTest {
         var opened: String? = null
         compose.setContent {
             KalilTheme {
-                app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, highlightEntryId = "e1", onOpenEntry = {
+                app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, highlightIds = setOf("e1"), onOpenEntry = {
                     opened =
                         it.id
                 })

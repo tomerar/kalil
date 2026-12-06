@@ -8,8 +8,11 @@ object MealTray {
     /** One add of the flow: the row it came from ([key]: a food id, a bank link, "quick", "repeat") and its entry. */
     data class Add(val key: String, val entryId: String)
 
-    /** A live item of the flow, as the tray lists it. */
-    data class Item(val entryId: String, val name: String, val kcal: Double)
+    /**
+     * A live item of the flow, as the tray lists it. [itemId]: the entry's only item (012 A-32: a tap opens the item
+     * editor); null = an entry of several items (a tap opens the meal editor).
+     */
+    data class Item(val entryId: String, val name: String, val kcal: Double, val itemId: String? = null)
 
     data class Summary(val count: Int, val kcal: Int)
 

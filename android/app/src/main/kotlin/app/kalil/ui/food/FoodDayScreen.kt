@@ -87,12 +87,21 @@ fun FoodDayRoute(
     /** Review › "Enter manually" and the change bar's „פתח“ open this meal's editor here. */
     editRequest: String? = null,
     onEditRequestHandled: () -> Unit = {},
+    /** 012 T630 (FR-W63): the entries Add food's flow added — tinted for 2 s once, then handled. */
+    highlightRequest: List<String>? = null,
+    onHighlightHandled: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val editor = EntryEditorHost(snackbar, editRequest, onEditRequestHandled)
     val focus = EntryEvents(viewModel, snackbar)
+    LaunchedEffect(highlightRequest) {
+        highlightRequest?.let {
+            if (it.isNotEmpty()) focus.show(it.toSet())
+            onHighlightHandled()
+        }
+    }
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val allSelected by viewModel.allPicked.collectAsStateWithLifecycle()
     val usualChips by viewModel.usualChips.collectAsStateWithLifecycle()
@@ -151,7 +160,7 @@ fun FoodDayRoute(
         allSelected = allSelected,
         focusEntryId = focus.scrollTo,
         onFocused = focus::scrolled,
-        highlightEntryId = focus.highlight,
+        highlightIds = focus.highlight,
         snackbar = snackbar,
     )
     if (calendarSheet) app.kalil.ui.diary.PastDaysRoute(onDismiss = { calendarSheet = false })
@@ -221,7 +230,7 @@ fun FoodDayScreen(
     allSelected: Boolean = false,
     focusEntryId: String? = null,
     onFocused: () -> Unit = {},
-    highlightEntryId: String? = null,
+    highlightIds: Set<String> = emptySet(),
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val past = state.dayOffset > 0
@@ -295,7 +304,7 @@ fun FoodDayScreen(
                         rows,
                         onCraving.takeIf { craving },
                         pastDay = past,
-                        highlightEntryId = highlightEntryId,
+                        highlightIds = highlightIds,
                         aheadDay = ahead,
                         usual = usual.copy(ui = usual.ui?.copy(chips = chips)),
                         onCopyToToday = copyToToday(state, section, entryActions).takeIf { past },
