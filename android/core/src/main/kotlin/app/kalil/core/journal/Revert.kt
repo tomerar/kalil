@@ -67,6 +67,9 @@ object Revert {
     ): RevertPlan {
         val touchedSince = touchedSince(group, later)
         // F1-15 (H1-4): library rows only = a My foods edit — his definition is content, checked like a row.
+        // Assumption: only the My foods editor journals DELTA rows with no ROW beside them (a log's use-count bump
+        // always comes with its entry's ROW). A future writer of DELTA-only groups needs its own role, or its Undo
+        // would be refused whenever the counter moved since.
         val ownEdit = group.none { it.role == Role.ROW }
         val changed = mutableListOf<RowKey>()
         val writes = mutableListOf<RowWrite>()
