@@ -250,7 +250,7 @@ Goes into design-system §P with D-86.
 | Next action „צלם את <ארוחה>“ → Snap in Claude | Next-step „רשום <ארוחה>“ → Add food, „צלם ב-Claude“ as a small extra when Claude is installed (round 5 Q3); Food card „+ הוסף“ → Claude split row; Food FAB long-press | 1 → 1 (extra) / 2; launcher shortcut 0 |
 | Next action `LogMissed(slot)` „רשום <ארוחה>“ | Next-step card, same rule; action = Add food for that slot | 1 → 1 |
 | Next action `FastClosesSoon`, `DrinkWater`, `ClaudeNudge`, `Yesterday` (+ lapse card), `SuggestLifeMode` | Next-step card, unchanged (while one of these is the next step the usual is not on home, A-9) | 1 → 1 |
-| Avatar menu: Settings, Life mode, Coach, My foods | ⚙ on the Today top bar; Life mode: header chip when on + More; Coach → More › Claude; My foods → More | 1 → 1; 2 → 2 |
+| Avatar menu: Settings, Life mode, Coach, My foods | ⚙ on the Today top bar; Life mode: header chip when on + More; Coach → More › Claude; My foods → More. **As built (1.9.0/1.9.1, drift D191-09):** the avatar menu stays on home as a second way (P8) and is life mode's only entry; More has no life-mode row (questions 2026-12-05 #2, assumed (a), owner to confirm) | 1 → 1; 2 → 2 |
 | Life-mode chip on the header | Today top bar when a mode is active | 1 → 1 |
 | Consistency chip „השבוע: X מתוך Y“ + sheet (D-77) | Hero | 1 → 1 |
 | Rings legend (tap) + day timeline (long-press ring) | Hero, unchanged | same |
