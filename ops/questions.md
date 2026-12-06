@@ -1785,3 +1785,8 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     the medication glyph wiring and the icon screenshot tests. The blink frame (`icon-foreground-blink.png`) is not
     exported yet — T644 adds it to the script with its overlay. (a) As done. (b) Keep the aperture until T644. — status:
     assumed (a), to confirm.
+13. **Medium/high contrast in the brand theme (T642, A-9).** The brand surfaces (cream / night) and the ink primary hold
+    at every contrast level; the exact mint container and cream onPrimary are the standard level's. Medium/high keep
+    Material's generated pairs, which are stronger for text (tested ≥ standard), but M3's medium container pairs sit at
+    ~5:1 (AA) instead of standard's ~8:1. (a) As done. (b) Force the standard container pairs at every level. — status:
+    assumed (a), to confirm.

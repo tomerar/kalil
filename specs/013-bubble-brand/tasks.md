@@ -34,7 +34,7 @@
 ## Phase 1 — look
 - [x] **T641 Assets.** Write `android/scripts/export_bubble.py` (plan §1) and run it. Commit the outputs and delete the old vector drawables and the launcher colour. Check the size budget (SC-B5).
   *Done: 52 WebP files, 372,594 bytes (APK entries +370,122 bytes); `export_bubble.lock.json` + `T641BubbleAssetsTest`.*
-- [ ] **T642 Theme.**
+- [x] **T642 Theme.** *Done: gen-colors.mjs brand (A-9), ThemeQualityTest +3, 740 KALIL goldens re-recorded.*
   - Brand colours in `Color.kt`; the KALIL scheme in light and dark (FR-B06).
   - `ThemeContrastTest` covers all five themes at AA.
   - The data-colour separation test is unchanged and green.

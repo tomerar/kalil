@@ -110,8 +110,8 @@
  {
   "release": "1.9.3",
   "task": "T642 theme",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "gen-colors.mjs brand → 6 kalil schemes (others byte-identical); ThemeQualityTest 7/7 (+3 brand, mint-not-text, medium/high ≥ standard); 740 goldens re-recorded + reviewed"
  },
  {
   "release": "1.9.3",

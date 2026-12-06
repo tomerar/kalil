@@ -3666,3 +3666,15 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   export, outputs byte-identical to the lock, no stray brand asset / launcher colour, densities + alpha slate + budget,
   A-29 kinds) red (no lock/assets) → green; `T492AppLabelTest` slate check now compares the alpha's and the daily
   app's background WebPs and the monochrome ref is `@mipmap/` (FR-B01: the colour layer became the gradient) — 3/3 green.
+- T642 theme (FR-B06, A-9, F73): the brand lives in `android/tools/gen-colors.mjs` (`BRAND` ink/cream/mint/night;
+  KALIL seed = ink, neutrals from each mode's surface hue — cream by day, night by night); regenerated `Color.kt` (+
+  `BrandInk/BrandCream/BrandMint/BrandNight`) and `KalilSchemes.kt` — only the six `kalil*` schemes changed, Forest/
+  Ocean/Sunset/Mono byte-identical, `KalilDataColors.kt` untouched. Light: surface/background cream and primary ink at
+  every contrast level; standard: onPrimary cream, primaryContainer mint, onPrimaryContainer ink. Dark: surface night;
+  standard primary mint / onPrimary ink. Medium/high keep their generated stronger pairs. `ThemeQualityTest` +3 (brand
+  roles in all six schemes and the v1 `KalilLightColors/KalilDarkColors` names; "mint never text on cream": mint/cream
+  1.29:1 and no Kalil light text role is mint, each ≥ AA on cream; medium/high never weaker than standard for the text
+  pairs) red (no brand tokens) → green 7/7; F14_G2/G3 and the data-colour tests unchanged and green. Container pairs
+  in medium contrast are M3's (AA, not ≥ standard — question #13). Goldens: 740 Kalil-theme PNGs re-recorded (the
+  other-theme 8 unchanged), reviewed as contact sheets light/dark/he/en/200 %: cream surfaces, ink buttons, mint
+  containers, night dark; no clipping or layout change.
