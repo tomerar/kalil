@@ -3456,3 +3456,40 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   tests) — point F113 at `AddFlowSteps.left()` and drop or mark `stepsClosed()` test-only; (S4) reword the KDoc note
   "the KClass lookup reads it one change late" (KalilApp.kt:280) or cite it; a 306.6 → 307 assertion for
   `TodayViewModel.plannedKcal` / HabitCards; a KDoc line that `AddFlowSteps` is process-wide.
+- QA-21 gate stability (2026-12-06; test code + the test task's timeout only — no production change, no assertion
+  weakened, nothing skipped, no timeout raised as a fix). Machine: 4 CPUs, one Gradle build, `--max-workers=2`.
+  - T473 F33_G1 red: reproduced under load (`app.kalil.qa.*`, 6 `yes` hogs: 1 of 2 runs; alone 10/10 green even with
+    4 hogs). The failing wait is the OFF Snap's `waitClock { opened.size == 1 }` (:181), not the Send — the UI dump
+    showed „Did it work?“ still open on Food and events SNAP_TAP, SOURCE_PICK, HANDOFF_SENT, ANSWER_IMPORTED, SAVED.
+    Root cause (test-only): the first import read `local.handoffAskPending()` to decide whether to answer the
+    question, but the app stores the send (HANDOFF_SENT + „ask at the next import“) on Dispatchers.IO after the share
+    (`SnapLoop.handoffSent`); under load the read came first, the answer was skipped, the import then asked (A-15),
+    the dialog stayed up and the next Snap was rightly ignored behind it (KalilApp's `askWorked` guard). Not a user
+    race: he is in Claude far longer than that write. Fix: wait for the stored send after the share (`sendStored()`),
+    and `importAndConfirm(asks = …)` says which import asks (ON: must ask; OFF: asserts it does not).
+  - T473 green: 10/10 consecutive runs of `app.kalil.qa.*` (475 tests each) under 6 `yes` hogs, T473 8/8 every run.
+  - Step A timeout red (run 2 of the last double gate): a real hang, caught with `CI=true` started-logging + jstack —
+    T610AreasTest „D21 R4 …“ parked at :101 `runBlocking { weights.logToday(81.6) }` on the Robolectric main thread,
+    every other thread idle, load 0.04. Root cause (test-only): the editor's Delete (`viewModelScope`, Main) holds
+    `WeightRepository.writeLock` until it resumes on Main after its commit; `eventually` saw the committed
+    `deletedAt` in that window, and the runBlocking write blocked Main while waiting for the lock — a deadlock
+    (production has no runBlocking). A probe (Main-launched delete, commit seen without idling Main, then a
+    runBlocking write) hung deterministically; with the write off Main while Main idles it finished. Fix: `offMain {}`
+    in T610 (the write runs on IO, `compose.eventually` idles Main until it is done). Same shape searched: the other
+    test-side Weight/Water writes (ChangeBarViewModelTest, T604) follow no app-launched write. T610 10/10 under 6 hogs.
+  - Found on the way (full runs under load / at 08:14 UTC): F07_M5 „Keep mine …“ (TimeoutCancellation, once in 10
+    stressed qa runs): `conflict = true` and `saving = false` are two updates that run on Room's thread under the
+    test's Unconfined Main, so a Keep mine sent between them found the save still running and did nothing → waits
+    for the conflict as the sheet shows it (`awaitConflict`: conflict, not saving); 10/10 under 6 hogs. F01 J1 (en +
+    he) red at 08:14 UTC, deterministic in the breakfast window: home's lazy list starts with the „Breakfast time“
+    card, the area cards are below the fold and not composed → each card is scrolled to before `assertExists`; green
+    at 08:16 (inside the window). T608 J15 (once): `bar("Copy")` found no selection bar after the move — the second
+    selection now starts once the screen shows the move (both rows under Dinner, bar on the move; B41 shape) and
+    asserts „2 selected“ as the first one did; 10/10 under 6 hogs. (T608's root cause is inferred, not reproduced.)
+  - Suite timing (no hang, `--rerun-tasks`, CI=true): `:app:testDebugUnitTest` alone 2109 tests in 10m52s of test
+    time (13m59s build incl. recompiles), slowest class F41CloseDaySheetTest 48.5 s, slowest test 10.4 s; step A
+    shape (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest`, lint next to the tests) test task
+    10m57s / 10m52s (lintAnalyzeDebug 3m46s–4m06s), step total 15m35s. The task timeout goes 15 → 30 min
+    (infrastructure: it guards against hangs; the measured ~11 min run had ~4 min margin, which load ate once).
+  - Final step A on the fixed tree: green — :app 2109 (0 failed, 1 skipped), ktlintCheck + detekt + lint green.
+    Schema 6, backup format 4, goldens untouched.

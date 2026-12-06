@@ -322,8 +322,9 @@ val syncRobolectricJars by tasks.registering(Sync::class) {
 tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricJars)
     // A hung test fails the build instead of blocking CI for 45 min; on CI each test's start is logged
-    // so the culprit is visible.
-    timeout.set(Duration.ofMinutes(15))
+    // so the culprit is visible. QA-21 (2026-12-06): 30, not 15 — on the 4-CPU build machine the 2109-test
+    // task takes ~11 min (10m52s measured, lint alongside; no test over 11 s), leaving 15 min too little margin.
+    timeout.set(Duration.ofMinutes(30))
     if (System.getenv("CI") == "true") {
         testLogging { events("started", "failed", "skipped") }
     }
