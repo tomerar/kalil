@@ -49,7 +49,7 @@ Navigation rules:
    under the hero (1.8).
 3. **Next step card:** the 1.8 `NextActionHero`, unchanged rules (`TodayRules.nextAction`), one tonal button. The
    owner values these prompts; don't weaken them. When a meal is due: „כרגיל: <name> · kcal“ (1 tap) + „משהו אחר“
-   (→ Add food). From 14:00 with no meal due: „בא לי לנשנש“ (the 1.8 craving flow).
+   (→ Add food). From 14:00 with no meal due: „בא לי לנשנש“ (the 1.8 craving flow). On a closed day see §14 (1.9.1).
 4. **Area cards**, equal weight, fixed order: Food · Water · Weight · Movement · Medication (only when the module is
    on). See §2.2.
 5. **Status line** (only when there is something): „2 דברים לראות ›“ → Status sheet (§2.4).
@@ -352,5 +352,10 @@ arrow is announced as disabled.
   move/copy into the closed day. A notification or widget action writes nothing in the background; its question
   shows the next time Kalil opens **while the phone still keeps it in memory**, else he taps the action again
   (owner (a) 2026-12-04, drift D11-16).
-- Plain water, weight and movement are never locked; a drink with calories locks like food (owner 2026-12-04).
+- Plain water, weight and movement are never locked; a drink with calories locks like food (owner 2026-12-04). A
+  widget or tile cup with calories on a closed day writes nothing and posts „היום סגור, אז המשקה לא נשמר…“
+  (`drink_not_saved_day_closed`); its tap opens Kalil (1.9.1, F1-61, drift D191-03).
+- The next-step card on a closed day (`TodayRules`, 1.9.1 F1-62, drift D191-10): no meal ask („כרגיל“, „רשום
+  <ארוחה>“, „בא לי לנשנש“) and no fasting heads-up (both invite eating); the life-mode suggestion stays. Questions
+  2026-12-05 #11 (option (b) would keep the fasting-window heads-up).
 - Reopen, then add, then close again works as in 008; undoing the close or the reopen goes through the bar.

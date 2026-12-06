@@ -292,6 +292,6 @@ Bug fixes and removals only — no new feature. Each commit traces to `ops/finis
 
 - [x] **T615** v1.9.1 finish: fixes **F1-00…F1-65** (with F1-24b and F1-40a…F1-40i) from the finish QA, the fresh
   review (R1–R10) and the 1.9.1 drift report (D191-03, -08, -10, -12); ponytail cuts **PT-01…PT-10**; test-stability
-  commits **QA-3…QA-9**; doc alignment **DOC-01…DOC-09** (drift D191-01…D191-18,
+  commits **QA-3…QA-9**; doc alignment **DOC-01…DOC-11** (drift D191-01…D191-18,
   `docs/reviews/2026-12-06_1.9.1-drift-report.md`). Evidence: `ops/qa/finish-1.9.1.json`, `ops/build-log.md` › v1.9.1
   (finish). Open owner questions: `ops/questions.md` 2026-12-05 #1–#11.
