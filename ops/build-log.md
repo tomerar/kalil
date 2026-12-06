@@ -3514,3 +3514,10 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
   sent as a chat file; Hebrew report with a 15-minute phone test sent.
 - One AskUserQuestion round (four groups covering `ops/questions.md` 2026-12-05 #1–#14): the owner took (a), the
   recommended option, on every one — nothing to change; recorded as answered in `ops/questions.md`.
+- **v1.9.1 closed** (merged to main 6ade5b0; beta 1.9.1-beta.115; next run number 116).
+
+## v1.9.2 (012)
+Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.json` (1.9.2 + 1.9.3 in one run).
+- Conflict logged (STEP 0 input): T631/T632 "prune to 3" vs the owner's 2026-12-06 answer to 1.9.1 question #4 (keep
+  every restore-safety copy) → the safer reading: nothing in `restore-safety/` or `corrupt/` is pruned automatically
+  (`ops/questions.md` › v1.9.2).

@@ -1,0 +1,182 @@
+[
+ {
+  "release": "1.9.2",
+  "task": "T620 STEP 0",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T621 core WatchWorkouts",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T622 core SleepNight+SleepLine",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T623 HC workouts reader+import",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T624 Settings/Movement UI",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T625 imported rows mark + counts",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T626 MovementAlarms import-first",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T627 HC sleep + settings + SC-W3",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T628 home sleep line",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T629 Food item rows",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T630 add-flow details",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T631 corrupt DB SafeOpenHelperFactory",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T632 Auto Backup exclusions + preserveExisting",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T633 QA F66-F70",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T634 reviews",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.2",
+  "task": "T635 release 1.9.2 + beta",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T640 STEP 0",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T641 assets export",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T642 theme",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T643 KalilBubble",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T644 icon splash notifications",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T645 placements",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T646 core early weeks + activity default",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T647 safety check",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T648 about pages",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T649 what's new + consistency",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T650 QA F71-F76",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T651 reviews",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "1.9.3",
+  "task": "T652 release 1.9.3 + beta",
+  "status": "todo",
+  "evidence": ""
+ },
+ {
+  "release": "all",
+  "task": "final question round + tell owner to press Run workflow",
+  "status": "todo",
+  "evidence": ""
+ }
+]
