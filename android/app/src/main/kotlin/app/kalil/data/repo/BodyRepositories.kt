@@ -46,24 +46,22 @@ class WaterRepository
 
         /** Logs [ml] now; returns the new entry id (for undo). */
         suspend fun add(ml: Int): String = changes.record {
-            val id = DayClock.newId()
-            dao.upsert(newEntry(id, ml))
-            id
-        }
-
-        private suspend fun newEntry(id: String, ml: Int): WaterEntryEntity {
             require(ml in 1..MAX_ML_PER_ENTRY) { "ml out of range: $ml" }
+            val id = DayClock.newId()
             val s = clock.stamp()
-            return WaterEntryEntity(
-                id,
-                s.epochMillis,
-                stamps.stamp(),
-                null,
-                s.epochMillis,
-                s.tzOffsetMin,
-                s.logicalDay,
-                ml,
+            dao.upsert(
+                WaterEntryEntity(
+                    id,
+                    s.epochMillis,
+                    stamps.stamp(),
+                    null,
+                    s.epochMillis,
+                    s.tzOffsetMin,
+                    s.logicalDay,
+                    ml,
+                ),
             )
+            id
         }
 
         suspend fun softDelete(id: String) = changes.record {
