@@ -3268,3 +3268,5 @@ removes `kalil-beta.apk` and points README.txt to Releases › Latest (never for
 - F1-52 green: Format.kt `signedRun`/`signedLtr`; signedKg, HomeCards weight trend, WeeklySummaryCard trend use it;
   N-11 (SignedKgRtlTest) asserts the LRM form; qa.*, ui.today.*, ui.progress.*, ui.story.* green; goldens
   byte-identical (the LRM is zero-width). Device check: manual-tests › QA pass 1.9.1 finish — Phase 5 › P5-06.
+- F1-53 (P5-09, BUG-086): not reproduced — the FAB shows only with DayFooter, whose 96 dp bottom clears it. Guard
+  P509FoodFabClearanceTest (2) green; mutation (96 → 16 dp) turns the 200 % case red. No code change.

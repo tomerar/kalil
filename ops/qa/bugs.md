@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-086 Food's list end under the FAB (P5-09) — S4 — status: not reproduced (guard test added)
+Flow: T608 Food area, FR-H05 FAB (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5 review P5-09)
+Steps: Food → scroll to the end (100 % and 200 % text).
+Expected: the last control („סגור את היום“) sits above the FAB.
+Actual: not reproduced. The reviewer read the LazyColumn's `contentPadding(bottom = 16.dp)` (FoodDayScreen.kt:257),
+but the FAB shows exactly when the day footer does (`!ahead && !locked`), and the footer carries `bottom = 96.dp`
+(DayFooter); a selection's bars pad the list themselves.
+Fix: none; guard test P509FoodFabClearanceTest (100 % and 200 %: scrolled to the end, „Close the day“'s bottom ≤ the
+FAB's top) — mutation-checked: with the footer's 96 dp cut to 16 dp the 200 % case fails.
+
 ### BUG-085 A signed kg in Hebrew could read „0.4- ק״ג“ — S3 — status: fixed (device check in manual-tests)
 Flow: F04 weight/progress, home Weight card, weekly review, he pass (shapes: edge)  ·  Build: 1.9.1 finish (Phase 5
 review P5-06)
