@@ -37,7 +37,6 @@ import app.kalil.ui.components.MetricTile
 import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.ProgressRow
 import app.kalil.ui.components.ProposalCard
-import app.kalil.ui.components.TripleRings
 import app.kalil.ui.theme.KalilTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,10 +55,28 @@ class ComponentsScreenshotTest {
     fun ringsAndTiles() = captureMatrix("components_rings") {
         Gallery {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TripleRings(0.66f, 0.5f, 0.2f)
                 // 008 FR-E61: the consistency chip replaced the logging streak chip here.
                 app.kalil.ui.today.ConsistencyChip(app.kalil.core.day.WeekCount(3, 3, lastWeek = false), {})
             }
+            // 014 T666 (FR-V20, A-3): the ring cluster replaced the three small rings — calories + protein.
+            app.kalil.ui.components.RingCluster(
+                app.kalil.ui.components.CalorieRingUi(0.58f, 820, "kcal left", "820 kcal left"),
+                listOf(
+                    app.kalil.ui.components.MacroRingUi(
+                        "Protein",
+                        85,
+                        140,
+                        "85/140 g",
+                        "Protein 85 of 140 grams",
+                        KalilTheme.data.protein,
+                        KalilTheme.area.water.track,
+                    ),
+                ),
+            )
+            app.kalil.ui.components.RingCluster(
+                app.kalil.ui.components.CalorieRingUi(1.06f, 120, "kcal over the target", "120 over"),
+                emptyList(),
+            )
             KalilRing(0.58f, "820", "kcal", "1,130 / 1,950", "820 kcal left")
             KalilRing(1.08f, "+150", "kcal", "2,100 / 1,950", "150 over", size = 140.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

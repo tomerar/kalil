@@ -2,6 +2,31 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-136 At 200 % the hero ring showed „kcal“ — „left“ fell out of the ring — S2 — status: verified
+Flow: F78 / FR-V20 (shape: edge — 200 % font)  ·  Build: 1.9.4 T666 (golden review, `today_lunch_*_200pct`)
+Steps: font size 200 %, Today.  Expected: „820 / kcal left“ whole inside the ring (FR-V02: captions ≥ 12 sp).
+Actual: the caption's 12 sp floor was applied after the font scale (12 × 2 on screen, past the ring's 1.3× cap) and
+bodyMedium's fixed 20 sp line height stayed 20 × 2, so „kcal left“ wrapped and its second line was cut off.
+Fix: `KalilRing` floors the caption at 12 sp as seen at his font size within the ring's cap (`MIN_TEXT_SP * cap`), and
+the caption's line height follows its size. Evidence: `T666RingClusterTest` 200 % (native graphics) „kcal left“ had
+visual overflow → none; the FR-V02 source check asserts the floor.
+
+### BUG-135 A widget cold start ran out its 3 s Snap wait while the rings counted up — S3 — status: verified
+Flow: F37 / V1-01 (shape: interruption — widget or reminder cold start without window focus)  ·  Build: 1.9.4 T666
+Steps: start Snap from the widget (Kalil has no window focus yet, so the clipboard is hidden).  Expected: nothing is
+decided before focus.  Actual: the new rings' fill and count-up ran in the unfocused window and took frame time out of
+the 3 s wait, so „Not now — open Claude“ could show before focus (1 of 2 runs alone; full run red).
+Fix: an unfocused window shows the rings' value at once (as under reduce motion); the motion plays only where he can
+see it. Evidence: `T460SnapAppTest` V1-01 red in the T666 full record run and 1 of 2 alone → green 3 of 3 and full run.
+
+### BUG-134 The new rings filled under the cold-start blink, and the blink was never seen — S3 — status: verified
+Flow: F71 G4 (shape: first-time — launcher cold start)  ·  Build: 1.9.4 T666 (full record run)
+Steps: onboarded app, start Kalil from the launcher.  Expected: the bubble blinks once over Today, then Today's rings
+fill in front of him (A-14, FR-V20).  Actual: the ring cluster's fill and count-up ran under the blink's ink, so he never
+saw them fill, and the frames they kept busy ran the whole blink before Today was first idle (no blink observed).
+Fix: `RingCluster` and its macro rings wait at 0 while `LocalColdStartBlinking` is true and fill once the blink is over.
+Evidence: `T644ColdStartAppTest` F71_G4 red on the T666 draft (no blink within 10 s; green on the T665 tree) → green.
+
 ### BUG-133 At 200 % the selected tab's name wrapped one letter per line — S2 — status: verified
 Flow: F77 E1 (shape: edge — 200 % font)  ·  Build: 1.9.4 T664 (golden review, `change_bar_docked_*_200pct`)
 Steps: font size 200 %, any tab.  Expected: the floating pill shows the selected tab's name on one line, whole; the

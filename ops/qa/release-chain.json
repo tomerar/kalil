@@ -224,7 +224,8 @@
  {
   "release": "1.9.4",
   "task": "T666",
-  "status": "todo"
+  "status": "done",
+  "evidence": "RingCluster + hero card (A-2/A-3/A-4); T666RingClusterTest 13; BUG-134..136; 116 goldens; verify 2605/0 failed/1 skipped, core 1045"
  },
  {
   "release": "1.9.4",

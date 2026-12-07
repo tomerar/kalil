@@ -23,10 +23,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import app.kalil.ui.theme.KalilMotion
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.theme.rememberReducedMotion
@@ -51,10 +54,18 @@ fun KalilRing(
     strokeWidth: Dp = 16.dp,
     /** Today's hero ring: the number is displayMedium, not scaled by the ring size (DR-B08). */
     hero: Boolean = false,
+    /** 014 T666: the area's track (`KalilTheme.area.*.track`); the 1.9.3 neutral track by default. */
+    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    /** 014 T666: the hero number's style (`KalilTheme.type.heroNumber`), font scale capped so it stays ≤ 56 sp. */
+    heroStyle: TextStyle? = null,
+    /** 014 T666: false when the caller animates [progress] itself (the ring cluster's fill from 0 on open). */
+    animate: Boolean = true,
 ) {
     val reduced = rememberReducedMotion()
-    val animated by animateFloatAsState(progress.coerceAtLeast(0f), KalilMotion.ringFill(reduced), label = "ring")
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val target = progress.coerceAtLeast(0f)
+    val spring by animateFloatAsState(target, KalilMotion.ringFill(reduced), label = "ring")
+    val animated = if (animate) spring else target
+    val track = trackColor
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         modifier = modifier.size(size).clearAndSetSemantics { this.contentDescription = contentDescription },
@@ -63,13 +74,19 @@ fun KalilRing(
         Canvas(Modifier.matchParentSize()) {
             drawProgressRing(animated, color, overflowColor, track, strokeWidth.toPx(), rtl)
         }
+        // 014 T666: a small macro ring carries no text of its own (its name and grams sit beside it).
+        if (value.isEmpty() && unit.isEmpty() && caption.isEmpty()) return@Box
         // Text inside a fixed-size ring scales with the ring and caps font scaling at 1.3×, so the
         // hero number never wraps or clips even at 200% font (§4); TalkBack reads the full sentence.
         val fontScale = LocalDensity.current.fontScale
         val cap = minOf(fontScale, MAX_RING_FONT_SCALE) / fontScale
         val factor = (size / 200.dp) * cap
         // DR-B08: the hero number is displayMedium (45/52, design-system v2 §H), font scale capped at 1.3×.
-        val valueStyle = if (hero) {
+        val valueStyle = if (hero && heroStyle != null) {
+            // FR-V20: the hero number grows with the font to 56 sp at most (40 × 1.4).
+            val heroCap = minOf(fontScale, MAX_HERO_NUMBER_SP / heroStyle.fontSize.value) / fontScale
+            heroStyle.copy(fontSize = heroStyle.fontSize * heroCap)
+        } else if (hero) {
             MaterialTheme.typography.displayMedium.let { it.copy(fontSize = it.fontSize * cap) }
         } else {
             MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * factor) }
@@ -79,7 +96,18 @@ fun KalilRing(
             val scaled = it.fontSize * factor
             it.copy(fontSize = if (scaled < it.fontSize) it.fontSize else scaled)
         }
-        val captionStyle = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * factor) }
+        // 014 T666 (FR-V02): the caption scales with the ring but never below 12 sp — not even to fit (autosize floor).
+        // The floor is 12 sp as he sees it at his font size, capped like the ring's text (1.3×): at 200 % 12 × 1.3 on
+        // screen, not 12 × 2 (that pushed „kcal left“ out of the ring).
+        val floorSp = MIN_TEXT_SP * cap
+        val captionStyle = MaterialTheme.typography.bodyMedium.let {
+            val scaled = it.fontSize * factor
+            // The line height follows the size (bodyMedium's 20 sp stayed 20 × font scale and overflowed the ring).
+            it.copy(
+                fontSize = if (scaled.value < floorSp) floorSp.sp else scaled,
+                lineHeight = (it.lineHeight.value / it.fontSize.value).em,
+            )
+        }
         // N-12: an inner margin past the stroke, so "1,950 / 1,130" never touches it at 200 % text. FT-19: at least the
         // square that fits inside the circle — the caption sits low, where the ring curves in.
         Column(
@@ -133,7 +161,9 @@ fun KalilRing(
                 modifier = if (hero && large) Modifier.padding(horizontal = RING_TEXT_MARGIN) else Modifier,
                 maxLines = if (hero) HERO_CAPTION_LINES else 2,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                    minFontSize = captionStyle.fontSize * MIN_CAPTION_SHRINK,
+                    minFontSize = (captionStyle.fontSize * MIN_CAPTION_SHRINK).let {
+                        if (it.value < floorSp) floorSp.sp else it
+                    },
                     maxFontSize = captionStyle.fontSize,
                 ),
             )
@@ -144,6 +174,12 @@ fun KalilRing(
 private const val MAX_RING_FONT_SCALE = 1.3f
 private const val MIN_HERO_SHRINK = 0.6f
 private const val MIN_CAPTION_SHRINK = 0.45f
+
+/** 014 FR-V02: nothing below 12 sp — a ring's caption included (the autosize floor too). */
+internal const val MIN_TEXT_SP = 12f
+
+/** 014 FR-V20: the hero number's ceiling at large font. */
+private const val MAX_HERO_NUMBER_SP = 56f
 private const val HERO_CAPTION_LINES = 3
 
 /**
@@ -157,7 +193,7 @@ private const val TOP_ANGLE = -90f
 /** 014 FR-V01: the over-lap is the ring's own accent at 40 %. */
 internal const val OVER_LAP_ALPHA = 0.4f
 
-/** Draws track + progress (+ overflow lap). Shared by [KalilRing] and [TripleRings]. */
+/** Draws track + progress (+ overflow lap). Shared by [KalilRing] and the ring cluster. */
 internal fun DrawScope.drawProgressRing(
     progress: Float,
     color: Color,

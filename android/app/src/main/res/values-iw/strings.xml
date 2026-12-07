@@ -14,8 +14,6 @@
     <string name="unit_g">גרם</string>
     <string name="unit_ml">מ״ל</string>
     <string name="unit_kg">ק״ג</string>
-
-    <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
@@ -1301,10 +1299,7 @@
     <string name="onb_more_ways">דרכים נוספות</string>
     <string name="onb_step">שלב %1$d מתוך %2$d</string>
     <string name="rings_legend_open">הסבר על הטבעות</string>
-    <string name="rings_legend_title">שלוש הטבעות של היום</string>
-    <string name="rings_legend_log">רישום אוכל: %1$d%%</string>
-    <string name="rings_legend_water">מים: %1$d%%</string>
-    <string name="rings_legend_move">תנועה: %1$d%%</string>
+    <string name="rings_legend_title">הטבעות של היום</string>
     <string name="rings_legend_close">הבנתי</string>
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
     <string name="error_item_kcal">קלוריות למזון הזה, בין 0 ל-%1$s</string>
@@ -2316,4 +2311,15 @@
     <string name="calc_source">מקור: %1$s</string>
     <string name="calc_disclaimer">מבוסס על הנחיות מקצועיות מפורסמות. זו לא המלצה רפואית; במצב רפואי — היוועצ/י ברופא/ה או בדיאטנ/ית.</string>
     <string name="calc_example">דוגמה — אחרי ההגדרה תראה/י כאן את המספרים שלך.</string>
+    <!-- 014 T666 (FR-V20, A-3, A-4): the ring cluster, the hero's Food part and the rewritten rings legend. -->
+    <string name="hero_left">קק״ל נשארו</string>
+    <string name="hero_over">קק״ל מעבר ליעד</string>
+    <string name="hero_eaten">אכלת %1$s מתוך %2$s</string>
+    <string name="hero_eaten_only">אכלת %1$s</string>
+    <string name="macro_amount">%1$d/%2$d ג׳</string>
+    <string name="hero_protein_a11y">חלבון %1$d מתוך %2$d גרם</string>
+    <string name="hero_rings_explain">מה הטבעות אומרות</string>
+    <string name="rings_legend_calories">הטבעת הגדולה: מה שאכלת מתוך היעד של היום, %1$d%%</string>
+    <string name="rings_legend_over">אחרי היעד היא ממשיכה בסיבוב שני, בהיר יותר, באותו צבע.</string>
+    <string name="rings_legend_protein">הטבעת הקטנה: חלבון מתוך היעד שלך, %1$d%%</string>
 </resources>

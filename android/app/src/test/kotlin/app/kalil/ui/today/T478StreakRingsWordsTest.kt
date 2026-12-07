@@ -131,7 +131,7 @@ class T478StreakRingsWordsTest {
         shows(hasText(hint))
         assertThat(compose.onAllNodesWithText(hint).fetchSemanticsNodes()).hasSize(1)
         compose.onNodeWithText(hint).performClick() // the hint opens the legend and is seen
-        compose.onNodeWithText("Today's three rings").assertExists()
+        compose.onNodeWithText("Today’s rings").assertExists()
         compose.onNodeWithText("Got it").performClick()
         compose.eventually { compose.onAllNodesWithText(hint).fetchSemanticsNodes().isEmpty() }
         rig.restart()
@@ -144,7 +144,7 @@ class T478StreakRingsWordsTest {
         rigMade = true
         compose.setContent { rig.Today() }
         shows(hasText(hint))
-        compose.onNodeWithContentDescription("Daily rings", substring = true).performClick()
+        compose.onNodeWithText("What the rings say").performClick() // 014 A-4: the hero's control
         compose.onNodeWithText("Got it").performClick()
         compose.eventually { compose.onAllNodesWithText(hint).fetchSemanticsNodes().isEmpty() }
         rig.restart()
@@ -178,7 +178,7 @@ class T478StreakRingsWordsTest {
         val restore = StateRestorationTester(compose)
         restore.setContent { rig.Today() }
         shows(hasText(hint))
-        compose.onNodeWithContentDescription("Daily rings", substring = true).performClick()
+        compose.onNodeWithText("What the rings say").performClick() // 014 A-4: the hero's control
         compose.onNodeWithText("Got it").performClick() // the hint is seen
         compose.eventually { compose.onAllNodesWithText(hint).fetchSemanticsNodes().isEmpty() }
         // The profile-less rig: the first data day is the first logged day (Fri) → Fri and Sat (today) of 2.

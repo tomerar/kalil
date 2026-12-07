@@ -30,15 +30,15 @@ class F15PolishTest : FlowTest() {
 
     @Test
     fun `F15_U1 tapping the three rings explains them in words and numbers`() {
+        // 014 T666 (A-4, screen map R1): the legend opens from the hero's „What the rings say“ and explains the ring
+        // cluster (the calorie ring, its over-lap, protein) instead of the three small header rings.
         compose.setContent { KalilTheme { TodayScreen(TodaySamples.lunchtime, {}) } }
-        compose.onNode(
-            hasClickAction() and androidx.compose.ui.test.hasContentDescription("Daily rings", substring = true),
-        )
-            .performClick()
-        compose.onNodeWithText("Today's three rings").assertIsDisplayed()
-        compose.onNodeWithText("Water: 50%").assertExists()
+        compose.onNode(hasClickAction() and androidx.compose.ui.test.hasText("What the rings say")).performClick()
+        compose.onNodeWithText("Today’s rings").assertIsDisplayed()
+        compose.onNodeWithText("The big ring: food eaten of today’s target, 57%").assertExists()
+        compose.onNodeWithText("The small ring: protein of your target", substring = true).assertExists()
         compose.onNodeWithText("Got it").performClick()
-        compose.onNodeWithText("Today's three rings").assertDoesNotExist()
+        compose.onNodeWithText("Today’s rings").assertDoesNotExist()
     }
 
     @Test

@@ -39,11 +39,17 @@
 | `hero_over` | קק״ל מעבר ליעד | kcal over the target |
 | `hero_eaten` | אכלת %1$s מתוך %2$s | %1$s of %2$s eaten |
 | `hero_meals_left` *(plural)* | ארוחה אחת נשארה / %d ארוחות נשארו | 1 meal left / %d meals left |
-| `hero_add` | + הוסף | + Add |
-| `hero_reopen` | פתח מחדש | Reopen |
+| `hero_add` *(as built: the existing `area_quick_add`, cd `area_quick_add_cd` „Add food“, SC-H3)* | + הוסף | + Add |
+| `hero_reopen` *(as built: the existing `day_locked_pill`, T612a F-D94)* | היום סגור ✓ · פתח מחדש | Day closed ✓ · Reopen |
 | `macro_amount` | %1$d/%2$d ג׳ | %1$d/%2$d g |
-| `hero_a11y` | נשארו %1$s קלוריות מתוך %2$s. חלבון %3$d מתוך %4$d גרם, פחמימות %5$d מתוך %6$d, שומן %7$d מתוך %8$d. | %1$s calories left of %2$s. Protein %3$d of %4$d grams, carbs %5$d of %6$d, fat %7$d of %8$d. |
-| `hero_over_a11y` | %1$s קלוריות מעבר ליעד של %2$s. | %1$s calories over the %2$s target. |
+| `hero_a11y` *(as built, T666, A-3)* | one TalkBack node reads two sentences in order: the calorie ring's existing `today_ring_cd` (and its `_past` / `_planned` forms, FT2-09) — „נשארו 820 קילוקלוריות מתוך 1,950“ — then `hero_protein_a11y` „חלבון %1$d מתוך %2$d גרם“. **Without a protein target** (the second form, A-3) the protein sentence is left out. No carbs or fat. | the same: `today_ring_cd` („820 kilocalories left of 1,950“), then `hero_protein_a11y` „Protein %1$d of %2$d grams“; without a protein target only the first |
+| `hero_over_a11y` *(as built)* | the existing `today_ring_cd_over` („%1$s קילוקלוריות מעל היעד של %2$s“) | the existing `today_ring_cd_over` („%1$s kilocalories over the target of %2$s“) |
+| `hero_eaten_only` (new, A-2: Sick / Break) | אכלת %s | %s eaten |
+| `hero_rings_explain` (new, A-4: the hero's 48 dp control; click label stays `rings_legend_open`) | מה הטבעות אומרות | What the rings say |
+| `rings_legend_title` (reworded, A-4) | הטבעות של היום | Today’s rings |
+| `rings_legend_calories` (new; replaces `rings_legend_log`) | הטבעת הגדולה: מה שאכלת מתוך היעד של היום, %d%% | The big ring: food eaten of today’s target, %d%% |
+| `rings_legend_over` (new) | אחרי היעד היא ממשיכה בסיבוב שני, בהיר יותר, באותו צבע. | Past the target it goes on in a second, lighter lap of the same colour. |
+| `rings_legend_protein` (new; replaces `rings_legend_water` / `_move`) | הטבעת הקטנה: חלבון מתוך היעד שלך, %d%% | The small ring: protein of your target, %d%% |
 | `usual_button` | כרגיל · %s | Usual · %s |
 | `tile_water_again` | +%s | +%s |
 | `tile_water_again_a11y` | שוב %1$s, %2$s מ״ל | %1$s again, %2$s ml |

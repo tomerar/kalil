@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -99,12 +98,11 @@ internal fun MealDueCard(
     }
 }
 
-/** What home's area cards do; null = that card's pill is hidden (a past or planned day, ux §2.3, A-15). */
+/**
+ * What home's area cards do; null = that card's pill is hidden (a past or planned day, ux §2.3, A-15). The Food card
+ * is the hero's Food part since 014 T666 (A-2): see [HeroFood].
+ */
 class HomeAreaActions(
-    val onOpenFood: () -> Unit = {},
-    val onAddFood: (() -> Unit)? = null,
-    /** D-94 (T612a): on a closed day the Food pill reads „היום סגור ✓ · פתח מחדש“ and reopens it (one tap). */
-    val onReopenFood: (() -> Unit)? = null,
     val onOpenWater: () -> Unit = {},
     val onAddDrink: ((String, Int, String) -> Unit)? = null,
     val onOpenWeight: () -> Unit = {},
@@ -113,7 +111,7 @@ class HomeAreaActions(
     val onWorkout: (() -> Unit)? = null,
 )
 
-/** ux §2.2: Food · Water · Weight · Movement, equal weight, fixed order (Medication follows, while it is on). */
+/** ux §2.2: Water · Weight · Movement, fixed order (Medication follows, while it is on); Food is the hero's part. */
 @Composable
 internal fun HomeAreaCards(
     state: TodayUiState,
@@ -123,18 +121,6 @@ internal fun HomeAreaCards(
 ) {
     val colors = KalilTheme.data
     Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AreaCard(
-            Icons.Rounded.Restaurant,
-            stringResource(R.string.area_food),
-            foodSummary(state),
-            actions.onOpenFood,
-            actions.onReopenFood?.takeIf { state.dayComplete }?.let {
-                AreaPill(stringResource(R.string.day_locked_pill), it, stringResource(R.string.day_locked_cd))
-            } ?: actions.onAddFood?.let {
-                AreaPill(stringResource(R.string.area_quick_add), it, stringResource(R.string.area_quick_add_cd))
-            },
-            tint = colors.calories,
-        )
         AreaCard(
             Icons.Rounded.WaterDrop,
             stringResource(R.string.area_water),
@@ -169,7 +155,7 @@ internal fun HomeAreaCards(
 
 /** „ארוחת בוקר 410 · נשנוש 150 · ארוחת צהריים —“: logged meals, "—" for a meal whose time has passed. */
 @Composable
-private fun foodSummary(state: TodayUiState): String {
+internal fun foodSummary(state: TodayUiState): String {
     // T601's :core line: logged meals with their kcal, „—“ for a meal whose time has passed.
     val logged = state.meals.filter { it.state == app.kalil.core.today.SlotState.LOGGED }
         .associate { it.slot to it.kcal }

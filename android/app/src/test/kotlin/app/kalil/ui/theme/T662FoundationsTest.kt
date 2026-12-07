@@ -168,7 +168,8 @@ class T662FoundationsTest {
         /** The files that draw data marks: rings, the counting number, the protein bar. */
         val DATA_MARKS = listOf(
             "components/KalilRing.kt",
-            "components/TripleRings.kt",
+            "components/RingCluster.kt",
+            "today/TodayHero.kt",
             "components/Format.kt",
             "today/TodayScreen.kt",
         )

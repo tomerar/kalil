@@ -21,7 +21,6 @@
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->
-    <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
     <string name="metric_of_goal">of %1$s</string>
     <!-- Accessibility sentence parts (translators may reorder) -->
     <string name="a11y_pair">%1$s, %2$s</string>
@@ -1289,10 +1288,7 @@
     <string name="onb_more_ways">More ways</string>
     <string name="onb_step">Step %1$d of %2$d</string>
     <string name="rings_legend_open">Explain the rings</string>
-    <string name="rings_legend_title">Today\'s three rings</string>
-    <string name="rings_legend_log">Food logged: %1$d%%</string>
-    <string name="rings_legend_water">Water: %1$d%%</string>
-    <string name="rings_legend_move">Movement: %1$d%%</string>
+    <string name="rings_legend_title">Today’s rings</string>
     <string name="rings_legend_close">Got it</string>
     <string name="error_item_name">Write what you ate — for example “omelette”</string>
     <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
@@ -2268,4 +2264,15 @@
     <string name="calc_source">Source: %1$s</string>
     <string name="calc_disclaimer">Based on published professional guidelines. Not medical advice; with a medical condition, talk to a doctor or dietitian.</string>
     <string name="calc_example">Example — after setup you’ll see your own numbers here.</string>
+    <!-- 014 T666 (FR-V20, A-3, A-4): the ring cluster, the hero's Food part and the rewritten rings legend. -->
+    <string name="hero_left">kcal left</string>
+    <string name="hero_over">kcal over the target</string>
+    <string name="hero_eaten">%1$s of %2$s eaten</string>
+    <string name="hero_eaten_only">%1$s eaten</string>
+    <string name="macro_amount">%1$d/%2$d g</string>
+    <string name="hero_protein_a11y">Protein %1$d of %2$d grams</string>
+    <string name="hero_rings_explain">What the rings say</string>
+    <string name="rings_legend_calories">The big ring: food eaten of today’s target, %1$d%%</string>
+    <string name="rings_legend_over">Past the target it goes on in a second, lighter lap of the same colour.</string>
+    <string name="rings_legend_protein">The small ring: protein of your target, %1$d%%</string>
 </resources>

@@ -1956,3 +1956,13 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 11. **Food's header gap (T665, FR-V12).** FR-V12 asks 24 dp between Food's header and the day summary; at 24 the
     bubble sat 40 dp from the day's kcal, under the 48 dp rule. (a) 36 dp (the rule wins, the bubble stays). (b) 24 dp
     and no Food header bubble. — status: assumed (a), to confirm.
+12. **The hero's TalkBack sentence (T666, A-3).** Kalil stores no carbs or fat target, so the hero reads the calorie
+    ring's sentence (`today_ring_cd` / `today_ring_cd_over`) and then „חלבון 85 מתוך 140 גרם“ — the protein sentence
+    only when a protein target exists. The Food part's numbers are not repeated there: it keeps the 1.9.3 Food card's
+    sentence („אוכל, … פותח אוכל“), the one the SC-H3 tap tests use. (a) As built. (b) One long sentence for the whole
+    hero. — status: assumed (a), to confirm.
+13. **The hero's height (T666, F15 G2).** Every hero variant (rings, fasting split, kitchen closed) keeps one height at
+    normal text so home's cards never jump when the fast starts or ends; the rings hero has some air around the
+    cluster. At 200 % text no height is reserved (every variant grows anyway) and the protein ring sits beside the
+    calorie ring while its words fit, else under it. (a) As built. (b) Each variant its own height (the cards move
+    when a fast starts). — status: assumed (a), to confirm.

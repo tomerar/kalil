@@ -240,7 +240,10 @@ class F49ProteinLowIntakeTest {
         assertThat(shown("protein_gap")).isFalse()
         assertThat(shownText("— start with protein", sub = true)).isFalse()
         assertThat(shown("med_low_intake")).isFalse()
-        assertThat(shownText("Protein 10 / 140 g")).isTrue()
+        // 014 T666 (A-3): protein is the hero's protein ring, read as one sentence (the 1.7.0 line's numbers).
+        assertThat(
+            compose.onAllNodes(hasContentDescription("Protein 10 of 140 grams")).fetchSemanticsNodes(),
+        ).hasSize(1)
     }
 
     /** 21:00, 700 kcal counted, every meal answered: the day line on Today's card and in the close-day header. */

@@ -94,7 +94,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
     - with a second bubble on screen.
   - **Distance:** a ≥ 48 dp rule test.
   - **013 placement test:** amend `T645BubblePlacementTest` rows 10, 14, 16 and 19 (and any other row a 1.9.4 header changes) with D-104 named in each; the medication rows stay.
-- [ ] **T666 `RingCluster`** (Amendments A-2, A-3, A-4) (FR-V20).
+- [x] **T666 `RingCluster`** (Amendments A-2, A-3, A-4) (FR-V20).
   - Reuse `KalilRing`.
   - The over-target lap in the same accent.
   - Count-up and fill on change, with no overshoot.
