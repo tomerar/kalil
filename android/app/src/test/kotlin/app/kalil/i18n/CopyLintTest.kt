@@ -356,12 +356,14 @@ class CopyLintTest {
         val en = strings("values")
         val he = strings("values-iw")
         val keys = copy.keys.filter { it.startsWith("safety_") && it != "safety_journal" }
-        assertThat(keys).hasSize(21)
+        // 21 + T651 (review R-2 `safety_manual_off`, R-14 `safety_failed`, copy.md §4).
+        assertThat(keys).hasSize(23)
+        val value = Regex("""\{(protein|kcal)\}""")
         (keys.map { (if (it == "safety_title") "safety_check_title" else it) to it } + ("calc_link" to "calc_link"))
             .forEach { (key, source) ->
                 val (hebrew, english) = copy.getValue(source)
-                assertWithMessage("he $key").that(he[key]).isEqualTo(hebrew.replace("{protein}", "%1\$s"))
-                assertWithMessage("en $key").that(en[key]).isEqualTo(english.replace("{protein}", "%1\$s"))
+                assertWithMessage("he $key").that(he[key]).isEqualTo(hebrew.replace(value) { "%1\$s" })
+                assertWithMessage("en $key").that(en[key]).isEqualTo(english.replace(value) { "%1\$s" })
             }
         assertThat(he["safety_back_to_loss"]).isEqualTo("חזרה לירידה במשקל")
         assertThat(en["safety_back_to_loss"]).isEqualTo("Back to losing weight")

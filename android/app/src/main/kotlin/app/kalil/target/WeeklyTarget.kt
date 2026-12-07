@@ -65,7 +65,7 @@ class WeeklyTarget
                     paceKgPerWeek = profile.paceKgPerWeek,
                     calorieFloorKcal = profile.calorieFloorKcal,
                     confirmedDays = ConfirmedWeights.days(rows),
-                    planStart = planStart(profile, weights, history),
+                    planStart = PlanStart.of(clock, profile, rows, history),
                 ),
             )
             val now = clock.nowMillis()
@@ -99,17 +99,6 @@ class WeeklyTarget
             db.targetHistoryDao().upsert(entry)
             return WeeklyOutcome(entry, result, previousTarget)
         }
-
-        /** 013 FR-C01 (A-1): day 0 of the plan survives a reinstall + Merge restore; null for an existing plan. */
-        private suspend fun planStart(
-            profile: app.kalil.data.entity.ProfileEntity,
-            weights: List<WeightPoint>,
-            history: List<TargetHistoryEntity>,
-        ): LocalDate? = AdaptiveTdee.planStart(
-            LocalDate.parse(clock.stamp(profile.createdAt).logicalDay),
-            weights.minOfOrNull { it.day },
-            history.minOfOrNull { it.weekStart }?.let(LocalDate::parse),
-        )
 
         /**
          * This week's starting point: current target and last estimate. Never seeded from a fallback
@@ -236,4 +225,25 @@ object Reason {
         val values = parts.drop(1).associate { p -> p.substringBefore('=') to p.substringAfter('=', "") }
         return parts.first() to values
     }
+}
+
+/**
+ * 013 FR-C01 (A-1, review R-1): day 0 of the plan = the earliest of the profile's logical creation day, the day the
+ * first live weigh-in was **written** and the first live target week — so a reinstall + Merge restore (a fresh profile
+ * `createdAt`; restored rows keep theirs) never restarts the learning, and 30 days of past scale readings imported from
+ * Health Connect (or a weigh-in typed for an earlier day) never pull day 0 back. Null for an existing plan.
+ */
+object PlanStart {
+    suspend fun of(
+        clock: DayClock,
+        profile: app.kalil.data.entity.ProfileEntity,
+        weights: List<app.kalil.data.entity.WeightEntryEntity>,
+        history: List<TargetHistoryEntity>,
+    ): LocalDate? = AdaptiveTdee.planStart(
+        clock.day(profile.createdAt),
+        weights.filter { it.deletedAt == null }.minOfOrNull { it.createdAt }?.let { clock.day(it) },
+        history.filter { it.deletedAt == null }.minOfOrNull { it.weekStart }?.let(LocalDate::parse),
+    )
+
+    private suspend fun DayClock.day(millis: Long): LocalDate = LocalDate.parse(stamp(millis).logicalDay)
 }

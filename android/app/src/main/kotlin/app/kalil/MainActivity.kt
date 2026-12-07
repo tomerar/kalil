@@ -199,18 +199,22 @@ class MainActivity : AppCompatActivity() {
         val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
         val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
         var blinking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(blinkCandidate) }
+        val dark = when (a.mode) {
+            "LIGHT" -> false
+            "DARK" -> true
+            else -> systemDark
+        }
+        // R-12, R-7 (a): the bar icons follow the app's own Light/Dark, and stay light over the blink's ink.
+        app.kalil.ui.components.SystemBarIcons(dark, overInk = blinking)
         KalilTheme(
-            darkTheme = when (a.mode) {
-                "LIGHT" -> false
-                "DARK" -> true
-                else -> systemDark
-            },
+            darkTheme = dark,
             theme = app.kalil.ui.theme.KalilThemeName.valueOf(a.theme),
             contrast = app.kalil.ui.theme.resolveContrast(a.contrast, this),
         ) {
             androidx.compose.runtime.CompositionLocalProvider(
                 app.kalil.ui.theme.LocalReduceMotion provides a.reduceMotion,
                 app.kalil.ui.theme.LocalThemeReveal provides reveal,
+                app.kalil.ui.LocalColdStartBlinking provides blinking,
             ) {
                 Box(Modifier.fillMaxSize().dismissKeyboardOnTapOutside()) {
                     // Local DataStore read (no network) — Today, or onboarding at the saved step (SM-F-01).
@@ -230,18 +234,23 @@ class MainActivity : AppCompatActivity() {
                         } else {
                             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                         }
-                        else -> KalilApp(
-                            startInOnboarding = s.onboarding != null,
-                            onboardingResume = s.onboarding,
-                            openFeedRequest = openFeed.intValue,
-                            openProgressRequest = openProgress.intValue,
-                            snapRequest = snap.value,
-                            snapNowRequest = snapNow.intValue,
-                            closeDayRequest = closeDay.value,
-                            claudeMealRequest = claudeMeal.intValue,
-                            weightRequest = weight.intValue,
-                            settingsRequest = settingsSection.value,
-                        )
+                        // R-7 (c): the ink stays until the appearance is read too, so no frame of Today shows first.
+                        else -> if (blinking && appearance == null) {
+                            app.kalil.ui.SplashInk()
+                        } else {
+                            KalilApp(
+                                startInOnboarding = s.onboarding != null,
+                                onboardingResume = s.onboarding,
+                                openFeedRequest = openFeed.intValue,
+                                openProgressRequest = openProgress.intValue,
+                                snapRequest = snap.value,
+                                snapNowRequest = snapNow.intValue,
+                                closeDayRequest = closeDay.value,
+                                claudeMealRequest = claudeMeal.intValue,
+                                weightRequest = weight.intValue,
+                                settingsRequest = settingsSection.value,
+                            )
+                        }
                     }
                     app.kalil.ui.theme.ThemeRevealOverlay(reveal)
                     val s = start

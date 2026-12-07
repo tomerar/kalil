@@ -152,6 +152,43 @@ class T648AboutTest {
             .assertExists()
     }
 
+    /**
+     * BUG-117 (fresh review R-11): „איך קליל מחשב“ told every profile "Kalil starts learning from you in week three" —
+     * false for a plan from before 1.9.3 (it learned from week 2). The line shows only for a new plan.
+     */
+    @Test
+    fun `BUG-117 R-11 the early-weeks line shows only for a plan started with 1_9_3`() {
+        val early = "In the first two weeks most of the loss is water"
+        val existing =
+            mutableStateOf(checkNotNull(CalcExplain.of(profile(), 92.0, emptyList(), today, newPlan = false)))
+        show { AboutScreen(AboutPage.CALC, existing.value) }
+        val list = compose.onNode(hasTestTag("about_calc"))
+        list.performScrollToNode(hasTestTag(calcSectionTag(CalcSection.WEEKLY)))
+        compose.onNodeWithText("Once a week Kalil checks itself", true).assertExists()
+        compose.onNodeWithText(early, true).assertDoesNotExist()
+        existing.value = checkNotNull(CalcExplain.of(profile(), 92.0, emptyList(), today, newPlan = true))
+        compose.waitForIdle()
+        compose.onNodeWithText(early, true).assertExists()
+        assertThat(CalcExplain.example().newPlan).isTrue() // the example is a new person
+    }
+
+    /** BUG-118 (fresh review R-14): the wordmark heading is one TalkBack node that reads „קליל“ and the tagline. */
+    @Test
+    fun `BUG-118 R-14 the wordmark heading is merged - TalkBack's heading jump lands on its words`() {
+        show { AboutScreen(AboutPage.WHAT, null) }
+        val headings = compose.onAllNodes(
+            androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                androidx.compose.ui.semantics.SemanticsProperties.Heading,
+            ),
+        ).fetchSemanticsNodes()
+        val words = headings.map {
+            it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }
+                .joinToString(" ") { t -> t.text }
+        }
+        assertThat(words).contains("Kalil Light. And full.")
+        assertThat(words.filter { it.isBlank() }).isEmpty()
+    }
+
     @Test
     fun `F76 B1 no profile yet - the example, marked as one`() {
         show { AboutScreen(AboutPage.CALC, CalcExplain.example()) }

@@ -28,30 +28,50 @@ data class ProfileSnapshot(
     val floorKcal: Int,
     val proteinG: Int,
     val goalWeightKg: Double,
+    /** R-2: his own target (null = Kalil's). A manual target always wins in [DayTarget.kcal]. */
+    val manualTargetKcal: Int? = null,
 )
 
-/** What the check offers. A [Change] is applied only when he accepts it (D-102: offers, never enforced). */
+/**
+ * What the check offers. A [Change] is applied only when he accepts it (D-102: offers, never enforced). R-14 (A-12
+ * parity): every offer's [toString] is the same hidden text — an offer names its answer, so a log line or a crash
+ * report built from one must not.
+ */
 sealed interface SafetyOffer {
     sealed interface Change : SafetyOffer
 
-    /** Pregnancy: no deficit — „שמירה“. */
-    data object ToMaintenance : Change
+    /** Pregnancy: no deficit — „שמירה“ (R-2: a manual target is turned off too). */
+    data object ToMaintenance : Change {
+        override fun toString(): String = OFFER_HIDDEN
+    }
 
     /** Breastfeeding: the pace at most [paceKgPerWeek], the floor at least [floorKcal] (question #2). */
-    data class CapPace(val paceKgPerWeek: Double, val floorKcal: Int) : Change
+    data class CapPace(val paceKgPerWeek: Double, val floorKcal: Int) : Change {
+        override fun toString(): String = OFFER_HIDDEN
+    }
 
     /** Kidney disease: protein [grams] a day (0.8 g per kg of the current weight, KDIGO). */
-    data class Protein(val grams: Int) : Change
+    data class Protein(val grams: Int) : Change {
+        override fun toString(): String = OFFER_HIDDEN
+    }
 
     /** A-11: „חזרה לירידה במשקל“ — the way back from the pregnancy offer ("none of these" while in maintenance). */
-    data object BackToLoss : Change
+    data object BackToLoss : Change {
+        override fun toString(): String = OFFER_HIDDEN
+    }
 
     /** Insulin or a low-sugar medicine: talk to the doctor first. No number changes. */
-    data object TalkToDoctor : SafetyOffer
+    data object TalkToDoctor : SafetyOffer {
+        override fun toString(): String = OFFER_HIDDEN
+    }
 
     /** An eating disorder: support from a professional; he may go on. No number changes. */
-    data object ProfessionalSupport : SafetyOffer
+    data object ProfessionalSupport : SafetyOffer {
+        override fun toString(): String = OFFER_HIDDEN
+    }
 }
+
+private const val OFFER_HIDDEN = "SafetyOffer(hidden)"
 
 /**
  * 013 FR-C03 (D-102, D-91): which offers fit his answers and his profile. A setting that is already as strict or
@@ -108,7 +128,8 @@ object SafetyCheck {
         val toMaintenance = SafetyOffer.ToMaintenance in accepted
         accepted.forEach { offer ->
             p = when (offer) {
-                SafetyOffer.ToMaintenance -> p.copy(mode = Mode.MAINTENANCE)
+                // R-2: a manual target always wins, so maintenance turns it off too — otherwise it stays a deficit.
+                SafetyOffer.ToMaintenance -> p.copy(mode = Mode.MAINTENANCE, manualTargetKcal = null)
                 is SafetyOffer.CapPace -> if (toMaintenance) {
                     p
                 } else {

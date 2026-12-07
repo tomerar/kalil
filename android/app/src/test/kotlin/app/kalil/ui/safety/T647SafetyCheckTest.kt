@@ -26,6 +26,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -133,6 +134,59 @@ class T647SafetyCheckTest {
         vm.decline()
         vm.finished()
         assertThat(done()).isTrue()
+    }
+
+    /**
+     * BUG-113 (fresh review R-2, S2 health safety): with a manual 1,600 target, „עבור/י לשמירה“ showed „נשמר“ but Today
+     * still showed 1,600 — a deficit. The offer turns the manual target off (the day's target is maintenance) and
+     * „בטל“ gives it back.
+     */
+    @Test
+    fun `BUG-113 R-2 pregnant with a manual target - maintenance turns it off, undo gives it back`() {
+        runBlocking { profiles.save(profile().copy(manualTargetKcal = 1600)) }
+        val before = profile()
+        assertThat(target()).isEqualTo(1600)
+        val vm = vm()
+        vm.answer(SafetyAnswer.PREGNANT)
+        assertThat(vm.state.value.offers).containsExactly(SafetyOffer.ToMaintenance)
+        vm.acceptAll()
+        assertThat(vm.state.value.before!!.manualTargetKcal).isEqualTo(1600) // the screen shows it before → after
+        assertThat(vm.state.value.after!!.manualTargetKcal).isNull()
+        vm.applyNow()
+        assertThat(profile().mode).isEqualTo(Mode.MAINTENANCE)
+        assertThat(profile().manualTargetKcal).isNull()
+        assertThat(target()).isEqualTo(2540) // maintenance, no deficit
+        vm.undoNow()
+        assertThat(profile().values()).isEqualTo(before.values())
+        assertThat(target()).isEqualTo(1600)
+    }
+
+    /**
+     * BUG-116 (fresh review R-14): a database error while applying or undoing crashed through `viewModelScope` and
+     * left the buttons disabled. Now: a calm message, the buttons work again (one transaction: nothing half-written).
+     */
+    @Test
+    fun `BUG-116 R-14 a database error while applying - a calm message, no crash, the buttons work again`() {
+        val vm = vm()
+        vm.answer(SafetyAnswer.KIDNEY)
+        vm.acceptAll()
+        t.db.close() // the next write fails
+        vm.apply()
+        vm.until("the calm message") { it.failed && !it.busy }
+        assertThat(vm.state.value.stage).isEqualTo(SafetyStage.RESULT)
+        assertThat(vm.state.value.accepted).containsExactly(SafetyOffer.Protein(75)) // he can try again
+    }
+
+    @Test
+    fun `BUG-116 R-14 a database error while undoing - still applied, a calm message, no crash`() {
+        val vm = vm()
+        vm.answer(SafetyAnswer.KIDNEY)
+        vm.acceptAll()
+        vm.applyNow()
+        t.db.close()
+        vm.undo()
+        vm.until("the calm message") { it.failed && !it.busy }
+        assertThat(vm.state.value.stage).isEqualTo(SafetyStage.APPLIED)
     }
 
     @Test
@@ -335,6 +389,86 @@ class T647SafetyCheckTest {
         setup.onEvent(SetupEvent.Finish(Language.EN))
         withContext(Dispatchers.Default) { withTimeout(WAIT_MS) { setup.done.first() } }
         assertThat(profile().calorieFloorKcal).isEqualTo(1800)
+    }
+
+    private fun TestScope.onboardingSetup(): SetupViewModel {
+        val settings = SettingsStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                tmp.newFile("o.preferences_pb").also { it.delete() }
+            },
+        )
+        return SetupViewModel(
+            androidx.lifecycle.SavedStateHandle(),
+            t.db,
+            profiles,
+            WeightRepository(t.db.weightEntryDao(), t.dayClock),
+            settings,
+            t.dayClock,
+        ).also { made += it }
+    }
+
+    /** Onboarding's profile and goal steps, typed in and saved („סיום“) — the step stays on the back stack. */
+    private suspend fun SetupViewModel.saveGoal(pace: Double, manual: Int? = null) {
+        onEvent(SetupEvent.Field(SetupViewModel.BIRTH_YEAR, "1985"))
+        onEvent(SetupEvent.Field(SetupViewModel.HEIGHT, "178"))
+        onEvent(SetupEvent.Field(SetupViewModel.WEIGHT, "92.4"))
+        onEvent(SetupEvent.Next)
+        onEvent(SetupEvent.Field(SetupViewModel.GOAL, "80"))
+        onEvent(SetupEvent.PaceChanged(pace))
+        if (manual != null) {
+            onEvent(SetupEvent.ManualTargetToggled(true))
+            onEvent(SetupEvent.Field(SetupViewModel.MANUAL, manual.toString()))
+        }
+        finishAndWait()
+    }
+
+    private suspend fun SetupViewModel.finishAndWait() {
+        onEvent(SetupEvent.Finish(Language.EN))
+        withContext(Dispatchers.Default) { withTimeout(WAIT_MS) { done.first() } }
+    }
+
+    private suspend fun waitFor(what: () -> Boolean) = withContext(Dispatchers.Default) {
+        withTimeout(WAIT_MS) { while (!what()) kotlinx.coroutines.delay(POLL_MS) }
+    }
+
+    /**
+     * BUG-115 (fresh review R-6): onboarding — accept „התאם/י קצב ורצפה“ (0.75 → 0.5), go on to „היום שלי“, Back to the
+     * check, Back to the goal: the goal still showed 0.75 and „סיום“ wrote it back. The step now follows the stored
+     * profile in onboarding too, as it does in Settings.
+     */
+    @Test
+    fun `BUG-115 R-6 onboarding Back to the goal and „סיום“ keep an accepted pace`() = runTest {
+        val setup = onboardingSetup()
+        setup.saveGoal(pace = 0.75)
+        assertThat(profile().paceKgPerWeek).isEqualTo(0.75)
+        val check = vm()
+        check.answer(SafetyAnswer.BREASTFEEDING)
+        check.acceptAll()
+        check.applyNow()
+        check.continueAfterApply()
+        check.finished()
+        waitFor { setup.state.value.paceKgPerWeek == 0.5 } // Back to the goal shows the accepted pace
+        setup.finishAndWait() // „סיום“ again
+        assertThat(profile().paceKgPerWeek).isEqualTo(0.5)
+        assertThat(profile().calorieFloorKcal).isEqualTo(1800)
+    }
+
+    /** BUG-115 with R-2: the pregnancy offer turned the manual target off; „סיום“ again must not turn it back on. */
+    @Test
+    fun `BUG-115 R-2 onboarding Back to the goal and „סיום“ keep the manual target off after maintenance`() = runTest {
+        val setup = onboardingSetup()
+        setup.saveGoal(pace = 0.5, manual = 1400)
+        assertThat(profile().manualTargetKcal).isEqualTo(1400)
+        val check = vm()
+        check.answer(SafetyAnswer.PREGNANT)
+        check.acceptAll()
+        check.applyNow()
+        check.continueAfterApply()
+        check.finished()
+        waitFor { !setup.state.value.manualTargetOn }
+        setup.finishAndWait()
+        assertThat(profile().manualTargetKcal).isNull()
+        assertThat(profile().mode).isEqualTo(Mode.MAINTENANCE)
     }
 
     private companion object {

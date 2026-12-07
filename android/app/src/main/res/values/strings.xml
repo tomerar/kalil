@@ -2210,6 +2210,8 @@
     <string name="safety_decline">Not now</string>
     <string name="safety_card">A quick check before we go on (30 seconds)</string>
     <string name="safety_settings_row">Safety check</string>
+    <string name="safety_manual_off">Your own target: %1$s kcal → off, so there is no deficit</string>
+    <string name="safety_failed">Couldn’t save this time — nothing changed. Please try again.</string>
     <string name="safety_back_to_loss">Back to losing weight</string>
     <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
     <string name="calc_link">How is this calculated?</string>

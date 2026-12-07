@@ -177,6 +177,43 @@ class SafetyCheckTest {
         assertThat(checked).isEqualTo(4 * 4 * 4 * 32)
     }
 
+    /**
+     * BUG-113 (fresh review R-2, S2 health safety): a manual target always wins in `DayTarget.kcal`, so „עבור/י לשמירה“
+     * with a manual 1,400 left a deficit. The pregnancy offer also turns the manual target off (no deficit at all);
+     * „בטל“ restores the whole profile (app test). The other offers never touch it.
+     */
+    @Test
+    fun `BUG-113 R-2 pregnant - maintenance also turns a manual target off, other offers keep it`() {
+        val manual = loss.copy(manualTargetKcal = 1400)
+        assertThat(offers(SafetyAnswer.PREGNANT, p = manual)).containsExactly(SafetyOffer.ToMaintenance)
+        assertThat(SafetyCheck.apply(manual, listOf(SafetyOffer.ToMaintenance))).isEqualTo(maintenance)
+        val all = listOf(SafetyOffer.ToMaintenance, SafetyOffer.CapPace(0.5, 1800), SafetyOffer.Protein(75))
+        assertThat(SafetyCheck.apply(manual, all)).isEqualTo(maintenance.copy(proteinG = 75))
+        assertThat(SafetyCheck.apply(manual, all.drop(1)))
+            .isEqualTo(manual.copy(paceKgPerWeek = 0.5, floorKcal = 1800, proteinG = 75))
+    }
+
+    /** BUG-114 (fresh review R-14, A-12 parity): an offer printed in a log or a crash report names no answer. */
+    @Test
+    fun `BUG-114 R-14 an offer's toString names no answer and no value`() {
+        val offers = listOf(
+            SafetyOffer.ToMaintenance,
+            SafetyOffer.CapPace(0.5, 1800),
+            SafetyOffer.Protein(75),
+            SafetyOffer.BackToLoss,
+            SafetyOffer.TalkToDoctor,
+            SafetyOffer.ProfessionalSupport,
+        )
+        offers.forEach { o ->
+            val text = o.toString() + listOf(o).toString()
+            listOf("Maintenance", "Pace", "Protein", "Loss", "Doctor", "Support", "1800", "75", "0.5").forEach {
+                assertWithMessage("$it in $text").that(text).doesNotContain(it)
+            }
+        }
+        assertThat(SafetyOffer.Protein(75)).isEqualTo(SafetyOffer.Protein(75)) // equality is untouched
+        assertThat(SafetyOffer.Protein(75)).isNotEqualTo(SafetyOffer.Protein(80))
+    }
+
     @Test
     fun `A-12 toString never names an answer`() {
         SafetyAnswer.entries.forEach { assertThat(it.toString()).doesNotContain(it.name) }

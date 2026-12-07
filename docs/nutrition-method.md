@@ -39,6 +39,12 @@ Equations can be off by 10 % or more, so once a week Kalil checks itself against
   - Why: early loss is mostly water and glycogen, which would make expenditure look higher than it is.
   - The 7,700 kcal/kg rule is a population approximation that fits weeks-long changes better than the first days.
   - Source: Hall KD et al., *Lancet* 2011;378:826–37.
+  - Who it applies to: a plan whose day 0 is on or after 2026-12-07. Day 0 = the earliest of the day the profile was
+    created, the day the first weigh-in was **written** (a weight imported from Health Connect or typed for an earlier
+    day counts from the day it was added) and the first weekly target. Plans from before that date keep the 1.9.2
+    behaviour exactly — their targets don't change. The date is a fixed cutoff, not a version marker (review R-5,
+    2026-12-07): only the owner ran 1.9.2, and his profile predates it. A phone whose clock is set months back could
+    misjudge a brand-new plan; accepted.
 
 ## 3. The weight trend
 Daily weight jumps with water, salt and the scale.

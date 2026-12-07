@@ -48,6 +48,11 @@ data class CalcExplainUi(
     val proteinRuleG: Int,
     val waterMl: Int,
     val steps: Int,
+    /**
+     * Review R-11: the plan started with 1.9.3 (`PlanStart` not null), so the early-weeks rule applies to him. False
+     * for an existing plan — that one learned from week two, and the page never says otherwise.
+     */
+    val newPlan: Boolean = true,
 )
 
 object CalcExplain {
@@ -60,6 +65,7 @@ object CalcExplain {
         weightKg: Double?,
         history: List<TargetHistoryEntity>,
         today: String,
+        newPlan: Boolean = true,
     ): CalcExplainUi? {
         val kg = weightKg ?: return null
         val initial = CurrentTarget.initial(profile, kg, today) ?: return null
@@ -89,6 +95,7 @@ object CalcExplain {
             proteinRuleG = TargetCalculator.defaultProteinG(profile.goalWeightKg),
             waterMl = profile.waterGoalMl,
             steps = profile.stepGoal,
+            newPlan = newPlan,
         )
     }
 
@@ -134,7 +141,10 @@ class AboutViewModel
             db.targetHistoryDao().observeAll(),
         ) { profile, weights, history ->
             val latest = weights.filter { it.deletedAt == null }.maxByOrNull { it.logicalDay }?.kg
-            profile?.let { CalcExplain.of(it, latest, history, clock.today()) } ?: CalcExplain.example()
+            profile?.let {
+                val newPlan = app.kalil.target.PlanStart.of(clock, it, weights, history) != null
+                CalcExplain.of(it, latest, history, clock.today(), newPlan)
+            } ?: CalcExplain.example()
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null) // null = still reading
 
         private companion object {

@@ -49,12 +49,20 @@ object ColdStartBlink {
 
     @Volatile private var claimed = false
 
+    /** Android 12: the first version with the platform splash the blink continues. */
+    const val SPLASH_API = 31
+
     /**
-     * True only for the launcher's own intent. The caller asks only for a fresh activity (no saved state), so a
-     * recreate never blinks.
+     * True only for the launcher's own intent on Android 12+ (review R-7: API 29–30 have no platform splash — there
+     * the ink would be a dark flash between the light window and the app, so no ink and no blink). The caller asks
+     * only for a fresh activity (no saved state), so a recreate never blinks.
      */
-    fun isLauncherColdStart(action: String?, categories: Set<String>?): Boolean =
-        action == Intent.ACTION_MAIN && categories.orEmpty().contains(Intent.CATEGORY_LAUNCHER)
+    fun isLauncherColdStart(
+        action: String?,
+        categories: Set<String>?,
+        sdk: Int = android.os.Build.VERSION.SDK_INT,
+    ): Boolean =
+        sdk >= SPLASH_API && action == Intent.ACTION_MAIN && categories.orEmpty().contains(Intent.CATEGORY_LAUNCHER)
 
     /** Once per process: a second launcher start while the process lives is a warm start — no blink. */
     @Synchronized
@@ -71,6 +79,18 @@ object ColdStartBlink {
 
     /** Where the app opens and the reduce-motion setting decide whether the claimed blink is drawn. */
     fun shows(onboarding: Boolean, reduceMotion: Boolean): Boolean = !onboarding && !reduceMotion
+}
+
+/** Review R-7 (b): true while the cold-start blink (or the ink before it) covers the app. */
+val LocalColdStartBlinking = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * Review R-7 (b): what opens its own window over the app (a dialog — What's New after an update) waits until the
+ * blink is over; a dialog window would otherwise sit on top of the ink.
+ */
+@Composable
+fun AfterColdStartBlink(content: @Composable () -> Unit) {
+    if (!LocalColdStartBlinking.current) content()
 }
 
 /** The splash's own look (ink, the adaptive icon in its circle), drawn by Compose — see [ColdStartBlink]. */

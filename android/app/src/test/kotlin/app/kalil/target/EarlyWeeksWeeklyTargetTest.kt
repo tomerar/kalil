@@ -7,6 +7,7 @@ import app.kalil.core.model.AiStatus
 import app.kalil.core.model.FoodSource
 import app.kalil.core.model.ItemOrigin
 import app.kalil.core.model.MealSlot
+import app.kalil.core.model.MeasureSource
 import app.kalil.core.target.ActivityLevel
 import app.kalil.core.target.AdaptiveResult
 import app.kalil.core.target.NotEnoughReason
@@ -39,7 +40,12 @@ class EarlyWeeksWeeklyTargetTest {
 
     private fun kg(i: Int) = if (i < 14) 96.0 - 0.15 * i else 96.0 - 0.15 * 14 - 0.07 * (i - 14)
 
-    private suspend fun seed(t: TestDb, created: LocalDate, days: IntRange) {
+    private suspend fun seed(
+        t: TestDb,
+        created: LocalDate,
+        days: IntRange,
+        importedAt: Map<Int, LocalDate> = emptyMap(),
+    ) {
         val c = millis(created)
         t.db.profileDao().upsert(
             ProfileEntity(
@@ -57,7 +63,11 @@ class EarlyWeeksWeeklyTargetTest {
         for (i in days) {
             val d = day(i)
             val at = millis(d)
-            t.db.weightEntryDao().upsert(WeightEntryEntity("w-$d", at, at, null, d.toString(), kg(i)))
+            // R-1: a weigh-in read from Health Connect (or typed for a past day) is written on the day it was imported.
+            val written = importedAt[i]?.let(::millis) ?: at
+            t.db.weightEntryDao().upsert(
+                WeightEntryEntity("w-$d", written, written, null, d.toString(), kg(i), weightSource(i, importedAt)),
+            )
             for (n in 0 until 3) {
                 val id = "e-$d-$n"
                 t.db.foodEntryDao().upsert(
@@ -99,10 +109,19 @@ class EarlyWeeksWeeklyTargetTest {
         }
     }
 
-    private suspend fun replay(created: LocalDate, data: IntRange, from: Int, to: Int): List<WeeklyOutcome> {
+    private fun weightSource(i: Int, importedAt: Map<Int, LocalDate>) =
+        if (i in importedAt) MeasureSource.HEALTH_CONNECT else MeasureSource.MANUAL
+
+    private suspend fun replay(
+        created: LocalDate,
+        data: IntRange,
+        from: Int,
+        to: Int,
+        importedAt: Map<Int, LocalDate> = emptyMap(),
+    ): List<WeeklyOutcome> {
         val t = TestDb(Instant.ofEpochMilli(millis(day(from))))
         try {
-            seed(t, created, data)
+            seed(t, created, data, importedAt)
             val weekly = WeeklyTarget(t.db, FoodRepository(t.db, t.dayClock), t.dayClock)
             val out = mutableListOf<WeeklyOutcome>()
             for (i in from..to) {
@@ -146,6 +165,23 @@ class EarlyWeeksWeeklyTargetTest {
         assertThat(merged.entry.reason).isEqualTo(kept.entry.reason)
         assertThat(merged.entry.targetKcal).isEqualTo(kept.entry.targetKcal)
     }
+
+    /**
+     * BUG-112 (fresh review R-1, S2): a new profile that turns on „ייבוא משקל“ on day 0 imports 30 days of past scale
+     * readings with their real dates. Those rows were written on day 0, so they never move day 0 of the plan earlier:
+     * the early weeks still hold and the first update is still the run on day 28 (owner red line, FR-C01, D-102).
+     */
+    @Test
+    fun `BUG-112 R-1 a new profile with 30 days of Health Connect weights - first update still day 28`() =
+        runTest {
+            val imported = (-30..-1).associateWith { start }
+            val rows = replay(created = start, data = -30..42, from = 0, to = 42, importedAt = imported)
+            val first = rows.first { it.result is AdaptiveResult.Updated }
+            assertThat(first.entry.weekStart).isEqualTo(day(28).toString())
+            rows.takeWhile { it.result is AdaptiveResult.NotEnoughData }.forEach {
+                assertThat(Reason.parse(it.entry.reason).first).isEqualTo("EARLY_WEEKS")
+            }
+        }
 
     @Test
     fun `A-8 the stored code and the notification text for the early weeks`() = runTest {

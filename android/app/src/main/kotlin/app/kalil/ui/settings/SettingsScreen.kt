@@ -3,8 +3,10 @@ package app.kalil.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -247,7 +249,9 @@ private fun SettingsHub(
         onPauseOrDispose {}
     }
     Scaffold(topBar = { SettingsTopBar(stringResource(R.string.settings_title), onBack) }) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()),
+        ) {
             HubRow(Icons.Rounded.CloudDone, R.string.hub_backup, hub.backup) { onOpen(SettingsPlace.BACKUP) }
             HubRow(Icons.Rounded.Flag, R.string.hub_goal_title, hub.goal) { onOpen(SettingsPlace.GOAL) }
             hub.medication?.let { line ->
@@ -434,7 +438,11 @@ private fun SettingsPlaceScreen(
             }
             return@Scaffold
         }
-        Column(Modifier.padding(padding).verticalScroll(scroll).padding(bottom = 24.dp)) {
+        Column(
+            Modifier.padding(
+                padding,
+            ).consumeWindowInsets(padding).imePadding().verticalScroll(scroll).padding(bottom = 24.dp),
+        ) {
             when (place) {
                 SettingsPlace.BACKUP -> {
                     Anchor(S.BACKUP) {

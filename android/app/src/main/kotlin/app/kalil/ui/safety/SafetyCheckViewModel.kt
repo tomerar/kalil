@@ -37,6 +37,8 @@ data class SafetyUiState(
     val accepted: Set<SafetyOffer.Change> = emptySet(),
     val before: ProfileSnapshot? = null,
     val busy: Boolean = false,
+    /** R-14: the last apply or undo could not be written (a database error) — a calm line, nothing half-written. */
+    val failed: Boolean = false,
     /** He has left the check: the screen draws nothing while the next one comes in (no flash of the question). */
     val finished: Boolean = false,
 ) {
@@ -116,8 +118,9 @@ class SafetyCheckViewModel
                 finish()
                 return@launch
             }
-            _state.update { it.copy(busy = true) }
-            undoToken = withContext(Dispatchers.IO) { applier.apply(s.accepted) }
+            _state.update { it.copy(busy = true, failed = false) }
+            val applied = written { applier.apply(s.accepted) } ?: return@launch
+            undoToken = applied.getOrNull()
             if (undoToken == null) {
                 finish() // nothing left to tighten (e.g. changed meanwhile)
                 return@launch
@@ -129,10 +132,26 @@ class SafetyCheckViewModel
         fun undo() = viewModelScope.launch {
             val token = undoToken ?: return@launch
             if (_state.value.stage != SafetyStage.APPLIED || _state.value.busy) return@launch
-            _state.update { it.copy(busy = true) }
-            withContext(Dispatchers.IO) { applier.undo(token) }
+            _state.update { it.copy(busy = true, failed = false) }
+            written { applier.undo(token) } ?: return@launch
             undoToken = null
             _state.update { it.copy(stage = SafetyStage.RESULT, accepted = emptySet(), busy = false) }
+        }
+
+        /**
+         * R-14: one write (apply or undo) in its own transaction. A database error never crashes the check: the state
+         * gets [SafetyUiState.failed] and its buttons back, and null tells the caller to stop. Nothing is logged here
+         * (SC-C4: the check's files never log).
+         */
+        private suspend fun <T> written(write: suspend () -> T): Result<T>? = try {
+            Result.success(withContext(Dispatchers.IO) { write() })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+        ) {
+            _state.update { it.copy(busy = false, failed = true) }
+            null
         }
 
         /** „לא עכשיו“: nothing changes. */

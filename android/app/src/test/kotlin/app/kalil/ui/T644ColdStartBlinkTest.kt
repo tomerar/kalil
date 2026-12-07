@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +42,34 @@ class T644ColdStartBlinkTest {
         assertThat(ColdStartBlink.isLauncherColdStart(app.kalil.ui.closeday.SnapShortcut.ACTION, null)).isFalse()
         assertThat(ColdStartBlink.isLauncherColdStart(app.kalil.widget.ACTION_LOG_WEIGHT, null)).isFalse()
         assertThat(ColdStartBlink.isLauncherColdStart(Intent.ACTION_VIEW, setOf(Intent.CATEGORY_BROWSABLE))).isFalse()
+    }
+
+    /**
+     * BUG-124 (fresh review R-7): Android 10–11 have no platform splash, so the ink and the blink were a dark flash
+     * between the light window and the app. They run only on Android 12+.
+     */
+    @Test
+    fun `BUG-124 R-7 the blink and its ink only where the platform splash exists - API 31 and up`() {
+        val launcher = setOf(Intent.CATEGORY_LAUNCHER)
+        assertThat(ColdStartBlink.isLauncherColdStart(Intent.ACTION_MAIN, launcher, sdk = 29)).isFalse()
+        assertThat(ColdStartBlink.isLauncherColdStart(Intent.ACTION_MAIN, launcher, sdk = 30)).isFalse()
+        assertThat(ColdStartBlink.isLauncherColdStart(Intent.ACTION_MAIN, launcher, sdk = 31)).isTrue()
+        assertThat(ColdStartBlink.isLauncherColdStart(Intent.ACTION_MAIN, launcher, sdk = 37)).isTrue()
+    }
+
+    /** BUG-124 (R-7 b): What's New (its own dialog window) waits until the blink is over. */
+    @Test
+    fun `BUG-124 R-7 a dialog after an update waits until the blink ends`() {
+        val blinking = mutableStateOf(true)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalColdStartBlinking provides blinking.value) {
+                AfterColdStartBlink { Text("What's new") }
+            }
+        }
+        compose.onNodeWithText("What's new").assertDoesNotExist()
+        blinking.value = false
+        compose.waitForIdle()
+        compose.onNodeWithText("What's new").assertExists()
     }
 
     @Test
@@ -90,6 +119,23 @@ class T644ColdStartBlinkTest {
         assertThat(done).isTrue()
         compose.onNodeWithTag(ColdStartBlink.TAG_OPEN).assertDoesNotExist()
         compose.onNodeWithTag(ColdStartBlink.TAG_CLOSED).assertDoesNotExist()
+    }
+
+    /**
+     * BUG-125 (fresh review R-14, ponytail PT-7): the window background still had the 1.9.2 colours, so a warm start
+     * (and every start on Android 10–11) showed a green-white frame before the cream app. It is the theme's background.
+     */
+    @Test
+    fun `BUG-125 PT-7 the window background is the brand cream by day and night by night`() {
+        fun hex(c: androidx.compose.ui.graphics.Color) = "#%06X".format(c.toArgb() and 0xFFFFFF)
+        val day = File("src/main/res/values/colors.xml").readText()
+        val night = File("src/main/res/values-night/colors.xml").readText()
+        assertThat(
+            day,
+        ).contains("""<color name="kalil_window_background">${hex(app.kalil.ui.theme.BrandCream)}</color>""")
+        assertThat(
+            night,
+        ).contains("""<color name="kalil_window_background">${hex(app.kalil.ui.theme.BrandNight)}</color>""")
     }
 
     @Test

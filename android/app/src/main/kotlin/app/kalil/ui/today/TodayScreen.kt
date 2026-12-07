@@ -427,7 +427,7 @@ fun TodayRoute(
             workoutDialog = false
         }
     }
-    app.kalil.ui.settings.WhatsNewOnUpdate()
+    app.kalil.ui.AfterColdStartBlink { app.kalil.ui.settings.WhatsNewOnUpdate() } // R-7 (b)
     if (waterSheet) {
         // T414a–c: on an earlier day the sheet's cups log onto that day (its date is shown in the sheet).
         val day = state.day.takeIf { state.dayOffset > 0 }

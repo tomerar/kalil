@@ -84,6 +84,38 @@ class T647SafetyUiTest {
         }
     }
 
+    /** BUG-113 (R-2): before → after says the manual target is turned off by the pregnancy offer. */
+    @Test
+    fun `BUG-113 R-2 the pregnancy offer shows the manual target going off in before → after`() {
+        val before = app.kalil.core.target.ProfileSnapshot(
+            app.kalil.core.target.Mode.LOSS,
+            0.5,
+            1500,
+            140,
+            80.0,
+            manualTargetKcal = 1400,
+        )
+        state.value = SafetyUiState(
+            stage = SafetyStage.RESULT,
+            answers = setOf(SafetyAnswer.PREGNANT),
+            offers = listOf(SafetyOffer.ToMaintenance),
+            accepted = setOf(SafetyOffer.ToMaintenance),
+            before = before,
+        )
+        show()
+        compose.onNodeWithText("Your own target:", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("kcal → off, so there is no deficit", substring = true).assertExists()
+    }
+
+    /** BUG-116 (R-14): the calm line after a failed write. */
+    @Test
+    fun `BUG-116 R-14 a failed write shows the calm line`() {
+        state.value = SafetySamples.applied.copy(failed = true)
+        show()
+        compose.onNodeWithText("Couldn’t save this time — nothing changed. Please try again.").performScrollTo()
+            .assertExists()
+    }
+
     @Test
     fun `TalkBack - each answer is a checkbox with its words, none is the default, the title is a heading`() {
         state.value = SafetyUiState()

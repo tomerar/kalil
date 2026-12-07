@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -141,10 +145,17 @@ fun AboutScreen(
                 landed = true
             }
         }
+        // R-14: the list scrolls behind the bars — the Scaffold's padding is content padding, not a frame.
+        val layout = LocalLayoutDirection.current
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding).testTag("about_${page.name.lowercase()}"),
+            Modifier.fillMaxSize().consumeWindowInsets(padding).testTag("about_${page.name.lowercase()}"),
             state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(
+                start = padding.calculateStartPadding(layout) + 16.dp,
+                end = padding.calculateEndPadding(layout) + 16.dp,
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (page) {
@@ -160,7 +171,8 @@ private fun LazyListScope.whatPage(actions: AboutActions, footer: @Composable ()
     item(key = "hero") {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             KalilBubble(BubbleKind.WELCOME, BubbleSize.LARGE)
-            KalilWordmark(Modifier.semantics { heading() })
+            // R-14: one node — TalkBack's heading jump lands on „קליל“ and the tagline, not on an empty container.
+            KalilWordmark(Modifier.semantics(mergeDescendants = true) { heading() })
         }
     }
     item(key = "body") { Text(stringResource(R.string.about_what_body), style = MaterialTheme.typography.bodyLarge) }
@@ -323,7 +335,8 @@ private fun calcLines(section: CalcSection, c: CalcExplainUi): List<String> {
         CalcSection.WEEKLY -> buildList {
             add(stringResource(R.string.calc_weekly))
             c.learnedKcal?.let { add(stringResource(R.string.calc_learned, n(it))) }
-            add(stringResource(R.string.reason_early_weeks)) // calc_early (T646 A-8: one text, one key)
+            // calc_early (T646 A-8: one text, one key) — R-11: only a plan started with 1.9.3 skips the first weeks.
+            if (c.newPlan) add(stringResource(R.string.reason_early_weeks))
             add(stringResource(R.string.calc_rest_days))
         }
         CalcSection.PROTEIN -> listOf(

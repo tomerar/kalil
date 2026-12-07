@@ -1,5 +1,6 @@
 package app.kalil.ui
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -477,7 +478,7 @@ fun KalilApp(
                 NavHost(
                     navController = navController,
                     startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
-                    modifier = Modifier.padding(padding),
+                    modifier = Modifier.navHostFrame(padding),
                     enterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
                     exitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                     popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
@@ -1070,3 +1071,10 @@ private fun OnNewRequest(request: Int, enabled: Boolean, action: () -> Unit) {
         }
     }
 }
+
+/**
+ * Review R-3 (edge-to-edge): the root Scaffold's padding frames the NavHost and is **consumed**, so a destination's own
+ * Scaffold / TopAppBar / `imePadding` never adds the status bar, the navigation bar or the bottom bar a second time.
+ */
+fun Modifier.navHostFrame(padding: androidx.compose.foundation.layout.PaddingValues): Modifier =
+    padding(padding).consumeWindowInsets(padding)

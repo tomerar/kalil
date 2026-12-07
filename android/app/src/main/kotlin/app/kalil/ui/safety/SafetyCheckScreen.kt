@@ -103,6 +103,8 @@ fun SafetyCheckRoute(
 @Composable
 fun SafetyCheckScreen(state: SafetyUiState, actions: SafetyActions, onBack: (() -> Unit)? = null) {
     // A-36: a plain health screen — no bubble here.
+    // R-9: no Recents snapshot or screenshot while an answer can be on screen.
+    app.kalil.ui.components.SecureWindow()
     Scaffold(
         topBar = {
             if (onBack != null) {
@@ -177,6 +179,7 @@ private fun ColumnScope.Result(state: SafetyUiState, actions: SafetyActions) {
     val before = state.before
     val after = state.after
     if (before != null && after != null && after != before) Changes(before, after)
+    if (state.failed) Failed()
     Button(
         onClick = actions.onApply,
         enabled = !state.busy,
@@ -204,6 +207,7 @@ private fun ColumnScope.Applied(state: SafetyUiState, actions: SafetyActions) {
     val before = state.before
     val after = state.after
     if (before != null && after != null) Changes(before, after)
+    if (state.failed) Failed()
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -217,6 +221,15 @@ private fun ColumnScope.Applied(state: SafetyUiState, actions: SafetyActions) {
         }
     }
 }
+
+/** R-14: an apply or undo could not be written — calm words, read once by TalkBack; the buttons work again. */
+@Composable
+private fun Failed() = Text(
+    stringResource(R.string.safety_failed),
+    style = MaterialTheme.typography.bodyLarge,
+    color = MaterialTheme.colorScheme.onSurface,
+    modifier = Modifier.testTag(SAFETY_FAILED_TAG).semantics { liveRegion = LiveRegionMode.Polite },
+)
 
 /** One answer: its words, and the offer (unchecked — D-102: an offer he confirms, never a default). */
 @Composable
@@ -263,6 +276,11 @@ private fun Changes(before: ProfileSnapshot, after: ProfileSnapshot) {
                 R.string.safety_back_to_loss
             }
             Text(stringResource(text), style = style)
+        }
+        // R-2: the pregnancy offer turns his own target off too (a manual target always wins) — say it.
+        val manual = before.manualTargetKcal
+        if (manual != null && after.manualTargetKcal == null) {
+            Text(stringResource(R.string.safety_manual_off, isolate(formatNumber(manual))), style = style)
         }
         if (before.paceKgPerWeek != after.paceKgPerWeek) {
             Text(
@@ -386,3 +404,4 @@ fun SafetyCard(onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = M
 const val SAFETY_TAG = "safety_check"
 const val SAFETY_CHANGES_TAG = "safety_changes"
 const val SAFETY_CARD_TAG = "safety_card"
+const val SAFETY_FAILED_TAG = "safety_failed"

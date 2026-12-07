@@ -2258,6 +2258,8 @@
     <string name="safety_decline">לא עכשיו</string>
     <string name="safety_card">בדיקה קצרה לפני שממשיכים (30 שניות)</string>
     <string name="safety_settings_row">בדיקת בטיחות</string>
+    <string name="safety_manual_off">היעד הידני שלך: %1$s קק״ל ← כבוי, כך שאין גרעון</string>
+    <string name="safety_failed">לא הצלחנו לשמור הפעם — שום דבר לא השתנה. אפשר לנסות שוב.</string>
     <string name="safety_back_to_loss">חזרה לירידה במשקל</string>
     <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
     <string name="calc_link">איך זה מחושב?</string>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -151,7 +152,8 @@ fun CorruptDataScreen(state: CorruptUiState, onEvent: (CorruptEvent) -> Unit) {
     var shareConfirm by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+            // R-4: a whole-window screen under edge-to-edge — the bars (a 3-button nav bar at 200 %) never cover it.
+            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // 013 FR-B05 (012 A-25): SAFE — the data is kept; OOPS once a restore failed. Decorative.

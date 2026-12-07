@@ -1869,3 +1869,20 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     without a bullet (F71 G3 G4 B1 M1 E3 I2 R1 U1 · F72 M1 E3 I1 U1 · F73 M1 E2 I1 U1 · F74 B1 M1 E2 E3 E4 I1 R1 ·
     F75 B1 E2 I1 U1 · F76 B1 M1 E2 I1 R1 R2). Nothing was renumbered. (a) As built. (b) Other ids. — status: assumed
     (a), to confirm.
+31. **Accepted safety offers are visible as ordinary targets (T651, fresh review R-8).** The answers are never stored,
+    but an accepted offer changes stored values — floor 1,800 with pace 0.5 (breastfeeding), protein 0.8 g × kg
+    (kidney), maintenance + its target row (pregnancy). The profile goes to the data repo and into Claude's context,
+    where those values look like any target he could set by hand; nothing says why they changed. (a) Keep as is: the
+    same values can be set by hand, no answer is stored, and `safety_private` („התשובות לא נשמרות בשום מקום.“) stays
+    literally true. (b) Hide those targets from the data repo and Claude (a repo-scope change, like the medication
+    module's `BackupScope.REPO`). — status: assumed (a), to confirm.
+32. **Secure window beyond the safety check (T651, fresh review R-9).** The safety check's screens now set
+    `FLAG_SECURE` while shown (no Recents snapshot, no screenshot) and clear it when they leave. The review noted that
+    the medication screens would benefit in the same spirit (D-79), but there it would also block his own screenshots of
+    a dose log or visit summary. (a) As built: the safety check only. (b) Also every medication screen. — status:
+    assumed (a), to confirm.
+33. **What a failed safety write says (T651, fresh review R-14).** A database error while applying or undoing an offer
+    now shows „לא הצלחנו לשמור הפעם — שום דבר לא השתנה. אפשר לנסות שוב.“ (new copy key `safety_failed`, copy.md §4) under
+    the before → after, and nothing is logged (SC-C4: the check's files never log, so not even the error). (a) As
+    built. (b) Log a masked line without the exception text. — status: assumed (a), to confirm.
+

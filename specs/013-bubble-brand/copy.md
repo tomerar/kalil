@@ -101,6 +101,8 @@ from `docs/nutrition-method.md` §1–§5 (FR-I01: each section has a „למה?
 | safety_journal | בדיקת בטיחות | Safety check |
 | safety_card | בדיקה קצרה לפני שממשיכים (30 שניות) | A quick check before we go on (30 seconds) |
 | safety_settings_row | בדיקת בטיחות | Safety check |
+| safety_manual_off | היעד הידני שלך: {kcal} קק״ל ← כבוי, כך שאין גרעון | Your own target: {kcal} kcal → off, so there is no deficit |
+| safety_failed | לא הצלחנו לשמור הפעם — שום דבר לא השתנה. אפשר לנסות שוב. | Couldn’t save this time — nothing changed. Please try again. |
 
 ## 5. Bubble descriptions (TalkBack; only where the bubble carries a state)
 | key | he | en |

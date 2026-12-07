@@ -71,6 +71,7 @@ class SafetyApplier
                     paceKgPerWeek = after.paceKgPerWeek,
                     calorieFloorKcal = after.floorKcal,
                     proteinTargetG = after.proteinG,
+                    manualTargetKcal = after.manualTargetKcal, // R-2: maintenance turns a manual target off
                 ),
             )
             // The Progress maintenance path (US5 #5): from today the target is the estimated expenditure.
@@ -94,5 +95,5 @@ class SafetyApplier
         }
 
         private fun ProfileEntity.snapshot() =
-            ProfileSnapshot(mode, paceKgPerWeek, calorieFloorKcal, proteinTargetG, goalWeightKg)
+            ProfileSnapshot(mode, paceKgPerWeek, calorieFloorKcal, proteinTargetG, goalWeightKg, manualTargetKcal)
     }

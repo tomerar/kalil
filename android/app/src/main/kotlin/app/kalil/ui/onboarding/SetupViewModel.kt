@@ -163,6 +163,10 @@ class SetupViewModel
                 }
                 recompute()
             } ?: viewModelScope.launch { resumeSaved() }
+            // 013 T647 (A-2) + R-6: a safety offer accepted after this step (Settings › „היעד שלי“, or onboarding's
+            // check and then Back to the goal) changes the stored pace / floor / manual target — show them, so „סיום“
+            // never writes the old values back.
+            viewModelScope.launch { profiles.observe().collect { it?.let(::storedChanged) } }
             // Every change is mirrored into the saved state.
             viewModelScope.launch {
                 _state.collect { s ->
@@ -194,8 +198,6 @@ class SetupViewModel
             val p = profiles.get() ?: return@launch
             editing = true
             stored = p
-            // 013 T647 (A-2): a safety offer accepted from this screen changes the stored pace / floor — show them.
-            viewModelScope.launch { profiles.observe().collect { it?.let(::storedChanged) } }
             if (handle.get<String>(DRAFT) != null && _state.value.heightCm.isNotEmpty()) return@launch
             val kg = weights.observeLatest().first()?.kg
             loadedWeight = kg
@@ -220,19 +222,23 @@ class SetupViewModel
 
         private var editing = false
 
-        /** The profile as last read while editing (the pace and floor on screen came from it). */
+        /** The stored profile as last seen (the first one is only remembered; later changes are shown). */
         private var stored: ProfileEntity? = null
 
         private fun storedChanged(now: ProfileEntity) {
-            val was = stored ?: return
+            val was = stored
+            stored = now
+            if (was == null) return
             val pace = now.paceKgPerWeek != was.paceKgPerWeek
             val floor = now.calorieFloorKcal != was.calorieFloorKcal
-            stored = now
-            if (!pace && !floor) return
+            val manual = now.manualTargetKcal != was.manualTargetKcal
+            if (!pace && !floor && !manual) return
             _state.update {
                 it.copy(
                     paceKgPerWeek = if (pace) now.paceKgPerWeek else it.paceKgPerWeek,
                     floorKcal = if (floor) now.calorieFloorKcal else it.floorKcal,
+                    manualTargetOn = if (manual) now.manualTargetKcal != null else it.manualTargetOn,
+                    manualTarget = if (manual) now.manualTargetKcal?.toString() ?: it.manualTarget else it.manualTarget,
                 )
             }
             recompute()

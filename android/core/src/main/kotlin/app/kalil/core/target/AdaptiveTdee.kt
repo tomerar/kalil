@@ -109,8 +109,9 @@ object AdaptiveTdee {
     val EARLY_WEEKS_FROM: LocalDate = LocalDate.of(2026, 12, 7)
 
     /**
-     * 013 A-1: day 0 of the plan = the earliest of the profile's logical creation day, the first live weigh-in and
-     * the first live target week — so a reinstall + Merge restore (a fresh `createdAt`) never restarts the learning.
+     * 013 A-1: day 0 of the plan = the earliest of the profile's logical creation day, the day the first live
+     * weigh-in was written (review R-1: its `createdAt`, so imported or back-dated readings don't count) and the first
+     * live target week — so a reinstall + Merge restore (a fresh `createdAt`) never restarts the learning.
      * Null for an existing plan (started before [EARLY_WEEKS_FROM]).
      */
     fun planStart(profileDay: LocalDate, firstWeighIn: LocalDate?, firstTargetWeek: LocalDate?): LocalDate? {
