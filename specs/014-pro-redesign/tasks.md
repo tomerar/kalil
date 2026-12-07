@@ -14,7 +14,7 @@
 - is logged in `ops/questions.md` ("assumed, to confirm");
 - is asked once, at the end.
 
-The open points in spec › Clarifications › Assumed (#3–#8) are logged by T660 (chart direction and the „+“ tap were confirmed by the owner on 2026-12-06).
+The open points in spec › Clarifications › Assumed (#3–#5) are logged by T660 (#1–#2 confirmed 2026-12-06, #6–#8 confirmed 2026-12-07).
 
 **Rules**
 - **No schema or backup change.** If a task seems to need one: stop it, log it, and take the no-schema route. kalil-migration is used only to *prove* nothing changed (SC-V7).
@@ -211,7 +211,7 @@ The open points in spec › Clarifications › Assumed (#3–#8) are logged by T
 - [ ] **T692 „הראה לי“ walk** (FR-V51, D12-01; plan §5.1; after T686).
   - `WhatMovedCard`'s „הראה לי“ starts a three-step `WalkOverlay` on Today: the hero's „+ הוסף“, the „אוכל“ nav item, a demo change bar.
   - **It writes nothing** (SC-V9): a test counts rows in every table and journal entries before and after.
-  - Offered once from What's new 1.9.4 (assumed #8). TalkBack moves focus to each anchor; reduce motion → no movement; back or „סיום“ ends it.
+  - Offered once from What's new 1.9.4 (owner #8). TalkBack moves focus to each anchor; reduce motion → no movement; back or „סיום“ ends it.
   - The 1.9.0 tips (`coach_1…3`) and `T613WhatMovedTest` stay green.
 
 ## Phase 6 — QA and release

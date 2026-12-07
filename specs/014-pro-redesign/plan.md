@@ -302,7 +302,7 @@ The „עוד“ menu keeps „צומות קודמים“ (→ `FastingDest` lis
 - **Where:** `ui/today/WhatMovedCard.kt`'s „הראה לי“ starts it (in 1.9.0 it opened the three tips; those stay as `coach_1…3`). A `WalkOverlay` on the Today route draws three anchored cards with „הבא“ / „סיום“: the hero's „+ הוסף“, the „אוכל“ nav item, and a demo change bar above the pill.
 - **Anchors** are `onGloballyPositioned` bounds published by the hero and `KalilScaffold` (no new node ids in tests: the existing content descriptions find them).
 - **It writes nothing:** the demo bar is a stateless `ChangeBar` with fake text, not `ChangeWriter`; no Room row, no journal entry. Only `DeviceLocalStore` keeps „seen“, like the 1.9.0 tips.
-- **What's new 1.9.4** offers it once („להראות לך איפה הכל?“, assumed #8). TalkBack: each card is announced and focus moves to its anchor; reduce motion → cards appear without movement; back or „סיום“ ends it at any step.
+- **What's new 1.9.4** offers it once („להראות לך איפה הכל?“, owner #8). TalkBack: each card is announced and focus moves to its anchor; reduce motion → cards appear without movement; back or „סיום“ ends it at any step.
 
 ## 6. Performance (SC-V4)
 - **Budgets:** `docs/stack.md` §4. Today renders in < 300 ms, and log → UI is < 100 ms.

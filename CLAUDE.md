@@ -237,6 +237,14 @@ Android project lives in `android/`.
   backup format 4, `ALGORITHM_VERSION` 1). Goldfish + fresh (R-1…R-14), ponytail (PT-1…PT-11), design (DS-1…DS-27) and
   EGM drift (D13-01…D13-11) fixed; BUG-110…132 (111, 132 test harness); QA 964/964, :core 1020, :app 2523. Local beta 1.9.3-beta.117; next run
   number 118.
+- 2026-12-07: 014 pre-build check against the 1.9.3 code (`docs/reviews/2026-12-07_014-pre-build-check.md`): 1.9.3 closed
+  cleanly (questions #1–#21 answered (a)); 014 docs fixed to the real code — the FAB moves from Food with its day context
+  and hide rules, the real Today order and three hero variants, darker area text tones + button roles (measured
+  contrast) and `colors.xml` for notifications, reuse `BackupAge`/`WalkMinutes`/`DayStateKind`/`DayTarget`/`Greeting`,
+  `ChartDayKind`, Vico `rememberShowOnPress`, water = his own cups, Fasting settings → MY_DAY, copy keys that already
+  exist, qa-flows in the `qa_coverage.py` format. New FR-V51 / T692 („הראה לי“ walk, writes nothing; D12-01). Owner
+  confirmed #6 header bubble on Food/Weight/Progress, #7 Today header controls, #8 the walk offered from What's new.
+  Ready to build: `ops/redesign-prompt.md`.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.
@@ -248,10 +256,3 @@ Android project lives in `android/`.
   Only exception: data loss, security or medication safety → take the safer option, then continue.
 - Claude messages in the app must be accurate, timely, well-structured and concise.
 - Product goals and the problems Kalil solves: `docs/product-brief.md`. Personal context stays out of the repo.
-- 2026-12-07: 014 pre-build check against the 1.9.3 code (`docs/reviews/2026-12-07_014-pre-build-check.md`): 1.9.3 closed
-  cleanly (questions #1–#21 answered (a)); 014 docs fixed to the real code — the FAB moves from Food with its day context
-  and hide rules, the real Today order and three hero variants, darker area text tones + button roles (measured
-  contrast) and `colors.xml` for notifications, reuse `BackupAge`/`WalkMinutes`/`DayStateKind`/`DayTarget`/`Greeting`,
-  `ChartDayKind`, Vico `rememberShowOnPress`, water = his own cups, Fasting settings → MY_DAY, copy keys that already
-  exist, qa-flows in the `qa_coverage.py` format. New FR-V51 / T692 („הראה לי“ walk, writes nothing; D12-01). Open,
-  assumed: #6 header bubble on Food/Weight/Progress, #7 Today header controls, #8 walk offered from What's new.

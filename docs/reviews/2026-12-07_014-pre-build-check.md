@@ -3,7 +3,7 @@
 **Asked by the owner:** „לפני שהוא מתחיל 1.9.4 … תעשה בדיקה ותראה שכל הפרטים תקינים ונכונים“.
 **Done by:** the architect, with three fresh-context reviewers reading `main` after the 1.9.3 merge (code, docs, and the plan against the code).
 **Scope:** the 1.9.3 close-out, and every 014 document (spec, plan, ux-flows, copy, tasks, qa-flows, mockups prose) against the real 1.9.3 code.
-**Verdict:** 1.9.3 closed cleanly. The 014 plan had **47 mismatches** with the code: wrong names, missing items, rules that already exist, and one format the QA script cannot read. **All 47 are fixed in the docs** (this commit). The build can start at T660. Three new assumptions (#6–#8) go into the end-of-build question round.
+**Verdict:** 1.9.3 closed cleanly. The 014 plan had **47 mismatches** with the code: wrong names, missing items, rules that already exist, and one format the QA script cannot read. **All 47 are fixed in the docs** (this commit). The build can start at T660. Three new points (#6–#8) were asked at once; the owner confirmed all three (§E).
 
 ---
 
@@ -94,7 +94,7 @@ Each row: what the 014 docs said, what the 1.9.3 code has, and the fix. Line num
 - `docs/decisions.md`: D-103 roles, D-104 supersedes 013 #7 / A-3, D-108 text tones, D-109 the real sheet order and the day context.
 - `CLAUDE.md`, `docs/roadmap.md` (T660–T692, SC-V1…V9), `ops/redesign-prompt.md` (reads this file first; reuse list).
 
-## E. New assumptions for the end-of-build round (logged by T660)
-6. The header bubble on Food, Weight and Progress (D-104) replaces 013 #7 — recommended: yes, with the 24 dp gaps.
-7. Today's header keeps ‹ ›, 📅 and ⋮ — recommended: yes (nothing moves to More).
-8. The „הראה לי“ walk is offered once to everyone from What's new 1.9.4 — recommended: yes.
+## E. Owner answers (2026-12-07, multiple choice, all the recommended option)
+6. The header bubble on Food, Weight and Progress (D-104 over 013 #7): **yes**, with the 24 dp gaps.
+7. Today's header keeps ‹ ›, 📅 and ⋮: **yes**.
+8. The „הראה לי“ walk is offered once to everyone from What's new 1.9.4: **yes**.
