@@ -45,7 +45,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kalil.R
 import app.kalil.core.food.Cup
 import app.kalil.core.food.DrinkCatalog
@@ -54,6 +57,7 @@ import app.kalil.data.repo.WaterRepository
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.KalilTheme
 
 /** What the drinks card does (T414a–c): every action logs, edits or removes through [TodayViewModel]. */
@@ -184,6 +188,150 @@ fun DrinksCard(state: TodayUiState, actions: DrinksActions) {
     }
 }
 
+/**
+ * 014 T676 (FR-V23, ux §6): the Water area — the glass hero (a 270 dp glass, the wave at the day's share, litres of
+ * his goal), his own cups (`DrinkCups.visible`) in the water button role, „עוד“ (the amount and drink editor) and
+ * „ערוך כוסות“ (`CupsEditor`), then the day's drinks with „שוב“ and remove-last first, then [chart]. Every 1.9.3
+ * drinks function keeps its place and its taps (SC-V8, screen-map §3.5 W1–W9).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WaterAreaContent(state: TodayUiState, actions: DrinksActions, chart: @Composable () -> Unit = {}) {
+    var editor by rememberSaveable { mutableStateOf<String?>(null) }
+    var cupsOpen by rememberSaveable { mutableStateOf(false) }
+    val roles = KalilTheme.area.water
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        WaterGlass(state.waterMl, state.waterGoalMl)
+        if (LocalFluidsLine.current && state.dayOffset == 0) {
+            Text(
+                stringResource(R.string.med_fluids_line),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("drinks_fluids"),
+            )
+        }
+        val cups = app.kalil.core.food.DrinkCups.visible(state.cups)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            cups.forEach { cup -> CupButton(cup, roles) { actions.onAdd(cup.drink, cup.ml, it) } }
+            val more = stringResource(R.string.water_more_a11y)
+            OutlinedButton(
+                onClick = { editor = OTHER },
+                shape = androidx.compose.foundation.shape.CircleShape,
+                border = androidx.compose.foundation.BorderStroke(2.dp, roles.button),
+                modifier = Modifier.heightIn(min = AMOUNT_HEIGHT).semantics { contentDescription = more },
+            ) { Text(stringResource(R.string.water_more), color = roles.text) }
+        }
+        if (editor == OTHER) {
+            DrinkEditor(null, onClose = { editor = null }) { drink, ml, name, _ ->
+                actions.onAdd(drink, ml, name)
+                editor = null
+            }
+        }
+        TextButton(onClick = { cupsOpen = !cupsOpen }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.drinks_edit_cups))
+        }
+        if (cupsOpen) CupsEditor(state.cups, actions.onSaveCups)
+        Surface(
+            shape = app.kalil.ui.theme.CardShape,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AgainRow(state.lastDrink, state.waterEntries.isNotEmpty(), actions)
+                if (state.waterEntries.isEmpty()) {
+                    Text(
+                        stringResource(R.string.drinks_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                state.waterEntries.reversed().forEach { e ->
+                    if (editor == e.id) {
+                        DrinkEditor(e, onClose = { editor = null }, onDelete = {
+                            actions.onRemove(e.id)
+                            editor = null
+                        }) { drink, ml, name, minute ->
+                            actions.onEdit(e.id, drink, ml, name, minute)
+                            editor = null
+                        }
+                    } else {
+                        DrinkRow(e, onOpen = { editor = e.id }, onDelete = { actions.onRemove(e.id) })
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.drinks_counts_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        chart()
+    }
+}
+
+/** ux §6: the glass — 270 dp, corner 40, the wave at the day's share, the litres 60/800 and „ליטר מתוך N“. */
+@Composable
+private fun WaterGlass(waterMl: Int, goalMl: Int) {
+    val roles = KalilTheme.area.water
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val ml = stringResource(R.string.unit_ml)
+    val spoken = stringResource(R.string.water_progress, formatNumber(waterMl), formatNumber(goalMl), ml)
+    Surface(
+        shape = app.kalil.ui.theme.KalilShapeScale.hero,
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth().height(GLASS_HEIGHT)
+            .kalilShared(app.kalil.ui.navigation.SharedKeys.AREA_WATER)
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .testTag(GLASS_TAG),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            app.kalil.ui.components.WaterWave(
+                if (goalMl > 0) waterMl.toFloat() / goalMl else 0f,
+                roles.accent,
+                Modifier.matchParentSize(),
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    ltr(litres(waterMl, locale)),
+                    fontSize = 60.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    stringResource(R.string.water_of, ltr(litres(goalMl, locale))),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+/** Litres with one decimal, in his language's digits and separator. */
+fun litres(ml: Int, locale: java.util.Locale): String = String.format(locale, "%.1f", ml / ML_PER_LITRE)
+
+/** The list's first actions (W2, W4): the last drink again and remove the last. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AgainRow(last: DrinkLogRef?, hasDrinks: Boolean, actions: DrinksActions) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        last?.let { l ->
+            val name = drinkName(l.drink)
+            val label = amount(name, l.ml)
+            val cd = stringResource(R.string.drinks_add_again_cd, label)
+            OutlinedButton(
+                onClick = { actions.onAdd(l.drink, l.ml, name) },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
+            ) { Text(stringResource(R.string.drinks_add_last, label)) }
+        }
+        val removeCd = stringResource(R.string.drinks_remove_last_cd)
+        OutlinedButton(
+            onClick = actions.onRemoveLast,
+            enabled = hasDrinks,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = removeCd },
+        ) { Text(stringResource(R.string.drinks_remove_last)) }
+    }
+}
+
 @Composable
 private fun DrinksProgress(waterMl: Int, goalMl: Int) {
     val ml = stringResource(R.string.unit_ml)
@@ -201,10 +349,23 @@ private fun DrinksProgress(waterMl: Int, goalMl: Int) {
 }
 
 @Composable
-private fun CupButton(cup: Cup, onClick: (String) -> Unit) {
+private fun CupButton(cup: Cup, roles: app.kalil.ui.theme.AreaRoles? = null, onClick: (String) -> Unit) {
     val name = cupName(cup)
     val label = amount(name, cup.ml)
     val cd = stringResource(R.string.drinks_add_cup_cd, label)
+    if (roles != null) {
+        // 014 FR-V23: the area's amounts — 56 dp, the water button role with its on-button text.
+        androidx.compose.material3.Button(
+            onClick = { onClick(name) },
+            shape = androidx.compose.foundation.shape.CircleShape,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = roles.button,
+                contentColor = roles.onButton,
+            ),
+            modifier = Modifier.heightIn(min = AMOUNT_HEIGHT).semantics { contentDescription = cd },
+        ) { Text("$name ${ltr("+${formatNumber(cup.ml)}")}") }
+        return
+    }
     FilledTonalButton(
         onClick = { onClick(name) },
         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
@@ -482,6 +643,10 @@ private fun CupEditor(cup: Cup, isNew: Boolean, onClose: () -> Unit, onRemove: (
 }
 
 private const val MAX_DIGITS = 4
+private const val ML_PER_LITRE = 1000.0
+private val AMOUNT_HEIGHT = 56.dp
+private val GLASS_HEIGHT = 270.dp
+const val GLASS_TAG = "water_glass"
 private const val OTHER = "other…"
 private const val NEW_CUP = "new-cup"
 private val CUP_ML = app.kalil.core.food.DrinkCups.MIN_ML..app.kalil.core.food.DrinkCups.MAX_ML

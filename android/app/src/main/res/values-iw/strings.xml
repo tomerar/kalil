@@ -2400,4 +2400,13 @@
     <!-- 014 T674 (FR-V31, copy.md Add) -->
     <string name="add_title">מה אכלת?</string>
     <string name="add_row_added_a11y">נוסף</string>
+    <!-- 014 T676 (copy.md §Areas) -->
+    <string name="water_goal_sub">יעד %1$s ליטר</string>
+    <string name="water_more">עוד</string>
+    <string name="water_more_a11y">כמות אחרת או משקה אחר</string>
+    <string name="weight_sub">מגמה, לא שקילה בודדת</string>
+    <string name="weight_road">הדרך ליעד</string>
+    <string name="weight_road_done">עברת %1$d%% מהדרך</string>
+    <string name="weight_maintain">שמירה על משקל</string>
+    <string name="all_weighins">כל השקילות</string>
 </resources>

@@ -2350,4 +2350,13 @@
     <!-- 014 T674 (FR-V31, copy.md Add) -->
     <string name="add_title">What did you eat?</string>
     <string name="add_row_added_a11y">Added</string>
+    <!-- 014 T676 (copy.md §Areas) -->
+    <string name="water_goal_sub">Goal %1$s L</string>
+    <string name="water_more">More</string>
+    <string name="water_more_a11y">Another amount or drink</string>
+    <string name="weight_sub">The trend, not one weigh-in</string>
+    <string name="weight_road">The way to the goal</string>
+    <string name="weight_road_done">%1$d%% of the way</string>
+    <string name="weight_maintain">Maintaining weight</string>
+    <string name="all_weighins">All weigh-ins</string>
 </resources>

@@ -430,7 +430,7 @@ fun KalilApp(
                     changeBar,
                     onOpenChanges = { openChanges(null, null) },
                     onOpenRow = openChangedRow,
-                    floating = selectedTab != null,
+                    floating = app.kalil.ui.components.LocalChangeBarFloats.current,
                 )
             }
         } else {
@@ -710,12 +710,15 @@ fun KalilApp(
                         app.kalil.ui.areas.WaterAreaRoute(
                             onBack = { navController.popBackStack() },
                             onOpenChanges = { day -> openChanges(app.kalil.core.journal.Area.WATER, day) },
+                            onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                            chartVm = hiltViewModel(),
                         )
                     }
                     composable<app.kalil.ui.navigation.WeightDest> {
                         app.kalil.ui.areas.WeightAreaRoute(
                             onBack = { navController.popBackStack() },
                             onOpenChanges = { openChanges(app.kalil.core.journal.Area.WEIGHT, null) },
+                            onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
                         )
                     }
                     composable<app.kalil.ui.navigation.MovementDest> {

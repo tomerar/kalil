@@ -55,6 +55,10 @@ data class ProgressUiState(
     /** Maintenance: the trend has been > 1.5 kg above goal for a week (shown, not only notified). */
     val regainAlert: Boolean = false,
     val mode: Mode = Mode.LOSS,
+    /** 014 T676 (FR-V23, A-27): „הדרך ליעד“ — the share done (0–1) in LOSS, from `:core` `GoalProgress`; else null. */
+    val goalShare: Double? = null,
+    /** The road's start: the first confirmed weigh-in on record (no start weight is stored). */
+    val startKg: Double? = null,
     /** 014 T668: the logical today (the clock) — the charts end on it; null = the trend's last day. */
     val today: LocalDate? = null,
 )
@@ -156,6 +160,8 @@ class ProgressViewModel
                     regainAlert =
                         mode == Mode.MAINTENANCE && targets.firstOrNull()?.values?.containsKey("regain") == true,
                     mode = mode,
+                    goalShare = app.kalil.core.target.GoalProgress.of(trend, goalKg, mode),
+                    startKg = trend.firstOrNull { !it.interpolated && !it.outlier }?.weightKg,
                 )
             }
         }

@@ -13,7 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,7 +40,8 @@ fun WeightDialog(
     onDelete: (() -> Unit)? = null,
     onSave: (Double) -> Unit,
 ) {
-    var text by remember { mutableStateOf(initial?.toString().orEmpty()) }
+    // F82 I1: the typed text survives a rotation.
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initial?.toString().orEmpty()) }
     val value = text.replace(',', '.').toDoubleOrNull()
     val valid = value != null && value in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG
     val unusual = valid && referenceKg != null && WeightTrend.needsConfirmation(value!!, referenceKg)
@@ -70,6 +76,11 @@ fun WeightDialog(
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
+                // 014 T676 (FR-V23, P8): typed first, ± 0.1 as the second way (from the typed value, else the trend).
+                Steppers(
+                    current = value ?: referenceKg ?: initial,
+                    onStep = { kg -> text = String.format(java.util.Locale.ROOT, "%.1f", kg) },
+                )
                 if (unusual) {
                     Text(
                         stringResource(R.string.weight_unusual),
@@ -98,3 +109,53 @@ fun WeightDialog(
 }
 
 private const val WEIGHT_CHARS = 6
+
+/** ± 0.1 kg, 56 dp each; holding one repeats (long-press), TalkBack reads „פחות: …“ / „יותר: …“. */
+@Composable
+private fun Steppers(current: Double?, onStep: (Double) -> Unit) {
+    val base = current ?: return
+    val step = { delta: Double ->
+        val next = Math.round((base + delta) * TENTHS) / TENTHS
+        if (next in TargetCalculator.MIN_WEIGHT_KG..TargetCalculator.MAX_WEIGHT_KG) onStep(next)
+    }
+    val amount = "0.1 " + stringResource(R.string.unit_kg)
+    androidx.compose.foundation.layout.Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.CenterHorizontally),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        RepeatButton(stringResource(R.string.cd_less, amount), "−") { step(-STEP_KG) }
+        RepeatButton(stringResource(R.string.cd_more, amount), "+") { step(STEP_KG) }
+    }
+}
+
+@Composable
+private fun RepeatButton(label: String, sign: String, onStep: () -> Unit) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val latest by androidx.compose.runtime.rememberUpdatedState(onStep)
+    // A hold repeats; the release after a hold is not one more step.
+    var repeated by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(pressed) {
+        if (pressed) {
+            repeated = false
+            kotlinx.coroutines.delay(REPEAT_AFTER_MS)
+            repeated = true
+            while (true) {
+                latest()
+                kotlinx.coroutines.delay(REPEAT_EVERY_MS)
+            }
+        }
+    }
+    androidx.compose.material3.FilledTonalButton(
+        onClick = { if (!repeated) onStep() },
+        interactionSource = interaction,
+        shape = androidx.compose.foundation.shape.CircleShape,
+        modifier = Modifier.size(56.dp).semantics { contentDescription = label },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+    ) { Text(sign, style = MaterialTheme.typography.headlineSmall) }
+}
+
+private const val STEP_KG = 0.1
+private const val TENTHS = 10.0
+private const val REPEAT_AFTER_MS = 500L
+private const val REPEAT_EVERY_MS = 90L

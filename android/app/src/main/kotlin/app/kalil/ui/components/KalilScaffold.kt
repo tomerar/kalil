@@ -83,6 +83,60 @@ class FabSlots {
     internal operator fun get(tab: TopLevelDestination): FabSpec? = specs[tab]?.second
 }
 
+/**
+ * 014 T676 (FR-V23, A-22): an area screen's one primary action — a 60 dp pill at the bottom, in the area's button
+ * role. On the frame it sits directly under the change bar, so the bar floats above it and the content's padding is
+ * the measured stack (pill + bar + inset); alone (a test, a preview) the area draws it itself.
+ */
+@Stable
+class AreaAction(val label: String, val roles: app.kalil.ui.theme.AreaRoles, val onClick: () -> Unit)
+
+/** The frame's area-action slot: the area on screen owns it (the last one composed, released on leave). */
+@Stable
+class AreaActionSlot {
+    private var current by mutableStateOf<Pair<Any, AreaAction>?>(null)
+
+    internal fun set(owner: Any, action: AreaAction?) {
+        if (action == null) release(owner) else current = owner to action
+    }
+
+    internal fun release(owner: Any) {
+        if (current?.first === owner) current = null
+    }
+
+    internal val action: AreaAction? get() = current?.second
+}
+
+/** Whether the frame floats the change bar (over the nav, or over an area's pill — A-22). */
+val LocalChangeBarFloats = staticCompositionLocalOf { false }
+
+/** Null outside the frame: the area screen then draws its pill in its own bottom bar. */
+val LocalAreaActionSlot = staticCompositionLocalOf<AreaActionSlot?> { null }
+
+/** Registers [action] with the frame; false when there is no frame (the caller draws it). */
+@Composable
+fun FrameAreaAction(action: AreaAction?): Boolean {
+    val slot = LocalAreaActionSlot.current ?: return false
+    val owner = remember { Any() }
+    SideEffect { slot.set(owner, action) }
+    DisposableEffect(slot) { onDispose { slot.release(owner) } }
+    return true
+}
+
+/** The 60 dp pill (FR-V23): the area's button role, full width with the 16 dp gutters. */
+@Composable
+fun AreaActionPill(action: AreaAction, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Button(
+        onClick = action.onClick,
+        shape = CircleShape,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = action.roles.button,
+            contentColor = action.roles.onButton,
+        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = AREA_PILL),
+    ) { Text(action.label, style = MaterialTheme.typography.titleMedium) }
+}
+
 /** The frame's FAB slots; null outside the frame (a screen alone in a test or a preview draws no FAB). */
 val LocalFabSlots = staticCompositionLocalOf<FabSlots?> { null }
 
@@ -152,12 +206,26 @@ private fun Frame(
     snackbarHost: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val areaSlot = remember { AreaActionSlot() }
     Scaffold(
         snackbarHost = snackbarHost,
         bottomBar = {
             Column {
+                // A-22: an area's pill sits right under the change bar, which floats above it (no tab is selected on
+                // an area screen).
+                val area = areaSlot.action.takeIf { selected == null }
+                val floats = selected != null || area != null
                 if (changeBar != null) {
-                    Box(if (selected != null) Modifier.padding(horizontal = GUTTER) else Modifier) { changeBar() }
+                    Box(if (floats) Modifier.padding(horizontal = GUTTER) else Modifier) {
+                        CompositionLocalProvider(LocalChangeBarFloats provides floats) { changeBar() }
+                    }
+                }
+                if (area != null) {
+                    AreaActionPill(
+                        area,
+                        Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(start = GUTTER, end = GUTTER, top = 8.dp, bottom = GUTTER),
+                    )
                 }
                 if (selected != null) {
                     val stack = Modifier
@@ -185,7 +253,9 @@ private fun Frame(
             }
         },
     ) { padding ->
-        CompositionLocalProvider(LocalFabSlots provides fabSlots) { content(padding) }
+        CompositionLocalProvider(LocalFabSlots provides fabSlots, LocalAreaActionSlot provides areaSlot) {
+            content(padding)
+        }
     }
 }
 
@@ -303,4 +373,5 @@ private fun FabButton(spec: FabSpec, modifier: Modifier) {
 }
 
 private val GUTTER = 16.dp
+private val AREA_PILL = 60.dp
 private val PILL_HEIGHT = 64.dp
