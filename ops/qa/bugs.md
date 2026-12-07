@@ -2,6 +2,43 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-131 The cream bubble vanished on cream (no outline) — S3 — status: verified
+Flow: F72 (shape: edge — light theme)  ·  Build: 1.9.3 T651 B (design review DS-2)
+Steps: any bubble on a light surface (welcome, About, Water).  Expected: the brand README's 1 dp ink outline at 12 %.
+Actual: none — the bubble edge was 1.12:1 against cream.
+Fix: `KalilBubble` draws the picture's silhouette in ink, 1 dp around, composited once at 12 %, on light surfaces only.
+Regression: T651ReviewFixesTest „BUG-131 …“ red → green.
+
+### BUG-130 „איך קליל מחשב“ lost its place after process death — S4 — status: verified
+Flow: F76 (shape: interruption — process death)  ·  Build: 1.9.3 T651 B (QA report 1.9.3 note)
+Steps: open the calc page, scroll to BMI, the system kills the app, come back.  Expected: the same place, with numbers.
+Actual: the intro drew alone first, and the restored scroll position was clamped to it (top of the page).
+Fix: the calc page draws nothing until its numbers are read. Regression: T648AboutTest „BUG-130 …“ red → green.
+
+### BUG-129 „בהמשך היום“ was under AA contrast — S3 — status: verified
+Flow: F37 (shape: edge — light theme)  ·  Build: 1.9.3 T651 B (design review DS-9)
+Steps: Food on an empty day, light.  Expected: ≥ 4.5:1.  Actual: onSurfaceVariant at 70 % = 3.8:1 on cream.
+Fix: full onSurfaceVariant. Regression: T651ReviewFixesTest „BUG-129 …“ red (3.81) → green.
+
+### BUG-128 The FAB covered „לסגור את היום“ on an empty day — S3 — status: verified
+Flow: F41 (shape: first-time — nothing logged)  ·  Build: 1.9.3 T651 B (design review DS-3)
+Steps: Food, today, nothing logged.  Expected: the close-day button fully visible.  Actual: its end under the FAB.
+Fix: `DayFooter(fabLane)` — the footer's end padding is the FAB's lane (96 dp) in Food. Regression: OcclusionTest
+„BUG-128 …“ en/he red → green.
+
+### BUG-127 Hebrew number ranges read backwards — S2 — status: verified
+Flow: F37/F74 (shape: edge — Hebrew)  ·  Build: 1.9.3 T651 B (design review DS-1)
+Steps: Claude feed connected and empty; onboarding activity.  Expected: „07:00–23:00“, „3–5“.  Actual: „23:00–07:00“
+(the night hours), „5–3“.
+Fix: both ranges in LRI…PDI in values-iw (copy.md first). Regression: CopyLintTest „BUG-127 …“ (every digit–digit
+range in values-iw must sit in an isolate) red → green.
+
+### BUG-126 The calc page rounded the pace to one decimal — S4 — status: verified
+Flow: F76 (shape: mixed — pace 0.75)  ·  Build: 1.9.3 T651 B (ponytail PT-1)
+Steps: pace 0.75 in Settings › „היעד שלי“, open „איך קליל מחשב“.  Expected: „0.75“.  Actual: „0.8“.
+Fix: one `formatPace` (two decimals) for About, Setup and the safety check. Regression: T648AboutTest „BUG-126 …“
+red → green.
+
 ### BUG-125 The window background still had the 1.9.2 colours — S4 — status: verified
 Flow: F71 (shape: edge — warm start, Android 10–11)  ·  Build: 1.9.3 T651 (fresh review R-14, ponytail PT-7)
 Steps: start Kalil warm, or on Android 10–11.  Expected: cream (night by night) from the first frame.  Actual: a

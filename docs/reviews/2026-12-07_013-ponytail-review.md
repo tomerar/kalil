@@ -157,4 +157,23 @@ from git.
 ## Resolution (T651 part A, 2026-12-07)
 - PT-7 — **fixed** in `10aa2a0` (BUG-125): `kalil_window_background` = cream #F4EFE3 / night #0B1714; test
   `T644ColdStartBlinkTest` „BUG-125 PT-7 …“ red → green.
-- The other PT items are part B (a later commit).
+
+## Resolution (T651 part B, 2026-12-07)
+- PT-1 — **fixed** in `6c9668d` (BUG-126): `formatPace` in `ui/components/Format.kt` (two decimals); About, Setup and the
+  safety check call it (Setup / safety text byte-identical). T648AboutTest „BUG-126 …“ (0.75) red → green.
+- PT-2 — **fixed** in `6c9668d`: `CurrentTarget.learnedMaintenance(history, day)`; `kcal()` adds the LOSS check, `CalcExplain`
+  falls back to the formula. Covered by T648AboutTest F76 G1 and the SC-C1 goldens (unchanged).
+- PT-3 — **fixed** in `6c9668d`: About reads `observeLatest()` and a new `observeFirstWrittenAt()` (MIN(createdAt) of live
+  weigh-ins; a DAO query, no schema change) for `PlanStart.of(…, firstWeightWrittenAt, …)` — R-11's day 0 kept.
+  AboutViewModelTest (2 tests: imported back-dated weights keep a new plan new; an existing plan isn't).
+- PT-4 — **fixed** in `6c9668d`: `ui/components/CalcLink.kt` (+ `CALC_LINK_TAG`) for Today, Progress and Settings.
+- PT-5 — **fixed** in `6c9668d`: `CalcSection(heading, why, source)`; the three `when` maps are gone.
+- PT-6 — **kept** (release-owner ruling: the GLOW pulse is named in FR-B04).
+- PT-7 — fixed in part A (`10aa2a0`, BUG-125).
+- PT-8 — **fixed** in `6c9668d`: `TargetCalculator.proteinG(kg, perKg)`; `defaultProteinG` and `kidneyProteinG` call it; the
+  second `PROTEIN_ROUNDING` is gone (SafetyCheckTest, MethodConstantsTest green).
+- PT-9 — **fixed** in `6c9668d`: `Reason.notEnoughCode` is internal; the worker's text follows it (A-8 test green).
+- PT-10 — **fixed** in `6c9668d`: `BubbleTitle(title, bubble, modifier, size, style, heading)`; the close-day and photo sheets
+  call it. The gap is 12 dp for all (the photo sheet's was 16 dp: `handoff_source*` goldens re-recorded).
+- PT-11 — **fixed** in `6c9668d`: `TargetCalculator.DEFAULT_ACTIVITY`; `Onboarding.kt` deleted, callers and tests updated.
+

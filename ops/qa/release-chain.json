@@ -164,8 +164,8 @@
  {
   "release": "1.9.3",
   "task": "T651 reviews",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "fresh review R-1…R-14 (10aa2a0), ponytail PT-1…PT-11 + design DS-1…DS-24 (6c9668d); BUG-112…131; questions #31–#38; double gate pending"
  },
  {
   "release": "1.9.3",

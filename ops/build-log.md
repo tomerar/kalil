@@ -3840,3 +3840,22 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   green. Goldens: none changed (zero insets in Robolectric; verify clean). Gate: ktlintCheck, detekt, `:app:lintDebug`
   clean, `:core:test` 1020/0, `:app:testDebugUnitTest` 2508 (0 failed, 1 skipped), `:app:verifyRoborazziDebug` 2508
   (0 failed, 1 skipped, no golden diff) — BUILD SUCCESSFUL.
+- T651 review fixes B (6c9668d; ponytail PT-1…PT-11, design DS-1…DS-24 per the release owner's rulings): PT-1 BUG-126
+  `formatPace` (2 decimals) everywhere; PT-2 `CurrentTarget.learnedMaintenance`; PT-3 About reads `observeLatest()` +
+  `observeFirstWrittenAt()` (a DAO query; R-11's day 0 kept, AboutViewModelTest ×2); PT-4 `components/CalcLink`; PT-5
+  `CalcSection(heading, why, source)`; PT-8 `TargetCalculator.proteinG`; PT-9 `Reason.notEnoughCode` in the worker;
+  PT-10 `BubbleTitle(size, style, heading)`; PT-11 `TargetCalculator.DEFAULT_ACTIVITY` (`Onboarding.kt` gone); PT-6 kept.
+  DS-1 BUG-127 Hebrew ranges in LRI…PDI + CopyLint rule; DS-2 BUG-131 1 dp ink outline at 12 % on light surfaces;
+  DS-3 BUG-128 footer out of the FAB lane; DS-4/DS-5 empty states (copy.md §6); DS-6 „לגביך/ייך“; DS-7 card copy +
+  „להתחיל“; DS-8 72 dp moods in a sideways row; DS-9 BUG-129 contrast 3.8 → 8.2:1; DS-12 `brand_splash_public`; DS-13
+  „היעד עודכן ✓“ + one row format; DS-16 one activity name; DS-17 a–d; DS-22 ’ “ ” in 013 English; DS-24 Hebrew sample
+  from resources; QA note BUG-130 (calc page waits for its numbers after process death, scroll kept). DS-11, DS-14/15/
+  18–21/25–27 later; DS-10 question #14; DS-23 kept. Questions #34–#38. Copy: copy.md first; CopyLintTest safety key
+  count 23 → 28 (DS-7 `safety_card_start`, DS-13 `safety_applied_title` + 3 `safety_row_*`). Test expectations changed
+  only with their DS line: T648 target/manual/protein lines (DS-17 b/c, DS-22), T647 card copy (DS-7), saved title and
+  rows (DS-13), „לגביך/ייך“ (DS-6), „aren’t“ (DS-22), T645 brand row = one row at every scale (DS-8). Red → green: 7 new
+  bug tests red with each fix neutralised (BUG-126, -127, -128 ×2, -129 at 3.81:1, -130, -131), then green; + DS-4,
+  DS-5, DS-16, DS-17, DS-22 tests. Goldens: 180 PNGs in 44 tests re-recorded, all intentional — light bubble placements
+  (outline), Food (footer lane, „בהמשך היום“ colour), About (copy, moods), safety (copy, rows), home card, Claude feed
+  (empty state, isolated hours), Weight empty, setup profile he („3–5“), photo sheet (12 dp gap), new public splash;
+  each group looked at. No schema/backup change; SC-C1 goldens untouched.

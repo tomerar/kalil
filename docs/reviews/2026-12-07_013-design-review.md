@@ -78,3 +78,36 @@ forbidden words („אופס/טעות/בטעות/שים לב“) appear. No diet
 - The launcher icon on real launchers.
 - The full-screen About footer (`AboutSection`), which the golden doesn't include.
 - Contrast is measured from rendered pixels, so the values are upper bounds for anti-aliased text.
+
+## Resolution (T651 part B, 2026-12-07; release-owner rulings)
+- DS-1 — **fixed** in `6c9668d` (BUG-127): `feed_empty_body` and `act_moderate` ranges in LRI…PDI (copy.md §3 first);
+  CopyLintTest „BUG-127 …“ fails on any digit–digit range in values-iw outside an isolate.
+- DS-2 — **fixed** in `6c9668d` (BUG-131): `KalilBubble` draws a 1 dp ink outline at 12 % on light surfaces (the picture's
+  silhouette, composited once; the art is untouched). Question #35.
+- DS-3 — **fixed** in `6c9668d` (BUG-128): Food's close-day footer keeps out of the FAB's lane (`DayFooter(fabLane)`).
+  Question #37.
+- DS-4 — **fixed** in `6c9668d`: under the not-connected banner, `EmptyState(THINKING)` „עדיין אין הודעות“ +
+  `feed_not_connected_body` (copy.md §6); the banner's link stays the only action.
+- DS-5 — **fixed** in `6c9668d`: the empty Weight area shows „עדיין אין שקילות“ + `weight_empty_body` (copy.md §6).
+- DS-6 — **fixed** in `6c9668d`: `safety_q` „האם משהו מאלה נכון לגביך/ייך?“ (copy.md §4). Question #34.
+- DS-7 — **fixed** in `6c9668d`: `safety_card` „בדיקת בטיחות קצרה ליעד שלך · 30 שניות“ / "A 30-second safety check for your
+  target" and a tonal „להתחיל“ / "Start" (`safety_card_start`).
+- DS-8 — **fixed** in `6c9668d`: the eight moods at MEDIUM (72 dp) in one row that scrolls sideways. Question #36.
+- DS-9 — **fixed** in `6c9668d` (BUG-129): „בהמשך היום“ at full onSurfaceVariant (8.2:1 on cream).
+- DS-10 — **question #14** (art margins), left as is.
+- DS-11 — **later**: a dark-surface shadow needs a re-exported dark variant or a draw-time re-tint of part of the art
+  — not trivial in `KalilBubble`.
+- DS-12 — **fixed** in `6c9668d`: `brand_splash_public.png` renders the overlay with the committed main background
+  (`ColdStartBlinkOverlay(background = …)`, a test seam). The alpha's slate disc on ink stays (internal builds only).
+- DS-13 — **fixed** in `6c9668d`: the saved title is „היעד עודכן ✓“ / "Target updated ✓" (`safety_applied_title`); every row is
+  "label: before → after" (`safety_row_pace/floor/protein`) with the change as one unbreakable run.
+- DS-14, DS-15, DS-18, DS-19, DS-20, DS-21, DS-25, DS-26, DS-27 — **later** (S4, outside the rulings' list for 1.9.3).
+- DS-16 — **fixed** in `6c9668d`: `activity_*` = the onboarding labels without examples („יושבני/ת“, „קל“, „בינוני“,
+  „פעיל/ה“ / Sedentary, Light, Moderate, Active); CopyLintTest checks they match.
+- DS-17 — **fixed** in `6c9668d`: (a) example mode drops "Here are yours" (`calc_intro_example`); (b) „קלוריות“ / "calories"
+  after every energy number (question #38); (c) `calc_protein`, `calc_protein_set`, `calc_trend` no longer repeat their
+  heading; (d) „Mifflin-St Jeor“ is one run (word joiner + no-break space, isolated in Hebrew).
+- DS-22 — **fixed** in `6c9668d`: every 013 English string uses ’ and “…”; CopyLintTest „DS-22 …“ checks copy.md and values/.
+- DS-23 — **kept** (placement-map row 43 approves CLOSED before closing).
+- DS-24 — **fixed** in `6c9668d`: `components_empty_bubble` is built from string resources (Hebrew goldens show Hebrew).
+

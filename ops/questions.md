@@ -1885,4 +1885,16 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     now shows „לא הצלחנו לשמור הפעם — שום דבר לא השתנה. אפשר לנסות שוב.“ (new copy key `safety_failed`, copy.md §4) under
     the before → after, and nothing is logged (SC-C4: the check's files never log, so not even the error). (a) As
     built. (b) Log a masked line without the exception text. — status: assumed (a), to confirm.
-
+34. **„לגביך/ייך“ (T651 B, design review DS-6).** The safety question is now „האם משהו מאלה נכון לגביך/ייך?“ (the app's
+    slash convention). (a) As built. (b) A genderless rewording („האם אחד מאלה נוגע לך?“). — status: assumed (a), to
+    confirm.
+35. **The bubble's outline on light surfaces (T651 B, DS-2).** Drawn in `KalilBubble` (never in the art): the picture's
+    own silhouette, 1 dp, brand ink at 12 %, whenever the surface is light (any theme) — so props are outlined too.
+    (a) As built. (b) A plain circle around the body only (needs per-picture geometry). — status: assumed (a), to confirm.
+36. **The brand page's moods (T651 B, DS-8).** Eight MEDIUM (72 dp) moods in one row that scrolls sideways (A-22's "one
+    static row" kept). (a) As built. (b) Two rows of four. — status: assumed (a), to confirm.
+37. **The close-day button beside the FAB (T651 B, DS-3).** In Food the footer is narrower at its end (the FAB's 96 dp
+    lane) instead of moving below the FAB. (a) As built. (b) Extra bottom space so it scrolls clear only. — status:
+    assumed (a), to confirm.
+38. **Units on „איך קליל מחשב“ (T651 B, DS-17).** The page now says „קלוריות“ / "calories" after every energy number
+    (not „קק״ל“ / "kcal"), like its first line. (a) As built. (b) „קק״ל“ / "kcal". — status: assumed (a), to confirm.
