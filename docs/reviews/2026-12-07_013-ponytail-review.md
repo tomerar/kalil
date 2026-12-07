@@ -153,3 +153,8 @@ One small display bug. The rest is lean: no dead strings, every `BubbleKind` is 
 Verdict: fix PT-1 first; the rest can ship. Lean: about −60 lines possible (PT-1…PT-11).
 Not checked: no build or test run (read-only review); WebP dimensions read from the file headers (all 480 px), sizes
 from git.
+
+## Resolution (T651 part A, 2026-12-07)
+- PT-7 — **fixed** in `10aa2a0` (BUG-125): `kalil_window_background` = cream #F4EFE3 / night #0B1714; test
+  `T644ColdStartBlinkTest` „BUG-125 PT-7 …“ red → green.
+- The other PT items are part B (a later commit).

@@ -3822,3 +3822,21 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   `:app:verifyRoborazziDebug :app:assembleDebug`; `qa_coverage.py --check`), two consecutive runs at ee90719, both fully
   green: run 1 — `:core` 1018/0, app 2487 (0 failed, 1 skipped), buildSrc 25/0, lint clean, Roborazzi verified (no golden
   diff), APK built, coverage 964/964; run 2 — identical counts, all green. No flaky test under load.
+- T651 review fixes A (10aa2a0; fresh review R-1…R-14 per the release owner's rulings; T651 stays open for part B):
+  R-1 BUG-112 `PlanStart.of` = the day a weigh-in was written (`createdAt`), so Health Connect back-dated readings never
+  shorten a new plan's early weeks (A-1 Merge case holds; SC-C1 goldens byte-identical). R-2 BUG-113 pregnancy offer
+  also turns a manual target off (`ProfileSnapshot.manualTargetKcal`, before → after `safety_manual_off`, „בטל“ restores).
+  R-6 BUG-115 onboarding goal step follows the stored profile. R-3 BUG-119 `Modifier.navHostFrame` consumes the root
+  insets (all 14 top-bar screens checked); R-4 BUG-120 recovery screens `safeDrawingPadding`; R-10 BUG-121 `imePadding`
+  on scrolling forms. R-9 BUG-122 `SecureWindow` on the safety check. R-7/R-12 BUG-123/124 blink + ink only API 31+,
+  `SystemBarIcons` follows the app's Light/Dark and stays light over the ink, What's New behind `AfterColdStartBlink`,
+  ink until the appearance is read. R-11 BUG-117 early-weeks line only for a new plan; R-14 BUG-114 offers' toString
+  hidden, BUG-116 calm `safety_failed` on a DB error (nothing logged, SC-C4), BUG-118 merged wordmark heading, About
+  `contentPadding`, BUG-125 window background cream/night (= PT-7). R-5 kept (cutoff 2026-12-07 noted in
+  nutrition-method §2); R-8 → question #31 (also #32 secure window scope, #33 failure copy). Copy: copy.md §4 +2 keys;
+  CopyLintTest safety key count 21 → 23 (justified by R-2/R-14 rulings). Red → green: 4 behavioural tests red on the
+  old code (BUG-112, BUG-113, BUG-115 ×2), then all 19 new app tests red with each fix neutralised (`EdgeToEdgeInsetsTest`
+  8 — real 40 dp status / 48 dp nav / 500 dp keyboard insets, `T644` 3, `T648` 2, `T647` 6) and `:core` 2 red → all
+  green. Goldens: none changed (zero insets in Robolectric; verify clean). Gate: ktlintCheck, detekt, `:app:lintDebug`
+  clean, `:core:test` 1020/0, `:app:testDebugUnitTest` 2508 (0 failed, 1 skipped), `:app:verifyRoborazziDebug` 2508
+  (0 failed, 1 skipped, no golden diff) — BUILD SUCCESSFUL.
