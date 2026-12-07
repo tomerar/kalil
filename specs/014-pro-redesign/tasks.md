@@ -63,7 +63,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
 - [x] **T663 Haptics** (FR-V04): `SEGMENT_FREQUENT_TICK` and `CONFIRM` call sites, behind the existing haptics setting. `ConfirmMorphButton` already plays CONFIRM: the save moment never plays a second one (test: one CONFIRM per save).
 
 ## Phase 2 — components and `:core`
-- [ ] **T690 `:core` small rules** (Amendments A-17, A-26, A-27) (test-first; plan §3.5).
+- [x] **T690 `:core` small rules** (Amendments A-17, A-26, A-27) (test-first; plan §3.5).
   - `GoalProgress`: `(start − trend) / (start − goal)`, clamped to 0–1, `Mode.LOSS` only, otherwise null; start = the first weigh-in.
   - `WalkMinutes.forRemaining`: ⌈remaining ÷ `BRISK_STEPS`⌉, capped at 90, null at the goal (in `core/habits/Walking.kt`).
   - Backup: **no new rule.** More reuses `BackupAge.stale` (24 h) and Today's `backupBroken` (spec FR-V24).

@@ -206,7 +206,8 @@
  {
   "release": "1.9.4",
   "task": "T690",
-  "status": "todo"
+  "status": "done",
+  "evidence": "GoalProgress, WalkMinutes.forRemaining, FastWeek test-first (17 tests); core 1037, app verify 2546 green"
  },
  {
   "release": "1.9.4",
