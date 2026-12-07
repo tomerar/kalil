@@ -43,6 +43,8 @@ data class ChartFullData(
     val macros: Map<LocalDate, DayMacros> = emptyMap(),
     /** The goal line: water and steps goals, the protein target; calories use each day's own target. */
     val goal: Double? = null,
+    /** 014 T675: whose days these are (null = any: previews, tests); Progress never draws one topic's days as another's. */
+    val topic: ChartTopic? = null,
 )
 
 /** 014 T670 (plan §3.4): reads only; a row tap moves the app's [SelectedDay] as History does (T416). */
@@ -65,7 +67,7 @@ class ChartFullViewModel
         val state: StateFlow<ChartFullData> = topic.filterNotNull().flatMapLatest { t ->
             val today = LocalDate.parse(clock.today())
             val since = today.minusDays(HISTORY_DAYS).toString()
-            load(t, today, since).map { it.copy(loading = false, today = today) }
+            load(t, today, since).map { it.copy(loading = false, today = today, topic = t) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
 
         fun show(t: ChartTopic) {

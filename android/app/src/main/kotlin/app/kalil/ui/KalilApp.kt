@@ -747,8 +747,8 @@ fun KalilApp(
                             ProgressRoute(
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
-                                onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
                                 onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                                onOpenWorkouts = { navController.navigate(app.kalil.ui.navigation.MovementDest) },
                             )
                             TodayFab(TopLevelDestination.PROGRESS, frameCapture, frameCraving, coachClaude)
                         }

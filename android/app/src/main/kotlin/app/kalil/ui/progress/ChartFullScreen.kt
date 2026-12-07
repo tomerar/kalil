@@ -221,7 +221,7 @@ internal fun bucketDays(bucket: ChartPoint, range: ChartRange, data: ChartFullDa
     return ChartSeries.daily(data.days, today, range).filter { it.start >= bucket.start && it.start <= bucket.end }
 }
 
-private fun fullGoal(
+internal fun fullGoal(
     topic: ChartTopic,
     points: List<ChartPoint>,
     data: ChartFullData,

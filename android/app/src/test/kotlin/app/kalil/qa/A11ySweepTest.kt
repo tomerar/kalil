@@ -82,7 +82,6 @@ class A11ySweepTest {
             app.kalil.ui.progress.ProgressSamples.sample,
             {},
             {},
-            movement = app.kalil.screenshot.MovementSamples.week,
         )
     }
 

@@ -35,7 +35,6 @@ import app.kalil.ui.onboarding.RestoreScreen
 import app.kalil.ui.onboarding.RestoreUiState
 import app.kalil.ui.progress.ProgressSamples
 import app.kalil.ui.progress.ProgressScreen
-import app.kalil.ui.progress.ProgressTab
 import app.kalil.ui.settings.SettingsPlace
 import app.kalil.ui.settings.SettingsTopBar
 import app.kalil.ui.settings.placeBubble
@@ -83,7 +82,9 @@ class T645BubblePlacementTest(private val fontScale: Float) {
             val texts = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
                 n.config.getOrNull(SemanticsProperties.EditableText)?.text.let { listOfNotNull(it) } +
                 n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-            texts.filter { banned(it) }.map { it to n.boundsInRoot }
+            // BUG-143: a node clipped out of the list (off screen) reports an empty rect at (0, 0) — it is not drawn,
+            // so it is never "next to" the bubble.
+            texts.filter { banned(it) }.map { it to n.boundsInRoot }.filterNot { it.second.isEmpty }
         }
 
     private fun assertPlaced(expected: BubbleKind?) {
@@ -208,8 +209,9 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.PROGRESS)
     }
 
-    @Test fun `E3 Progress insights in the first week - PROGRESS`() {
-        show { ProgressScreen(ProgressSamples.sample, {}, {}, initialTab = ProgressTab.INSIGHTS) }
+    // 014 T675 (D-107): the Insights tab is gone — its first week is a bar topic with no days yet.
+    @Test fun `E3 Progress in the first week - PROGRESS`() {
+        show { ProgressScreen(ProgressSamples.sample, {}, {}, initialTopic = app.kalil.core.chart.ChartTopic.CALORIES) }
         assertPlaced(BubbleKind.PROGRESS)
     }
 

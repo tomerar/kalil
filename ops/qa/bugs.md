@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-143 The bubble-distance check counted off-screen text at the screen's corner — S4 (test harness) — status: verified
+Flow: F72 / FR-V12 (shape: edge — 200 % text)  ·  Build: 1.9.4 T675
+Steps: `T645BubblePlacementTest` row 19 at font 2 on the T675 Progress (the Weight topic's summary tiles stack, the
+last tiles below the list's fold).
+Expected: only text on screen is measured against the 48 dp rule.        Actual: a tile clipped out of the list reports
+an empty rect at (0, 0), so „-0.4 kg“ read as 23 dp from the header bubble and the test failed.
+Fix: the check skips nodes with empty bounds (not drawn). Evidence: `T645BubblePlacementTest` „row 19 D-104 Progress
+with a trend“ [font 2] red („-0.4 kg is within 48 dp“, gap 67.9 px) → green; the app is unchanged.
 ### BUG-142 A later meal's card cut the rail's dot while selecting — S4 — status: verified
 Flow: F39 / FR-V21 (shape: edge — selection mode)  ·  Build: 1.9.4 T673 (golden review of `today_selection_*`)
 Steps: Food at lunchtime; long-press a breakfast row (selection mode).

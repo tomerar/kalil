@@ -66,7 +66,8 @@ class T662FoundationsTest {
     fun `FR-V02 no fixed text size below 12 sp in ui`() {
         val root = File("src/main/kotlin/app/kalil/ui")
         val small = Regex("""(?<![\w.])(\d{1,2}(?:\.\d+)?)\.sp\b""")
-        val files = root.walkTopDown().filter { it.extension == "kt" && it.relativeTo(root).path !in SHRINK_FLOORS }
+        // 014 T675: no exception left — Progress's 9 sp autosize tabs became the topic selector (two rows at 150 %).
+        val files = root.walkTopDown().filter { it.extension == "kt" }
         val found = files.flatMap { f ->
             small.findAll(f.readText()).filter { it.groupValues[1].toDouble() < 12 }
                 .map { "${f.relativeTo(root).path}: ${it.value}" }
@@ -158,12 +159,6 @@ class T662FoundationsTest {
         const val MS = 1_000_000L
         const val EPS = 1e-4f
         const val WINDOW = 400
-
-        /**
-         * 1.9.3 autosize shrink floors at 200 % text (a label shrinks to fit instead of being cut, P5): Progress's
-         * segmented tabs, replaced by the T675 topic selector.
-         */
-        val SHRINK_FLOORS = setOf("progress/ProgressScreen.kt")
 
         /** The files that draw data marks: rings, the counting number, the protein bar. */
         val DATA_MARKS = listOf(
