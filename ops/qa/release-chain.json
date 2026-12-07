@@ -176,7 +176,7 @@
  {
   "release": "all",
   "task": "final question round + tell owner to press Run workflow",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "2026-12-07: one AskUserQuestion round with screenshots; all 1.9.2 and 1.9.3 assumptions confirmed (a); R-8 keep; D12-01 → 1.9.4; owner told to press Actions › release › Run workflow (D-92)."
  }
 ]
