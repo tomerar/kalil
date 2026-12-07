@@ -27,7 +27,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/011-calm-home/` — **P14 home summarizes, areas edit, every change can be reversed** (1.9.0, D-86…D-90): research + design-research + handoff, spec FR-H01…H73, plan (schema 6 `change_journal`), data-model, ux-flows, copy, gaps, mockups.html (approve first), tasks T600–T614, qa-flows F60–F65; design-system §P
 - `specs/012-watch-and-finish/` — **P15 the watch fills in, never decides** (1.9.2, D-95…D-98): spec FR-W01…W73 (watch workouts, sleep line, Food item rows D11-06, add-flow D11-10, corrupt-DB A-25), plan (no schema change), tasks T620–T635 (Amendments A-1…A-34 bind), qa-flows F66–F70, copy, mockups
 - `specs/013-bubble-brand/` — **P16 calm brand, colourful data** (1.9.3, D-99…D-102): the Kalil bubble (ChatGPT art in `docs/brand/bubble/chatgpt/`), „על קליל“ + `docs/nutrition-method.md`, safer calculations (early weeks, sedentary default, safety check with nothing stored); spec FR-B/I/C, plan, placement-map, tasks T640–T652 (Amendments A-1…A-36 bind), qa-flows F71–F76, copy
-- `specs/014-pro-redesign/` — **P17 one colour per area, data you can read** (1.9.4, D-103…D-110): spec FR-V01…V50 + FR-G01…G08 (KalilChart), plan (area colour roles, ChartSeries in `:core`, Vico mapping; no schema change), ux-flows (screen by screen, with pictures in `screens/`), copy, tasks T660–T691, qa-flows F77–F84, mockups.html (approved v4; spec §E wins where they differ), architect review `docs/reviews/2026-12-06_014-architect-review.md`
+- `specs/014-pro-redesign/` — **P17 one colour per area, data you can read** (1.9.4, D-103…D-110): spec FR-V01…V51 + FR-G01…G08 (KalilChart), plan (area colour roles, ChartSeries in `:core`, Vico mapping; no schema change), ux-flows (screen by screen, with pictures in `screens/`), copy, tasks T660–T692, qa-flows F77–F84, mockups.html (approved v4; spec §E wins where they differ), architect review `docs/reviews/2026-12-06_014-architect-review.md`, pre-build check against the 1.9.3 code `docs/reviews/2026-12-07_014-pre-build-check.md`
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -227,7 +227,7 @@ Android project lives in `android/`.
 - 2026-12-06: 014 fresh architect review (25 findings, all fixed in the docs): D-109 the „+“ FAB on all four tabs (tap =
   the 1.9.3 „+“ sheet), D-110 nothing is lost (Progress card places, new `FastingDest`), charts keep R-02 (today on the
   right), Add saves per item („סיום“), food accent `#B5631C`, data never bounces, nav never hides; T690 `:core` rules,
-  T691 Fasting area. Owner questions for the end of the build: chart direction, the „+“ tap.
+  T691 Fasting area. Owner answered 2026-12-06: today on the right (R-02), the „+“ tap = the full sheet.
 - 2026-12-07: 013 the Kalil bubble → v1.9.3 (T640–T652, P16, D-99…D-102, Amendments A-1…A-36): the bubble brand (icon,
   themed icon, ink splash + one blink on API 31+, `ic_stat_kalil` / `ic_stat_plain` on medication, `KalilBubble` on calm
   places per `placement-map.md`), brand theme ink/cream/mint/night, More › „על קליל“ with „איך קליל מחשב“ (constants =
@@ -248,3 +248,10 @@ Android project lives in `android/`.
   Only exception: data loss, security or medication safety → take the safer option, then continue.
 - Claude messages in the app must be accurate, timely, well-structured and concise.
 - Product goals and the problems Kalil solves: `docs/product-brief.md`. Personal context stays out of the repo.
+- 2026-12-07: 014 pre-build check against the 1.9.3 code (`docs/reviews/2026-12-07_014-pre-build-check.md`): 1.9.3 closed
+  cleanly (questions #1–#21 answered (a)); 014 docs fixed to the real code — the FAB moves from Food with its day context
+  and hide rules, the real Today order and three hero variants, darker area text tones + button roles (measured
+  contrast) and `colors.xml` for notifications, reuse `BackupAge`/`WalkMinutes`/`DayStateKind`/`DayTarget`/`Greeting`,
+  `ChartDayKind`, Vico `rememberShowOnPress`, water = his own cups, Fasting settings → MY_DAY, copy keys that already
+  exist, qa-flows in the `qa_coverage.py` format. New FR-V51 / T692 („הראה לי“ walk, writes nothing; D12-01). Open,
+  assumed: #6 header bubble on Food/Weight/Progress, #7 Today header controls, #8 walk offered from What's new.

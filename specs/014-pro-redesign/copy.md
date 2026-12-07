@@ -9,8 +9,18 @@
   - no judgement words: never „חריגה“, „כישלון“ or „מצוין“ about a number.
 - **Ranges and signed numbers:** a range like „1.11–7.11“ is one isolated run, and a minus is written `−` (U+2212) inside the isolate.
 - **Plurals:** every string with a count is a `<plurals>` resource (one / two / many in Hebrew; one / other in English). They are marked *(plural)* below.
-- **Reused, not added:**
-  - `close_day_all_logged` („הכול רשום“, 008);
+- **Spelling:** the app writes „הכל“ (10 strings against 6 „הכול“ in 1.9.3); new strings use „הכל“ too, and the 6 old „הכול“ are aligned in T682 (copy only).
+- **Reused, not added (real 1.9.3 keys, checked 2026-12-07):**
+  - `close_day_all_logged` („הכל רשום“, 008);
+  - `greeting_morning` / `greeting_afternoon` / `greeting_evening` / `greeting_night` (Today's greeting, `Greeting.forHour`, unchanged);
+  - `consistency_this_week` („השבוע: %1$d מתוך %2$d“) and `consistency_this_week_cd` for the week chip;
+  - `nav_today` / `nav_food` / `nav_progress` / `nav_more`, `nav_more_unread_cd` (the Claude dot);
+  - `capture_*` (the „+“ sheet entries) and `capture_sheet_title`;
+  - `day_prev` / `day_next`;
+  - `badge_pending` („ממתין לפרטים“) for a pending meal;
+  - `tray_done` („סיום“), `tray_scan_more` („סרוק עוד“);
+  - `backup_now`, `backup_banner`, `progress_more`;
+  - `coach_1…3` (the „מה זז“ tips) and `coach_ring` / `coach_next` (CoachMarks 0–1);
   - the D-89 change-bar sentences (011), which replace the dropped `saved_toast`;
   - the D-94 closed-day question (011);
   - the existing Settings, fasting and Claude connection strings wherever they already say the same thing.
@@ -18,11 +28,9 @@
 ## Navigation and headers
 | Key | he | en |
 |---|---|---|
-| `nav_today` / `nav_food` / `nav_progress` / `nav_more` | היום / אוכל / התקדמות / עוד | Today / Food / Progress / More |
-| `fab_add` (a11y) | הוסף · לחיצה ארוכה מצלמת ל-Claude | Add · long-press snaps for Claude |
-| `greet_morning` / `greet_noon` / `greet_evening` / `greet_night` | בוקר טוב / צהריים טובים / ערב טוב / לילה טוב | Good morning / Good afternoon / Good evening / Good night |
-| `week_chip` | השבוע %1$d מתוך %2$d | This week %1$d of %2$d |
-| `nav_claude_unread` (a11y) | עוד, יש הודעה חדשה מ-Claude | More, a new message from Claude |
+| `nav_*`, `nav_more_unread_cd`, `greeting_*`, `consistency_this_week` | reused (above) | reused |
+| `fab_add_cd` (a11y, new) | הוסף · לחיצה ארוכה מצלמת ב-Claude | Add · long-press snaps in Claude |
+| `header_menu_cd` (a11y, new: Today's ⋮) | עוד אפשרויות | More options |
 
 ## Today
 | Key | he | en |
@@ -37,8 +45,8 @@
 | `hero_a11y` | נשארו %1$s קלוריות מתוך %2$s. חלבון %3$d מתוך %4$d גרם, פחמימות %5$d מתוך %6$d, שומן %7$d מתוך %8$d. | %1$s calories left of %2$s. Protein %3$d of %4$d grams, carbs %5$d of %6$d, fat %7$d of %8$d. |
 | `hero_over_a11y` | %1$s קלוריות מעבר ליעד של %2$s. | %1$s calories over the %2$s target. |
 | `usual_button` | כרגיל · %s | Usual · %s |
-| `tile_water_add` | +250 | +250 |
-| `water_add_250_a11y` | הוסף 250 מ״ל מים | Add 250 ml of water |
+| `tile_water_again` | +%s | +%s |
+| `tile_water_again_a11y` | שוב %1$s, %2$s מ״ל | %1$s again, %2$s ml |
 | `tile_weight_action` | שקילה | Weigh in |
 | `tile_weight_action_a11y` | שקילה חדשה | New weigh-in |
 | `tile_move_action` | + אימון | + Workout |
@@ -47,28 +55,26 @@
 | `tile_weight_trend` | מגמה %s | Trend %s |
 | `tile_fast_until` | עד %s | Until %s |
 | `tile_fast_open` | חלון האכילה פתוח | Eating window open |
-| `coach_tip_2` (replaces the 1.9.3 text) | הכפתור „+“ למטה מוסיף הכול. לחיצה ארוכה מצלמת ישר ל-Claude. | The „+“ button below adds anything. Long-press snaps straight for Claude. |
+| `coach_fab` (new key for CoachMark 2; `coach_1…3` stay) | הכפתור „+“ למטה מוסיף הכל. לחיצה ארוכה מצלמת ישר ב-Claude. | The „+“ button below adds anything. Long-press snaps straight in Claude. |
 
 ## Food
 | Key | he | en |
 |---|---|---|
 | `food_day_of` | מתוך %s קק״ל | of %s kcal |
-| `day_prev` / `day_next` (a11y) | היום הקודם / היום הבא | Previous day / Next day |
 | `meal_now` | עכשיו | Now |
 | `meal_later` | בהמשך | Later |
-| `meal_more_items` *(plural)* | עוד פריט אחד / עוד %d פריטים | 1 more item / %d more items |
+| `meal_more_items` *(plural)* | עוד אחד / עוד %d | 1 more / %d more |
 | `day_closed_row` | היום סגור ✓ · פתח מחדש | Day closed ✓ · Reopen |
-| `pending_details` | ממתין לפרטים | Waiting for details |
 
 ## Add
 | Key | he | en |
 |---|---|---|
 | `add_title` | מה אכלת? | What did you eat? |
+| `add_way_snap` / `add_way_claude` | צלם / Claude | Snap / Claude |
 | `add_usual_head` | בדרך כלל ב%s | Usually at %s |
 | `add_results` | תוצאות | Results |
 | `tray_count` *(plural)* | פריט אחד / %d פריטים | 1 item / %d items |
 | `tray_sum` | %1$s קק״ל · %2$s | %1$s kcal · %2$s |
-| `tray_done` | סיום | Done |
 | `add_row_a11y` | הוסף %s | Add %s |
 | `add_row_added_a11y` | נוסף | Added |
 
@@ -90,17 +96,17 @@
 | `range_week` / `range_month` / `range_quarter` / `range_year` | שבוע / חודש / 3 חודשים / שנה | Week / Month / 3 months / Year |
 | `topic_calories` / `topic_weight` / `topic_steps` / `topic_protein` | קלוריות / משקל / צעדים / חלבון | Calories / Weight / Steps / Protein |
 | `readout_avg` | ממוצע יומי · %s | Daily average · %s |
-| `readout_range_week` / `_month` / `_quarter` / `_year` | השבוע / 30 יום / 3 חודשים / השנה | this week / 30 days / 3 months / this year |
+| `readout_range_week` / `_month` / `_quarter` / `_year` | 7 הימים האחרונים / 30 הימים האחרונים / 13 השבועות האחרונים / 12 החודשים האחרונים | the last 7 days / the last 30 days / the last 13 weeks / the last 12 months |
 | `readout_detail` | %1$s · יעד %2$s | %1$s · target %2$s |
 | `readout_trend` | מגמה היום | Trend today |
 | `readout_trend_change` | %1$s ק״ג %2$s | %1$s kg %2$s |
-| `in_week` / `in_month` / `in_quarter` / `in_year` | בשבוע / בחודש / ב-3 חודשים / בשנה | this week / this month / in 3 months / this year |
+| `in_week` / `in_month` / `in_quarter` / `in_year` | ב-7 ימים / ב-30 יום / ב-13 שבועות / ב-12 חודשים | in 7 days / in 30 days / in 13 weeks / in 12 months |
 | `readout_day` | יום %1$s · %2$s | %1$s · %2$s |
 | `readout_today_partial` | היום, עד עכשיו | Today, so far |
 | `readout_not_logged` | לא נרשם · הממוצע מתעלם מהיום הזה | Not logged · the average skips this day |
 | `readout_fasted` | צום | Fast |
 | `readout_partial_day` | יום חלקי · לא נכנס לממוצע | Partial day · not in the average |
-| `readout_pending` | ממתין לפרטים · לא נכנס לממוצע | Waiting for details · not in the average |
+| `readout_pending` | ממתין לפרטים · לא נכנס לממוצע | Needs details · not in the average |
 | `readout_protein_partial` | חלק מהפריטים בלי חלבון | Some items have no protein |
 | `readout_weighin` | שקילה %s · מגמה ביום הזה | Weigh-in %s · that day's trend |
 | `readout_no_weighin` | לא נשקלת ביום הזה · זו המגמה | No weigh-in that day · this is the trend |
@@ -118,9 +124,9 @@
 | `full_how_target` | איך נקבע היעד | How the target is set |
 | `full_table` | כל הנתונים | All the data |
 | `full_col_day` / `full_col_period` / `full_col_logged` | יום / תקופה / ימים רשומים | Day / Period / Days logged |
-| `full_more_days` *(plural)* | ועוד יום אחד / ועוד %d ימים | 1 more day / %d more days |
-| `full_more_weeks` *(plural)* | ועוד שבוע אחד / ועוד %d שבועות | 1 more week / %d more weeks |
-| `full_more_months` *(plural)* | ועוד חודש אחד / ועוד %d חודשים | 1 more month / %d more months |
+| `full_more_days` *(plural)* | ועוד יום אחד / ועוד יומיים / ועוד %d ימים | 1 more day / %d more days |
+| `full_more_weeks` *(plural)* | ועוד שבוע אחד / ועוד שבועיים / ועוד %d שבועות | 1 more week / %d more weeks |
+| `full_more_months` *(plural)* | ועוד חודש אחד / ועוד חודשיים / ועוד %d חודשים | 1 more month / %d more months |
 
 ## Areas
 | Key | he | en |
@@ -128,6 +134,7 @@
 | `water_goal_sub` | יעד %s ליטר | Goal %s L |
 | `water_of` | ליטר מתוך %s | L of %s |
 | `water_more` | עוד | More |
+| `water_edit_cups` | ערוך כוסות | Edit cups |
 | `water_more_a11y` | כמות אחרת או משקה אחר | Another amount or drink |
 | `weight_sub` | מגמה, לא שקילה בודדת | The trend, not one weigh-in |
 | `weight_road` | הדרך ליעד | The way to the goal |
@@ -136,14 +143,14 @@
 | `weight_first` | השקילה הראשונה פותחת את הגרף | Your first weigh-in starts the chart |
 | `weight_button` | שקילה | Weigh in |
 | `move_left` | עוד %s ליעד | %s to the goal |
-| `move_suggest` *(plural)* | הליכה של דקה אחת / הליכה של %d דקות | A 1-minute walk / A %d-minute walk |
+| `move_suggest` *(plural)* | הליכה של דקה אחת / הליכה של שתי דקות / הליכה של %d דקות | A 1-minute walk / A %d-minute walk |
 | `move_from_watch` | מהשעון | From the watch |
 | `move_connect_watch` | חבר את השעון (דקה) | Connect the watch (1 minute) |
 | `fast_open` / `fast_in` | חלון האכילה פתוח / בצום | Eating window open / Fasting |
 | `fast_until_close` / `fast_until_open` | עד שהוא נסגר / עד שהוא נפתח | until it closes / until it opens |
-| `fast_week_line` *(plural ×2)* | %1$s, %2$s. זה בסדר. — with `fast_full_count` (צום מלא אחד / %d צומות מלאים) and `fast_short_count` (אחד קצר יותר / %d קצרים יותר) | %1$s, %2$s. That's fine. — with `fast_full_count` (1 full fast / %d full fasts) and `fast_short_count` (1 shorter / %d shorter) |
+| `fast_week_line` *(plural ×2)* | %1$s, %2$s. זה בסדר. — with `fast_full_count` (צום מלא אחד / שני צומות מלאים / %d צומות מלאים) and `fast_short_count` (אחד קצר יותר / שניים קצרים יותר / %d קצרים יותר) | %1$s, %2$s. That's fine. — with `fast_full_count` (1 full fast / %d full fasts) and `fast_short_count` (1 shorter / %d shorter) |
 | `fast_lock` | במסך הנעילה | On the lock screen |
-| `fast_settings` | הגדרות צום | Fasting settings |
+| `fast_settings` | הגדרות צום (→ Settings › היום שלי) | Fasting settings (→ Settings › My day) |
 | `fast_start` / `fast_end` | התחל צום עכשיו / סיים צום | Start a fast now / End the fast |
 
 ## More, close day, empty days, Claude
@@ -151,12 +158,10 @@
 |---|---|---|
 | `backup_row_title` | גיבוי אחרון | Last backup |
 | `backup_last` | היום ב-%s | Today at %s |
-| `backup_stale_card` *(plural)* | הגיבוי האחרון לפני יומיים / לפני %d ימים | Last backup 2 days ago / %d days ago |
-| `backup_never` | עוד לא היה גיבוי | No backup yet |
-| `backup_now` | גבה עכשיו | Back up now |
-| `close_rest` | אפשר לסגור את %s ולנוח. | You can close %s and rest. |
+| `backup_row_age` *(plural; shown when `backupBroken`)* | הגיבוי האחרון לפני יום / לפני יומיים / לפני %d ימים | Last backup 1 day ago / %d days ago |
+| `backup_row_never` | עוד לא היה גיבוי | No backup yet |
+| `backup_now` | reused | reused |
 | `close_button` / `close_done` | לסגור את היום / היום נסגר ✓ | Close the day / Day closed ✓ |
-| `close_goodnight` | לילה טוב. נתראה מחר בבוקר. | Good night. See you in the morning. |
 | `empty_morning` | יום חדש, דף נקי | A new day, a clean page |
 | `empty_morning_sub` | מה אכלת בבוקר? אפשר לצלם, לחפש, או לחזור על אתמול. | What did you have this morning? Snap, search, or repeat yesterday. |
 | `empty_noon` | מה אכלת היום? | What did you eat today? |
@@ -172,14 +177,29 @@
 | `claude_update` / `claude_keep` | עדכן / השאר | Update / Keep |
 
 ## What's new (T686, ≤ 3 lines)
+`whats_new_version` → `1.9.4`; the three lines replace the items of the `whats_new_items` string-array (he and en). `whats_new_items_med` stays empty.
+
+| Item | he | en |
+|---|---|---|
+| 1 | מראה חדש: צבע לכל תחום, וקליל בכל מסך. | A new look: one colour per area, and Kalil on every screen. |
+| 2 | גרפים שאפשר לפתוח, לגעת בכל יום ולראות את כל הנתונים. | Charts you can open, touch any day, and see every number. |
+| 3 | כל שמירה מקבלת רגע קטן. ביטול תמיד בפס למטה. | Every save gets a small moment. Undo is always in the bar below. |
+| `whats_new_walk` (button, new) | להראות לך איפה הכל? | Show you where everything is? |
+
+## The „הראה לי“ walk (FR-V51, T692)
 | Key | he | en |
 |---|---|---|
-| `whats_new_194_1` | מראה חדש: צבע לכל תחום, וקליל בכל מסך. | A new look: one colour per area, and Kalil on every screen. |
-| `whats_new_194_2` | גרפים שאפשר לפתוח, לגעת בכל יום ולראות את כל הנתונים. | Charts you can open, touch any day, and see every number. |
-| `whats_new_194_3` | כל שמירה מקבלת רגע קטן. ביטול תמיד בפס למטה. | Every save gets a small moment. Undo is always in the bar below. |
+| `walk_step_add` | כאן מוסיפים אוכל להיום | This is where you add today's food |
+| `walk_step_food` | כאן עורכים, מוחקים ומזיזים | Edit, delete and move things here |
+| `walk_step_undo` | כל שינוי אפשר לבטל מכאן | Every change can be undone from here |
+| `walk_demo_bar` | לדוגמה: נוסף יוגורט · בטל | For example: Yogurt added · Undo |
+| `walk_next` / `walk_done` | הבא / סיום | Next / Done |
+| `walk_step_cd` (a11y) | שלב %1$d מתוך 3: %2$s | Step %1$d of 3: %2$s |
 
 ## Dropped from v4
 - „בקצב בטוח“ (a pace claim without a check).
 - `saved_toast` (the D-89 change-bar sentences say it).
 - `tray_save` „שמור“ → `tray_done` „סיום“.
-- `claude_reading` „Claude קורא…“ in Food → `pending_details` „ממתין לפרטים“ (D-75 wording).
+- `claude_reading` „Claude קורא…“ in Food → the existing `badge_pending` „ממתין לפרטים“ (D-75 wording).
+- `close_rest` and `close_goodnight` (v4 close-day prose; the 008 sheet keeps its own strings).
+- `greet_*`, `week_chip`, `nav_claude_unread`, `pending_details`, `water_add_250_a11y` and `coach_tip_2`: the first copy invented keys that 1.9.3 already has under other names (above).

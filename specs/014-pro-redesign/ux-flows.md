@@ -19,32 +19,36 @@ The FR numbers refer to [spec.md](./spec.md).
 ## 0. The frame (FR-V10, V11, V12)
 - **Nav:**
   - a floating pill, 64 high, 16 above the gesture inset, in theme colours;
-  - **it never hides**;
+  - **it never hides** on a tab; it is absent in the add flow;
   - at font scale ≥ 1.5, unselected items are icon-only;
   - the Claude dot sits on „עוד“.
 - **FAB:**
-  - 64, corner 22, mint, on the four tabs only;
-  - **tap** → the „+“ sheet (the 1.9.3 entries in the 1.9.3 order, Add food first);
-  - **long-press** → the Claude camera.
+  - 64, corner 22, `primaryContainer` (mint in „קליל“), on the four tabs only (D-109; in 1.9.3 it was on Food only);
+  - **tap** → the „+“ sheet in the 1.9.3 order: Snap in Claude (or Paste), Add food, Barcode, Manual, Craving, Drinks, Weight, Workout;
+  - **long-press** → snap in Claude (`CaptureMethod.CLAUDE`);
+  - **the day:** on Food and Today, the day on screen (a past closed day asks the D-94 question); on Progress and More, today;
+  - **hidden** on a day ahead, a closed day and in Food's selection mode, as in 1.9.3.
 - **Change bar:** directly above the pill; the stack caps at 120. Screen bottom padding = the measured stack height + 16.
 - **Header:** the bubble 56 at the start side, the title 26/800, the subtitle 13, and ≤ 2 actions or one chip at the end. No bubble on medication routes, with the low-intake line, or with another bubble on screen.
+- **The bubble by time** (on tabs): from the day start (`dayStartHour`, default 04:00) to 10:59 MORNING; 11:00 to the close-day time the tab's companion (Today FOOD, Food FOOD, Progress PROGRESS, More SETTINGS); after the close-day time SLEEPY. Area screens always show their own kind.
 
 ## 1. Today (FR-V20)
 <img src="screens/01-home.png" width="300" alt="Today"> <img src="screens/20-home-save-moment.png" width="300" alt="Today after a save"> <img src="screens/30-home-dark.png" width="300" alt="Today, dark">
 
 **What it's for:** in two seconds it answers how much is left today and what to do now. It summarizes only (P14): no lists and no delete.
 
-**Order:** the 1.9.3 keys in the 1.9.3 order (spec FR-V20 table). The main parts:
+**Order:** the 1.9.3 keys in the 1.9.3 order (spec FR-V20 table): header, `backup`, `sleep_line`, CoachMark 0, `what_moved`, `safety_card`, `hero`, CoachMark 1, `past`/`ahead`/`next`, `spotlight`, `coach_cards`, `areas`, `med`, `status`, `footer`. The main parts:
 
 | Part (top → bottom) | Spec |
 |---|---|
-| `backup`, `sleep_line`, `what_moved` | as in 1.9.3, restyled |
-| Header | `ScreenHeader`: bubble 56 (time band), the greeting 26/800, date 13, chip „השבוע 3 מתוך 3“ (D-73) at the end |
-| Hero card | corner 28, padding 16. `RingCluster`: calorie ring 150/15 with „820“ 40/800 and „קק״ל נשארו“ 13; three macro rings 42/6 with the name 14/700 and „85/140 ג׳“ 13. Footer: „אכלת 1,130 מתוך 1,950“ + **„+ הוסף“** (48; „פתח מחדש“ on a closed day). The rest of the card opens Food. |
-| Hero while fasting | `Hero.FASTING`: the fasting hero in the fasting container, with its actions unchanged |
+| Header | `ScreenHeader`: bubble 56 (time band), the greeting 26/800 (`Greeting.forHour`, unchanged), the subtitle row ‹ date › (48 each; a swipe on the header changes the day too), then 📅 (the day list) and ⋮ (the 1.9.3 avatar menu items, „הגדרות“, „מה הטבעות אומרות“) |
+| `backup`, `sleep_line`, `what_moved`, `safety_card` | as in 1.9.3, restyled; „מה זז“ › „הראה לי“ starts the walk (§15) |
+| Hero card | corner 28, padding 16. `RingCluster`: calorie ring 150/15 with „820“ 40/800 and „קק״ל נשארו“ 13; three macro rings 42/6 with the name 14/700 and „85/140 ג׳“ 13. Top row: the week chip „השבוע: 3 מתוך 3“ (D-73, moved from the header). Footer (the Food part): „אכלת 1,130 מתוך 1,950“, the per-meal line, **„+ הוסף“** (48; „פתח מחדש“ on a closed day); the Food part opens Food. **Ring tap** → the Calories full view at „איך נקבע היעד“; **long-press** → the day timeline. `CalcLink` under the card. |
+| Hero while fasting | `Hero.FASTING`: the restyled `FastingSplitHero` / `FastingCard` in the fasting container, with its actions unchanged |
+| Hero in a life mode | `Hero.CALM`: the 1.9.3 life-mode card, restyled |
 | `past`, `ahead`, `next` | `NextActionCard`: corner 28, ink (dark: mint). The time line 13 at 85 %, the question 20/700, and two 48 buttons: „צלם“ filled with mint, and „כרגיל · 560“ with a 2 dp outline |
-| `spotlight`, `coach_cards` | restyled; coach tip 2 has new copy (copy.md) |
-| Area tiles | 2×2, 120 high, corner 28, gap 12. Each tile has its name, value and **one action**: water „+250“, weight „שקילה“, movement „+ אימון“, fasting „התחל“/„סיים“. Fasting off → weight spans both columns |
+| `spotlight`, `coach_cards` | restyled; CoachMark 2 gets the new `coach_fab` text (copy.md); `coach_1…3` stay |
+| Area tiles | 2×2, 120 high, corner 28, gap 12. Each tile has its name, value and **one action**: water = the last drink again („+330“, his own cup), weight „שקילה“, movement „+ אימון“, fasting „התחל“/„סיים“. Fasting off → weight spans both columns |
 | `med`, `status`, `footer` | as in 1.9.3, restyled; no bubble near `med` |
 
 **States**
@@ -68,17 +72,18 @@ The FR numbers refer to [spec.md](./spec.md).
 | Rings | open, and after a save | fill from 0 (open) or from the old value (save) with `ringFill` (no overshoot); the numbers use `countUp` |
 | Bubble | always | float ±3 % over 3.2 s, blink every 2.6–5 s (140 ms) |
 | Save moment | a logging save | FR-V40: FAB „+“ → ✓ (350 spring), bubble hop + NICE_JOB 1.8 s, count-ups, the change bar |
-| Water tile | „+250“ | the level rises (`dataSpatial`), the number counts, haptic CONFIRM |
+| Water tile | „+N“ | the level rises (`dataSpatial`), the number counts, haptic CONFIRM |
 | Tile → area | tap | shared element (FR-V50) |
 
 **Accessibility**
 - **TalkBack order:** the greeting, the hero (one sentence, copy.md §Today), the next step, the tiles, the other items, the nav.
 - **The bubble:** decorative.
-- **Each tile action has its own label,** for example „הוסף 250 מ״ל מים“ and „שקילה חדשה“.
+- **Each tile action has its own label,** for example „שוב כוס מים, 330 מ״ל“ and „שקילה חדשה“.
 
 **Rules:**
 - P14: summarize only;
-- D-73: the consistency chip;
+- D-73: the consistency chip (in the hero);
+- SC-H3: the „Opens Food“, „Add food“, per-meal and „+N“ selectors stay;
 - D-86: one quick action per tile;
 - D-104: the bubble never reacts to values;
 - SC-B3: ≥ 48 from numbers, so the header bubble sits above the hero's top padding.
@@ -124,7 +129,7 @@ The FR numbers refer to [spec.md](./spec.md).
 ## 3. Add (FR-V31)
 <img src="screens/03-add.png" width="300" alt="Add"> <img src="screens/21-add-tray.png" width="300" alt="Add with tray">
 
-**What it's for:** one sheet for every way to add food (P11).
+**What it's for:** one place for every way to add food (P11). It stays the `AddFoodDest` route, drawn like a sheet; the nav is absent.
 - **It opens from:** the „+“ sheet's first entry, „+ הוסף“ in a meal, and the hero's „+ הוסף“.
 - **The meal** is chosen by the time of day.
 
@@ -133,9 +138,9 @@ The FR numbers refer to [spec.md](./spec.md).
 | Sheet | top corner 32, handle 40×5, scrim 45 %, top at 70 from the status bar |
 | Header | „מה אכלת?“ 26/800 + the chip „צהריים ▾“ (opens MealPicker) |
 | Search | a 56 pill with a 2 dp brand outline and a search icon; the keyboard opens at once; the typed part is underlined 2 dp in the food text tone |
-| Three ways | 3 tiles 64, corner 22: צלם (ink, primary), ברקוד, Claude |
+| Two ways + scan | 2 tiles 64, corner 22: צלם (ink, primary) and Claude; the barcode is the scan icon inside the search field (012 FR-W61) |
 | List | „בדרך כלל בצהריים“ before typing (UsualNow), „תוצאות“ after. A row: initial 36, name 14/700, „גביע · 240 · שלך“ 13, a round „+“ in a 48 target |
-| Tray | a floating 64 pill (ink): „2 פריטים · 450 קק״ל · צהריים“ and a mint **„סיום“** button |
+| Tray | a floating 64 pill (ink): „2 פריטים · 450 קק״ל · צהריים“ and a mint **„סיום“** button; its second line keeps the last change with „בטל“ and „סרוק עוד“ (012) |
 
 **Saving (D-90, unchanged):**
 - **Each „+“ saves that item at once.** The row turns to ✓, the item gets its own journal entry, and the change bar names it.
@@ -212,7 +217,7 @@ The FR numbers refer to [spec.md](./spec.md).
 | Interaction | Result |
 |---|---|
 | Tap a bar or point | it is selected and the others dim to 30 %; the readout shows that day and its own target (a 1 dp crosshair on lines) |
-| Drag sideways | the selection follows day by day, with a `SEGMENT_TICK` per day; a vertical drag scrolls the page |
+| Drag sideways | the selection follows day by day, with a `SEGMENT_FREQUENT_TICK` per day; a vertical drag scrolls the page |
 | Tap the same day again | back to the summary |
 | Change the range | the bars re-grow (no overshoot) and the selection clears |
 | „⤢“ | the full view enters from the end side (left in RTL), spatial default; predictive back returns |
@@ -244,9 +249,10 @@ The FR numbers refer to [spec.md](./spec.md).
 - **Screen:** the whole screen sits on the water container.
 - **Header:** back 48, „שתייה“, „יעד 2.5 ליטר“ (the user's goal), and a WATER bubble at the end.
 - **Glass:** 270 high, corner 40, on the surface background. The wave sits at the day's %, with „1.3“ 60/800 and „ליטר מתוך 2.5“ in the middle.
-- **Amounts:** four buttons, 56 high:
-  - **+150, +250, +500** in the water accent with white text;
-  - **„עוד“**, outlined, which opens the amount and drink sheet (007 DrinkCatalog).
+- **Amounts:** his own cups (`DrinkCups.visible`, up to three, e.g. „כוס 250“, „בקבוק 500“), 56 high, in the water button tone with white text; then:
+  - **„עוד“**, outlined, which opens the amount and drink sheet (007 DrinkCatalog);
+  - **„ערוך כוסות“**, a text button, which opens `CupsEditor`;
+  - „שוב“ and remove-last stay as in 1.9.3.
 
   Long-press on an amount stays a shortcut. TalkBack gets custom actions.
 - **Today:** a list of icon 40, name, time and amount. A row opens the editor.
@@ -269,20 +275,20 @@ The FR numbers refer to [spec.md](./spec.md).
   - LOSS mode: a 10 dp bar and „עברת 42% מהדרך“, from `GoalProgress`. No date, no forecast, no pace claim;
   - maintenance or gain: „שמירה על משקל“, with no bar.
 - **Recent weigh-ins:** date and value; a row opens the editor. Then **„כל השקילות“** (the full history).
-- **„שקילה“:** a 60 pill opens the weigh-in sheet:
-  - **typed entry is the default** (the keyboard opens on the field, pre-filled with the last value);
+- **„שקילה“:** a 60 pill opens the weigh-in (the 1.9.3 `WeightDialog`, restyled):
+  - **typed entry is the default, as in 1.9.3** (the keyboard opens on the field, pre-filled with the last value);
   - ± 56 buttons with 0.1 steps (long-press repeats) are the second way;
   - „שמור“.
 - **States:**
   - no weigh-ins → a large WEIGHT bubble and „השקילה הראשונה פותחת את הגרף“;
-  - a weigh-in ≥ 2 kg from the trend → **the 1.9.3 outlier confirmation, unchanged**;
+  - a weigh-in more than `OUTLIER_KG` from the trend → **the 1.9.3 outlier confirmation, unchanged**;
   - trend up → a neutral „+0.3“, no red, the same bubble.
 - **Saving:** a new dot appears at today (right), the line updates, and the readout counts. The bubble hops the same whether the weight went up or down (SC-V5).
 
 ## 8. Movement (FR-V23)
 <img src="screens/08-move.png" width="300" alt="Movement">
 
-- **Hero:** a steps ring 136/14 with „6,240“ and „צעדים“. Beside it: „עוד 1,760 ליעד“ 17/700 and one suggestion, „הליכה של 18 דקות“ (`WalkSuggestion`).
+- **Hero:** a steps ring 136/14 with „6,240“ and „צעדים“. Beside it: „עוד 1,760 ליעד“ 17/700 and one suggestion, „הליכה של 18 דקות“ (`WalkMinutes`, ⌈1,760 ÷ 100⌉).
 - **`KalilChart(STEPS)`:** axis 0 · 4K · 8K · 12K, goal 8,000.
 - **Workouts:** name, time, length and „מהשעון“ (D-95). **Never calories burned** (D-97).
 - **„+ אימון“:** opens the workout dialog.
@@ -291,21 +297,21 @@ The FR numbers refer to [spec.md](./spec.md).
 ## 9. Fasting (FR-V23, D-110; new `FastingDest`)
 <img src="screens/09-fast.png" width="300" alt="Fasting">
 
-- **Hero (fasting container):** `FastingHero`/`FastingTimer`:
+- **Hero (fasting container):** `FastingSplitHero` / `FastingCard` / `FastingTimer`:
   - a 210/18 ring clock;
   - the state („חלון האכילה פתוח“ or „בצום“) and a live „7:18:42“ 44/800 (tabular);
   - „עד שהוא נסגר“;
   - the open and close times.
-- **The week:** 7 pills (`FastWeek`), 36 high, corner 12: full; shorter at 35 %; today dashed. The line under them: „5 צומות מלאים, אחד קצר יותר. זה בסדר.“ (a plural).
+- **The week:** 7 pills (`FastWeek`), 36 high, corner 12: FULL solid; SHORT at 35 %; ACTIVE (today, running) dashed; NONE empty. The line under them: „5 צומות מלאים, אחד קצר יותר. זה בסדר.“ (a plural).
 - **„צומות קודמים“:** the T463 list.
 - **Lock-screen row:** the Live Update explanation and switch.
-- **„הגדרות צום“:** opens the existing Settings section.
+- **„הגדרות צום“:** opens Settings › „היום שלי“ (`MY_DAY`), where the fasting settings live.
 - **One primary button:** „התחל צום עכשיו“ or „סיים צום“, by state. Start, end and edit behave as in 1.9.3.
 - **Motion:**
   - the seconds tick without motion;
   - the ring advances each minute (600 ms, no overshoot);
   - a state change empties the ring and refills it.
-- **Fasting off:** no tile and no route. More › צום opens Settings, as today.
+- **Fasting off:** no tile and no route. More › צום opens Settings › „היום שלי“, as today.
 
 ## 10. More (FR-V24)
 <img src="screens/10-more.png" width="300" alt="More">
@@ -321,7 +327,7 @@ The FR numbers refer to [spec.md](./spec.md).
   - הגדרות;
   - the backup row („גיבוי אחרון“ + „היום ב-03:10“);
   - על קליל (mint icon).
-- **No backup for 48 h (or never):** the backup row takes the **`BackupBanner` warning style**, with „גבה עכשיו“.
+- **Backup broken** (Today's rule: `BackupAge.stale`, over 24 h, or the last backup failed): the backup row takes the **`BackupBanner` warning style**, with „גבה עכשיו“. Never backed up is not a warning (1.9.3 rule).
 
 ## 11. Close the day (FR-V32)
 <img src="screens/11-close.png" width="300" alt="Close day">
@@ -336,7 +342,7 @@ The FR numbers refer to [spec.md](./spec.md).
   - „בטל“.
 - **New:**
   - the CLOSED bubble (MEDIUM 72), only when every meal is logged and no medication line shows;
-  - the title „הכול רשום“ 24/800 (`close_day_all_logged`).
+  - the title „הכל רשום“ 24/800 (`close_day_all_logged`).
 - **Motion:**
   - the ticks draw one by one, 120 ms apart;
   - the bubble pops in;
@@ -348,9 +354,11 @@ The FR numbers refer to [spec.md](./spec.md).
 
 | Time | Bubble (LARGE 160) | Text | Actions |
 |---|---|---|---|
-| 04:00–10:59 | MORNING | „יום חדש, דף נקי“ | „צלם ארוחה“ · „כמו אתמול בבוקר“ (only if yesterday had a breakfast) |
+| the day start (04:00) – 10:59 | MORNING | „יום חדש, דף נקי“ | „צלם ארוחה“ · „כמו אתמול בבוקר“ (only if yesterday had a breakfast) |
 | 11:00 – the close-day time | FOOD | „מה אכלת היום?“ | „צלם ארוחה“ · „+ הוסף“ |
-| the close-day time – 03:59 | SLEEPY | „עוד לא רשמת היום. אפשר בקירוב“ | „הערכה גסה“ (P12) · „+ הוסף“ |
+| the close-day time – the day start | SLEEPY | „עוד לא רשמת היום. אפשר בקירוב“ | „הערכה גסה“ (P12) · „+ הוסף“ |
+
+**On Food,** this LARGE bubble replaces the 1.9.3 MEDIUM `empty_bubble`, and the header bubble is dropped while it shows (one per screen; ≥ 48 from „0 מתוך 1,950 קק״ל“).
 
 **Motion:** the bubble pops in (350 spring) and then floats; the text and buttons stagger in.
 
@@ -375,8 +383,21 @@ The FR numbers refer to [spec.md](./spec.md).
 | From → to | Transition |
 |---|---|
 | Tab ↔ tab | fade through, 300 ms |
-| Area tile → area screen | shared container, 500 ms; the content fades in at 250 ms; predictive back shrinks it to the tile |
-| Chart card → full view | enters from the end side (left in RTL), spatial default; predictive back |
+| Area tile → area screen | shared container, 500 ms (new in 1.9.4: 1.9.3 has no card → area shared element); the content fades in at 250 ms; predictive back shrinks it to the tile |
+| Hero's Food part → Food | fade through (the hero is not an area tile) |
+| Chart card → full view | enters from the end side (left in RTL), spatial default — a new slide pair; 1.9.3's `KalilNavTransitions` is fade-through only; predictive back |
 | FAB → „+“ sheet | sheet spring |
 | Any → Add | sheet spring; leaves by swipe-down, back, or „סיום“ |
 | Save | the FR-V40 save moment on the origin screen |
+
+---
+
+## 15. „הראה לי“ — the walk (FR-V51)
+- **Starts from:** „מה זז“ › „הראה לי“, and once from What's new 1.9.4 („להראות לך איפה הכל?“).
+- **Three steps,** each a small anchored card (corner 20, ink, mint „הבא“; „סיום“ on every step), the rest of the screen under a 45 % scrim with a cut-out around the anchor:
+  1. the hero's „+ הוסף“ — „כאן מוסיפים אוכל להיום“;
+  2. the „אוכל“ item in the nav — „כאן עורכים, מוחקים ומזיזים“;
+  3. a demo change bar above the pill („לדוגמה: נוסף יוגורט · בטל“) — „כל שינוי אפשר לבטל מכאן“.
+- **It writes nothing:** the demo bar is a picture; no journal row, no data.
+- **Accessibility:** each card is announced („שלב 1 מתוך 3: …“) and focus moves to its anchor; back or „סיום“ ends the walk.
+- **Motion:** the card springs in at its anchor; under reduce-motion the cards just appear.

@@ -420,6 +420,7 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
 - **Outline (DS-2, BUG-131):** on light surfaces `KalilBubble` draws a 1 dp ink outline at 12 % alpha from the picture's own silhouette, so the cream bubble never melts into the cream surface. None in dark.
 - **`BubbleTitle` (PT-10):** the one way to put a bubble beside a title — SMALL in area headers, MEDIUM in the close-day and photo sheets, 12 dp gap, the title keeps its own semantics.
 - **Sizes as built:** LARGE for onboarding, recovery screens and most empty states; the empty Food day uses FOOD **MEDIUM** (A-3: a list item after the meals with 48 dp above and below, away from the day's kcal).
+  *Amended in 1.9.4 (014 FR-V12/V41, D-104):* sizes are SMALL 40, **HEADER 56**, MEDIUM 72, LARGE 160. The empty Food day takes LARGE 160 and drops the header bubble while it shows. The headers of Food, Weight and Progress carry a bubble (013 #7 / A-3 superseded, with 24 dp gaps to the numbers); `T645BubblePlacementTest` rows change with D-104 named.
 - **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; on Today's home cards (one exception: SICK_DAY / BREAK MEDIUM replaces the icon of Today's CALM hero while that life mode is on — Travel keeps the normal hero, and with the medication module showing anything on Today there is none, A-21); on medication screens or notifications; on the safety check or its home card (A-36); twice on one screen; with a sad or angry face.
 - **The one exception (A-22, as built DS-8):** About › „על המותג“ shows the eight moods (WELCOME, MORNING, NICE_JOB, NUDGE, OOPS, CLOSED, GLOW, SLEEPY) at MEDIUM 72 dp in one row that scrolls sideways — no float, no pulse, decorative, no number on that page.
 - **The safety check (013 FR-C03):** no bubble (A-36); `SecureWindow` (`FLAG_SECURE`) while it shows, so Recents keeps no snapshot (R-9); the home card is a quiet card with a tonal „להתחיל“ and ✕ (DS-7); an accepted offer shows "label: before → after" rows and „היעד עודכן ✓“ with an in-screen „בטל“ (DS-13, A-2).
@@ -428,12 +429,13 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
 
 ### R. A professional tool with a face (P17, 014, D-103…D-110)
 - **P17 one colour per area, data you can read.** Spec: `specs/014-pro-redesign/` (spec, plan, ux-flows, copy, mockups.html, screens/).
-- **Area roles:** `KalilAreaColors` (accent, container, onContainer, track, text tone) in light and dark, the same in every theme. Values are in plan §1.1. It replaces the per-area fields of `KalilDataColors`.
-  - Light food accent `#B5631C`; numbers in the food colour use the text tone `#A85B17`.
-  - Contrast: text and onContainer ≥ 4.5:1; accent marks ≥ 3:1 against the surface, the track and the container.
+- **Area roles:** `KalilAreaColors` (accent, container, onContainer, track, **text, button, onButton**) in light and dark, the same in every theme. Values are in plan §1.1. It replaces the per-area fields of `KalilDataColors`; the notification resources `colors.xml` `data_*` carry the same light accents (test).
+  - Light accents: food `#B5631C`, water `#1D6FC2`, weight `#1E7A5A`, movement `#D9475A`, fasting `#4C5FD5`.
+  - **Text tones** (numbers and words in an area colour; also the light button fill under white text): food `#9A5214`, water `#1A63AD`, weight `#1A6E51`, movement `#B8323F`, fasting `#4354C4`. In dark the text tone is the dark accent and buttons carry ink `#0F3B30` text.
+  - Contrast (measured 2026-12-07): text on cream and on its container ≥ 4.6:1; onButton on the button ≥ 5.8:1; accent marks ≥ 3:1 against the surface and the container.
   - Area colour is never the only channel: the name and icon are always shown, and no chart plots two areas.
   - Dark macros: protein `#A07CFF`, carbs `#2FA8C8`, fat `#BE9220`.
-  - Warnings (a stale backup) use the existing `BackupBanner` style, never an area colour.
+  - Warnings (a broken backup: `BackupAge.stale` or a failed run, the same rule as Today) use the existing `BackupBanner` style, never an area colour.
 - **Shapes:** small 12, input 16, FAB 22, **card and tile 28**, sheet 32, hero media 40, and pills full. No shadows except the floating nav, the FAB, the sheets and the change bar.
 - **Type:** display 56/800, hero number 40/800 (proportional figures), screen title 26/800, card title 20/700, axis 12 (tabular). **Minimum 12 everywhere.**
 - **Touch:** 48 dp targets everywhere; a 44 visual sits inside a 48 target.
@@ -444,16 +446,17 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   - Nothing animates off-screen or in the background.
 - **The frame:**
   - a floating pill nav (64, 16 from the bottom; theme colours: `primary` container, `primaryContainer` selected pill, `onPrimary` labels). **It never hides.** At font scale ≥ 1.5, unselected items are icon-only. The Claude dot is on More;
-  - a 64 „+“ FAB (mint, corner 22) on the four tabs (D-109): tap = the „+“ sheet, long-press = the Claude camera;
+  - a 64 „+“ FAB (`primaryContainer`: mint in „קליל“, corner 22) on the four tabs (D-109): tap = the „+“ sheet in the 1.9.3 order, long-press = snap in Claude; on Food and Today it captures for the day on screen and hides on a day ahead, a closed day and in selection mode; on Progress and More it captures for today. The nav is absent in the add flow;
   - the change bar floats directly above the nav, and the screen padding is the measured stack height.
-- **Header:** `ScreenHeader` with the 56 bubble at the start side (area screens: at the end). The bubble is dropped on medication routes, with the low-intake line, beside another bubble, or when it would come within 48 dp of a number.
-- **The save moment** (per write kind, 014 FR-V40): FAB `+` → ✓, the bubble hops (NICE_JOB 1.8 s), the numbers count up, the change bar. Haptic CONFIRM. Inside Add: the row ✓ and the tray pulse.
+- **Header:** `ScreenHeader` (built on `AreaScaffold` + `BubbleTitle`) with the 56 bubble at the start side (area screens: at the end). Today's header keeps ‹ ›, 📅 and ⋮ (avatar menu, settings, rings legend); the week chip moves into the hero. The bubble follows time bands from `dayStartHour` and the tab's companion; the greeting text stays `Greeting.forHour`. The bubble is dropped on medication routes, with the low-intake line, beside another bubble, or when it would come within 48 dp of a number.
+- **The save moment** (per write kind, 014 FR-V40): FAB `+` → ✓, the bubble hops (NICE_JOB 1.8 s), the numbers count up, the change bar. One haptic CONFIRM per save (never a second one after `ConfirmMorphButton`). Inside Add: the row ✓ and the tray pulse.
 - **Charts:** one `KalilChart`.
   - The readout above the plot (no floating tooltip); ranges week · month · 3 months · year.
   - **LTR in both languages: time left → right, today on the right** (keeps 003 R-02). The value axis is on the right with 3–4 round ticks at 12 sp; a hairline solid grid; a goal line 1.5 at ink 55 % with its value bold on the axis (today's target).
   - Bars ≤ 24 wide, 4 rounded top, from 0. Today, partial days and pending photos at 45 %; a FASTED day is a real 0; an unlogged day is a grey dot; over target in the same colour.
-  - Tap or drag to read, with `SEGMENT_TICK` per day; ←/→ older/newer; „⤢“ opens the full view (from the end side) with a table.
+  - Tap or drag to read, with `SEGMENT_FREQUENT_TICK` per day; ←/→ older/newer; „⤢“ opens the full view (from the end side) with a table.
   - Never: a dashed grid, a second axis, two areas in one chart, a bouncing mark.
+- **Today's order is 1.9.3's** (header, backup, sleep line, „מה זז“, safety card, hero, next step, spotlight, coach cards, areas, med, status, footer); the hero is RING, FASTING or CALM (`TodayLayoutPolicy.Hero`). „מה זז“ › „הראה לי“ starts a three-step walk that writes nothing (FR-V51).
 - **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action. Fasting has its own area (`FastingDest`, D-110).
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
@@ -693,3 +696,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
 - **v2.6** (2026-12-06): §P 1.9.2 components as built (012, drift D12-05): MealTray tap-to-edit, „סרוק עוד“, the field
   scan icon, Food item rows + group label, the home sleep line, the watch mark, `CorruptDataScreen`.
 - **v2.7** (2026-12-06): §R P17 a professional tool with a face (014, D-103…D-110); amended notes on §P (MealTray, the bottom bar, C5, motion) and §Q (HEADER 56).
+- **v2.8** (2026-12-07): §R checked against the 1.9.3 code (014 pre-build check): button/onButton roles and darker text tones with measured contrast, the FAB's day context and hide rules, the real Today order, the backup rule reused, the walk (FR-V51); §Q sizes for 1.9.4.
