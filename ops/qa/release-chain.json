@@ -254,7 +254,8 @@
  {
   "release": "1.9.4",
   "task": "T671",
-  "status": "todo"
+  "status": "done",
+  "evidence": "SaveMomentTest 6, T671SaveMomentFlowTest 3, T671SaveMomentTest 9; verifyRoborazziDebug 2681/0 failed; no goldens"
  },
  {
   "release": "1.9.4",

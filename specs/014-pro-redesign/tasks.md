@@ -123,7 +123,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The summary tiles, the macro split, and „איך נקבע היעד“ (moved from the Target tab).
   - The table, and each row's behaviour by topic.
   - SC-G2: the table equals the plotted values (test).
-- [ ] **T671 Save moment** (Amendments A-5) (FR-V40).
+- [x] **T671 Save moment** (Amendments A-5) (FR-V40).
   - The controller, wired per the spec's write-kind table:
     - each item „+“ in Add, „כרגיל“, quick calories, Claude import;
     - water, weigh-in, workout;
