@@ -3933,3 +3933,4 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
 - **T660 docs:** `specs/014-pro-redesign/screen-map.md` (32 routes, 29 sheet/dialog groups, the SC-V8 function table:
   111 rows, 4 still ⚠ → `ops/questions.md` v1.9.4 #5–#7), plan.md's 20 file:line references re-checked (none drifted),
   questions v1.9.4 #1–#7, BUG-089 reopened (the chip is still not in Add food).
+- T660 STEP 0 — Goldfish 79fd81e (33 findings: S1 1, S2 11, S3 15, S4 6 → Amendments A-1…A-33, d53659b); screen map + SC-V8 function table + plan refs + assumptions + baseline ea163f1; function-table leftovers → A-34…A-37 (questions #5–#7 (a), BUG-089 → T674). No code, no goldens.

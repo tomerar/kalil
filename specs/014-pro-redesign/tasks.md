@@ -33,7 +33,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
 - **Commits:** one task = one commit with its id, `[skip ci]`; local gate (D-50).
 
 ## Phase 0
-- [ ] **T660 STEP 0**
+- [x] **T660 STEP 0**
   - **Goldfish review:** an EGM review (fresh context) of spec, plan, ux-flows, copy, tasks, qa-flows and mockups.html. Accepted findings go to `## Amendments` (binding), and the review goes to `docs/reviews/`.
   - **Re-check:** every file:line in plan.md against `main` (the 2026-12-07 check already corrected them; lines are "~" and drift). Mark each "re-checked T660".
   - **Assumptions:** log the three open spec assumptions in `ops/questions.md`.
@@ -267,3 +267,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
 - **A-31 (G-31, S4) Chart keyboard/switch access.** The chart is `Modifier.focusable()` with a visible focus ring plus a TalkBack custom action pair (previous / next day). Binds T669, T684.
 - **A-32 (G-32, S4)** `missingProtein` = an entry with kcal > 0 and protein + carbs + fat = 0. Binds T668, T670.
 - **A-33 (G-33, S4)** `KalilDataColors.waterStrong` delegates to the water `button` role and `movementStrong` to the movement `text` role, so `ThemeQualityTest` keeps its meaning. Binds T661.
+- **A-34 (T660 function table F9, owner question #5 (a))** The Food "now" meal's „צלם“ **is** „צלם לאחר כך“ (the D-71 capture, label `snap_later_cd`); logged and later meals keep the chip in their card's row. Claude stays on the FAB long-press and in Add. Tap count 1, unchanged. Binds T673.
+- **A-35 (T660 function table F15, question #6 (a))** Food shows every item row — no „עוד N“ fold in Food (an item's editor stays 1 tap). The „עוד N“ form is only for Today's per-meal summary line, which has no item taps. Binds T672, T673.
+- **A-36 (T660 function table P10/P11, question #7 (a))** Progress's „עוד“ rows gain a fourth row „איך נקבע היעד“ → `ChartFullDest(CALORIES, section = TARGET)` (A-15), on every topic: 1 tap (2 to „איך זה מחושב?“), as 1.9.3. Binds T670, T675.
+- **A-37 (BUG-089 reopened at T660)** Add food gets the „צלם לאחר כך“ chip (the 1.9.2 D11-10 promise; same capture as A-34, reuses `snap_later` / `snap_later_cd`), with a regression test; BUG-089 is closed by T674. Binds T674.

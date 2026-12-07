@@ -182,7 +182,8 @@
  {
   "release": "1.9.4",
   "task": "T660",
-  "status": "todo"
+  "status": "done",
+  "evidence": "Goldfish 79fd81e, A-1…A-37, screen map ea163f1, baseline in build log"
  },
  {
   "release": "1.9.4",
