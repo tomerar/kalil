@@ -178,5 +178,170 @@
   "task": "final question round + tell owner to press Run workflow",
   "status": "done",
   "evidence": "2026-12-07: one AskUserQuestion round with screenshots; all 1.9.2 and 1.9.3 assumptions confirmed (a); R-8 keep; D12-01 → 1.9.4; owner told to press Actions › release › Run workflow (D-92)."
+ },
+ {
+  "release": "1.9.4",
+  "task": "T660",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T661",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T662",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T663",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T690",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T664",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T665",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T666",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T667",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T668",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T669",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T670",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T671",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T672",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T673",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T674",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T675",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T676",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T691",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T677",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T678",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T679",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T680",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T681",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T682",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T683",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T684",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T685",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T686",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T692",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T687",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T688",
+  "status": "todo"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T689",
+  "status": "todo"
  }
 ]
