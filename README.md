@@ -5,7 +5,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Hebrew-lightgrey)
 
-**A free, local-first Android app for losing weight — and keeping it off.**
+**A free, local-first Android app for losing weight — and keeping it off.** *„קליל. ושבע.“ — Light. And full.*
 Log a meal in seconds, get kind and timely reminders, and see a calorie target that adapts to your real progress.
 No account, no subscription, no ads. Your data stays on your phone.
 
@@ -27,7 +27,7 @@ listed under *Assets* (the first public release will be 1.8.1) · Android 10 or 
 1. Open the link on your phone and allow your browser to install apps when Android asks.
 2. To update later, install the new APK **over** the old one. Never uninstall first — uninstalling deletes your data.
 
-Kalil is not on Google Play. It is in active development (current version: 1.9.2): expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
+Kalil is not on Google Play. It is in active development (current version: 1.9.3): expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
 for what changed.
 
 ## Features
@@ -50,6 +50,11 @@ for what changed.
   watch come in through Health Connect (marked "from the watch", counted once), and a short night shows one kind
   morning line.
 - Fasting (an evening cut-off or intermittent fasting), habits and a weekly story.
+- *How Kalil calculates* (More › About Kalil): your own numbers, why, and the source of each — the method is written in
+  [docs/nutrition-method.md](docs/nutrition-method.md), based on professional guidelines (not reviewed by a dietitian
+  yet). A new plan doesn't learn from its first two weeks (mostly water), and a short, optional safety check
+  (pregnancy, breastfeeding, an eating disorder, low-sugar medicines, kidney disease) offers safer settings — its
+  answers are never stored.
 
 **Reminders that help**
 - Meal, water, weigh-in, movement and habit reminders that respect your quiet hours.
