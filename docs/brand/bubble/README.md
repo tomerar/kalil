@@ -1,4 +1,13 @@
-# Kalil bubble (1.9.3 brand, replaces the aperture mark D-65 when 013 ships)
+# Kalil bubble (the brand since 1.9.3; replaced the aperture mark D-65, now in `docs/brand/archive/`)
+
+## In the app (1.9.3)
+- **The real path to the app:** `android/scripts/export_bubble.py` reads the approved ChatGPT files below (never edited)
+  and writes every launcher layer, the alpha's slate background, `ic_stat_kalil` / `ic_stat_plain`, the blink frame and
+  22 bubble WebPs (480 px); `android/scripts/export_bubble.lock.json` pins the bytes. `build_bubble.py` and the SVGs
+  are a fallback only.
+- **Not exported (A-29):** `companions/25.png`, `companions/30.png`, `moods/draft_05`, `moods/draft_07`; there is no
+  REMINDERS kind. BREAK reuses the sleepy art (A-21).
+- **The outline** below is drawn in `KalilBubble` from the picture's own edge (DS-2), never baked into the art.
 
 The owner chose concept **B1** (face + lifted) on 2026-12-05 from ChatGPT Image boards (`concept-b1-chatgpt.png`).
 The architect redrew it as clean geometry from the construction sheet (`construction-sheet-chatgpt.png`).

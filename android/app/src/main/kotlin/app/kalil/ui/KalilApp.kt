@@ -1,5 +1,6 @@
 package app.kalil.ui
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -477,7 +478,7 @@ fun KalilApp(
                 NavHost(
                     navController = navController,
                     startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
-                    modifier = Modifier.padding(padding),
+                    modifier = Modifier.navHostFrame(padding),
                     enterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
                     exitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                     popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
@@ -517,6 +518,16 @@ fun KalilApp(
                                             }
                                         },
                                         onOpenMyFoods = { home.ifFront { navController.navigate(MyFoodsDest()) } },
+                                        onOpenSafetyCheck = {
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.SafetyCheckDest)
+                                            }
+                                        },
+                                        onHowCalculated = {
+                                            home.ifFront {
+                                                navController.openCalc(app.kalil.ui.about.CalcSection.CALORIES)
+                                            }
+                                        },
                                         onOpenSection = { s ->
                                             home.ifFront { navController.navigate(SettingsRoute(s.name)) }
                                         },
@@ -735,6 +746,7 @@ fun KalilApp(
                             ProgressRoute(
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
+                                onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
                             )
                         }
                     }
@@ -766,6 +778,27 @@ fun KalilApp(
                             },
                             onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
                             onOpenChanges = { openChanges(null, null) },
+                            onOpenSafetyCheck = { navController.navigate(app.kalil.ui.navigation.SafetyCheckDest) },
+                            onOpenHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.CALORIES) },
+                        )
+                    }
+                    // 013 FR-I01/I02: „על קליל“ — three pages; the links open page 2 at their section.
+                    composable<app.kalil.ui.navigation.AboutDest> { entry ->
+                        val dest = entry.toRoute<app.kalil.ui.navigation.AboutDest>()
+                        app.kalil.ui.about.AboutRoute(
+                            page = app.kalil.ui.about.AboutPage.entries.firstOrNull { it.name == dest.page }
+                                ?: app.kalil.ui.about.AboutPage.WHAT,
+                            section = app.kalil.ui.about.CalcSection.entries.firstOrNull { it.name == dest.section },
+                            actions = app.kalil.ui.about.AboutActions(
+                                onBack = { navController.popBackStack() },
+                                onOpenPage = { navController.navigate(app.kalil.ui.navigation.AboutDest(it.name)) },
+                            ),
+                        )
+                    }
+                    composable<app.kalil.ui.navigation.SafetyCheckDest> {
+                        app.kalil.ui.safety.SafetyCheckRoute(
+                            onDone = { navController.popBackStack() },
+                            onBack = { navController.popBackStack() },
                         )
                     }
                     composable<app.kalil.ui.navigation.RecentlyDeletedDest> {
@@ -811,7 +844,17 @@ fun KalilApp(
                     composable<OnboardingSetupRoute> {
                         Reached(OnboardingStep.PROFILE)
                         app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PROFILE, path) {
-                            SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
+                            SetupRoute(onDone = {
+                                navController.navigate(app.kalil.ui.navigation.OnboardingSafetyRoute)
+                            })
+                        }
+                    }
+                    // 013 FR-C03 (A-5): the safety step, in the profile step's frame (no stored step of its own).
+                    composable<app.kalil.ui.navigation.OnboardingSafetyRoute> {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PROFILE, path) {
+                            app.kalil.ui.safety.SafetyCheckRoute(onDone = {
+                                navController.navigate(OnboardingDayRoute)
+                            })
                         }
                     }
                     composable<OnboardingDayRoute> {
@@ -874,6 +917,12 @@ private fun NavHostController.openClaude() {
     navigate(ClaudeRoute) { launchSingleTop = true }
 }
 
+/** 013 FR-I02: a „איך זה מחושב?“ link opens „איך קליל מחשב“ at [section]; Back returns to the link's screen. */
+private fun NavHostController.openCalc(section: app.kalil.ui.about.CalcSection) =
+    navigate(app.kalil.ui.navigation.AboutDest(app.kalil.ui.about.AboutPage.CALC.name, section.name)) {
+        launchSingleTop = true
+    }
+
 /** 011 T612 (ux §8): a More row opens its place on top of More. */
 private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, openChanges: () -> Unit) {
     val section = app.kalil.ui.navigation.SettingsSection.MY_DAY.name // „צום“: fasting is under „היום שלי“
@@ -888,7 +937,7 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
         app.kalil.ui.more.MoreItem.DELETED -> navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
         app.kalil.ui.more.MoreItem.MY_FOODS -> navigate(MyFoodsDest())
         app.kalil.ui.more.MoreItem.SETTINGS -> navigate(SettingsRoute())
-        app.kalil.ui.more.MoreItem.ABOUT -> Unit // shown in place by MoreRoute
+        app.kalil.ui.more.MoreItem.ABOUT -> navigate(app.kalil.ui.navigation.AboutDest())
     }
 }
 
@@ -985,6 +1034,7 @@ private val ONBOARDING_ROUTES = listOf(
     OnboardingRestoreRoute::class,
     OnboardingFolderRoute::class,
     OnboardingSetupRoute::class,
+    app.kalil.ui.navigation.OnboardingSafetyRoute::class,
     OnboardingDayRoute::class,
     OnboardingRemindersRoute::class,
     app.kalil.ui.navigation.OnboardingPhotoRoute::class,
@@ -1021,3 +1071,10 @@ private fun OnNewRequest(request: Int, enabled: Boolean, action: () -> Unit) {
         }
     }
 }
+
+/**
+ * Review R-3 (edge-to-edge): the root Scaffold's padding frames the NavHost and is **consumed**, so a destination's own
+ * Scaffold / TopAppBar / `imePadding` never adds the status bar, the navigation bar or the bottom bar a second time.
+ */
+fun Modifier.navHostFrame(padding: androidx.compose.foundation.layout.PaddingValues): Modifier =
+    padding(padding).consumeWindowInsets(padding)

@@ -98,80 +98,80 @@
  {
   "release": "1.9.3",
   "task": "T640 STEP 0",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "Goldfish G13-01…36 (S1 2/S2 11/S3 15/S4 8) → A-1…A-36; plan refs re-checked; placement-map.md (51 screens, 17 empty states, 21 setSmallIcon, 4 medication → ic_stat_plain); questions 1–11"
  },
  {
   "release": "1.9.3",
   "task": "T641 assets export",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "export_bubble.py: 52 WebP, 372,594 B of 1.5 MB (APK entries +370,122 B); lock + T641BubbleAssetsTest 5/5, T492 3/3; --check OK"
  },
  {
   "release": "1.9.3",
   "task": "T642 theme",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "gen-colors.mjs brand → 6 kalil schemes (others byte-identical); ThemeQualityTest 7/7 (+3 brand, mint-not-text, medium/high ≥ standard); 740 goldens re-recorded + reviewed"
  },
  {
   "release": "1.9.3",
   "task": "T643 KalilBubble",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "KalilBubble + BubbleKind(23)/BubbleSize; EmptyState(bubble) A-35; T643KalilBubbleTest 4 + F72BubbleFramesTest 8; 16 new goldens (rest pose in the harness); gate below"
  },
  {
   "release": "1.9.3",
   "task": "T644 icon splash notifications",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "ink splash (values-v31), cold-start blink overlay, medication glyph ic_stat_plain; 22 tests green incl. F71 E2, 3 brand goldens"
  },
  {
   "release": "1.9.3",
   "task": "T645 placements",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "21 placements per placement-map (15 rows + E1/E2/E3/E6/E7/E8); T645BubblePlacementTest 74 green at 100/200 %; 14+1 new golden tests, 10 re-recorded, all viewed; BUG-110 fixed; gate green app 2396 core 981, verifyRoborazzi green"
  },
  {
   "release": "1.9.3",
   "task": "T646 core early weeks + activity default",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "SC-C1 goldens (core 75 lines, app 32 rows) green on old+new code, byte-identical; EarlyWeeksTest 11, EarlyWeeksWeeklyTargetTest 3, SetupViewModelTest +2, CopyLintTest +1; BUG-111; gate core 996, app 2403/0 failed, lint+roborazzi green"
  },
  {
   "release": "1.9.3",
   "task": "T647 safety check",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "SafetyCheckTest 18, T647 Check 14/Privacy 6/App 2/Ui 8 green; SC-C4 scans clean incl. Bundle + process death; gate core 1014, app 2443 (1 skipped), lint, roborazzi green"
  },
  {
   "release": "1.9.3",
   "task": "T648 about pages",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "About (3 pages) + 3 links + MethodConstantsTest SC-C3 + A-25 ban; T648AboutTest 14, placement +6, CopyLint +2"
  },
  {
   "release": "1.9.3",
   "task": "T649 what's new + consistency",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "WhatsNew 1.9.3 one line; tokens ChipShape/HeroShape + About margin; D-65 archived; gate green core 1016 app 2471/0 failed, verify no diffs, lint 0 errors"
  },
  {
   "release": "1.9.3",
   "task": "T650 QA F71-F76",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "qa_coverage 964/964; F71–F76 61 cases (53 A, 8 D); 18 new tests; report ops/qa/report-1.9.3.md; APK +500,524 B"
  },
  {
   "release": "1.9.3",
   "task": "T651 reviews",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "fresh review R-1…R-14 (10aa2a0), ponytail PT-1…PT-11 + design DS-1…DS-24 (6c9668d); BUG-112…131; questions #31–#38; double gate green twice: core 1020, app 2523 (1 skipped), buildSrc 25, 964/964"
  },
  {
   "release": "1.9.3",
   "task": "T652 release 1.9.3 + beta",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "drift D13-01…11 fixed; REL docs; gate A/B/C 0 (core 1020, app 2523, buildSrc 25, 964/964); beta 1.9.3-beta.117 10903117 21,758,204 B (+522,008) sha256 a0dc6cf5…082f8, same beta cert; migration proof clean; BUG-132 test harness"
  },
  {
   "release": "all",

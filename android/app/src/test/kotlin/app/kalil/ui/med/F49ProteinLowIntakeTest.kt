@@ -2,6 +2,7 @@ package app.kalil.ui.med
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
@@ -253,7 +254,12 @@ class F49ProteinLowIntakeTest {
         scrollToTag("med_low_intake")
         assertThat(shownText("You ate little today", sub = true)).isTrue()
         val line = compose.onAllNodes(hasTestTag("med_low_intake")).fetchSemanticsNodes().single()
-        val words = line.config.toString()
+        // BUG-132: the shown words only — the config's toString carries object hashes („@9007300“),
+        // which can contain 900.
+        val shownWords = line.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text }
+        val described = line.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+        val words = (shownWords + described).joinToString(" ")
+        assertThat(words).contains("You ate little today")
         listOf("900", "700", "2,000", "great", "well done").forEach { assertThat(words).doesNotContain(it) }
         compose.scrollTo("Close the day")
         compose.onAllNodes(hasText("Close the day"))[0].performSemanticsAction(SemanticsActions.OnClick)

@@ -52,6 +52,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.notify.ReminderRepository
 import app.kalil.notify.ReminderScheduler
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.findActivity
 import app.kalil.ui.handoff.HandoffStatus
 import app.kalil.ui.handoff.SystemHandoffCard
 import app.kalil.ui.handoff.SystemIntents
@@ -154,15 +155,6 @@ fun setOnePlusConfirmed(context: Context) =
     context.getSharedPreferences(HANDOFF_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ONEPLUS_DONE, true).apply()
 
 private const val KEY_NOTIF_REQUESTED = "notifications_requested"
-
-private fun Context.findActivity(): android.app.Activity? {
-    var c: Context? = this
-    while (c is android.content.ContextWrapper) {
-        if (c is android.app.Activity) return c
-        c = c.baseContext
-    }
-    return null
-}
 
 /** OnePlus/OPPO/realme (OxygenOS/ColorOS) close background apps even with battery allowed (dontkillmyapp). */
 fun isOnePlusFamily(): Boolean = Build.MANUFACTURER.lowercase() in setOf("oneplus", "oppo", "realme")

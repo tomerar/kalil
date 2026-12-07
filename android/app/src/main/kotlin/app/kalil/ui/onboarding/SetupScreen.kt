@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -51,10 +52,10 @@ import app.kalil.i18n.AppLanguage
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.formatPace
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -67,6 +68,10 @@ fun SetupRoute(
     viewModel: SetupViewModel = hiltViewModel(
         viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
     ),
+    /** 013 A-15: Settings › „היעד שלי“ only — „בדיקת בטיחות“ under the target preview. */
+    onSafetyCheck: (() -> Unit)? = null,
+    /** 013 A-15 / FR-I02: „איך זה מחושב?“ → „איך קליל מחשב“ at its calories section; null = not shown. */
+    onHowCalculated: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // SM-F-02: a one-shot event — coming Back to this step later doesn't move on again by itself.
@@ -78,7 +83,7 @@ fun SetupRoute(
     }
     // F01 R1: system Back on the goal step goes back to the profile step (values kept).
     androidx.activity.compose.BackHandler(enabled = state.step == 1) { viewModel.onEvent(SetupEvent.Back) }
-    SetupScreen(state) { event ->
+    SetupScreen(state, GoalLinks(onHowCalculated, onSafetyCheck)) { event ->
         viewModel.onEvent(
             when (event) {
                 is SetupEvent.Finish -> SetupEvent.Finish(language)
@@ -89,15 +94,19 @@ fun SetupRoute(
     }
 }
 
+/** 013 A-15: the goal step's text buttons in Settings › „היעד שלי“ (editing mode only); null = not shown. */
+class GoalLinks(val onHowCalculated: (() -> Unit)? = null, val onSafetyCheck: (() -> Unit)? = null)
+
 /** Onboarding steps 3 (about you) and 4 (goal), ux-flows §9. */
 @Composable
-fun SetupScreen(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+fun SetupScreen(state: SetupUiState, links: GoalLinks = GoalLinks(), onEvent: (SetupEvent) -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
+            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (state.step == 0) ProfileStep(state, onEvent) else GoalStep(state, onEvent)
+            if (state.step == 0) ProfileStep(state, onEvent) else GoalStep(state, links, onEvent)
         }
     }
 }
@@ -149,24 +158,27 @@ private fun ProfileStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = state.activity == level, onClick = null)
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(stringResource(activityLabel(level)), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        stringResource(activityHint(level)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // 013 FR-C02 (copy.md §3): the level with two concrete examples.
+                Text(
+                    stringResource(activityExamples(level)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                )
             }
         }
     }
+    Text(
+        stringResource(R.string.act_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     Button(onClick = { onEvent(SetupEvent.Next) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(stringResource(R.string.action_continue))
     }
 }
 
 @Composable
-private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+private fun GoalStep(state: SetupUiState, links: GoalLinks, onEvent: (SetupEvent) -> Unit) {
     Title(stringResource(R.string.setup_goal_title), stringResource(R.string.setup_goal_body))
     NumberField(
         SetupViewModel.GOAL,
@@ -178,7 +190,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         imeAction = ImeAction.Done,
     )
     Text(
-        stringResource(R.string.setup_pace, ltr(formatKg(state.paceKgPerWeek))),
+        stringResource(R.string.setup_pace, ltr(formatPace(state.paceKgPerWeek))),
         style = MaterialTheme.typography.titleMedium,
     )
     val steps = ((state.maxPace - SetupUiState.MIN_PACE) / PACE_STEP).roundToInt() - 1
@@ -189,7 +201,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         steps = steps.coerceAtLeast(0),
     )
     Text(
-        stringResource(R.string.setup_pace_cap, ltr(formatKg(state.maxPace))),
+        stringResource(R.string.setup_pace_cap, ltr(formatPace(state.maxPace))),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -210,6 +222,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         )
     }
     TargetPreview(state)
+    if (state.editing) GoalLinkRow(links) // 013 A-15: under the target preview, Settings › My goal only
     if (state.editing) FloorRow(state, onEvent) // 010 FR-L20: Settings › My goal only
     if (state.lowGoalAsk) LowGoalDialog(onEvent)
     LabeledSwitch(stringResource(R.string.setup_manual_target), state.manualTargetOn, {
@@ -237,6 +250,19 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         enabled = !state.saving,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text(stringResource(if (state.editing) R.string.action_save else R.string.setup_finish)) }
+}
+
+@Composable
+private fun GoalLinkRow(links: GoalLinks) {
+    if (links.onHowCalculated == null && links.onSafetyCheck == null) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        links.onHowCalculated?.let { open -> app.kalil.ui.components.CalcLink(open) }
+        links.onSafetyCheck?.let { open ->
+            TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp).testTag("goal_safety_check")) {
+                Text(stringResource(R.string.safety_settings_row))
+            }
+        }
+    }
 }
 
 @Composable
@@ -391,18 +417,11 @@ private fun NumberField(
     )
 }
 
-private fun activityLabel(l: ActivityLevel) = when (l) {
-    ActivityLevel.SEDENTARY -> R.string.activity_sedentary
-    ActivityLevel.LIGHT -> R.string.activity_light
-    ActivityLevel.MODERATE -> R.string.activity_moderate
-    ActivityLevel.ACTIVE -> R.string.activity_active
-}
-
-private fun activityHint(l: ActivityLevel) = when (l) {
-    ActivityLevel.SEDENTARY -> R.string.activity_sedentary_hint
-    ActivityLevel.LIGHT -> R.string.activity_light_hint
-    ActivityLevel.MODERATE -> R.string.activity_moderate_hint
-    ActivityLevel.ACTIVE -> R.string.activity_active_hint
+private fun activityExamples(l: ActivityLevel) = when (l) {
+    ActivityLevel.SEDENTARY -> R.string.act_sedentary
+    ActivityLevel.LIGHT -> R.string.act_light
+    ActivityLevel.MODERATE -> R.string.act_moderate
+    ActivityLevel.ACTIVE -> R.string.act_active
 }
 
 private fun limitReason(limit: Limit) = when (limit) {
@@ -412,12 +431,6 @@ private fun limitReason(limit: Limit) = when (limit) {
     Limit.FLOOR -> R.string.target_reason_floor
     Limit.MANUAL -> R.string.target_reason_manual
     Limit.NONE -> R.string.target_reason_none
-}
-
-@Composable
-private fun formatKg(kg: Double): String {
-    val nf = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 2 }
-    return nf.format(kg)
 }
 
 @Composable

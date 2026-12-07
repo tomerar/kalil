@@ -205,7 +205,10 @@ class T627SleepPrivacyTest {
         val error = RuntimeException("boom").apply { stackTrace = emptyArray() }
         val report = CrashLog.report("main", error, log)
         assertThat(report).contains("Kalil crash report")
-        assertNoSleep("crash report", report)
+        // BUG-132: the report's own wall-clock line (`time: 2026-12-07T05:10:21…`) is the crash time, not sleep data;
+        // a crash at 05:10 must not read as the night's 5:10.
+        val crashTime = report.lineSequence().single { it.startsWith("time: ") }
+        assertNoSleep("crash report", report, allowKeys = setOf(crashTime))
     }
 
     @Test

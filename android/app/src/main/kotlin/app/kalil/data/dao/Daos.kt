@@ -389,6 +389,10 @@ interface WeightEntryDao : BaseDao<WeightEntryEntity> {
     @Query("SELECT * FROM weight_entry WHERE deletedAt IS NULL ORDER BY logicalDay DESC LIMIT 1")
     fun observeLatest(): Flow<WeightEntryEntity?>
 
+    /** 013 R-1 / PT-3: when the first live weigh-in was written (day 0 of a new plan), null with none. */
+    @Query("SELECT MIN(createdAt) FROM weight_entry WHERE deletedAt IS NULL")
+    fun observeFirstWrittenAt(): Flow<Long?>
+
     @Query("SELECT * FROM weight_entry WHERE id = :id")
     suspend fun get(id: String): WeightEntryEntity?
 

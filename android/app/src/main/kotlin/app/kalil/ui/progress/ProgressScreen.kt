@@ -72,6 +72,8 @@ fun ProgressRoute(
     onOpenStory: (String) -> Unit = {},
     /** 011 A-26 (P11): „שקילות“ opens the Weight area; null = the 1.8 sheet (previews, tests). */
     onOpenWeighIns: (() -> Unit)? = null,
+    /** 013 FR-I02: the targets' „איך זה מחושב?“ → „איך קליל מחשב“; null = not shown. */
+    onHowCalculated: (() -> Unit)? = null,
     storyViewModel: app.kalil.ui.story.StoryViewModel = hiltViewModel(),
     viewModel: ProgressViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
@@ -97,6 +99,7 @@ fun ProgressRoute(
         onWeighIns = { onOpenWeighIns?.invoke() ?: run { weighIns = true } },
         fastHistory = viewModel.fastHistory.collectAsStateWithLifecycle().value,
         consistency = viewModel.consistency.collectAsStateWithLifecycle().value,
+        onHowCalculated = onHowCalculated,
     )
     if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
@@ -130,6 +133,8 @@ fun ProgressScreen(
     fastHistory: List<app.kalil.ui.today.FastHistoryRow> = emptyList(),
     /** 008 FR-E62: the 8 weekly bars of „ימים עם רישום“ (Insights' first card); empty = no card. */
     consistency: List<app.kalil.core.day.WeekBar> = emptyList(),
+    /** 013 FR-I02: under the target changes and their reasons; null = not shown (previews, tests). */
+    onHowCalculated: (() -> Unit)? = null,
 ) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTab) }
     var pastFasts by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -146,7 +151,7 @@ fun ProgressScreen(
             item { ProgressTabs(tab) { tab = it } }
             when (tab) {
                 ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns) { pastFasts = true }
-                ProgressTab.TARGET -> targetTab(state)
+                ProgressTab.TARGET -> targetTab(state, onHowCalculated)
                 ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout, onEditWorkout)
                 ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory, consistency)
             }
@@ -203,6 +208,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
             EmptyState(
                 title = stringResource(R.string.progress_empty_title),
                 body = stringResource(R.string.progress_empty_body),
+                bubble = app.kalil.ui.components.BubbleKind.PROGRESS, // 013 A-3 (E2)
             )
         }
     } else if (state.trend.isNotEmpty()) {
@@ -251,7 +257,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.insightsTab(
     weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
     patterns?.let { item { PatternsCard(it) } }
     if (listOf(patterns, weekly, latestStory).all { it == null } && !logged) {
-        item { EmptyState(stringResource(R.string.progress_insights_empty), "") }
+        // 013 A-3 (E3): the first week — PROGRESS fills the empty tab.
+        item {
+            EmptyState(
+                stringResource(R.string.progress_insights_empty),
+                "",
+                bubble = app.kalil.ui.components.BubbleKind.PROGRESS,
+            )
+        }
     }
 }
 
@@ -283,7 +296,10 @@ private fun RegainNote() {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(state: ProgressUiState) {
+private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(
+    state: ProgressUiState,
+    onHowCalculated: (() -> Unit)?,
+) {
     if (state.targets.isEmpty()) item { EmptyState(stringResource(R.string.progress_target_empty), "") }
     if (state.targets.isNotEmpty()) {
         item {
@@ -293,6 +309,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(state: Prog
                 modifier = Modifier.padding(top = 8.dp).semantics { heading() },
             )
         }
+    }
+    // 013 FR-I02: one text button that explains every target change (the weekly learning section).
+    if (onHowCalculated != null) item(key = "calc_link") { app.kalil.ui.components.CalcLink(onHowCalculated) }
+    if (state.targets.isNotEmpty()) {
         itemsIndexed(state.targets, key = { _, t -> t.id }) { i, t ->
             // The current target receives the ring from Today (US-D5 #1).
             Box(
@@ -634,6 +654,7 @@ private fun reasonText(row: TargetRow): String {
         "PACE" -> stringResource(R.string.reason_pace, formatNumber(burn(v)))
         "MAINTENANCE" -> stringResource(R.string.reason_maintenance, formatNumber(burn(v)))
         "NO_WEIGH_INS" -> stringResource(R.string.reason_no_weigh_ins)
+        "EARLY_WEEKS" -> stringResource(R.string.reason_early_weeks) // 013 A-8
         "FLOOR" -> stringResource(R.string.reason_floor)
         "NOT_ENOUGH_DATA" -> stringResource(
             R.string.reason_not_enough,

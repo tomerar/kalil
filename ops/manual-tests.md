@@ -910,3 +910,94 @@ Everything else of F66–F70 is automated (`ops/qa/coverage.md`).
   4. Swipe Kalil away from recents and wait past the plan time (and past 19:00 for the nudge).
   [no planned-workout reminder and no 19:00 nudge; on the next open Movement shows the run once.
   Without the background permission: the reminder posts as in 1.9.1 — no crash]
+
+## QA pass 1.9.3 — bubble placements (T645, SC-B3 [D]) · ~15 min
+Current beta, light and dark, Hebrew and English, once at the largest font (200 %). Expected in brackets. One bubble
+per screen; never in the same row as, or within a finger's width (48 dp) of, a kcal / kg / g / protein / BMI number.
+Automated: `T645BubblePlacementTest` (74 cases, 100 % + 200 %), goldens in `BubblePlacementScreenshotTest` and the
+re-recorded Welcome, Water, Movement, Claude problem, photo sheet, corrupt data and changes-sheet goldens.
+- [ ] Fresh install → Welcome [WELCOME large above „קליל“ + „קליל. ושבע.“]; Your day [MORNING large]; the next steps
+  [no bubble]; the last step „Claude מזהה בשבילך“ [NICE_JOB large].
+- [ ] Today normal and Travel [no bubble]; Sick [SICK_DAY in the calm card]; Break [BREAK]; Sick with the medication
+  module on [no bubble — the medication card]. A celebration [no bubble].
+- [ ] Water and Movement areas [small bubble beside the title]; Weight with weigh-ins [none]; a new install's Weight
+  area [WEIGHT large above „שקילה“]; Food and Progress headers [none].
+- [ ] Food › a day with nothing logged [FOOD between the meals and the totals line, far from „0 קק״ל“].
+- [ ] Progress with no weigh-ins, and Insights in the first week [PROGRESS]; with a trend [none].
+- [ ] Settings › Backups [BACKUP on the title]; My day [FASTING]; Workouts [WATCH]; every other place [none].
+- [ ] Claude feed connected and empty [THINKING]; Claude feed **not connected** (no data repo set up) [THINKING too,
+  DS-4]; a Claude answer with no meal [OOPS]; a Claude meal with kcal [none].
+- [ ] Close the day with every meal logged [CLOSED beside the title]; with open meals or the medication module [none].
+- [ ] Photo sheet „שליחת תמונת ארוחה ל-Claude“ [PHOTO]. „בא לי לנשנש“ wait with Claude's ideas row [CRAVING beside
+  10:00]; without that row [none].
+- [ ] „שינויים“ on a day with no changes [SETTINGS above „אין שינויים ביום הזה“].
+- [ ] Damaged database (QA pass 1.9.2 steps 1–3) [SAFE]; after a failed restore [OOPS]; newer data [SAFE].
+- [ ] Every medication screen, card, task and notification [never a bubble]. TalkBack over each placed screen [every bubble
+  is skipped — all T645 bubbles are decorative].
+
+## QA pass 1.9.3 — icon, colours, about (F71–F76 [D], T650) · ~25 min
+Current 1.9.3 beta (`app.kalil.beta`), plus the alpha (debug, `app.kalil.dev`) for step F71 R1's side-by-side check. A
+test phone with no real data, or the owner's phone only where a step says so. Expected result in brackets. Everything
+else of F71–F76 is automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.3.md`).
+- **F71 G1 [D]** — The launcher icon.
+  1. Install the 1.9.3 beta. Go to the home screen; light wallpaper, then a dark one.
+  [the round bubble on the ink gradient, readable at the normal icon size, on both wallpapers]
+  2. On a Samsung (One UI) phone, or with a second launcher installed (e.g. a Pixel-style one), repeat step 1.
+  [the same icon, the mask may differ (circle / squircle); nothing cut off]
+- **F71 G2 [D]** — The themed icon (Android 13+).
+  1. Settings › Wallpaper & style › „Themed icons“ on. Go back to the home screen.
+  [Kalil's icon is the one-colour bubble tinted like the other themed icons; no ink square, no face holes missing]
+  2. Turn themed icons off. [the colour icon is back]
+- **F71 I2 [D]** — A cold start killed during the blink.
+  1. Swipe Kalil away from recents. Tap the launcher icon and, within half a second, swipe it away again.
+  2. Tap the icon again.
+  [the splash (ink), one blink, then Today — no frozen overlay, no second blink, no crash report]
+- **F71 R1 [D]** — Reinstall over 1.9.2 keeps the data (owner's phone allowed: install over, never uninstall).
+  1. With 1.9.2-beta.116 installed and today's food logged, install the 1.9.3 beta over it (no uninstall).
+  [the launcher icon changes to the bubble (some launchers need a minute or a restart); Today shows the same food,
+  weight and target as before the install]
+  2. Install the alpha next to it. [two icons: the alpha's on slate grey and named „Kalil (alpha)“, the daily one on ink]
+- **F71 U1 [D]** — A stranger finds the app.
+  1. Hand the phone after onboarding to someone who has not seen Kalil; ask "open the app you just set up".
+  [they find it by the bubble within a few seconds; note what they say it looks like]
+- **F73 U1 [D]** — A stranger reads every button.
+  1. Font size at the largest (200 %). Theme „קליל“, light. Ask a stranger to read aloud every button on Today, Food,
+     Settings › „היעד שלי“ and „על קליל“.
+  [every button text is read without squinting; no mint text on cream anywhere]
+  2. Dark mode on; repeat. [the same]
+- **F76 R2 [D]** — Back from a link keeps the place.
+  1. Today: scroll down a little so the ring is half visible; tap „איך זה מחושב?“.
+  [„איך קליל מחשב“ opens at the daily calories section]
+  2. Press Back. [Today, at the same scroll position]
+  3. Progress › „יעדים“: scroll to the bottom; tap „איך זה מחושב?“, then Back.
+  [the weekly learning section opened; Back returns to Progress at the bottom, not the top]
+- **F76 U1 [D]** — A stranger explains their target.
+  1. Give a stranger a test profile (90 kg, 180 cm, 35, light activity, goal 80, 0.5 kg a week). They open More ›
+     „על קליל“ › „איך קליל מחשב“ and read for two minutes.
+  2. Ask: "where does your daily number come from?"
+  [in one sentence they name what keeps the weight (from height, weight, age and activity) minus a safe amount for
+  0.5 kg a week, never below the floor; note any word they stumble on]
+
+## QA pass 1.9.3 — edge-to-edge and the window (R-3, R-9, R-10, R-12; BUG-119; drift D13-05) · ~20 min
+Current 1.9.3 beta on a real phone. Robolectric only simulates insets (40/48/500 dp), so these steps are the device
+proof. Expected result in brackets. Do steps 1–2 twice: once with **gesture navigation**, once with **3-button
+navigation** (Settings › System › Gestures / Navigation mode), each at font 100 % and at the largest (200 %).
+1. Open, one after another: More › „על קליל“ (all three pages), Settings › „היעד שלי“ › „בדיקת בטיחות“, More, the Water
+   area and Food. Scroll each to the bottom.
+   [nothing hides under the status bar or the navigation bar / gesture handle; the last button is fully tappable above
+   the bar; no grey or black band where the app should draw behind the bars]
+2. The damaged-data screen (debug build: QA pass 1.9.2 steps 1–3).
+   [the heading is below the status bar and „התחל מחדש“ is above the navigation bar]
+3. Keyboard over fields: font 200 %, Settings › „היעד שלי“ › tap the goal weight field; then Food › „+ הוסף“ › manual
+   entry › tap the calories field.
+   [the focused field moves above the keyboard and stays visible while typing; the save button can be reached by
+   scrolling; nothing is covered by the keyboard]
+4. Status-bar icon colour: the phone in **light** system mode, Kalil › Settings › „מראה“ › „כהה“ / Appearance › Dark. Go back to
+   Today. Then the phone in dark mode with Kalil on Light.
+   [the clock, battery and navigation icons are readable in both: light icons on the dark app, dark icons on the light
+   app — they follow Kalil's own setting, not the phone's]
+5. Recents snapshot of the safety check: open Settings › „היעד שלי“ › „בדיקת בטיחות“, tick one answer, press the Recents
+   button (or swipe up and hold).
+   [Kalil's card in Recents is blank (FLAG_SECURE), no answer visible; a screenshot of that screen is refused]
+6. Leave the safety check (Back) and open Recents again.
+   [Kalil's card shows the screen normally again — only the safety check is hidden]

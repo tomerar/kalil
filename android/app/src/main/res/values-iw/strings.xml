@@ -56,6 +56,8 @@
 
     <string name="onb_welcome_title">ברוך הבא לקליל</string>
     <string name="onb_welcome_body">היה לך קליל בעבר? קודם נחזיר את ההיסטוריה שלך — שום דבר לא הולך לאיבוד.</string>
+    <!-- 013 FR-B07 (copy.md §1) -->
+    <string name="tagline">קליל. ושבע.</string>
     <string name="onb_restore_folder">שחזר מגיבוי</string>
     <string name="onb_start_fresh">התחל</string>
     <string name="onb_scanning">מחפש את הגיבוי שלך…</string>
@@ -125,14 +127,16 @@
     <string name="setup_weight">המשקל היום (ק״ג)</string>
     <string name="unit_cm">ס״מ</string>
     <string name="setup_activity">פעילות יומית (מלבד אימונים)</string>
-    <string name="activity_sedentary">בעיקר יושב</string>
-    <string name="activity_sedentary_hint">עבודה משרדית, מעט הליכה</string>
-    <string name="activity_light">פעיל קלות</string>
-    <string name="activity_light_hint">קצת הליכה, חלק מהיום על הרגליים</string>
-    <string name="activity_moderate">פעיל</string>
-    <string name="activity_moderate_hint">רוב היום על הרגליים</string>
-    <string name="activity_active">פעיל מאוד</string>
-    <string name="activity_active_hint">עבודה פיזית או הרבה תנועה</string>
+    <string name="activity_sedentary">יושבני/ת</string>
+    <string name="activity_light">קל</string>
+    <string name="activity_moderate">בינוני</string>
+    <string name="activity_active">פעיל/ה</string>
+    <!-- 013 FR-C02 (copy.md §3): each level with two concrete examples, and one hint line. -->
+    <string name="act_sedentary">יושבני/ת — עבודה מול מחשב, נסיעה ברכב, מעט הליכה</string>
+    <string name="act_light">קל — הליכות קצרות רוב הימים, עבודה עם קצת תנועה</string>
+    <string name="act_moderate">בינוני — אימון ⁦3–5⁩ פעמים בשבוע או עבודה פיזית</string>
+    <string name="act_active">פעיל/ה — אימון כמעט כל יום או עבודה פיזית קשה</string>
+    <string name="act_hint">רוב האנשים בוחרים רמה אחת גבוה מדי. אם אינך בטוח/ה — בחר/י את הנמוכה; קליל יתקן לבד אחרי כמה שבועות.</string>
     <string name="setup_goal_title">היעד שלך</string>
     <string name="setup_goal_body">קצב יציב שומר על התוצאה. קליל לעולם לא מתכנן יותר מ-1% מהמשקל בשבוע.</string>
     <string name="setup_goal_weight">משקל יעד (ק״ג)</string>
@@ -291,7 +295,8 @@
     <string name="feed_reply_hint">תשובה קצרה</string>
     <string name="feed_you_replied">אתה: %1$s</string>
     <string name="feed_empty_title">עדיין אין הודעות</string>
-    <string name="feed_empty_body">Claude עובר על היום שלך כל שעה, 07:00–23:00. ההודעות יגיעו לכאן.</string>
+    <string name="feed_empty_body">Claude עובר על היום שלך כל שעה, ⁦07:00–23:00⁩. ההודעות יגיעו לכאן.</string>
+    <string name="feed_not_connected_body">כשתחבר/י את Claude, ההודעות שלו יגיעו לכאן.</string>
     <string name="feed_not_set_up">Claude עוד לא מחובר.</string>
     <string name="feed_applied">עודכן — הארוחה כוללת עכשיו את השינוי</string>
     <string name="feed_invalid">הערכים נראים לא סבירים — הקש ערוך כדי לתקן</string>
@@ -371,6 +376,7 @@
     <string name="weight_save_anyway">שמור בכל זאת</string>
     <string name="progress_empty_title">עדיין אין שקילות</string>
     <string name="progress_empty_body">שקול את עצמך כמה בקרים השבוע — קו המגמה מחליק את תנודות המים היומיות.</string>
+    <string name="weight_empty_body">מגמת המשקל תופיע כאן אחרי השקילה הראשונה.</string>
     <string name="progress_log_weight">רשום משקל</string>
     <string name="progress_unconfirmed">%1$d שקילות מיובאות רחוקות מהמגמה ולא נספרות. אם הן נכונות, הקלד את המשקל של היום.</string>
     <string name="progress_targets">יעדים שבועיים</string>
@@ -394,6 +400,8 @@
     <string name="reason_pace">אתה שורף בערך %1$s קק״ל ביום — נשאר בקצב הבטוח שלך.</string>
     <string name="reason_maintenance">שמירה: היעד שלך הוא מה שאתה שורף, בערך %1$s קק״ל ביום.</string>
     <string name="reason_no_weigh_ins">ללא שינוי: עדיין אין מספיק שקילות כדי לראות מגמה.</string>
+    <!-- 013 A-8: = copy.md calc_early -->
+    <string name="reason_early_weeks">בשבועיים הראשונים רוב הירידה היא מים. קליל מתחיל ללמוד ממך מהשבוע השלישי.</string>
     <string name="weekly_no_weigh_ins">שקול את עצמך כמה בקרים השבוע — עם מגמה, היעד של יום ראשון הבא יתאים לך יותר.</string>
     <string name="weight_field_label">משקל</string>
     <string name="settings_meal_times">זמני ארוחות</string>
@@ -1019,13 +1027,12 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>הליכה השבוע: דקות של הליכה נמרצת מהצעדים שלך (ומההליכות והריצות שרשמת), עם יעד שבועי שעולה בהדרגה. בהתקדמות › אימונים ובאזור „תנועה“.</item>
+        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
+        <item>לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <string-array name="whats_new_items_med">
-        <item>ליווי טיפול תרופתי: כרטיס ב„היום“ למנה כפי שנרשמה, תזכורות שלא מראות כלום במסך הנעילה, ו„איך אתה מרגיש?“ בשתי הקשות.</item>
-        <item>סיכום לביקור: 4 עד 12 שבועות של משקל, אכילה, מים, הליכה ותופעות — כטקסט או PDF. קליל לא שולח כלום; אתה בוחר עם מי לשתף.</item>
-    </string-array>
+    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <string-array name="whats_new_items_med" />
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
     <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>
@@ -2154,7 +2161,6 @@
     <string name="more_recently_deleted">נמחקו לאחרונה</string>
     <string name="more_my_foods">האוכל שלי</string>
     <string name="more_settings">הגדרות</string>
-    <string name="more_about">אודות</string>
     <!-- 011 T612a (D-94): a closed day locks food -->
     <string name="day_locked_line">היום סגור ✓</string>
     <string name="day_locked_pill">היום סגור ✓ · פתח מחדש</string>
@@ -2232,4 +2238,82 @@
     <string name="tray_scan_more">סרוק עוד</string>
     <!-- 012 T634 (R-11): יום ושעה, בסדר של השפה -->
     <string name="day_and_time">%1$s %2$s</string>
+    <!-- 013 T647 FR-C03 (copy.md §4; A-2 בלי safety_journal; safety_title → safety_check_title; A-11 safety_back_to_loss): התשובות לא נשמרות -->
+    <string name="safety_check_title">בדיקה קצרה לפני שממשיכים</string>
+    <string name="safety_q">האם משהו מאלה נכון לגביך/ייך?</string>
+    <string name="safety_private">התשובות לא נשמרות בשום מקום.</string>
+    <string name="safety_pregnant">בהריון או מנסה להיכנס להריון</string>
+    <string name="safety_breastfeeding">מניקה</string>
+    <string name="safety_ed">הפרעת אכילה, עכשיו או בעבר</string>
+    <string name="safety_insulin">אינסולין או תרופה שעלולה לגרום לסוכר נמוך</string>
+    <string name="safety_kidney">מחלת כליות</string>
+    <string name="safety_none">אף אחד מאלה</string>
+    <string name="safety_pregnant_body">בזמן הריון לא מומלץ לרדת במשקל. אפשר להשתמש בקליל לשמירה — לרשום, לראות, בלי גרעון.</string>
+    <string name="safety_pregnant_offer">עבור/י לשמירה</string>
+    <string name="safety_bf_body">בהנקה עדיף לרדת לאט: עד חצי ק״ג בשבוע, ולא פחות מכ-1,800 קלוריות ביום.</string>
+    <string name="safety_bf_offer">התאם/י קצב ורצפה</string>
+    <string name="safety_ed_body">ספירת קלוריות יכולה להיות קשה כשיש או הייתה הפרעת אכילה. כדאי ללוות את זה עם איש/אשת מקצוע. אפשר להמשיך — ובכל רגע לעצור.</string>
+    <string name="safety_insulin_body">לפני גרעון קלורי — כדאי לדבר עם הרופא/ה; ייתכן שצריך להתאים מינונים.</string>
+    <string name="safety_kidney_body">במחלת כליות בדרך כלל ממליצים על פחות חלבון: כ-0.8 גרם לק״ג. היוועצ/י ברופא/ה.</string>
+    <string name="safety_kidney_offer">שנה/י את יעד החלבון ל-%1$s גרם</string>
+    <string name="safety_continue">המשך</string>
+    <string name="safety_decline">לא עכשיו</string>
+    <string name="safety_card">בדיקת בטיחות קצרה ליעד שלך · 30 שניות</string>
+    <string name="safety_card_start">להתחיל</string>
+    <string name="safety_settings_row">בדיקת בטיחות</string>
+    <string name="safety_manual_off">היעד הידני שלך: %1$s קק״ל ← כבוי, כך שאין גרעון</string>
+    <string name="safety_failed">לא הצלחנו לשמור הפעם — שום דבר לא השתנה. אפשר לנסות שוב.</string>
+    <string name="safety_applied_title">היעד עודכן ✓</string>
+    <string name="safety_row_pace">קצב: %1$s ק״ג בשבוע</string>
+    <string name="safety_row_floor">מינימום קלוריות ביום: %1$s קק״ל</string>
+    <string name="safety_row_protein">חלבון: %1$s גרם</string>
+    <string name="safety_back_to_loss">חזרה לירידה במשקל</string>
+    <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
+    <string name="calc_link">איך זה מחושב?</string>
+    <!-- 013 T648 FR-I01/I02 (copy.md §1–§2, A-6, A-7, A-10, A-26, A-30): About Kalil -->
+    <string name="about_row">על קליל</string>
+    <string name="about_what_title">מה זה קליל</string>
+    <string name="about_what_body">קליל עוזר לך לרשום מה אכלת בכמה שניות, לראות את המגמה ולא את הקפיצות, ולהתקדם בקצב בטוח. בלי פרסומות, בלי חשבון — הנתונים שלך נשארים בטלפון ובגיבוי שלך, ויוצאים מהם רק אם חיברת את Claude בעצמך. קליל לא שופט, לא מתקן אותך ולא נותן דיאטה.</string>
+    <string name="about_brand_title">על המותג</string>
+    <string name="about_brand_body">„קליל“ — כי זו המטרה: להרגיש קל יותר, בלי להיות רעב/ה. הבועה היא חבר/ה שקט/ה: היא שמחה איתך, אף פעם לא כועסת, ולא יושבת ליד מספרים. ירוק כהה, קרם ומנטה הם של קליל; כל שאר הצבעים שייכים לנתונים שלך.</string>
+    <string name="calc_title">איך קליל מחשב</string>
+    <string name="calc_intro">כל מספר באפליקציה מגיע מנוסחה מוכרת. הנה שלך.</string>
+    <string name="calc_intro_example">כל מספר באפליקציה מגיע מנוסחה מוכרת.</string>
+    <string name="calc_bmr">מנוחה: הגוף שלך שורף כ-%1$s קלוריות ביום במנוחה (נוסחת ⁦Mifflin-⁠St Jeor⁩).</string>
+    <string name="calc_activity">עם הפעילות שבחרת („%1$s“): כ-%2$s קלוריות ביום. זה מה ששומר על המשקל.</string>
+    <string name="calc_deficit">כדי לרדת בקצב של %1$s ק״ג בשבוע: פחות %2$s קלוריות ביום. הגרעון אף פעם לא עולה על 1%% ממשקל הגוף בשבוע או 1,000 ביום.</string>
+    <string name="calc_floor">רצפת בטיחות: היעד לא יורד מתחת ל-%1$s קלוריות.</string>
+    <string name="calc_at_maintenance">הרצפה שלך גבוהה או שווה למה ששומר על המשקל, אז היעד הוא שמירה: %1$s קלוריות.</string>
+    <string name="calc_target">היעד שלך היום: %1$s קלוריות.</string>
+    <string name="calc_manual">קבעת יעד ידני: %1$s קלוריות. קליל לא משנה אותו.</string>
+    <string name="calc_weekly">פעם בשבוע קליל בודק את עצמו: לפי מה שאכלת בימים מלאים ולפי מגמת המשקל, הוא מתקן את היעד — בדרך כלל עד 150 קלוריות בשבוע; מהר יותר רק כדי לשמור על קצב בטוח.</string>
+    <string name="calc_learned">אחרי שלמד ממך: כ-%1$s קלוריות ביום שומרים על המשקל.</string>
+    <string name="calc_rest_days">ימי מחלה, נסיעה והפסקה לא משנים את היעד.</string>
+    <string name="calc_trend">הקו מחליק את הקפיצות של המשקל היומי (מים, מלח, המשקל עצמו).</string>
+    <string name="calc_protein">%1$s גרם ביום — 1.6 גרם לכל ק״ג ממשקל היעד, כדי לשמור על שריר ושובע.</string>
+    <string name="calc_protein_set">היעד שלך: %1$s גרם ביום. כלל ההתחלה הוא 1.6 גרם לכל ק״ג ממשקל היעד.</string>
+    <string name="calc_water_steps">מים: %1$s מ״ל · צעדים: %2$s. שניהם ניתנים לשינוי בהגדרות.</string>
+    <string name="calc_bmi">יעד מתחת ל-BMI 18.5 מקבל אזהרה עדינה, ומתחת לגיל 18 מוצגת הערה.</string>
+    <string name="calc_h_calories">קלוריות ביום</string>
+    <string name="calc_h_weekly">הלמידה השבועית</string>
+    <string name="calc_h_protein">חלבון</string>
+    <string name="calc_h_trend">קו המגמה</string>
+    <string name="calc_h_water_steps">מים וצעדים</string>
+    <string name="calc_h_bmi">הערת BMI</string>
+    <string name="calc_why_calories">נוסחת המנוחה קרובה בטווח של כ-10% למדידה אצל רוב האנשים, לא אצל כולם. ההנחיות למבוגרים ממליצות על גרעון של בין 500 ל-750 ביום, כחצי ק״ג עד ק״ג בשבוע; התקרה של 1% ממשקל הגוף שומרת על אנשים קטנים יותר.</string>
+    <string name="calc_why_weekly">נוסחאות יכולות להיות רחוקות ב-10% ויותר מהמציאות, אז פעם בשבוע קליל בודק את עצמו מולה. בהתחלה רוב הירידה היא מים וגליקוגן, ולכן קליל לא לומד ממנה.</string>
+    <string name="calc_why_protein">בזמן גרעון קלורי, בין 1.2 ל-1.6 גרם לק״ג ביום עוזרים לשמור על השריר ועל השובע. במחלת כליות היעד הזה לא מתאים.</string>
+    <string name="calc_why_trend">ממוצע נע שזוכר כ-10 ימים. שקילה שרחוקה יותר מ-2 ק״ג מהמגמה נשארת בצד, אלא אם הקלדת אותה בעצמך.</string>
+    <string name="calc_why_water_steps">הכמות המומלצת של מים לנשים היא 2 ליטר ביום ולגברים 2.5 ליטר, כולל מה שבאוכל. התועלת של צעדים מתייצבת בין 6,000 ל-10,000 ביום, לפי הגיל.</string>
+    <string name="calc_why_bmi">BMI הוא כלי גס, אבל מתחת ל-18.5 נחשב תת-משקל אצל מבוגרים.</string>
+    <string name="calc_src_calories">Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS)</string>
+    <string name="calc_src_weekly">Hall 2011 (Lancet)</string>
+    <string name="calc_src_protein">Leidy 2015; Morton 2018; KDIGO 2020</string>
+    <string name="calc_src_trend">שיטת החלקה מעשית, לא קלינית</string>
+    <string name="calc_src_water_steps">EFSA 2010; Paluch 2022 (Lancet Public Health)</string>
+    <string name="calc_src_bmi">WHO</string>
+    <string name="calc_why">למה?</string>
+    <string name="calc_source">מקור: %1$s</string>
+    <string name="calc_disclaimer">מבוסס על הנחיות מקצועיות מפורסמות. זו לא המלצה רפואית; במצב רפואי — היוועצ/י ברופא/ה או בדיאטנ/ית.</string>
+    <string name="calc_example">דוגמה — אחרי ההגדרה תראה/י כאן את המספרים שלך.</string>
 </resources>

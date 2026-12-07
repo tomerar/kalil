@@ -123,7 +123,7 @@ data class StoryText(val headline: String, val detail: String)
 private fun StoryPage(text: StoryText, modifier: Modifier = Modifier) {
     Card(
         modifier.fillMaxSize().padding(vertical = 16.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = app.kalil.ui.theme.HeroShape, // design-system v2 §F largeIncreased (28)
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Column(

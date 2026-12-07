@@ -15,6 +15,8 @@ import kotlin.math.sqrt
 /**
  * T203 (FR-D04): every scheme (5 themes × light/dark × 3 contrast) keeps text readable (WCAG AA) and
  * every data color distinct from the theme primary (CIEDE2000 ΔE ≥ 12).
+ * 013 T642 (FR-B06, A-9, F73): the default Kalil theme carries the brand (ink, cream, mint, night) in all six schemes;
+ * mint is never text on cream; its medium/high levels never read weaker than standard; data colours are unchanged.
  */
 class ThemeQualityTest {
     private val specs = KalilThemeName.entries.flatMap { t ->
@@ -22,7 +24,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `F14_G3 30 schemes - text pairs reach AA 4,5 to 1`() {
+    fun `F14_G3 F73_G1 30 schemes - text pairs reach AA 4,5 to 1`() {
         assertWithMessage("schemes").that(specs).hasSize(30)
         specs.forEach { spec ->
             val s = spec.colorScheme()
@@ -43,7 +45,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `F14_G2 data colors stay distinct from the theme primary in every scheme`() {
+    fun `F14_G2 F73_E1 data colors stay distinct from the theme primary in every scheme`() {
         specs.forEach { spec ->
             val primary = spec.colorScheme().primary
             // weightTrend is the brand green on purpose (v1 §3.2); caloriesOver is a shade of calories.
@@ -54,7 +56,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `data graphics reach 3 to 1 on the card surface, AA-safe text tones reach 4,5 to 1`() {
+    fun `F73_E1 data graphics reach 3 to 1 on the card surface, AA-safe text tones reach 4,5 to 1`() {
         listOf(false, true).forEach { dark ->
             val spec = KalilThemeSpec(dark = dark)
             val surface = spec.colorScheme().surfaceContainerLow
@@ -71,7 +73,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `data colors are distinct from each other - spec pairs below 12 are tracked, never get worse`() {
+    fun `F73_E1 data colors are distinct from each other - spec pairs below 12 are tracked, never get worse`() {
         listOf(KalilDataColorsLight, KalilDataColorsDark).forEach { data ->
             val all = data.all().filterNot { it.first in SHADES }
             all.forEachIndexed { i, (a, ca) ->
@@ -79,6 +81,72 @@ class ThemeQualityTest {
                     val pair = setOf(a, b)
                     val floor = if (pair in KNOWN_CLOSE) KNOWN_CLOSE_FLOOR else MIN_DELTA_E
                     assertWithMessage("$a vs $b").that(deltaE2000(ca, cb)).isAtLeast(floor)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `F73_G1 FR-B06 the default Kalil theme wears the brand - ink on cream by day, mint on night`() {
+        KalilContrast.entries.forEach { c ->
+            val light = KalilThemeSpec(KalilThemeName.KALIL, dark = false, contrast = c).colorScheme()
+            val dark = KalilThemeSpec(KalilThemeName.KALIL, dark = true, contrast = c).colorScheme()
+            assertWithMessage("$c light surface").that(light.surface).isEqualTo(BrandCream)
+            assertWithMessage("$c light background").that(light.background).isEqualTo(BrandCream)
+            assertWithMessage("$c light primary").that(light.primary).isEqualTo(BrandInk)
+            assertWithMessage("$c dark surface").that(dark.surface).isEqualTo(BrandNight)
+            assertWithMessage("$c dark background").that(dark.background).isEqualTo(BrandNight)
+        }
+        val light = KalilThemeSpec(KalilThemeName.KALIL, dark = false).colorScheme()
+        assertWithMessage("onPrimary").that(light.onPrimary).isEqualTo(BrandCream)
+        assertWithMessage("primaryContainer").that(light.primaryContainer).isEqualTo(BrandMint)
+        assertWithMessage("onPrimaryContainer").that(light.onPrimaryContainer).isEqualTo(BrandInk)
+        val dark = KalilThemeSpec(KalilThemeName.KALIL, dark = true).colorScheme()
+        assertWithMessage("dark primary").that(dark.primary).isEqualTo(BrandMint)
+        assertWithMessage("dark onPrimary").that(dark.onPrimary).isEqualTo(BrandInk)
+        assertWithMessage("v1 names follow the generator").that(KalilLightColors.toString()).isEqualTo(light.toString())
+        assertWithMessage("v1 dark names too").that(KalilDarkColors.toString()).isEqualTo(dark.toString())
+    }
+
+    @Test
+    fun `F73_E2 FR-B06 mint is never text on cream - no Kalil light text role is mint, each reaches AA`() {
+        // Why the rule exists: mint on cream is far below AA.
+        assertWithMessage("mint on cream").that(contrast(BrandMint, BrandCream)).isLessThan(GRAPHICS)
+        KalilContrast.entries.forEach { c ->
+            val s = KalilThemeSpec(KalilThemeName.KALIL, dark = false, contrast = c).colorScheme()
+            listOf(
+                "primary" to s.primary,
+                "secondary" to s.secondary,
+                "tertiary" to s.tertiary,
+                "onSurface" to s.onSurface,
+                "onSurfaceVariant" to s.onSurfaceVariant,
+                "onBackground" to s.onBackground,
+                "error" to s.error,
+            ).forEach { (role, color) ->
+                assertWithMessage("$c $role is not mint").that(color).isNotEqualTo(BrandMint)
+                assertWithMessage("$c $role on cream").that(contrast(color, s.surface)).isAtLeast(AA)
+            }
+        }
+    }
+
+    @Test
+    fun `F73_E2 FR-B06 the Kalil theme's medium and high contrast never read weaker than standard`() {
+        listOf(false, true).forEach { dark ->
+            val levels = KalilContrast.entries.map { KalilThemeSpec(KalilThemeName.KALIL, dark, it).colorScheme() }
+            levels.zipWithNext().forEach { (lower, higher) ->
+                listOf<(androidx.compose.material3.ColorScheme) -> Pair<Color, Color>>(
+                    { it.onSurface to it.surface },
+                    { it.onSurfaceVariant to it.surface },
+                    { it.onBackground to it.background },
+                    { it.onPrimary to it.primary },
+                    { it.primary to it.surface },
+                    { it.secondary to it.surface },
+                    { it.tertiary to it.surface },
+                    { it.onError to it.error },
+                ).forEachIndexed { i, pair ->
+                    val (a, b) = pair(lower)
+                    val (x, y) = pair(higher)
+                    assertWithMessage("dark=$dark pair $i").that(contrast(x, y)).isAtLeast(contrast(a, b) - EPSILON)
                 }
             }
         }
@@ -162,6 +230,7 @@ class ThemeQualityTest {
         const val AA = 4.5
         const val GRAPHICS = 3.0
         const val MIN_DELTA_E = 12.0
+        const val EPSILON = 0.005
 
         /** Shades of the same metric (over target, trend) are meant to be close. */
         val SHADES = setOf("caloriesOver", "weightTrend")

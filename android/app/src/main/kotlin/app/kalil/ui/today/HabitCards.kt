@@ -272,10 +272,23 @@ fun SnackContent(
         }
         when {
             secondsLeft > 0 -> {
-                Text(
-                    ltr("%d:%02d".format(secondsLeft / MINUTE_SECONDS, secondsLeft % MINUTE_SECONDS)),
-                    style = MaterialTheme.typography.displaySmall,
-                )
+                // 013 A-17: CRAVING beside the countdown only with the coach row between it and the last kcal text
+                // (≥ 48 dp: 12 + 48 + 12); with no coach row a kcal line sits 12 dp above, so no bubble.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (onAskCoach != null) {
+                        app.kalil.ui.components.KalilBubble(
+                            app.kalil.ui.components.BubbleKind.CRAVING,
+                            app.kalil.ui.components.BubbleSize.MEDIUM,
+                        )
+                    }
+                    Text(
+                        ltr("%d:%02d".format(secondsLeft / MINUTE_SECONDS, secondsLeft % MINUTE_SECONDS)),
+                        style = MaterialTheme.typography.displaySmall,
+                    )
+                }
                 Text(stringResource(R.string.snack_waiting), style = MaterialTheme.typography.bodyMedium)
                 FilledTonalButton(onClick = onWater, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.snack_water))

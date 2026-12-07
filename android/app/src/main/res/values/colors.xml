@@ -5,6 +5,7 @@
     <color name="data_fasting">#4C5FD5</color>
     <color name="data_water">#1F63A8</color>
     <color name="data_claude">#C46A43</color>
-    <color name="kalil_window_background">#F5FBF5</color>
-    <color name="kalil_launcher_background">#2F8F6B</color>
+    <color name="kalil_window_background">#F4EFE3</color>
+    <!-- 013 FR-B03 (A-14, D-99): the splash background, brand ink in light and dark alike. -->
+    <color name="kalil_splash_background">#0F3B30</color>
 </resources>

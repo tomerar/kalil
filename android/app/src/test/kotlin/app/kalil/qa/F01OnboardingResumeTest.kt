@@ -2,6 +2,7 @@ package app.kalil.qa
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -54,6 +55,12 @@ class F01OnboardingResumeTest {
 
     private fun tap(text: String) = compose.onNodeWithText(text).scrolled().performClick()
 
+    /** 013 A-5: the safety step after the goal — the default „None of these“, then Continue (nothing stored). */
+    private fun passSafetyCheck() {
+        waitFor("Does any of these apply to you?")
+        tap("Continue")
+    }
+
     private fun SemanticsNodeInteraction.scrolled() = apply { runCatching { performScrollTo() } }
 
     private fun type(label: String, value: String) = compose.onNode(hasSetTextAction() and hasText(label, true))
@@ -79,6 +86,7 @@ class F01OnboardingResumeTest {
         waitFor("Your goal")
         type("Goal weight (kg)", "80")
         tap("Start using Kalil")
+        passSafetyCheck() // 013 A-5: the safety step sits between the goal and „Your day“
         waitFor("Your day")
     }
 
@@ -116,6 +124,10 @@ class F01OnboardingResumeTest {
         resumeAt(OnboardingStep.PROFILE)
         waitFor("About you")
         profileToDay()
+        // 013 A-5: Back from DAY first passes the safety step (a fresh question), then the goal step.
+        Espresso.pressBack()
+        waitFor("Does any of these apply to you?")
+        compose.onNodeWithText("None of these").assertIsOn()
         Espresso.pressBack()
         waitFor("Your goal")
         compose.waitForIdle()
@@ -126,6 +138,7 @@ class F01OnboardingResumeTest {
         // He can still fix the goal and go on again.
         type("Goal weight (kg)", "79")
         tap("Start using Kalil")
+        passSafetyCheck() // 013 A-5: the safety step sits between the goal and „Your day“
         waitFor("Your day")
     }
 

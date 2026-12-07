@@ -1,5 +1,6 @@
 package app.kalil.ui.more
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithTag
@@ -46,8 +47,6 @@ class Q05MainThreadDbTest {
 
     private lateinit var nav: NavHostController
 
-    private val ok get() = compose.activity.getString(app.kalil.R.string.whats_new_ok)
-
     @javax.inject.Inject lateinit var db: app.kalil.data.KalilDatabase
 
     @Before fun inject() = hilt.inject()
@@ -89,7 +88,7 @@ class Q05MainThreadDbTest {
         tab("More")
         on(MoreRoute::class)
         // Changes is a sheet over the app (its own window takes Back on a phone): it is opened last.
-        val places = MoreItem.entries - MoreItem.CLAUDE - MoreItem.MED - MoreItem.CHANGES - MoreItem.ABOUT
+        val places = MoreItem.entries - MoreItem.CLAUDE - MoreItem.MED - MoreItem.CHANGES
         places.forEach { item ->
             compose.onNodeWithTag(moreTag(item)).performScrollTo().performClick()
             compose.mainClock.advanceTimeBy(BACK_MS)
@@ -99,11 +98,14 @@ class Q05MainThreadDbTest {
                 error("$item: " + nav.currentBackStack.value.map { e -> e.destination.route })
             }
         }
-        // About opens in place, in a dialog with its own button.
+        // 013 A-6 (T648): About is a place now (above, with the places); its calc page reads his numbers too.
         compose.onNodeWithTag(moreTag(MoreItem.ABOUT)).performScrollTo().performClick()
-        compose.waitUntilAtLeastOneExists(hasText(ok), 10_000)
-        compose.onNode(hasText(ok)).performClick()
-        compose.waitForIdle()
+        compose.waitUntilAtLeastOneExists(hasTestTag("about_open_calc"), 10_000)
+        compose.onNodeWithTag("about_open_calc").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("calc_calories"), 10_000)
+        back()
+        back()
+        on(MoreRoute::class)
         compose.onNodeWithTag(moreTag(MoreItem.CHANGES)).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Changes are kept for 30 days"), 10_000)
         compose.waitForIdle()

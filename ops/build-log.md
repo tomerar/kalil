@@ -3640,3 +3640,275 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   device corrupt-file path in `ops/manual-tests.md`. Owner actions: the one AskUserQuestion round (`ops/questions.md`
   2026-12-06 v1.9.2 assumed list, incl. #21–#23), PR/merge by the release owner, then Actions › release (D-92).
 - **v1.9.2 closed** (branch `012-watch-and-finish`; beta 1.9.2-beta.116; next run number 117).
+
+## v1.9.3 (013)
+- 2026-12-06: v1.9.2 merged to main (PR #35, 0ab3219); beta 1.9.2-beta.116 sent. Branch `013-bubble-brand` from
+  0ab3219 (includes the owner's restored companion 16 and the Design/android-skills plugin declaration). Plugins are not
+  loaded in this session; reviewers read their SKILL.md files from clones. Skill advice is input, not authority
+  (owner 2026-12-06): P1–P16, design-system §P/§Q and the constitution win. T651: edge-to-edge on every screen.
+- Baseline: android/ at 0ab3219 equals the 1.9.2 release tree (gate green at 58dc739 + doc-only merge c366dfd).
+- T640 STEP 0 (docs only, no code, no Gradle): Goldfish review `docs/reviews/2026-12-06_013-goldfish-review.md` —
+  36 findings (S1 2 · S2 11 · S3 15 · S4 8, 5 rejected) → tasks.md Amendments A-1…A-36 (S1: `planStart` = earliest of
+  createdAt / first weight / first target row, so a reinstall + Merge never freezes the owner's target; safety offers
+  applied through the existing writers with an in-screen „בטל“, never journaled or labelled). plan.md file:line refs
+  re-checked against 0ab3219 ("re-checked T640"). `specs/013-bubble-brand/placement-map.md`: 51 screen rows + 17 empty
+  states (19 + 6 bubbles placed) and 21 `setSmallIcon` calls in 11 files + the tile (4 medication → `ic_stat_plain`).
+  No schema / backup change confirmed. Questions 1–11 logged.
+- T641 assets: `android/scripts/export_bubble.py` (Pillow, deterministic; `--check` re-exports and compares bytes —
+  OK) wrote 52 WebP files from `docs/brand/bubble/chatgpt/` (sources untouched): launcher foreground/background/
+  monochrome × 5 densities (lossless), the alpha's slate background in `src/debug` (the same gradient, #56645F→#3E4C47),
+  `ic_stat_kalil` + `ic_stat_plain` (face holes filled by an outside flood fill) × 5 densities, and 22 bubbles at 480 px
+  (q90, lossless alpha; moods × 0.94; A-29: no REMINDERS, suitcase, draft_05/07; BREAK reuses `bubble_sleepy`, A-21).
+  Budget: 372,594 bytes of 1,500,000 (bubbles 326,886 · launcher 38,284 · notification 7,424); debug APK entries
+  +370,122 bytes vs the 1.9.2 tree. Deleted the aperture vectors (`ic_launcher_foreground.xml`,
+  `ic_launcher_monochrome.xml`, `ic_stat_kalil.xml`, A-31) and `kalil_launcher_background` (main + debug);
+  `mipmap-anydpi/ic_launcher.xml` points at the mipmaps. Tests: new `T641BubbleAssetsTest` (5: sources unchanged since the
+  export, outputs byte-identical to the lock, no stray brand asset / launcher colour, densities + alpha slate + budget,
+  A-29 kinds) red (no lock/assets) → green; `T492AppLabelTest` slate check now compares the alpha's and the daily
+  app's background WebPs and the monochrome ref is `@mipmap/` (FR-B01: the colour layer became the gradient) — 3/3 green.
+- T642 theme (FR-B06, A-9, F73): the brand lives in `android/tools/gen-colors.mjs` (`BRAND` ink/cream/mint/night;
+  KALIL seed = ink, neutrals from each mode's surface hue — cream by day, night by night); regenerated `Color.kt` (+
+  `BrandInk/BrandCream/BrandMint/BrandNight`) and `KalilSchemes.kt` — only the six `kalil*` schemes changed, Forest/
+  Ocean/Sunset/Mono byte-identical, `KalilDataColors.kt` untouched. Light: surface/background cream and primary ink at
+  every contrast level; standard: onPrimary cream, primaryContainer mint, onPrimaryContainer ink. Dark: surface night;
+  standard primary mint / onPrimary ink. Medium/high keep their generated stronger pairs. `ThemeQualityTest` +3 (brand
+  roles in all six schemes and the v1 `KalilLightColors/KalilDarkColors` names; "mint never text on cream": mint/cream
+  1.29:1 and no Kalil light text role is mint, each ≥ AA on cream; medium/high never weaker than standard for the text
+  pairs) red (no brand tokens) → green 7/7; F14_G2/G3 and the data-colour tests unchanged and green. Container pairs
+  in medium contrast are M3's (AA, not ≥ standard — question #13). Goldens: 740 Kalil-theme PNGs re-recorded (the
+  other-theme 8 unchanged), reviewed as contact sheets light/dark/he/en/200 %: cream surfaces, ink buttons, mint
+  containers, night dark; no clipping or layout change.
+- T643 `KalilBubble` (FR-B04, plan §2, A-21, A-29, A-35, SC-B2): `ui/components/KalilBubble.kt` — `BubbleKind` (23 kinds;
+  no REMINDERS, A-29; BREAK → the SLEEPY art, A-21), `BubbleSize` 40/72/160 dp, idle float ±2 % over 3 s and a GLOW alpha
+  pulse in the draw layer only; active only when animate && !reduce-motion && on screen (non-empty `boundsInWindow`)
+  && lifecycle ≥ STARTED. Infinite animation (`withInfiniteAnimationFrameMillis`, so compose-rule tests never wait on
+  it) with a 1 ms yield between frames: without it a paused Robolectric looper's idle() looped forever in
+  `captureRoboImage` (found while recording; the future T645 screenshots need it too). Decorative unless a description
+  is passed. `EmptyState(…, bubble: BubbleKind? = null)` draws one LARGE bubble above the title (A-35). Not placed on any
+  screen (T645); launcher/splash/notifications untouched (T644). Tests: `T643KalilBubbleTest` 4 (every kind → its
+  drawable and loads, sizes, decorative vs described, EmptyState bubble decorative) + `F72BubbleFramesTest` 8 (frame
+  clock via `LocalBubbleFrameObserver`: frames while seen, GLOW, none under reduce-motion / off-screen / background /
+  animate=false, stops in background and resumes, screenshot harness still) red (no component) → green 12/12 (4 + 8).
+  The first full verify failed on the 2 new bubble goldens only (the float had run some frames before capture in
+  the full order): `captureMatrix` now provides `LocalBubbleMotion = false`, so goldens hold the rest pose (phase 0,
+  the first frame a person sees); re-recorded, identical bytes expected in every order. Goldens: `components_bubble_*` and
+  `components_empty_bubble_*` (8 + 8, new), looked at light/dark/he/en/200 %. ThemeQualityTest: one T642 test renamed
+  for ktlint's line length (no assertion changed).
+- T644 icon, splash, notifications (FR-B01…B03, A-14, A-27, SC-B1): `res/values-v31/themes.xml` (`windowSplashScreenBackground`
+  = `kalil_splash_background` #0F3B30; no splash library; API 29–30 unchanged). `ui/ColdStartBlink.kt`: launcher cold start
+  only (`ACTION_MAIN` + `CATEGORY_LAUNCHER`, fresh activity, once per process), not in onboarding, none under reduce-motion,
+  frame #1 → closed eyes → frame #1 → fade = 480 ms, no pointer input, semantics cleared (test tags only); wired in
+  `MainActivity.AppContent` (a candidate keeps the splash ink until the start screen is known). The blink frame
+  `ic_launcher_foreground_blink.webp` × 5 densities comes from `export_bubble.py` (+ `icon-foreground-blink.png` input,
+  lock regenerated, `--check` OK): 57 files, 395,848 bytes (+23,254 vs T641) of 1,500,000. The 4 medication `setSmallIcon`
+  calls (MedActionReceiver main + public, MedAlarmPlanner main + public) → `ic_stat_plain`; the other 17 and the tile keep
+  `ic_stat_kalil`. Tests: `F71MedicationGlyphTest` 2 (dose, answer, task: main + public icon) red (ic_stat_kalil) → green;
+  `T644NotificationIconsTest` 2 (21 calls in 11 files per placement-map §3, nothing else names ic_stat_plain, tile);
+  `T644ColdStartBlinkTest` 4 (intent rule, once/onboarding/reduce-motion, timeline with a click through the overlay, v31
+  theme) + `T644ColdStartAppTest`/`T644ColdStartOnboardingTest` (real MainActivity: blinks once over Today, not after a
+  recreate, never in onboarding) red (no ColdStartBlink) → green; `BrandIconScreenshotTest` 4 — goldens `brand_icon_48dp`
+  (daily ink, alpha slate, themed light/dark), `brand_glyph_24px` (24 dp + 24 px, both glyphs), `brand_splash` (looked at;
+  unit tests use debug resources, so the splash golden shows the alpha's slate) + a 24 px white/alpha pixel check.
+  `T641BubbleAssetsTest` brand regex + density list extended with the blink frame (an extension, the T644 line of
+  plan §1/FR-B03). Question #15.
+- T645 placements (FR-B05, A-3, A-4, A-13, A-16…A-22, A-36): 21 of the map's T645 placements — Welcome WELCOME + wordmark
+  „קליל“ / „קליל. ושבע.“ (new `tagline` string, Rubik ExtraBold), Your day MORNING (onboarding only), last step NICE_JOB,
+  calm hero SICK_DAY / BREAK (none with the medication card or in Travel), Water / Movement header SMALL, Settings place
+  titles BACKUP / FASTING / WATCH (`placeBubble`), Claude problem OOPS, close-day all-logged CLOSED (none with the
+  medication module), photo sheet PHOTO, craving wait CRAVING (only with the coach row between it and the kcal line),
+  corrupt SAFE / restore-failed OOPS, newer data SAFE (screen now scrolls), empty states E1 THINKING, E2/E3 PROGRESS,
+  E6 WEIGHT, E7 FOOD, E8 SETTINGS. Each replaces an icon or fills an empty space; no medication route, celebration or
+  safety screen has one. `BubbleKindKey` semantics marker (decorative, never read). `T645BubblePlacementTest` 74 (every
+  row of the map at 100 % + 200 %, banned kcal/kg/g/protein/BMI text never in the row or within 48 dp; a self-check
+  that the walker fails a bubble beside a kcal number) red (no marker, no placements) → green. Goldens: new
+  `BubblePlacementScreenshotTest` 14 tests + `changes_sheet_empty`; re-recorded area_water/movement,
+  claude_no_block, corrupt ×3, handoff_source ×2, onboarding_found/restore — all looked at; verify before recording
+  failed in exactly those 9 tests, every other golden unchanged. Full gate found BUG-110 (More ways revealed GitHub restore
+  under the fold on a small screen once the bubble was there): failing WelcomeMoreWaysTest A-08 → bring-into-view fix → green;
+  the A-08 test now scrolls to "More ways" first (Robolectric 320×470 dp default). Checklist: manual-tests › "QA pass 1.9.3".
+  Question #16.
+- T646 `:core` early weeks + activity default (FR-C01/C02, A-1, A-8, A-28, A-33, A-34; commits 88e3088 golden + T646).
+  **Golden first (T646a, 88e3088)** from the unchanged 1.9.2 code: fixture `core/src/test/resources/sc-c1/fixture-60d.csv`
+  (60 owner-like days); `:core` `ScC1GoldenTest` → `adaptive-golden.txt` (75 AdaptiveResult lines: four profiles chained
+  over Sundays + a daily sweep; UPDATED/CLAMPED/FLOOR/not-enough) and app `ScC1TargetHistoryGoldenTest` →
+  `target-history-golden.txt` (32 target_history rows: week, estimate, target, complete, reason text, algorithm 1, for a
+  profile created 400 days ago / on day 0 / re-created today by a Merge restore). Golden evidence: green on the old code
+  (core 2/2, app 1/1) and green, byte-identical, on the new code — plus new variants `planStart` null / 400 days ago /
+  Merge (`AdaptiveTdee.planStart`) all equal the same file; never re-recorded. Code: `AdaptiveInput.planStart`,
+  `NotEnoughReason {DATA, EARLY_WEEKS}`, `EARLY_SKIP_DAYS` 14, `EARLY_WEEKS_DAYS` 28; the first two weeks are dropped
+  (intake + weights, before the trend) only while they reach into the 21-day window, so from day 35 the result is the
+  null one; `AdaptiveTdee.planStart` = earliest of profile day / first weigh-in / first target week (A-1), null before
+  `EARLY_WEEKS_FROM` 2026-12-07 (existing plans keep 1.9.2 targets — question #17); `WeeklyTarget` passes it;
+  `Reason.notEnough` stores `EARLY_WEEKS;weighins=…;complete=…;required=…;history=…` (wins over NO_WEIGH_INS); worker +
+  Progress show `reason_early_weeks` (= calc_early). `ALGORITHM_VERSION` stays 1; no schema/backup change.
+  `Onboarding.DEFAULT_ACTIVITY` = SEDENTARY in `SetupUiState`; rows show copy.md §3 `act_*` + `act_hint` (old
+  `activity_*_hint` removed; labels kept for T648 „{level}“ — question #18). Tests: `EarlyWeeksTest` 11 (day 27
+  EARLY_WEEKS / day 28 Updated, water weeks ignored, D-91 never above maintenance, precedence, null = old = day −35,
+  Merge, gate, default) red (compile) → green; `EarlyWeeksWeeklyTargetTest` 3 (SC-C2 rows, Merge restore day 60, stored
+  code + notification) red with `planStart` unwired (2 of 3 failed) → green; `SetupViewModelTest` +2 (SEDENTARY default
+  saved; A-33 editing LIGHT keeps LIGHT); `CopyLintTest` +1 (act_*/reason_early_weeks = copy.md). Expectation changes
+  justified by FR-C02: `SetupViewModelTest` picks LIGHT explicitly for its LIGHT numbers; `F01OnboardingFlowTest`
+  expects the untouched default (SEDENTARY) with the app's per-body floor (1,850) and taps the new „Sedentary — …“ row.
+  BUG-111 (test harness: F01 clicked a clipped „המשך“ while „היום שלי“ was still growing) red 3/6 → green 8/8.
+  Goldens re-recorded only for `onboarding_setup_profile` ×8 (looked at). Gate: ktlint, detekt, `:core:test` 996/996,
+  `:app:testDebugUnitTest` 2403 (1 skipped, 0 failed), lintDebug, verifyRoborazziDebug — green.
+- T647 safety check (FR-C03, A-2/A-5/A-11/A-12/A-15/A-32/A-36, F75): `:core` `SafetyCheck` (five answers → offers:
+  pregnant → maintenance, breastfeeding → pace ≤ 0.5 + floor ≥ 1,800 (loss only, never if stricter), eating disorder →
+  professional support, low-sugar medicine → talk to a doctor, kidney → protein 0.8 g/kg of the latest weigh-in; „חזרה
+  לירידה במשקל“ only with none in maintenance and goal < trend; `apply` only tightens, maintenance wins) test-first.
+  `SafetyApplier` uses the existing writers (`ProfileRepository.save`, `WeeklyTarget.startMaintenance`) in one
+  transaction with an in-memory before-snapshot for „בטל“ (A-2: not journaled, R61 green). Answers live only in
+  `SafetyCheckViewModel` memory (no SavedStateHandle/rememberSaveable; forgotten on finish and onCleared); only
+  `safetyCheckDone` in DeviceLocalStore. Onboarding step after the profile save in the profile frame (no new stored
+  step), Settings › „היעד שלי“ button (editing only), home card after „מה זז“ with ✕. `SetupViewModel` editing follows
+  stored pace/floor changes so a later Save keeps an accepted offer. Tests: `SafetyCheckTest` 18 (G1–G5, M1 every
+  combination, E1 stricter, A-11 trend, apply, D-91 grid 2,048 cases, A-12 toString) red (compile) → green;
+  `T647SafetyCheckTest` 14 (G1 + undo tombstone, R1 restore, G2–G5, M1, decline, none, E1, A-11, Back, I1 process
+  death, toString, Settings sync) red → green; `T647SafetyPrivacyTest` 6 (SC-C4: onboarding accept, decline, Settings,
+  card, process death — Room all tables + change_journal 0, DataStore, DeviceLocalStore, backup JSON format 4,
+  data-repo export, coach context/prompt, logs, crash report; plus a planted-answer control that must be found);
+  `T647SafetyAppTest` 2 (Hilt app: saved-instance Bundle has no answer, viewModelStore.clear + recreate → clean; A-32 ✕);
+  `T647SafetyUiTest` 8 (TalkBack checkboxes, before → after, 48 dp at 100/200 %, RTL bidi, card, A-15, source scan);
+  `CopyLintTest` +1; `T645BubblePlacementTest` +4 (A-36). Expectation changes justified by A-5 (the safety step comes
+  right after the profile save): `F01OnboardingFlowTest`/`F01OnboardingResumeTest` pass the step after „Start using
+  Kalil“, and SM-F-02 Back from „היום שלי“ lands on the safety step first, then the goal. Goldens new: safety_question,
+  safety_offers, safety_applied, home_safety_card, settings_goal_safety (×8 each, looked at); none re-recorded. Gate:
+  ktlint, detekt, `:core:test` 1014/1014, `:app:testDebugUnitTest` 2443 (1 skipped, 0 failed; one run timed out
+  `F23F24DataTest` F23_B1 under parallel lint — 6/6 alone and green in the verify run), lintDebug, verifyRoborazziDebug
+  — green. Questions #19–#25.
+- T648 „על קליל“ (FR-I01/I02, A-6/7/10/15/22/23/24/25/26/30): docs first — copy.md §1–§2 (A-7 Claude line, A-10 keys
+  `calc_at_maintenance`/`calc_learned`/`calc_rest_days`/`calc_protein_set`, reworded `calc_weekly`, A-26, A-30 masculine
+  „איך קליל מחשב“; + section headings, „למה?“ texts, sources and `calc_bmi` from nutrition-method §1–§5, question #27);
+  `docs/nutrition-method.md` §1.4/§1.5 (maintenance below the floor; floor default for new profiles), §2 (rest days,
+  PACE exception), §4 (stored protein), Constants `Bmr.*` + more rows, parse rule. `:core`: `Bmr.*`, `PROTEIN_G_PER_KG`,
+  `PROTEIN_ROUNDING`, `KEEP`, `NEW` → internal (no behaviour change); `MethodConstantsTest` (2: doc = code for 38
+  constants both ways, parser catches drift) reads the doc via `kalil.methodDoc` + `inputs.file` — red with a drifted
+  alpha (0.12) → green. App: `AboutDest(page, section)` replaces the More dialog (row label `about_row` „על קליל“);
+  `ui/about/AboutScreen.kt` (page 1 WELCOME LARGE + wordmark/tagline + A-7 text + rows to pages 2/3 + the unchanged
+  `AboutSection()`; page 2 six sections with his numbers, „למה?“ + source each, disclaimer; page 3 the A-22 static mood
+  row); `CalcExplain` reads `CurrentTarget.initial`/`kcal` and the latest live estimate (learned only after a real
+  update), example before setup. Links (48 dp text buttons, `CalcLink`): Today under the ring (not in CALM), Progress ›
+  targets (weekly section), Settings › „היעד שלי“ (question #25 closed). Tests: `T648AboutTest` 14 (3 personas = the
+  app's numbers, manual, at-maintenance + protein set, example, why/source at 200 %, link lands, page 1, More row, he
+  title, 3 links), `T645BubblePlacementTest` +6 (rows 21/22/23 × 100/200 %), CopyLintTest +2 (word for word; A-25
+  dietitian-claim ban) — red (no keys/screens; BUG-088 judging word „לטעות“ and StringParity % in English caught on the
+  way, reworded) → green. Expectations changed per A-6: `T612MoreTest` Hebrew row „על קליל“, `Q05MainThreadDbTest`
+  walks About as a place (+ the calc page). Goldens: new `about_*` (28), `today_calc_link`/`progress_target_calc_link`
+  (4+4); re-recorded `more*` (row label, 16) and `settings_goal_safety` (both A-15 buttons, 6) — all looked at.
+  Note: the first runs failed with "Unable to load Robolectric native runtime" / corrupt test metadata — the disk was
+  full (178 MB free); freed the Gradle build cache (11 GB), stale Robolectric extracts and build reports.
+- T649 What's new + consistency pass (FR-B08/B09, A-22, A-35): `whats_new_version` 1.9.3 with one line (en „Kalil has a
+  new face, and now explains how it calculates.“ / he „לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב.“), the
+  1.9 medication line array emptied. Expectations changed per FR-B09 (one line for 1.9.3): `TodayRound2FixesTest` FT2-07
+  ×2 and `F46FirstTimeTest` F46_U1. Token audit (no Color literals, no raw sp): `AreaCard` 12 dp → `ChipShape`,
+  `StoryScreen` 28 dp → `HeroShape`; the About footer no longer doubles the 16 dp screen margin (`AboutSection(modifier)`);
+  the rest matched. D-65 aperture files → `docs/brand/archive/` (`git mv`, „retired“ note), README header, design-system
+  §N/§Q/Part B §8 (A-35), decisions D-65 updated; no app resource of the old mark remains. Gate: ktlintCheck, detekt,
+  `:core:test` 1016/1016, `:app:verifyRoborazziDebug` (full `testDebugUnitTest`) 2471 (0 failed, 1 skipped; F23_B1 green;
+  no golden diff after the token fixes), `:app:lintDebug` 0 errors — BUILD SUCCESSFUL.
+- T650 QA F71–F76 (seven shapes, kalil-qa): `specs/013-bubble-brand/qa-flows.md` in `qa_coverage.py` › FLOWS;
+  `--check` 964/964 (61 new cases: 53 [A], 8 [D] → `ops/manual-tests.md` › "QA pass 1.9.3 — icon, colours, about").
+  Catalog (assumed #29/#30): F1 → U1, S1 → E3, G1–G5 one line each, ids added for every table cell without a bullet;
+  F72 B1 reworded (a kind is a compile-time enum: no runtime "missing picture" path). 18 new tests, red → green while
+  writing (setContent twice, the merged IconButton description, touch bounds, a page too short to scroll — test fixes,
+  no product change): `F72BubbleQaTest` 5 (B1 M1 E3 I1 U1), `F71WelcomeLargeTextTest` E3, `F73ThemeSwitchTest` M1 I1,
+  `:core` `F74EarlyWeeksQaTest` B1 E1, `F74EarlyWeeksAppTest` E2 (02:30 → logical day 0, first update day 28; 04:30 →
+  day 35) E3 (Jerusalem DST day 19, first update day 28) I1 (killed Sunday run → one row on day 29) R1 (old backup →
+  no early weeks), `F74SetupActivityTest` U1 ×2, `F76AboutStateTest` I1 R1. ~50 existing tests got their case ids in the
+  name (bodies unchanged; six names shortened for the 120-column limit). SC-B1…B5 / SC-C1…C4 → tests and the owner's
+  definition of done in `ops/qa/report-1.9.3.md`. APK (SC-B5): beta-channel release build 21,736,720 bytes =
+  +500,524 vs 1.9.2-beta.116 (≤ 1,500,000). No bug (BUG-112 stays free). Recommendation: ship to T651.
+- T650 double gate (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`; buildSrc tests;
+  `:app:verifyRoborazziDebug :app:assembleDebug`; `qa_coverage.py --check`), two consecutive runs at ee90719, both fully
+  green: run 1 — `:core` 1018/0, app 2487 (0 failed, 1 skipped), buildSrc 25/0, lint clean, Roborazzi verified (no golden
+  diff), APK built, coverage 964/964; run 2 — identical counts, all green. No flaky test under load.
+- T651 review fixes A (10aa2a0; fresh review R-1…R-14 per the release owner's rulings; T651 stays open for part B):
+  R-1 BUG-112 `PlanStart.of` = the day a weigh-in was written (`createdAt`), so Health Connect back-dated readings never
+  shorten a new plan's early weeks (A-1 Merge case holds; SC-C1 goldens byte-identical). R-2 BUG-113 pregnancy offer
+  also turns a manual target off (`ProfileSnapshot.manualTargetKcal`, before → after `safety_manual_off`, „בטל“ restores).
+  R-6 BUG-115 onboarding goal step follows the stored profile. R-3 BUG-119 `Modifier.navHostFrame` consumes the root
+  insets (all 14 top-bar screens checked); R-4 BUG-120 recovery screens `safeDrawingPadding`; R-10 BUG-121 `imePadding`
+  on scrolling forms. R-9 BUG-122 `SecureWindow` on the safety check. R-7/R-12 BUG-123/124 blink + ink only API 31+,
+  `SystemBarIcons` follows the app's Light/Dark and stays light over the ink, What's New behind `AfterColdStartBlink`,
+  ink until the appearance is read. R-11 BUG-117 early-weeks line only for a new plan; R-14 BUG-114 offers' toString
+  hidden, BUG-116 calm `safety_failed` on a DB error (nothing logged, SC-C4), BUG-118 merged wordmark heading, About
+  `contentPadding`, BUG-125 window background cream/night (= PT-7). R-5 kept (cutoff 2026-12-07 noted in
+  nutrition-method §2); R-8 → question #31 (also #32 secure window scope, #33 failure copy). Copy: copy.md §4 +2 keys;
+  CopyLintTest safety key count 21 → 23 (justified by R-2/R-14 rulings). Red → green: 4 behavioural tests red on the
+  old code (BUG-112, BUG-113, BUG-115 ×2), then all 19 new app tests red with each fix neutralised (`EdgeToEdgeInsetsTest`
+  8 — real 40 dp status / 48 dp nav / 500 dp keyboard insets, `T644` 3, `T648` 2, `T647` 6) and `:core` 2 red → all
+  green. Goldens: none changed (zero insets in Robolectric; verify clean). Gate: ktlintCheck, detekt, `:app:lintDebug`
+  clean, `:core:test` 1020/0, `:app:testDebugUnitTest` 2508 (0 failed, 1 skipped), `:app:verifyRoborazziDebug` 2508
+  (0 failed, 1 skipped, no golden diff) — BUILD SUCCESSFUL.
+- T651 review fixes B (6c9668d; ponytail PT-1…PT-11, design DS-1…DS-24 per the release owner's rulings): PT-1 BUG-126
+  `formatPace` (2 decimals) everywhere; PT-2 `CurrentTarget.learnedMaintenance`; PT-3 About reads `observeLatest()` +
+  `observeFirstWrittenAt()` (a DAO query; R-11's day 0 kept, AboutViewModelTest ×2); PT-4 `components/CalcLink`; PT-5
+  `CalcSection(heading, why, source)`; PT-8 `TargetCalculator.proteinG`; PT-9 `Reason.notEnoughCode` in the worker;
+  PT-10 `BubbleTitle(size, style, heading)`; PT-11 `TargetCalculator.DEFAULT_ACTIVITY` (`Onboarding.kt` gone); PT-6 kept.
+  DS-1 BUG-127 Hebrew ranges in LRI…PDI + CopyLint rule; DS-2 BUG-131 1 dp ink outline at 12 % on light surfaces;
+  DS-3 BUG-128 footer out of the FAB lane; DS-4/DS-5 empty states (copy.md §6); DS-6 „לגביך/ייך“; DS-7 card copy +
+  „להתחיל“; DS-8 72 dp moods in a sideways row; DS-9 BUG-129 contrast 3.8 → 8.2:1; DS-12 `brand_splash_public`; DS-13
+  „היעד עודכן ✓“ + one row format; DS-16 one activity name; DS-17 a–d; DS-22 ’ “ ” in 013 English; DS-24 Hebrew sample
+  from resources; QA note BUG-130 (calc page waits for its numbers after process death, scroll kept). DS-11, DS-14/15/
+  18–21/25–27 later; DS-10 question #14; DS-23 kept. Questions #34–#38. Copy: copy.md first; CopyLintTest safety key
+  count 23 → 28 (DS-7 `safety_card_start`, DS-13 `safety_applied_title` + 3 `safety_row_*`). Test expectations changed
+  only with their DS line: T648 target/manual/protein lines (DS-17 b/c, DS-22), T647 card copy (DS-7), saved title and
+  rows (DS-13), „לגביך/ייך“ (DS-6), „aren’t“ (DS-22), T645 brand row = one row at every scale (DS-8). Red → green: 7 new
+  bug tests red with each fix neutralised (BUG-126, -127, -128 ×2, -129 at 3.81:1, -130, -131), then green; + DS-4,
+  DS-5, DS-16, DS-17, DS-22 tests. Goldens: 180 PNGs in 44 tests re-recorded, all intentional — light bubble placements
+  (outline), Food (footer lane, „בהמשך היום“ colour), About (copy, moods), safety (copy, rows), home card, Claude feed
+  (empty state, isolated hours), Weight empty, setup profile he („3–5“), photo sheet (12 dp gap), new public splash;
+  each group looked at. No schema/backup change; SC-C1 goldens untouched.
+- T651 double gate after part B (66fc990; `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks`, buildSrc test, `:app:verifyRoborazziDebug :app:assembleDebug`, qa_coverage): run 1 and run 2 both
+  green — core 1020 / 0 failed, app 2523 / 0 failed (1 skipped, as before), buildSrc 25 / 0, Roborazzi verify clean
+  (run 2's verify reused run 1's identical inputs: up-to-date), APK built, QA coverage 964/964.
+
+### 2026-12-07 — v1.9.3 release checkpoint (T652)
+- Drift fixes `80d8fc1` (D13-01…D13-11, all doc-side; Resolution in `docs/reviews/2026-12-07_013-drift-report.md`):
+  inline "as built" notes in spec / A-1 / A-14 / plan / placement-map (amendments win, history kept), R75 prevention =
+  the `EARLY_WEEKS_FROM` cutoff + SC-C1 goldens, R73 → F75 E3, D-100 places, design-system §A (ink / cream / night) +
+  Part B §3.1 superseded + §Q/§P items, copy.md key notes, `SafetyCheck.kt` KDoc, brand README "In the app (1.9.3)",
+  Done lines T649–T651, a new device block "QA pass 1.9.3 — edge-to-edge and the window" (6 steps) in
+  `ops/manual-tests.md`. D13-02: `nutrition-method.md` Constants row `AdaptiveTdee.EARLY_WEEKS_FROM` 2026-12-07 and
+  `MethodConstantsTest` parses ISO dates — 2/2 green; red with the doc's date set to 2026-12-08, then restored.
+  Questions #14, #20 and #27 rewritten to what was built (outline drawn #35; „היעד עודכן ✓“ + before → after rows; the
+  early-weeks line only for a 1.9.3 plan, label „קל“) — the owner confirms them in the round.
+- REL commit `6d305b7`: `android/version.properties` PATCH=3 (1.9.3; `whats_new_version` already 1.9.3, What's new shows
+  one line); CHANGELOG `[1.9.3]` (en + he lines; BUG-110…131, BUG-111 test harness; known issues R-14 BackToLoss, DS-11,
+  DS-20, DS-27); README current version, tagline „קליל. ושבע.“, how Kalil calculates (no dietitian claim); D-99…D-102 and
+  R72…R76 shipped in 1.9.3; CLAUDE.md 013 line (placement-map, "Amendments A-1…A-36 bind"), the 2026-12-05 history line
+  keeps „איך קליל מחשבת“ with a note (built „איך קליל מחשב“, A-30), the 1.9.2 entry already existed, new 1.9.3 entry.
+- Gate after the bump (`scratchpad/gate2.sh`, RUNS=1): the first run's step C (`verifyRoborazziDebug`, which re-runs the
+  unit tests) had 2 red tests that were green in its step A — both test-harness timing (BUG-132): `T627SleepPrivacyTest`
+  SCW3_crash ran at 05:10 UTC, so the crash report's own `time:` line contained the night's "5:10"; F49_G2 searched
+  `SemanticsConfiguration@9007300`'s toString for "900". Fix: the T627 check allows only the report's own `time:` line;
+  F49_G2 reads the line's Text / ContentDescription (and asserts the words are there). No app change. Re-run in full:
+  A/B/C exit 0 (16m02s / 8s / 11m47s) — `:core` 1020/0, `:app` 2523/0 (1 skipped, BackupFixtureTest's opt-in writer),
+  buildSrc 25/0, lint/ktlint/detekt clean, Roborazzi verified (no golden diff), debug APK built, qa_coverage 964/964.
+- Migration proof (kalil-migration check, no schema/backup change in 1.9.3):
+  - `MigrationTest.FROZEN_V6_SHA256` = 88460a1b68b7161f467388d312eae99977ae64911b25a915e44293c4de2f90bc, unchanged vs
+    origin/main (0ab3219, no diff in the line); `sha256sum android/app/schemas/app.kalil.data.KalilDatabase/6.json` = the
+    same value; `git diff origin/main -- android/app/schemas` empty (no 7.json).
+  - `BackupSerializer.CURRENT` = 4 (backup format 4 unchanged).
+  - `git diff --stat origin/main -- android/app/schemas android/app/src/test/resources/fixtures` is empty (backup
+    goldens backup-v1…v4.json byte-identical).
+  - `WeeklyTarget.ALGORITHM_VERSION` = 1.
+  - SC-C1 goldens unchanged since T646a: `git diff 88e3088 -- android/core/src/test/resources/sc-c1
+    android/app/src/test/resources/sc-c1` empty (fixture-60d.csv, adaptive-golden.txt, target-history-golden.txt). The
+    two golden test classes only gained case ids in their names and new byte-for-byte checks (planStart null / 400 days /
+    Merge restore; an existing plan never reads EARLY_WEEKS) — no assertion was loosened.
+- Local beta run **117** (from android/, `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=117 :app:assembleRelease`) →
+  `app.kalil.beta` 1.9.3-beta.117 (versionCode 10903117), 21,758,204 bytes (20.8 MB), SHA-256
+  a0dc6cf5b3bc87fc90479be07d68e2617e56545a0b9e9e4e94796f0442e082f8. `release_smoke.py` OK (120 serializers, 12
+  components, 5 workers, 0 missing). APK budget (A-31, SC-B5): +522,008 bytes vs 1.9.2-beta.116 (21,236,196) — within
+  1.5 MiB (1,572,864) and within 1,500,000 (decimal). apksigner: the same fixed beta certificate as 1.9.2-beta.116
+  (CN=Kalil Alpha Debug, SHA-256 3f247ba3…13d11684) — installs over 1.9.2 and keeps the data; schema 6 unchanged, so the
+  database opens as is. Internal chat file only (D-92), never published. Next run number 118 (`ops/local-release.md`).
+- Checkpoint: T640–T652 done; Goldfish A-1…A-36; fresh (R-1…R-14), ponytail (PT-1…PT-11), design (DS-1…DS-27) and EGM
+  drift (D13-01…D13-11) resolved; BUG-110…BUG-132 verified with regression tests; QA 964/964 (F71–F76); [D] cases in
+  `ops/manual-tests.md` (placements, icon/colours/about, edge-to-edge). Owner actions: the one AskUserQuestion round
+  (`ops/questions.md` v1.9.3 #1–#38, with screenshots of the icon, welcome, Food header, an empty state, About › calc
+  page and the safety check), the device passes, PR/merge by the release owner, then Actions › release (D-92).
+- **v1.9.3 closed** (branch `013-bubble-brand`; beta 1.9.3-beta.117; next run number 118).
+

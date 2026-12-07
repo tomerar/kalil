@@ -112,11 +112,14 @@ fun WhatsNewDialog(onDismiss: () -> Unit, moduleOn: Boolean = false) {
 
 /** Settings › About: the installed version and "What's new" (T093). */
 @Composable
-fun AboutSection() {
+fun AboutSection(
+    /** 013 T649 (§5 side margin 16): Settings pads it itself; About › „מה זה קליל“ already sits in a 16 dp list. */
+    modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     val modules: app.kalil.ui.med.ModulesViewModel = hiltViewModel()
     val moduleOn by modules.on.collectAsStateWithLifecycle()
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.settings_about),
             style = MaterialTheme.typography.titleMedium,

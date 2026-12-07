@@ -18,11 +18,11 @@ enum class Mode { LOSS, MAINTENANCE }
 enum class Limit { PACE, ONE_PERCENT, MAX_DEFICIT, FLOOR, MANUAL, NONE }
 
 object Bmr {
-    private const val KG = 10.0
-    private const val CM = 6.25
-    private const val AGE = 5.0
-    private const val MALE = 5.0
-    private const val FEMALE = -161.0
+    internal const val KG = 10.0
+    internal const val CM = 6.25
+    internal const val AGE = 5.0
+    internal const val MALE = 5.0
+    internal const val FEMALE = -161.0
 
     /** Mifflin-St Jeor resting energy (kcal/day). */
     fun mifflinStJeor(sex: Sex, weightKg: Double, heightCm: Double, age: Int): Double =
@@ -71,15 +71,21 @@ object TargetCalculator {
     const val MAX_WEIGHT_KG = 350.0
     private const val MAX_AGE = 120
 
-    private const val PROTEIN_G_PER_KG = 1.6
+    internal const val PROTEIN_G_PER_KG = 1.6
     private const val FLOAT_EPSILON = 1e-9
-    private const val PROTEIN_ROUNDING = 5
+    internal const val PROTEIN_ROUNDING = 5
 
     fun ageFrom(birthYear: Int, currentYear: Int): Int = currentYear - birthYear
 
     /** Default protein target: 1.6 g per kg of goal weight, rounded to the nearest 5 g. */
-    fun defaultProteinG(goalWeightKg: Double): Int =
-        (goalWeightKg * PROTEIN_G_PER_KG / PROTEIN_ROUNDING).roundToInt() * PROTEIN_ROUNDING
+    fun defaultProteinG(goalWeightKg: Double): Int = proteinG(goalWeightKg, PROTEIN_G_PER_KG)
+
+    /** [perKg] grams of protein per kg of [kg], rounded to the nearest 5 g (013 review PT-8: one rounding rule). */
+    internal fun proteinG(kg: Double, perKg: Double): Int =
+        (kg * perKg / PROTEIN_ROUNDING).roundToInt() * PROTEIN_ROUNDING
+
+    /** 013 FR-C02: a NEW profile starts at „יושבני“ — most people pick one level too high (D-102, PT-11). */
+    val DEFAULT_ACTIVITY: ActivityLevel = ActivityLevel.SEDENTARY
 
     /** Highest selectable pace (Constitution IV): 1% of body weight per week. */
     fun maxPaceKgPerWeek(weightKg: Double): Double = weightKg * MAX_WEEKLY_LOSS_FRACTION

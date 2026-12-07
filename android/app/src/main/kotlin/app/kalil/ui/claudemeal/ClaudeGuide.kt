@@ -247,6 +247,12 @@ fun ClaudeFoodStep(
     onDone: () -> Unit,
     viewModel: ClaudeFoodViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
+    ClaudeFoodStepContent(onGuideDone = viewModel::guideDone, onDone = onDone)
+}
+
+/** The step's body, stateless (013 T645: its NICE_JOB placement is walked by the SC-B3 test and a golden). */
+@Composable
+fun ClaudeFoodStepContent(onGuideDone: () -> Unit, onDone: () -> Unit) {
     androidx.compose.material3.Surface(
         Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.background,
@@ -256,6 +262,12 @@ fun ClaudeFoodStep(
                 .padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // 013 FR-B05, A-4: the last onboarding step — NICE_JOB fills the empty top (the step had no picture).
+            app.kalil.ui.components.KalilBubble(
+                app.kalil.ui.components.BubbleKind.NICE_JOB,
+                app.kalil.ui.components.BubbleSize.LARGE,
+                Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
+            )
             Text(
                 stringResource(R.string.onb_claude_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -267,14 +279,14 @@ fun ClaudeFoodStep(
             val copyAndOpen = LocalCopyAndOpenClaude.current
             OutlinedButton(
                 onClick = {
-                    viewModel.guideDone()
+                    onGuideDone()
                     copyAndOpen(context)
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) { Text(stringResource(R.string.claude_copy_open)) }
             Button(
                 onClick = {
-                    viewModel.guideDone()
+                    onGuideDone()
                     onDone()
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),

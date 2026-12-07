@@ -3,8 +3,10 @@ package app.kalil.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -89,6 +91,18 @@ fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = w
         SettingsPlace.APPEARANCE
     app.kalil.ui.navigation.SettingsSection.CLAUDE -> SettingsPlace.ADVANCED
     app.kalil.ui.navigation.SettingsSection.MEDICATION -> SettingsPlace.MEDICATION
+}
+
+/**
+ * 013 A-3, A-20 (placement-map rows 25, 27, 28): the place titles with a SMALL companion — „גיבוי“ BACKUP, „היום שלי“
+ * FASTING (More › „צום“ lands there), „אימונים“ WATCH (the Health section lives there). Every other place has none: the
+ * goal (weight, kcal), medication (P13) and the rest (not in FR-B05).
+ */
+internal fun placeBubble(place: SettingsPlace): app.kalil.ui.components.BubbleKind? = when (place) {
+    SettingsPlace.BACKUP -> app.kalil.ui.components.BubbleKind.BACKUP
+    SettingsPlace.MY_DAY -> app.kalil.ui.components.BubbleKind.FASTING
+    SettingsPlace.WORKOUTS -> app.kalil.ui.components.BubbleKind.WATCH
+    else -> null
 }
 
 /** Each place's one-line current state (FR-E11: "each shows its current value"). */
@@ -188,6 +202,10 @@ fun SettingsScreen(
     onOpenMyFoods: () -> Unit = {},
     /** 011 T606: More › „שינויים“. */
     onOpenChanges: () -> Unit = {},
+    /** 013 FR-C03 (A-15): „היעד שלי“ › „בדיקת בטיחות“. */
+    onOpenSafetyCheck: () -> Unit = {},
+    /** 013 FR-I02 (A-15): „היעד שלי“ › „איך זה מחושב?“; null = not shown. */
+    onOpenHowCalculated: (() -> Unit)? = null,
 ) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
@@ -211,6 +229,8 @@ fun SettingsScreen(
             onPasteFromClaude = onPasteFromClaude,
             onOpenRecentlyDeleted = onOpenRecentlyDeleted,
             onOpenChanges = onOpenChanges,
+            onOpenSafetyCheck = onOpenSafetyCheck,
+            onOpenHowCalculated = onOpenHowCalculated,
         )
     }
 }
@@ -229,7 +249,9 @@ private fun SettingsHub(
         onPauseOrDispose {}
     }
     Scaffold(topBar = { SettingsTopBar(stringResource(R.string.settings_title), onBack) }) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()),
+        ) {
             HubRow(Icons.Rounded.CloudDone, R.string.hub_backup, hub.backup) { onOpen(SettingsPlace.BACKUP) }
             HubRow(Icons.Rounded.Flag, R.string.hub_goal_title, hub.goal) { onOpen(SettingsPlace.GOAL) }
             hub.medication?.let { line ->
@@ -289,15 +311,17 @@ private fun HubRow(
     }
 }
 
+/** A Settings place's top bar (internal: 013 SC-B3 walks the place titles with their bubble). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsTopBar(
+internal fun SettingsTopBar(
     title: String,
     onBack: () -> Unit,
+    bubble: app.kalil.ui.components.BubbleKind? = null,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
     TopAppBar(
-        title = { Text(title) },
+        title = { app.kalil.ui.components.BubbleTitle(title, bubble) },
         actions = actions,
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -317,6 +341,8 @@ private fun SettingsPlaceScreen(
     onPasteFromClaude: () -> Unit = {},
     onOpenRecentlyDeleted: () -> Unit = {},
     onOpenChanges: () -> Unit = {},
+    onOpenSafetyCheck: () -> Unit = {},
+    onOpenHowCalculated: (() -> Unit)? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -364,7 +390,7 @@ private fun SettingsPlaceScreen(
     }
     Scaffold(
         topBar = {
-            SettingsTopBar(title, onBack) {
+            SettingsTopBar(title, onBack, placeBubble(place)) {
                 if (place == SettingsPlace.MEDICATION) {
                     app.kalil.ui.med.MedicationMenu(
                         onAbout = { medAbout = true },
@@ -392,6 +418,8 @@ private fun SettingsPlaceScreen(
                         onBack()
                     },
                     viewModel = vm,
+                    onSafetyCheck = onOpenSafetyCheck,
+                    onHowCalculated = onOpenHowCalculated,
                 )
             }
             return@Scaffold
@@ -410,7 +438,11 @@ private fun SettingsPlaceScreen(
             }
             return@Scaffold
         }
-        Column(Modifier.padding(padding).verticalScroll(scroll).padding(bottom = 24.dp)) {
+        Column(
+            Modifier.padding(
+                padding,
+            ).consumeWindowInsets(padding).imePadding().verticalScroll(scroll).padding(bottom = 24.dp),
+        ) {
             when (place) {
                 SettingsPlace.BACKUP -> {
                     Anchor(S.BACKUP) {

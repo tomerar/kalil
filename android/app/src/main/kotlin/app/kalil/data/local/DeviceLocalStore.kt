@@ -250,6 +250,14 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     suspend fun hideWatchLink() = set { p -> p[WATCH_LINK_HIDDEN] = "1" }
 
     /**
+     * 013 FR-C03 (A-5, A-32): the safety check was finished, or its one-time home card put away with ✕. Only this flag
+     * is kept — never an answer (SC-C4). Device-only, so after a reinstall the card may show once more.
+     */
+    suspend fun safetyCheckDone(): Boolean = get(SAFETY_CHECK_DONE) == "1"
+
+    suspend fun markSafetyCheckDone() = set { p -> p[SAFETY_CHECK_DONE] = "1" }
+
+    /**
      * Counts the resets ([clearPushCursors]). A reset of a cursor that was already null leaves the cursor as it was,
      * so a push compares this too (BUG-020, F28 M1): a restore during the first push after "Use this phone's data".
      */
@@ -536,6 +544,7 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val CARE_CARD_KEEP = 60
         const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
         const val WATCH_LINK_HIDDEN = "watchLinkHidden"
+        const val SAFETY_CHECK_DONE = "safetyCheckDone"
         const val JOURNAL_RESET_AT = "journalResetAt"
         const val WHAT_MOVED_FROM = "whatMovedFrom"
         const val WHAT_MOVED_DONE = "whatMovedDone"

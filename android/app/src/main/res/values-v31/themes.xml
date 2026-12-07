@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 013 FR-B03 (A-14): Android 12+ draws its own splash; it takes the brand ink and the adaptive bubble icon.
+         No splash library: API 29–30 keep values/themes.xml (windowBackground only). The one blink is drawn by
+         Compose after the splash (ui/ColdStartBlink.kt). -->
+    <style name="Theme.Kalil" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/kalil_window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/kalil_splash_background</item>
+    </style>
+</resources>

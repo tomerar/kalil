@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import app.kalil.data.settings.SettingsStore
@@ -46,6 +47,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Set in onCreate: a newer Kalil's data is on the phone — nothing touches the database. */
     private var newerData = false
+
+    /** 013 FR-B03 (A-14): a launcher cold start may blink once; onboarding and reduce-motion drop it in AppContent. */
+    private var blinkCandidate = false
 
     /** G18: Today's chosen day resets after a long time in the background, whatever screen was open. */
     @Inject lateinit var selectedDay: app.kalil.ui.today.SelectedDay
@@ -172,6 +176,8 @@ class MainActivity : AppCompatActivity() {
         }
         if (savedInstanceState == null) {
             if (!corruption.marked(filesDir)) handle(intent)
+            blinkCandidate = app.kalil.ui.ColdStartBlink.isLauncherColdStart(intent?.action, intent?.categories) &&
+                app.kalil.ui.ColdStartBlink.claim()
         } else {
             restoreRequests(savedInstanceState)
         }
@@ -192,18 +198,23 @@ class MainActivity : AppCompatActivity() {
         val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
         val a = appearance ?: app.kalil.data.settings.AppearanceSettings()
         val reveal = androidx.compose.runtime.remember { app.kalil.ui.theme.ThemeRevealState() }
+        var blinking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(blinkCandidate) }
+        val dark = when (a.mode) {
+            "LIGHT" -> false
+            "DARK" -> true
+            else -> systemDark
+        }
+        // R-12, R-7 (a): the bar icons follow the app's own Light/Dark, and stay light over the blink's ink.
+        app.kalil.ui.components.SystemBarIcons(dark, overInk = blinking)
         KalilTheme(
-            darkTheme = when (a.mode) {
-                "LIGHT" -> false
-                "DARK" -> true
-                else -> systemDark
-            },
+            darkTheme = dark,
             theme = app.kalil.ui.theme.KalilThemeName.valueOf(a.theme),
             contrast = app.kalil.ui.theme.resolveContrast(a.contrast, this),
         ) {
             androidx.compose.runtime.CompositionLocalProvider(
                 app.kalil.ui.theme.LocalReduceMotion provides a.reduceMotion,
                 app.kalil.ui.theme.LocalThemeReveal provides reveal,
+                app.kalil.ui.LocalColdStartBlinking provides blinking,
             ) {
                 Box(Modifier.fillMaxSize().dismissKeyboardOnTapOutside()) {
                     // Local DataStore read (no network) — Today, or onboarding at the saved step (SM-F-01).
@@ -217,21 +228,40 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     when (val s = start) {
-                        null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                        else -> KalilApp(
-                            startInOnboarding = s.onboarding != null,
-                            onboardingResume = s.onboarding,
-                            openFeedRequest = openFeed.intValue,
-                            openProgressRequest = openProgress.intValue,
-                            snapRequest = snap.value,
-                            snapNowRequest = snapNow.intValue,
-                            closeDayRequest = closeDay.value,
-                            claudeMealRequest = claudeMeal.intValue,
-                            weightRequest = weight.intValue,
-                            settingsRequest = settingsSection.value,
-                        )
+                        // 013 A-14: a blink candidate keeps the splash's ink until it knows where the app opens.
+                        null -> if (blinking) {
+                            app.kalil.ui.SplashInk()
+                        } else {
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        }
+                        // R-7 (c): the ink stays until the appearance is read too, so no frame of Today shows first.
+                        else -> if (blinking && appearance == null) {
+                            app.kalil.ui.SplashInk()
+                        } else {
+                            KalilApp(
+                                startInOnboarding = s.onboarding != null,
+                                onboardingResume = s.onboarding,
+                                openFeedRequest = openFeed.intValue,
+                                openProgressRequest = openProgress.intValue,
+                                snapRequest = snap.value,
+                                snapNowRequest = snapNow.intValue,
+                                closeDayRequest = closeDay.value,
+                                claudeMealRequest = claudeMeal.intValue,
+                                weightRequest = weight.intValue,
+                                settingsRequest = settingsSection.value,
+                            )
+                        }
                     }
                     app.kalil.ui.theme.ThemeRevealOverlay(reveal)
+                    val s = start
+                    if (blinking && s != null && appearance != null) {
+                        val reduced = app.kalil.ui.theme.rememberReduceMotion()
+                        if (app.kalil.ui.ColdStartBlink.shows(onboarding = s.onboarding != null, reduced)) {
+                            app.kalil.ui.ColdStartBlinkOverlay(onDone = { blinking = false })
+                        } else {
+                            androidx.compose.runtime.SideEffect { blinking = false }
+                        }
+                    }
                 }
             }
         }

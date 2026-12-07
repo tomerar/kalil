@@ -21,6 +21,7 @@ val Rubik = FontFamily(
     rubik(FontWeight.Medium),
     rubik(FontWeight.SemiBold),
     rubik(FontWeight.Bold),
+    rubik(FontWeight.ExtraBold), // 013 FR-B07: the wordmark (the bundled variable font; no new font)
 )
 
 /** Tabular figures so animated counters don't jitter. */

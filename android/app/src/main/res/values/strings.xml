@@ -63,6 +63,8 @@
     <!-- Onboarding: restore first (ux-flows §9) -->
     <string name="onb_welcome_title">Welcome to Kalil</string>
     <string name="onb_welcome_body">Had Kalil before? Bring your history back first — nothing is lost.</string>
+    <!-- 013 FR-B07 (copy.md §1): the tagline, only on the welcome, onboarding and About. -->
+    <string name="tagline">Light. And full.</string>
     <string name="onb_restore_folder">Restore from backup</string>
     <string name="onb_start_fresh">Start</string>
     <string name="onb_scanning">Looking for your backup…</string>
@@ -130,14 +132,16 @@
     <string name="setup_weight">Weight today (kg)</string>
     <string name="unit_cm">cm</string>
     <string name="setup_activity">Daily activity (besides workouts)</string>
-    <string name="activity_sedentary">Mostly sitting</string>
-    <string name="activity_sedentary_hint">Desk work, little walking</string>
-    <string name="activity_light">Lightly active</string>
-    <string name="activity_light_hint">Some walking, on your feet part of the day</string>
-    <string name="activity_moderate">Active</string>
-    <string name="activity_moderate_hint">On your feet most of the day</string>
-    <string name="activity_active">Very active</string>
-    <string name="activity_active_hint">Physical work or lots of movement</string>
+    <string name="activity_sedentary">Sedentary</string>
+    <string name="activity_light">Light</string>
+    <string name="activity_moderate">Moderate</string>
+    <string name="activity_active">Active</string>
+    <!-- 013 FR-C02 (copy.md §3): each level with two concrete examples, and one hint line. -->
+    <string name="act_sedentary">Sedentary — desk work, driving, little walking</string>
+    <string name="act_light">Light — short walks most days, a job with some movement</string>
+    <string name="act_moderate">Moderate — training 3–5 times a week or a physical job</string>
+    <string name="act_active">Active — training almost daily or hard physical work</string>
+    <string name="act_hint">Most people pick one level too high. If unsure, pick the lower one; Kalil corrects itself after a few weeks.</string>
     <string name="setup_goal_title">Your goal</string>
     <string name="setup_goal_body">A steady pace keeps the weight off. Kalil never plans more than 1 percent of your weight per week.</string>
     <string name="setup_goal_weight">Goal weight (kg)</string>
@@ -301,6 +305,7 @@
     <string name="feed_you_replied">You: %1$s</string>
     <string name="feed_empty_title">No messages yet</string>
     <string name="feed_empty_body">Claude reviews your day every hour, 07:00–23:00. Messages land here.</string>
+    <string name="feed_not_connected_body">Connect Claude and its messages land here.</string>
     <string name="feed_not_set_up">Claude isn\'t connected yet.</string>
     <string name="feed_applied">Updated — the meal now includes the change</string>
     <string name="feed_invalid">Those values look off — tap Edit to fix them</string>
@@ -379,6 +384,7 @@
     <string name="weight_save_anyway">Save anyway</string>
     <string name="progress_empty_title">No weigh-ins yet</string>
     <string name="progress_empty_body">Weigh in a few mornings this week — the trend line smooths out daily water swings.</string>
+    <string name="weight_empty_body">Your weight trend shows here after your first weigh-in.</string>
     <string name="progress_log_weight">Log weight</string>
     <string name="progress_unconfirmed">%1$d imported weigh-ins are far from your trend and aren\'t counted. If they\'re right, type today\'s weight.</string>
     <string name="progress_targets">Weekly targets</string>
@@ -402,6 +408,8 @@
     <string name="reason_pace">You burn about %1$s kcal a day — kept within your safe pace.</string>
     <string name="reason_maintenance">Maintenance: your target is what you burn, about %1$s kcal a day.</string>
     <string name="reason_no_weigh_ins">Unchanged: not enough weigh-ins yet to see your trend.</string>
+    <!-- 013 A-8: = copy.md calc_early -->
+    <string name="reason_early_weeks">In the first two weeks most of the loss is water. Kalil starts learning from you in week three.</string>
     <string name="weekly_no_weigh_ins">Weigh in a few mornings this week — with a trend, next Sunday\'s target fits you better.</string>
     <string name="weight_field_label">Weight</string>
     <string name="settings_meal_times">Meal times</string>
@@ -1010,15 +1018,14 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.8.0</string>
+    <string name="whats_new_version" translatable="false">1.9.3</string>
     <string-array name="whats_new_items">
-        <item>Walking this week: minutes of brisk walking from your steps (and the walks and runs you log), with a weekly goal that grows step by step. In Progress › Workouts and in the Movement area.</item>
+        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
+        <item>Kalil has a new face, and now explains how it calculates.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <string-array name="whats_new_items_med">
-        <item>Medication support: a card on Today for your dose as prescribed, reminders that show nothing on the lock screen, and “How are you feeling?” in two taps.</item>
-        <item>Summary for your visit: 4 to 12 weeks of weight, eating, water, walking and side effects — as text or a PDF. Kalil sends nothing; you choose who to share it with.</item>
-    </string-array>
+    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <string-array name="whats_new_items_med" />
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
     <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>
@@ -2109,7 +2116,6 @@
     <string name="more_recently_deleted">Recently deleted</string>
     <string name="more_my_foods">My foods</string>
     <string name="more_settings">Settings</string>
-    <string name="more_about">About</string>
     <!-- 011 T612a (D-94): a closed day locks food -->
     <string name="day_locked_line">Day closed ✓</string>
     <string name="day_locked_pill">Day closed ✓ · Reopen</string>
@@ -2184,4 +2190,82 @@
     <string name="tray_scan_more">Scan another</string>
     <!-- 012 T634 (R-11): a day and a time, in the order the language puts them -->
     <string name="day_and_time">%1$s %2$s</string>
+    <!-- 013 T647 FR-C03 (copy.md §4; A-2 drops safety_journal; safety_title → safety_check_title, the backup copies own safety_title; A-11 safety_back_to_loss): answers are never stored -->
+    <string name="safety_check_title">A quick check before we go on</string>
+    <string name="safety_q">Does any of these apply to you?</string>
+    <string name="safety_private">Your answers aren’t saved anywhere.</string>
+    <string name="safety_pregnant">Pregnant or trying</string>
+    <string name="safety_breastfeeding">Breastfeeding</string>
+    <string name="safety_ed">An eating disorder, now or in the past</string>
+    <string name="safety_insulin">Insulin or a medicine that can cause low sugar</string>
+    <string name="safety_kidney">Kidney disease</string>
+    <string name="safety_none">None of these</string>
+    <string name="safety_pregnant_body">Losing weight isn’t advised during pregnancy. You can use Kalil to maintain — log and see, without a deficit.</string>
+    <string name="safety_pregnant_offer">Switch to maintain</string>
+    <string name="safety_bf_body">While breastfeeding, slower is better: up to half a kilo a week, and not under about 1,800 calories a day.</string>
+    <string name="safety_bf_offer">Adjust pace and floor</string>
+    <string name="safety_ed_body">Counting calories can be hard with an eating disorder, now or past. It’s worth doing this with a professional. You can go on — and stop at any time.</string>
+    <string name="safety_insulin_body">Before a calorie deficit, talk to your doctor; doses may need adjusting.</string>
+    <string name="safety_kidney_body">With kidney disease, less protein is usually advised: about 0.8 g per kg. Talk to your doctor.</string>
+    <string name="safety_kidney_offer">Change protein target to %1$s g</string>
+    <string name="safety_continue">Continue</string>
+    <string name="safety_decline">Not now</string>
+    <string name="safety_card">A 30-second safety check for your target</string>
+    <string name="safety_card_start">Start</string>
+    <string name="safety_settings_row">Safety check</string>
+    <string name="safety_manual_off">Your own target: %1$s kcal → off, so there is no deficit</string>
+    <string name="safety_failed">Couldn’t save this time — nothing changed. Please try again.</string>
+    <string name="safety_applied_title">Target updated ✓</string>
+    <string name="safety_row_pace">Pace: %1$s kg a week</string>
+    <string name="safety_row_floor">Daily calorie minimum: %1$s kcal</string>
+    <string name="safety_row_protein">Protein: %1$s g</string>
+    <string name="safety_back_to_loss">Back to losing weight</string>
+    <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
+    <string name="calc_link">How is this calculated?</string>
+    <!-- 013 T648 FR-I01/I02 (copy.md §1–§2, A-6, A-7, A-10, A-26, A-30): About Kalil -->
+    <string name="about_row">About Kalil</string>
+    <string name="about_what_title">What Kalil is</string>
+    <string name="about_what_body">Kalil helps you log what you ate in seconds, see the trend instead of the jumps, and move at a safe pace. No ads, no account — your data stays on your phone and in your own backup, and leaves only if you connect Claude yourself. Kalil doesn’t judge, scold, or give you a diet.</string>
+    <string name="about_brand_title">About the brand</string>
+    <string name="about_brand_body">“Kalil” means light in Hebrew — that’s the goal: to feel lighter without being hungry. The bubble is a quiet friend: happy with you, never angry, and never sits next to a number. Ink green, cream and mint are Kalil’s; every other colour belongs to your data.</string>
+    <string name="calc_title">How Kalil calculates</string>
+    <string name="calc_intro">Every number in the app comes from a known formula. Here are yours.</string>
+    <string name="calc_intro_example">Every number in the app comes from a known formula.</string>
+    <string name="calc_bmr">At rest: your body burns about %1$s calories a day (Mifflin-⁠St Jeor equation).</string>
+    <string name="calc_activity">With the activity you chose (“%1$s”): about %2$s calories a day. That keeps your weight stable.</string>
+    <string name="calc_deficit">To lose %1$s kg a week: %2$s fewer calories a day. The deficit never exceeds 1%% of body weight a week or 1,000 a day.</string>
+    <string name="calc_floor">Safety floor: the target never goes below %1$s calories.</string>
+    <string name="calc_at_maintenance">Your floor is at or above what keeps your weight, so your target is maintenance: %1$s calories.</string>
+    <string name="calc_target">Your target today: %1$s calories.</string>
+    <string name="calc_manual">You set a manual target: %1$s calories. Kalil doesn’t change it.</string>
+    <string name="calc_weekly">Once a week Kalil checks itself: from what you ate on complete days and your weight trend, it adjusts the target — usually at most 150 calories a week; faster only to keep the pace safe.</string>
+    <string name="calc_learned">After learning from you: about %1$s calories a day keeps your weight stable.</string>
+    <string name="calc_rest_days">Sick, travel and break days never change the target.</string>
+    <string name="calc_trend">It smooths the daily jumps (water, salt, the scale itself).</string>
+    <string name="calc_protein">%1$s g a day — 1.6 g per kg of goal weight, to keep muscle and fullness.</string>
+    <string name="calc_protein_set">Your target: %1$s g a day. The starting rule is 1.6 g per kg of goal weight.</string>
+    <string name="calc_water_steps">Water: %1$s ml · Steps: %2$s. Both can be changed in Settings.</string>
+    <string name="calc_bmi">A goal under BMI 18.5 gets a gentle warning, and under 18 years of age the app shows a note.</string>
+    <string name="calc_h_calories">Daily calories</string>
+    <string name="calc_h_weekly">The weekly learning</string>
+    <string name="calc_h_protein">Protein</string>
+    <string name="calc_h_trend">The trend line</string>
+    <string name="calc_h_water_steps">Water and steps</string>
+    <string name="calc_h_bmi">BMI note</string>
+    <string name="calc_why_calories">The resting equation is within about 10 percent of measured values for most people, but not all. The adult guideline advises a deficit of 500 to 750 a day, about half a kilo to a kilo a week; the cap at 1 percent of body weight protects smaller people.</string>
+    <string name="calc_why_weekly">Equations can be off by 10 percent or more, so once a week Kalil checks itself against reality. Early loss is mostly water and glycogen, so Kalil doesn’t learn from it.</string>
+    <string name="calc_why_protein">During a calorie deficit, 1.2 to 1.6 g per kg a day helps keep muscle and fullness. With kidney disease this target is not suitable.</string>
+    <string name="calc_why_trend">A moving average with about a 10-day memory. A weigh-in more than 2 kg from the trend is set aside unless you typed it yourself.</string>
+    <string name="calc_why_water_steps">The advised total water is 2 litres a day for women and 2.5 for men, food included. The benefit of steps levels off between 6,000 and 10,000 a day, depending on age.</string>
+    <string name="calc_why_bmi">BMI is a rough tool, but under 18.5 counts as underweight in adults.</string>
+    <string name="calc_src_calories">Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS)</string>
+    <string name="calc_src_weekly">Hall 2011 (Lancet)</string>
+    <string name="calc_src_protein">Leidy 2015; Morton 2018; KDIGO 2020</string>
+    <string name="calc_src_trend">A practical smoothing method, not a clinical one</string>
+    <string name="calc_src_water_steps">EFSA 2010; Paluch 2022 (Lancet Public Health)</string>
+    <string name="calc_src_bmi">WHO</string>
+    <string name="calc_why">Why?</string>
+    <string name="calc_source">Source: %1$s</string>
+    <string name="calc_disclaimer">Based on published professional guidelines. Not medical advice; with a medical condition, talk to a doctor or dietitian.</string>
+    <string name="calc_example">Example — after setup you’ll see your own numbers here.</string>
 </resources>

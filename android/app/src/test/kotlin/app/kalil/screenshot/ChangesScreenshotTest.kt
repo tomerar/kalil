@@ -126,6 +126,21 @@ class ChangesScreenshotTest {
         }
     }
 
+    /** 013 T645 (E8): a day with no changes — SETTINGS above the one calm line, light/dark × en/he at 100 %. */
+    @Test
+    fun changesSheetEmpty() {
+        val stamps = WriteClock.forDatabase(t.dayClock, t.db)
+        val vm = ChangesViewModel(ChangeJournalRepository(t.db, ChangeWriter(t.db, t.dayClock, stamps)), t.dayClock)
+            .also { made += it }
+        captureMatrix("changes_sheet_empty", MATRIX.filter { it.fontScale == 1f }) {
+            ChangesContent(
+                ChangesUi(day, day, emptyList(), emptyList(), deletedOnly = false, area = null, afterRestore = false),
+                vm,
+                onOpenRecentlyDeleted = {},
+            )
+        }
+    }
+
     @Test
     fun recentlyDeleted() = captureMatrix("recently_deleted") {
         RecentlyDeletedScreen(

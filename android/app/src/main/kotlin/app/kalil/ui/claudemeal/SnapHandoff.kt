@@ -96,10 +96,14 @@ fun SnapSourceList(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        Text(
+        // 013 FR-B05 (placement-map row 44): PHOTO at the title's start; the sheet has no numbers.
+        app.kalil.ui.components.BubbleTitle(
             stringResource(R.string.snap_source_title),
+            app.kalil.ui.components.BubbleKind.PHOTO,
+            Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            size = app.kalil.ui.components.BubbleSize.MEDIUM,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
+            heading = true,
         )
         val copy: @Composable () -> Unit = {
             SourceRow(Icons.Rounded.ContentCopy, stringResource(R.string.snap_source_copy), onCopy)

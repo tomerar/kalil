@@ -3,6 +3,69 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.3] — 2026-12-07 — the Kalil bubble
+No schema or backup change (schema 6, backup format 4, `ALGORITHM_VERSION` 1). Existing plans keep exactly the same
+targets (P16, D-99…D-102).
+### Added
+- **The Kalil bubble brand:** a new launcher icon (a cream bubble with a face on an ink gradient, with a themed icon on
+  Android 13+); the splash on ink with one blink on a launcher cold start (Android 12+ only, never in onboarding, none
+  with reduced motion); a new notification glyph — medication notifications use a plain glyph without a face (P13); the
+  bubble on calm places only: the welcome and onboarding, empty states, some area headers, close-day, the photo and
+  craving sheets, sick day / break and the recovery screens — never next to a number, never on medication screens. The
+  tagline „קליל. ושבע.“ / "Light. And full.".
+- **„על קליל“ / "About Kalil"** (More): what Kalil is, **„איך קליל מחשב“ / "How Kalil calculates"** with your own
+  numbers, a „למה?“ and a source for each part (from `docs/nutrition-method.md`, kept equal to the code by a test), and
+  the brand. „איך זה מחושב?“ links on Today, Progress › targets and Settings › „היעד שלי“. No dietitian claim.
+- **A short safety check** (new users in onboarding, existing users once from a home card, any time from Settings ›
+  „היעד שלי“): pregnancy, breastfeeding, an eating disorder, insulin or a low-sugar medicine, kidney disease. Each answer
+  shows a short explanation and, where it fits, an offer you can decline (maintenance, a slower pace and an 1,800 kcal
+  floor, less protein), with „בטל“ after applying. **Nothing is stored**: the answers live only on the screen — never in
+  the database, settings, backups, the data repo, Claude or crash reports — and Recents shows no snapshot of the check.
+### Changed
+- **The brand theme:** the default „קליל“ theme is ink, cream, mint and night (dark). Data colours and the other four
+  themes are unchanged.
+- **Early weeks for new plans:** a plan started from 1.9.3 on doesn't learn from its first 14 days (mostly water), so
+  its first learned update comes on day 28 („בשבועיים הראשונים רוב הירידה היא מים…“). Plans from before 2026-12-07 are
+  unchanged.
+- **Sedentary by default for new profiles**, with two examples per activity level and one line: most people pick one
+  level too high. Existing profiles keep their level.
+- **Edge-to-edge fixes:** screens with their own top bar no longer add the status bar twice; the keyboard no longer covers
+  the focused field on long forms; the recovery screens stay clear of the system bars; the status-bar icons follow
+  Kalil's own Light/Dark setting.
+- What's new: one line for 1.9.3.
+- מותג הבועה של קליל (אייקון, מסך פתיחה עם קריצה, סמל התראה — רגיל בתרופות), „על קליל“ עם „איך קליל מחשב“, בדיקת בטיחות
+  קצרה שלא נשמרת בשום מקום, ערכת צבעים חדשה, השבועיים הראשונים של תוכנית חדשה לא מלמדים, ברירת מחדל „יושבני/ת“.
+### Fixed
+Found in the new 1.9.3 parts before release, each with a regression test (`ops/qa/bugs.md` BUG-110…BUG-132):
+- „דרכים נוספות“ on a small screen now brings the GitHub restore into view (BUG-110).
+- Back-dated Health Connect weigh-ins no longer shorten a new plan's early weeks (BUG-112).
+- The pregnancy offer also turns a manual deficit target off (BUG-113).
+- A safety offer never prints its answer in a log line (BUG-114); onboarding Back no longer undoes an accepted offer
+  (BUG-115); a database error while applying an offer shows a calm line instead of crashing (BUG-116).
+- „איך קליל מחשב“ shows the early-weeks line only for a new plan (BUG-117); its wordmark heading is read by TalkBack
+  (BUG-118); it keeps its place after Android closes Kalil (BUG-130); the pace shows two decimals (BUG-126).
+- The status bar was added twice on screens with a top bar (BUG-119); the recovery screens drew under the bars
+  (BUG-120); the keyboard covered the focused field (BUG-121).
+- The safety check could show in the Recents snapshot (BUG-122).
+- The status-bar icons ignored the in-app Light/Dark (BUG-123); the blink ran on Android 10–11 and over What's new
+  (BUG-124); the window background still had the 1.9.2 colours (BUG-125).
+- Hebrew number ranges read backwards (BUG-127); the FAB covered „לסגור את היום“ on an empty day (BUG-128); „בהמשך
+  היום“ was below AA contrast (BUG-129); the cream bubble vanished on cream — now a thin ink outline (BUG-131).
+- Test harness only (no change in the app): the F01 onboarding tests clicked a clipped button and stalled (BUG-111);
+  two privacy tests matched the wall clock and an object hash (BUG-132).
+- תוקנו לפני השחרור: שקילות מ-Health Connect בתאריך קודם, יעד ידני בהריון, בדיקת הבטיחות ב„אחרונים“, פס סטטוס כפול,
+  מקלדת מעל שדה, טווחי מספרים בעברית, ניגודיות ומתאר לבועה.
+### Known issues
+- After „חזרה לירידה במשקל“ in the safety check, the target keeps the maintenance value until the next weekly update
+  (no deficit before then — the safe side; R-14).
+- In dark mode the bubble's floor shadow is light grey and can read as a glow (DS-11).
+- At the largest font the big bubble on some onboarding steps pushes „המשך“ below the fold — scroll down (DS-20).
+- Pregnancy and breastfeeding are also offered to a profile set to male (DS-27, owner call).
+- בעיות ידועות: אחרי „חזרה לירידה במשקל“ היעד מתעדכן רק בעדכון השבועי הבא; צל הבועה בהיר במצב כהה; בגופן הגדול ביותר
+  „המשך“ בחלק משלבי הפתיחה מתחת לקפל.
+### Tests
+- `:core` 1020, `:app` 2523 (0 failed, 1 skipped), QA 964/964 flow cases (F71–F76 added).
+
 ## [1.9.2] — 2026-12-06 — the watch fills in
 No schema or backup change (schema 6, backup format 4). The watch only fills in facts: it never changes a target, a
 calorie, the week's count or a reminder rule, and calories burned are never read (P15, D-95…D-98).

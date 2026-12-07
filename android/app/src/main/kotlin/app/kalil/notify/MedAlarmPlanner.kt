@@ -285,14 +285,17 @@ class MedAlarmPlanner
             return b.build()
         }
 
-        /** FR-RX16: private on the lock screen, with a public version that says nothing. */
+        /**
+         * FR-RX16: private on the lock screen, with a public version that says nothing. 013 A-27 (P13): both carry the
+         * plain glyph, never the bubble's face.
+         */
         private fun base(title: String, text: String, silent: Boolean): NotificationCompat.Builder {
             val public = NotificationCompat.Builder(context, ModuleState.CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setSmallIcon(R.drawable.ic_stat_plain)
                 .setContentTitle(context.getString(R.string.med_notif_public))
                 .build()
             return NotificationCompat.Builder(context, ModuleState.CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_kalil)
+                .setSmallIcon(R.drawable.ic_stat_plain)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))

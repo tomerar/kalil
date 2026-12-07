@@ -36,12 +36,12 @@ vector files in `docs/brand/bubble/*.svg` are a fallback only.
 
 ### FR-B03 Splash (Android 12+ SplashScreen API)
 - **Look:** ink `#0F3B30` background; the icon is the composed foreground; no branding image; on screen for the platform minimum.
-- **The blink:** happens in the first Compose frame after the splash, not in the splash. Frame #1 shows, then 120 ms of `icon-foreground-blink.png`, then #1 again, once.
+- **The blink:** happens in the first Compose frame after the splash, not in the splash. Frame #1 shows, then 120 ms of `icon-foreground-blink.png`, then #1 again, once. *(As built, A-14 / R-7 / BUG-124: `ui/ColdStartBlink.kt`, wired in `MainActivity`, runs on API ≥ 31 only — no ink overlay on API 29–30 — on a launcher cold start, never in onboarding.)*
 - **Reduce motion:** with reduce-motion on, no blink.
 - **No animation library and no AVD.** This is the ponytail choice: the platform splash stays static, so no AVD has to be rebuilt from bitmaps.
 
 ### FR-B04 `KalilBubble(kind, size)` component
-- **What it is:** one Compose component showing one PNG/WebP asset from a closed enum `BubbleKind`. It covers the moods (`WELCOME, MORNING, NICE_JOB, NUDGE, OOPS, THINKING, CLOSED, GLOW, SAFE, SLEEPY`) and the companions (`FOOD, WATER, WEIGHT, MOVEMENT, PROGRESS, FASTING, PHOTO, REMINDERS, BACKUP, WATCH, CRAVING, SICK_DAY, BREAK, SETTINGS`). The asset map is in plan.md §2.
+- **What it is:** one Compose component showing one PNG/WebP asset from a closed enum `BubbleKind`. It covers the moods (`WELCOME, MORNING, NICE_JOB, NUDGE, OOPS, THINKING, CLOSED, GLOW, SAFE, SLEEPY`) and the companions (`FOOD, WATER, WEIGHT, MOVEMENT, PROGRESS, FASTING, PHOTO, REMINDERS, BACKUP, WATCH, CRAVING, SICK_DAY, BREAK, SETTINGS`). *(As built, A-29 / A-21: no `REMINDERS` kind — it is not exported; 23 kinds; BREAK reuses the sleepy art.)* The asset map is in plan.md §2.
 - **Sizes:** `SMALL` 40 dp (area headers), `MEDIUM` 72 dp (cards, sheets) and `LARGE` 160 dp (empty states, onboarding, recovery).
 - **Motion:**
   - a slow idle float of ±2 % of its size over 3 s;
@@ -52,6 +52,8 @@ vector files in `docs/brand/bubble/*.svg` are a fallback only.
 
 ### FR-B05 Where the bubble appears (owner answer 1: calm places)
 Each placement **replaces** an existing icon or illustration, or fills a place that is empty today. It never adds a screen, a message or a step. One bubble per screen.
+
+*As built (the amendments win; the table below is the original plan — see [placement-map.md](./placement-map.md)):* onboarding has WELCOME (Welcome), MORNING (Your day) and NICE_JOB (the Claude step) only (A-4); area-header bubbles are on Water, Movement, „גיבוי“, „היום שלי“ FASTING and „אימונים“ WATCH — not on Food, Weight or Progress, and there is no „בריאות ושעון“ header bubble (A-3, A-20); food search with no result has no bubble (A-19); the Claude import has no THINKING while it reads — THINKING is on the empty Claude feed (synced or not connected, DS-4) and OOPS on the Claude problem screen (A-18); „יפה מאוד“ moments have no bubble (A-13, placement-map rows 13/39); the empty Food day uses FOOD **MEDIUM** (A-3); SICK_DAY / BREAK sit MEDIUM in Today's calm hero, not in the sheet (A-21).
 
 | Place | Kind | Size |
 |---|---|---|
@@ -98,7 +100,7 @@ One line in the update card:
 
 ### FR-I01 „על קליל“ in More (one entry, three pages)
 1. **„מה זה קליל“:** what the app does in five short lines, what it never does (no ads, no account, your data stays on your phone), the tagline, and the bubble WELCOME.
-2. **„איך קליל מחשבת“:** each number the app shows, in plain words, each with a „למה?“ expander and its source.
+2. **„איך קליל מחשב“:** each number the app shows, in plain words, each with a „למה?“ expander and its source.
    - **The numbers covered:** daily calories (BMR → activity → deficit → safe floor → never above maintenance), the weekly learning (adaptive), protein, the trend line, water, steps, and the BMI note.
    - **Where the text comes from:** copy.md §2, which is generated from `docs/nutrition-method.md`.
    - **Live numbers:** each section shows **the user's own current numbers** (read-only), using the same `:core` functions as the app. The page never computes anything on its own.
@@ -106,7 +108,7 @@ One line in the update card:
    - **What the app may claim:** it never says „מאושר ע״י דיאטנים“ until a licensed clinical dietitian has signed the review in `docs/nutrition-method.md` › Review (owner item; R74).
 3. **„על המותג“:** why the name, why the bubble, and the colours. Four short lines and the bubble's moods in a row (decorative).
 
-### FR-I02 Links into „איך קליל מחשבת“
+### FR-I02 Links into „איך קליל מחשב“
 Each target number (Today's calorie line, Progress › target change explanation, Settings › target) gets a small „איך זה מחושב?“ link that opens page 2 at its section.
 - These are existing places only.
 - The link is a text button, 48 dp tall, not an icon.
@@ -115,7 +117,7 @@ Each target number (Today's calorie line, Progress › target change explanation
 
 ### FR-C01 The first two weeks don't teach the weekly learning
 - **Why:** early loss is mostly water and glycogen (Hall et al. 2011). Learning from it would make expenditure look higher and lower the target too fast.
-- **The rule:** `AdaptiveTdee.weekly` ignores every day before `planStart + 14 days`. Here `planStart` is the logical day of the profile's `createdAt`, passed in a new `AdaptiveInput.planStart: LocalDate?`. When it is null, nothing is ignored, so existing users are unchanged.
+- **The rule:** `AdaptiveTdee.weekly` ignores every day before `planStart + 14 days`. Here `planStart` is the logical day of the profile's `createdAt`, passed in a new `AdaptiveInput.planStart: LocalDate?`. When it is null, nothing is ignored, so existing users are unchanged. *(As built — A-1, R-1 / BUG-112, question #17 / R-5: `planStart` = the earliest of the profile's day, the day the first live weigh-in was **written** (its `createdAt`) and the first live target week; when that day is before `AdaptiveTdee.EARLY_WEEKS_FROM` = 2026-12-07 the plan is an existing one and `planStart` is null.)*
 - **The effect:** a new user's first update comes no earlier than day 28.
 - **What the user sees:** while it applies, `NotEnoughData` carries `reason = EARLY_WEEKS`, and the UI says „בשבועיים הראשונים רוב הירידה היא מים. קליל מתחיל ללמוד ממך מהשבוע השלישי.“
 - **Existing users:** the owner's profile is older than 14 days, so for him nothing changes (SC-C1).
@@ -126,7 +128,7 @@ Each target number (Today's calorie line, Progress › target change explanation
 - **Existing profiles:** never changed.
 
 ### FR-C03 A short safety check (no answers stored)
-- **When it is asked:** once, in onboarding before the target screen. It is also in Settings › יעדים › „בדיקת בטיחות“. Existing users see a one-time home card „בדיקה קצרה לפני שממשיכים (30 שניות)“; it can be dismissed with ✕ and never returns. The card's dismissal lives in DeviceLocalStore.
+- **When it is asked:** once, in onboarding before the target screen. It is also in Settings › יעדים › „בדיקת בטיחות“. Existing users see a one-time home card „בדיקה קצרה לפני שממשיכים (30 שניות)“; it can be dismissed with ✕ and never returns. The card's dismissal lives in DeviceLocalStore. *(As built: in onboarding right after the profile save, A-5; in Settings › „היעד שלי“ (editing), A-15; the card text is `safety_card` „בדיקת בטיחות קצרה ליעד שלך · 30 שניות“ with a tonal „להתחיל“, DS-7; no bubble, A-36.)*
 - **The question:** „האם משהו מאלה נכון לגבייך?“ Multiple select, with the default none:
   - pregnant or trying;
   - breastfeeding;
@@ -134,9 +136,9 @@ Each target number (Today's calorie line, Progress › target change explanation
   - insulin or a medicine that can cause low sugar;
   - kidney disease;
   - none of these.
-- **The answers are never stored.** Not in Room, DataStore, backups, the repo, Claude or crash reports. Each answer leads only to a screen of explanation and an **offer** the user confirms. The offer goes through ChangeWriter and is journaled and revertible. All the wording is in copy.md §4:
-  - **Pregnant:** offer to switch to Maintenance mode („שמירה“). No deficit during pregnancy.
-  - **Breastfeeding:** offer pace 0.5 kg/week at most, with a floor of at least 1800 kcal. Shown only when the current values are stricter.
+- **The answers are never stored.** Not in Room, DataStore, backups, the repo, Claude or crash reports. Each answer leads only to a screen of explanation and an **offer** the user confirms. The offer goes through ChangeWriter and is journaled and revertible. *(Superseded by A-2: offers are applied with the existing writers after a before → after view, with an in-screen „בטל“; nothing is journaled.)* All the wording is in copy.md §4:
+  - **Pregnant:** offer to switch to Maintenance mode („שמירה“). No deficit during pregnancy. *(As built, R-2 / BUG-113: `ToMaintenance` also turns a manual target off.)*
+  - **Breastfeeding:** offer pace 0.5 kg/week at most, with a floor of at least 1800 kcal. Shown only when the current values are stricter. *(As built, question #2: offered only when the current values are **not** already as strict — `SafetyCheck.kt` — the sentence above says the opposite.)*
   - **Eating disorder:** a warm screen that recommends support from a professional before tracking calories. It offers to continue and does not block. No offer to change numbers.
   - **Insulin or low-sugar medicine:** „לפני גרעון קלורי — כדאי לדבר עם הרופא/ה; ייתכן שצריך להתאים מינונים.“ Continue.
   - **Kidney disease:** offer protein 0.8 g/kg of the current weight instead of 1.6 of the goal weight (KDIGO). Explained, with „היוועצ/י ברופא/ה“.

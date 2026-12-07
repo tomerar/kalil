@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -159,6 +160,14 @@ fun ClaudeFeedScreen(
                     stringResource(R.string.feed_how_to_connect),
                     onAction = actions.onSetUp,
                 )
+                // 013 review DS-4: the empty feed still says what lands here (THINKING, E1); the banner's link is
+                // the only action.
+                EmptyState(
+                    title = stringResource(R.string.feed_empty_title),
+                    body = stringResource(R.string.feed_not_connected_body),
+                    modifier = Modifier.weight(1f).testTag(FEED_NOT_CONNECTED_TAG),
+                    bubble = app.kalil.ui.components.BubbleKind.THINKING,
+                )
             } else {
                 AnimatedContent(targetState = open, label = "claude-detail", modifier = Modifier.weight(1f)) { id ->
                     ProvideNavScope {
@@ -294,6 +303,7 @@ private fun FeedList(
                     title = stringResource(R.string.feed_empty_title),
                     body = stringResource(R.string.feed_empty_body),
                     modifier = Modifier.fillParentMaxHeight(if (state.focus == null) 1f else EMPTY_UNDER_FOCUS),
+                    bubble = app.kalil.ui.components.BubbleKind.THINKING, // 013 A-18 (E1)
                 )
             }
         }
@@ -358,7 +368,7 @@ private fun FocusCard(text: String) {
 @Composable
 private fun MessageDetail(item: FeedItem, actions: FeedActions, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -588,3 +598,6 @@ object FeedSamples {
 @KalilPreviews
 @Composable
 private fun ClaudeFeedPreview() = KalilTheme { ClaudeFeedScreen(FeedSamples.full, FeedActions()) }
+
+/** DS-4: the not-connected empty feed. */
+const val FEED_NOT_CONNECTED_TAG = "feed_not_connected"

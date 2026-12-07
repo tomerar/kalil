@@ -7,7 +7,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 
 ## Required reading for any code change
 - `docs/product-brief.md` — who the owner is and what Kalil must solve
-- `docs/decisions.md` — settled decisions D-01…D-102 (don't re-litigate)
+- `docs/decisions.md` — settled decisions D-01…D-110 (don't re-litigate)
 - `docs/roadmap.md` — stages and gates (001 → QA stable → 002 immediately → 1.0)
 - `docs/qa-strategy.md` + `specs/001-mvp-core/qa-flows.md` — QA method and flow cases
 - `docs/risks.md` — risk register; prevention before detection
@@ -26,7 +26,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/010-launch-readiness/` — **public launch fixes (1.8.1)** from `docs/reviews/2026-12-03_pre-launch-review.md` (K-1…K-42): spec FR-L01…L56, tasks T580–T596, qa-flows F53–F57; owner answers NC-1…NC-6 first
 - `specs/011-calm-home/` — **P14 home summarizes, areas edit, every change can be reversed** (1.9.0, D-86…D-90): research + design-research + handoff, spec FR-H01…H73, plan (schema 6 `change_journal`), data-model, ux-flows, copy, gaps, mockups.html (approve first), tasks T600–T614, qa-flows F60–F65; design-system §P
 - `specs/012-watch-and-finish/` — **P15 the watch fills in, never decides** (1.9.2, D-95…D-98): spec FR-W01…W73 (watch workouts, sleep line, Food item rows D11-06, add-flow D11-10, corrupt-DB A-25), plan (no schema change), tasks T620–T635 (Amendments A-1…A-34 bind), qa-flows F66–F70, copy, mockups
-- `specs/013-bubble-brand/` — **P16 calm brand, colourful data** (1.9.3, D-99…D-102): the Kalil bubble (ChatGPT art in `docs/brand/bubble/chatgpt/`), „על קליל“ + `docs/nutrition-method.md`, safer calculations (early weeks, sedentary default, safety check with nothing stored); spec FR-B/I/C, plan, tasks T640–T652, qa-flows F71–F76, copy
+- `specs/013-bubble-brand/` — **P16 calm brand, colourful data** (1.9.3, D-99…D-102): the Kalil bubble (ChatGPT art in `docs/brand/bubble/chatgpt/`), „על קליל“ + `docs/nutrition-method.md`, safer calculations (early weeks, sedentary default, safety check with nothing stored); spec FR-B/I/C, plan, placement-map, tasks T640–T652 (Amendments A-1…A-36 bind), qa-flows F71–F76, copy
 - `specs/014-pro-redesign/` — **P17 one colour per area, data you can read** (1.9.4, D-103…D-110): spec FR-V01…V50 + FR-G01…G08 (KalilChart), plan (area colour roles, ChartSeries in `:core`, Vico mapping; no schema change), ux-flows (screen by screen, with pictures in `screens/`), copy, tasks T660–T691, qa-flows F77–F84, mockups.html (approved v4; spec §E wins where they differ), architect review `docs/reviews/2026-12-06_014-architect-review.md`
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
@@ -204,7 +204,7 @@ Android project lives in `android/`.
   D-95…D-98; calories burned never), Food item rows (D11-06), add-flow details (D11-10), corrupt-DB protection (A-25).
   No schema/backup change. R10/R18 stay as built (owner (a)); the day list already exists. Builder: `ops/watch-prompt.md`.
 - 2026-12-05: 013 specced (1.9.3, after 1.9.2): the Kalil bubble replaces the aperture mark (D-99, P16 D-100; tagline „קליל. ושבע.“; all art from ChatGPT,
-  approved preview), „על קליל“ with „איך קליל מחשבת“ + `docs/nutrition-method.md` (D-101; no dietitian claim until reviewed), safer calculations
+  approved preview), „על קליל“ with „איך קליל מחשבת“ (built as „איך קליל מחשב“, A-30) + `docs/nutrition-method.md` (D-101; no dietitian claim until reviewed), safer calculations
   never enforced (D-102). No schema/backup change. Owner answers Q1–Q4 (calm places, brand theme, tagline, everything in 1.9.3). Builder: `ops/brand-prompt.md`.
 - 2026-12-06: 1.9.1 finish pass (fixes only, no features; `ops/qa/finish-1.9.1.json`): 69 bugs fixed with regression
   tests (BUG-035…BUG-105; BUG-089 → 1.9.2, BUG-086 not reproduced), journeys J1–J20, flow × shape pass, four fresh
@@ -228,6 +228,15 @@ Android project lives in `android/`.
   the 1.9.3 „+“ sheet), D-110 nothing is lost (Progress card places, new `FastingDest`), charts keep R-02 (today on the
   right), Add saves per item („סיום“), food accent `#B5631C`, data never bounces, nav never hides; T690 `:core` rules,
   T691 Fasting area. Owner questions for the end of the build: chart direction, the „+“ tap.
+- 2026-12-07: 013 the Kalil bubble → v1.9.3 (T640–T652, P16, D-99…D-102, Amendments A-1…A-36): the bubble brand (icon,
+  themed icon, ink splash + one blink on API 31+, `ic_stat_kalil` / `ic_stat_plain` on medication, `KalilBubble` on calm
+  places per `placement-map.md`), brand theme ink/cream/mint/night, More › „על קליל“ with „איך קליל מחשב“ (constants =
+  `docs/nutrition-method.md`, `MethodConstantsTest`; no dietitian claim), early weeks for plans from 2026-12-07
+  (`EARLY_WEEKS_FROM`; first learned update day 28; existing targets byte-identical, SC-C1), sedentary default, the
+  safety check (answers in ViewModel memory only, `FLAG_SECURE`), edge-to-edge fixes. No schema/backup change (schema 6,
+  backup format 4, `ALGORITHM_VERSION` 1). Goldfish + fresh (R-1…R-14), ponytail (PT-1…PT-11), design (DS-1…DS-27) and
+  EGM drift (D13-01…D13-11) fixed; BUG-110…132 (111, 132 test harness); QA 964/964, :core 1020, :app 2523. Local beta 1.9.3-beta.117; next run
+  number 118.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.

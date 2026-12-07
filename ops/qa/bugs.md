@@ -2,6 +2,163 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-132 Two privacy tests matched the wall clock and an object hash — S4 (test harness) — status: verified
+Flow: F68 SC-W3, F49 G2 (shape: edge — timing)  ·  Build: 1.9.3 T652 (gate after the version bump, step C)
+Steps: run `T627SleepPrivacyTest` at 05:10 UTC, and `F49ProteinLowIntakeTest` F49_G2 when the semantics config's hash
+holds "900".  Expected: green (no sleep length in the crash report; no number in the low-intake line).  Actual: red —
+the crash report's own `time: 2026-12-07T05:10:21…` line contains "5:10", and `SemanticsConfiguration@9007300` contains
+"900". Both passed in step A of the same gate; the app is unchanged (nothing leaked).
+Fix: the T627 check allows the report's own wall-clock `time:` line (still checks every other line for 5:10, 310 and
+sleep words); F49_G2 checks the line's shown text and content description instead of the config's `toString`. Evidence:
+red in gate step C at 05:10 UTC (both failures logged) → green (8/8, 15/15) and in the full gate.
+
+### BUG-131 The cream bubble vanished on cream (no outline) — S3 — status: verified
+Flow: F72 (shape: edge — light theme)  ·  Build: 1.9.3 T651 B (design review DS-2)
+Steps: any bubble on a light surface (welcome, About, Water).  Expected: the brand README's 1 dp ink outline at 12 %.
+Actual: none — the bubble edge was 1.12:1 against cream.
+Fix: `KalilBubble` draws the picture's silhouette in ink, 1 dp around, composited once at 12 %, on light surfaces only.
+Regression: T651ReviewFixesTest „BUG-131 …“ red → green.
+
+### BUG-130 „איך קליל מחשב“ lost its place after process death — S4 — status: verified
+Flow: F76 (shape: interruption — process death)  ·  Build: 1.9.3 T651 B (QA report 1.9.3 note)
+Steps: open the calc page, scroll to BMI, the system kills the app, come back.  Expected: the same place, with numbers.
+Actual: the intro drew alone first, and the restored scroll position was clamped to it (top of the page).
+Fix: the calc page draws nothing until its numbers are read. Regression: T648AboutTest „BUG-130 …“ red → green.
+
+### BUG-129 „בהמשך היום“ was under AA contrast — S3 — status: verified
+Flow: F37 (shape: edge — light theme)  ·  Build: 1.9.3 T651 B (design review DS-9)
+Steps: Food on an empty day, light.  Expected: ≥ 4.5:1.  Actual: onSurfaceVariant at 70 % = 3.8:1 on cream.
+Fix: full onSurfaceVariant. Regression: T651ReviewFixesTest „BUG-129 …“ red (3.81) → green.
+
+### BUG-128 The FAB covered „לסגור את היום“ on an empty day — S3 — status: verified
+Flow: F41 (shape: first-time — nothing logged)  ·  Build: 1.9.3 T651 B (design review DS-3)
+Steps: Food, today, nothing logged.  Expected: the close-day button fully visible.  Actual: its end under the FAB.
+Fix: `DayFooter(fabLane)` — the footer's end padding is the FAB's lane (96 dp) in Food. Regression: OcclusionTest
+„BUG-128 …“ en/he red → green.
+
+### BUG-127 Hebrew number ranges read backwards — S2 — status: verified
+Flow: F37/F74 (shape: edge — Hebrew)  ·  Build: 1.9.3 T651 B (design review DS-1)
+Steps: Claude feed connected and empty; onboarding activity.  Expected: „07:00–23:00“, „3–5“.  Actual: „23:00–07:00“
+(the night hours), „5–3“.
+Fix: both ranges in LRI…PDI in values-iw (copy.md first). Regression: CopyLintTest „BUG-127 …“ (every digit–digit
+range in values-iw must sit in an isolate) red → green.
+
+### BUG-126 The calc page rounded the pace to one decimal — S4 — status: verified
+Flow: F76 (shape: mixed — pace 0.75)  ·  Build: 1.9.3 T651 B (ponytail PT-1)
+Steps: pace 0.75 in Settings › „היעד שלי“, open „איך קליל מחשב“.  Expected: „0.75“.  Actual: „0.8“.
+Fix: one `formatPace` (two decimals) for About, Setup and the safety check. Regression: T648AboutTest „BUG-126 …“
+red → green.
+
+### BUG-125 The window background still had the 1.9.2 colours — S4 — status: verified
+Flow: F71 (shape: edge — warm start, Android 10–11)  ·  Build: 1.9.3 T651 (fresh review R-14, ponytail PT-7)
+Steps: start Kalil warm, or on Android 10–11.  Expected: cream (night by night) from the first frame.  Actual: a
+green-white #F5FBF5 (#0F1512) frame, then cream #F4EFE3 (night #0B1714).
+Fix: `kalil_window_background` = BrandCream / BrandNight. Regression: T644ColdStartBlinkTest „BUG-125 PT-7 …“ red → green.
+
+### BUG-124 The cold-start blink ran on Android 10–11 and over a What's New dialog — S3 — status: verified
+Flow: F71 (shape: edge — API 29–30; interruption — first start after an update)  ·  Build: 1.9.3 T651 (fresh review R-7)
+Steps: launcher cold start on Android 10/11 (no platform splash), or the first start after an update.  Expected: no
+dark flash; What's New after the blink.  Actual: light window → ink → blink → light app; the dialog's window sat on the
+ink; Today could show for a frame before the overlay; dark status-bar icons over the ink.
+Fix: `ColdStartBlink.isLauncherColdStart` only on API 31+ (no ink, no blink below); What's New behind
+`AfterColdStartBlink`; the ink stays until the appearance is read; bar icons light over the ink (`SystemBarIcons`).
+Regression: T644ColdStartBlinkTest „BUG-124 …“ ×2 and EdgeToEdgeInsetsTest „BUG-123 …“ red → green.
+
+### BUG-123 Status-bar icons ignored the in-app Light/Dark choice — S3 — status: verified
+Flow: F14 (shape: edge — app Dark on a light system)  ·  Build: 1.9.3 T651 (fresh review R-12)
+Steps: Settings › Appearance = Dark while the phone is light.  Expected: light icons on the dark app.  Actual: dark
+icons (edge-to-edge followed the system theme only).
+Fix: `SystemBarIcons(dark, overInk)` in `MainActivity.AppContent`. Regression: EdgeToEdgeInsetsTest „BUG-123 …“ red → green.
+
+### BUG-122 Safety answers could stay in the Recents snapshot — S3 (privacy) — status: verified
+Flow: F75 (shape: interruption — Home while a box is ticked)  ·  Build: 1.9.3 T651 (fresh review R-9)
+Steps: tick „בהריון…“ → Home.  Expected: no picture of the answer kept by the system.  Actual: no `FLAG_SECURE`, so the
+task snapshot (on disk) showed it.
+Fix: `SecureWindow()` in `SafetyCheckScreen` (set while shown, cleared after). Regression: EdgeToEdgeInsetsTest
+„BUG-122 …“ ×2 red → green.
+
+### BUG-121 The keyboard covered the focused field on scrolling forms — S3 — status: verified
+Flow: F01 / F04 (shape: edge — 200 % text, edge-to-edge)  ·  Build: 1.9.3 T651 (fresh review R-10)
+Steps: setup goal step at 200 %, tap the manual target or the last field.  Expected: the field scrolls above the
+keyboard.  Actual: with edge-to-edge the window no longer shrinks, so the end of the form stayed under the keyboard.
+Fix: `imePadding()` before `verticalScroll` (after consuming the Scaffold padding) on setup, „היום שלי“, restore,
+manual entry, my-food edit, barcode, Settings places and the Claude message detail. Regression: EdgeToEdgeInsetsTest
+„BUG-121 …“ red → green (a 500 dp keyboard; „Continue“ scrolls clear).
+
+### BUG-120 The recovery screens drew under the system bars — S3 — status: verified
+Flow: F70 (shape: edge — 200 %, 3-button navigation)  ·  Build: 1.9.3 T651 (fresh review R-4)
+Steps: the damaged-data or newer-data screen.  Expected: inside the bars.  Actual: the bubble under the status bar, the
+last action under the navigation bar.
+Fix: `safeDrawingPadding()` on both. Regression: EdgeToEdgeInsetsTest „BUG-120 …“ red → green.
+
+### BUG-119 Every screen with its own top bar added the status bar twice — S3 — status: verified
+Flow: all (shape: edge — real devices; goldens have no insets)  ·  Build: 1.9.3 T651 (fresh review R-3)
+Steps: open About, Settings › the safety check, More, … on a phone.  Expected: the top bar right under the status
+bar.  Actual: an empty status-bar-high band above it, and the navigation bar added again at the bottom.
+Fix: the NavHost frame consumes the root Scaffold's padding (`Modifier.navHostFrame`); About's list takes it as
+`contentPadding`. Regression: EdgeToEdgeInsetsTest „BUG-119 …“ ×3 red → green (40 dp status bar, 48 dp nav bar).
+
+### BUG-118 The About wordmark heading was an empty TalkBack node — S4 — status: verified
+Flow: F76 (shape: a11y)  ·  Build: 1.9.3 T651 (fresh review R-14)
+Fix: `semantics(mergeDescendants = true) { heading() }`. Regression: T648AboutTest „BUG-118 …“ red → green.
+
+### BUG-117 „איך קליל מחשב“ told existing users the early-weeks rule applied to them — S4 — status: verified
+Flow: F76 (shape: mixed — a plan from before 1.9.3)  ·  Build: 1.9.3 T651 (fresh review R-11)
+Fix: `CalcExplainUi.newPlan` (= `PlanStart.of` not null); the line shows only for a new plan. Regression: T648AboutTest
+„BUG-117 …“ red → green.
+
+### BUG-116 A database error while applying or undoing a safety offer crashed — S3 — status: verified
+Flow: F75 (shape: recovery)  ·  Build: 1.9.3 T651 (fresh review R-14)
+Steps: accept an offer, the write fails.  Expected: a calm line, buttons work.  Actual: a crash through
+`viewModelScope`, `busy` stuck.
+Fix: one guarded write per apply/undo → `failed` + `safety_failed` (copy.md §4); nothing logged (SC-C4). Regression:
+T647SafetyCheckTest „BUG-116 …“ ×2, T647SafetyUiTest „BUG-116 …“ red → green.
+
+### BUG-115 Onboarding Back to the goal and „סיום“ undid an accepted safety offer — S3 — status: verified
+Flow: F75 (shape: interruption — Back)  ·  Build: 1.9.3 T651 (fresh review R-6)
+Steps: onboarding, pace 0.75 → safety check: breastfeeding, accept (0.5) → „היום שלי“ → Back → Back → „סיום“.
+Expected: 0.5 kept.  Actual: the goal step still showed 0.75 and wrote it back (same for a manual target turned off).
+Fix: `SetupViewModel` follows the stored profile (pace, floor, manual target) in onboarding too. Regression:
+T647SafetyCheckTest „BUG-115 …“ ×2 red → green.
+
+### BUG-114 A safety offer's toString named the answer — S4 (privacy) — status: verified
+Flow: F75 (shape: bad — a log line built from state)  ·  Build: 1.9.3 T651 (fresh review R-14, A-12 parity)
+Fix: every `SafetyOffer` prints „SafetyOffer(hidden)“. Regression: `:core` SafetyCheckTest „BUG-114 …“ red → green.
+
+### BUG-113 The pregnancy offer kept a manual deficit target — S2 (health safety) — status: verified
+Flow: F75 (shape: mixed — a manual target)  ·  Build: 1.9.3 T651 (fresh review R-2)
+Steps: a manual 1,600 target → safety check: pregnant → accept „עבור/י לשמירה“.  Expected: no deficit.  Actual: „נשמר“,
+maintenance mode — and Today still 1,600 (a manual target always wins).
+Fix: `ToMaintenance` also turns the manual target off (`ProfileSnapshot.manualTargetKcal`, `SafetyApplier`), shown in
+before → after (`safety_manual_off`); „בטל“ restores it. Regression: `:core` SafetyCheckTest „BUG-113 …“,
+T647SafetyCheckTest „BUG-113 …“, T647SafetyUiTest „BUG-113 …“ red → green.
+
+### BUG-112 Health Connect back-dated weigh-ins shortened a new plan's early weeks — S2 — status: verified
+Flow: F74 (shape: mixed — weight import on)  ·  Build: 1.9.3 T651 (fresh review R-1)
+Steps: a new profile turns on „ייבוא משקל“; 30 days of past readings are imported.  Expected: the first update on
+day 28.  Actual: day 0 = the earliest imported day (before the cutoff) → treated as an existing plan → updates from day
+14.
+Fix: `PlanStart.of` uses the day each weigh-in was **written** (`createdAt`; restored rows keep theirs, A-1 holds).
+Regression: EarlyWeeksWeeklyTargetTest „BUG-112 …“ red → green; SC-C1 goldens unchanged.
+
+### BUG-111 F01 onboarding tests clicked a clipped „המשך“ on „היום שלי“ and stalled — S4 (test harness) — status: verified
+Flow: F01 (shape: first-time, interruption — timing)  ·  Build: 1.9.3 T646 (full gate)
+Steps: F01 journeys tap „המשך“ right after „היום שלי“ appears. The step still loads its meal list from the database, so
+its column grows after the button was scrolled into view; the click then went to a clipped 0×0 node (bounds logged) and
+the reminders step never came. Surfaced when 013 FR-C02 changed the default activity (timing only; with LIGHT 5/5 green,
+with SEDENTARY 3 of 6 runs red). A person sees the button move down a moment later; nothing is lost.
+Fix: F01OnboardingFlowTest `tap` scrolls until the node is really on screen, then clicks. Evidence: red 3/6 runs
+(J1 F01_M1, J1 F20_M1, F01_B3, F01_E2 timing out on „Reminders that actually arrive“) → green 8/8 runs.
+
+### BUG-110 „דרכים נוספות“ revealed GitHub restore below the fold on a small screen — S3 — status: verified
+Flow: F01 (shape: first-time, edge — small screen)  ·  Build: 1.9.3 T645 (full gate)
+Steps: a 320×470 dp screen (or a short phone at large text) → Welcome (now WELCOME bubble + „קליל“ + tagline) → scroll
+to „דרכים נוספות“ → tap.  Expected: „שחזר מ-GitHub (kalil-data)“ is shown.  Actual: it appeared under the fold — the tap
+seemed to do nothing until the person scrolled again.
+Fix: the revealed button brings itself into view (`BringIntoViewRequester`, RestoreScreen `Choices`). Regression:
+WelcomeMoreWaysTest „A-08 …“ red (scrolls to the button, taps, the GitHub row not displayed) → green; guard
+„BUG-110 More ways at 200 percent text …“ (411 dp, 200 %).
+
 ### BUG-109 A partial night read early locked in a false "short night" line until 14:00 — S3 — status: verified
 Flow: F68 (shape: interruption — the watch syncs late)  ·  Build: 1.9.2 T627 (fresh review R-2, T634)
 Steps: sleep switch on; at 05:10 Kalil opens while the watch has synced only 23:00–02:30; the rest syncs at 05:30.
