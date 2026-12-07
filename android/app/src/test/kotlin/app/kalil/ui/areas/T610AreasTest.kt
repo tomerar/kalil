@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,6 +129,8 @@ class T610AreasTest {
         }
         compose.onNodeWithContentDescription("Changes").performClick()
         assertThat(opened).isEqualTo(1)
+        // 014 FR-V23: the taller area header (back 48, 24 dp to the content) puts the button below the fold here.
+        compose.onNodeWithTag(AREA_LIST_TAG).performScrollToNode(hasText("+ Workout"))
         compose.onNodeWithText("+ Workout").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Save"), 10_000)
     }

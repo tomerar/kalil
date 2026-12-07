@@ -202,6 +202,8 @@ fun WaterAreaContent(state: TodayUiState, actions: DrinksActions, chart: @Compos
     val roles = KalilTheme.area.water
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WaterGlass(state.waterMl, state.waterGoalMl)
+        // T414c: on an earlier day the cups log onto that day — said in words under the glass.
+        state.day.takeIf { state.dayOffset > 0 }?.let { Text(stringResource(R.string.drinks_on_day, ltr(it))) }
         if (LocalFluidsLine.current && state.dayOffset == 0) {
             Text(
                 stringResource(R.string.med_fluids_line),

@@ -18,7 +18,6 @@ import app.kalil.R
 import app.kalil.core.layout.LifeMode
 import app.kalil.screenshot.MedSamples
 import app.kalil.screenshot.MovementSamples
-import app.kalil.ui.areas.AreaScaffold
 import app.kalil.ui.areas.MovementAreaScreen
 import app.kalil.ui.areas.WeightAreaScreen
 import app.kalil.ui.claudemeal.ClaudeMealActions
@@ -28,7 +27,6 @@ import app.kalil.ui.claudemeal.ClaudeMealUiState
 import app.kalil.ui.claudemeal.SnapSourceList
 import app.kalil.ui.closeday.CloseDayActions
 import app.kalil.ui.closeday.CloseDayContent
-import app.kalil.ui.food.DayHeader
 import app.kalil.ui.onboarding.DaySetupScreen
 import app.kalil.ui.onboarding.DaySetupUiState
 import app.kalil.ui.onboarding.RestoreScreen
@@ -40,7 +38,6 @@ import app.kalil.ui.settings.SettingsTopBar
 import app.kalil.ui.settings.placeBubble
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.DrinksActions
-import app.kalil.ui.today.DrinksCard
 import app.kalil.ui.today.SnackContent
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
@@ -178,12 +175,8 @@ class T645BubblePlacementTest(private val fontScale: Float) {
     // --- areas (A-3) ---
 
     @Test fun `F72_G1 row 15 Water - WATER in the header, the ml is not a banned number`() {
-        show {
-            AreaScaffold(R.string.area_water, {}, {}, bubble = BubbleKind.WATER) {
-                item { DayHeader(TodaySamples.drinks, {}, {}, withKcal = false) }
-                item { DrinksCard(TodaySamples.drinks, DrinksActions()) }
-            }
-        }
+        // 014 T676: the real Water area (the glass, his cups, the list, the chart).
+        show { app.kalil.ui.areas.WaterAreaScreen(TodaySamples.drinks, DrinksActions()) }
         assertPlaced(BubbleKind.WATER)
     }
 
@@ -194,7 +187,8 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // D-104 (014 FR-V12): the area's own kind in the header, 24 dp above the readout — ≥ 48 dp from the kg.
     @Test fun `F72_G1 row 16 D-104 Weight with weigh-ins - WEIGHT in the header, clear of the kg`() {
-        show { WeightAreaScreen(ProgressSamples.sample, emptyList(), {}, {}, {}, { _, _ -> }, {}) }
+        val road = ProgressSamples.sample.copy(startKg = 94.0, goalShare = 0.2) // T676: the hero and the road
+        show { WeightAreaScreen(road, emptyList(), {}, {}, {}, { _, _ -> }, {}) }
         assertPlaced(BubbleKind.WEIGHT)
     }
 

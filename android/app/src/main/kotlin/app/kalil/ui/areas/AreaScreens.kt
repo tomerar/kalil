@@ -275,7 +275,7 @@ fun WaterAreaScreen(
 }
 
 /** Without the chart's own days (a rig, a preview): the shown day's week of drinks, as the 1.9.3 strip had it. */
-private fun weekOf(state: app.kalil.ui.today.TodayUiState): app.kalil.ui.progress.ChartFullData {
+internal fun weekOf(state: app.kalil.ui.today.TodayUiState): app.kalil.ui.progress.ChartFullData {
     val day = runCatching { java.time.LocalDate.parse(state.day) }.getOrNull()
         ?: return app.kalil.ui.progress.ChartFullData(loading = false)
     val goal = state.waterGoalMl.takeIf { it > 0 }?.toDouble()

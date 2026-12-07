@@ -1,7 +1,12 @@
 package app.kalil.ui.components
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -11,21 +16,23 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.core.target.TargetCalculator
 import app.kalil.core.trend.WeightTrend
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * Weigh-in (Today tile, Progress). A value more than 2 kg off [referenceKg] (the trend) asks once —
@@ -130,29 +137,44 @@ private fun Steppers(current: Double?, onStep: (Double) -> Unit) {
 
 @Composable
 private fun RepeatButton(label: String, sign: String, onStep: () -> Unit) {
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
     val latest by androidx.compose.runtime.rememberUpdatedState(onStep)
-    // A hold repeats; the release after a hold is not one more step.
-    var repeated by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(pressed) {
-        if (pressed) {
-            repeated = false
-            kotlinx.coroutines.delay(REPEAT_AFTER_MS)
-            repeated = true
-            while (true) {
-                latest()
-                kotlinx.coroutines.delay(REPEAT_EVERY_MS)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.material3.Surface(
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.size(56.dp)
+            // TalkBack: one double-tap = one step; a tap = one step; a hold repeats (the release after it is not one more).
+            .semantics {
+                contentDescription = label
+                role = androidx.compose.ui.semantics.Role.Button
+                onClick {
+                    latest()
+                    true
+                }
             }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    var held = false
+                    val repeat = scope.launch {
+                        delay(REPEAT_AFTER_MS)
+                        held = true
+                        while (isActive) {
+                            latest()
+                            delay(REPEAT_EVERY_MS)
+                        }
+                    }
+                    val up = waitForUpOrCancellation()
+                    repeat.cancel()
+                    if (up != null && !held) latest()
+                }
+            },
+    ) {
+        androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Text(sign, style = MaterialTheme.typography.headlineSmall)
         }
     }
-    androidx.compose.material3.FilledTonalButton(
-        onClick = { if (!repeated) onStep() },
-        interactionSource = interaction,
-        shape = androidx.compose.foundation.shape.CircleShape,
-        modifier = Modifier.size(56.dp).semantics { contentDescription = label },
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-    ) { Text(sign, style = MaterialTheme.typography.headlineSmall) }
 }
 
 private const val STEP_KG = 0.1
