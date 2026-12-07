@@ -27,9 +27,16 @@ object CurrentTarget {
         logicalDay = logicalDay,
         initial = weightKg?.let { input(profile, it, logicalDay) },
         // 010 D-91: the maintenance in effect that day — the weekly estimate, else the formula's TDEE.
-        maintenanceKcal = history.filter { it.deletedAt == null && it.weekStart <= logicalDay }
-            .maxByOrNull { it.weekStart }?.estimatedTdee?.takeIf { it > 0 && profile.mode == Mode.LOSS },
+        maintenanceKcal = learnedMaintenance(history, logicalDay)?.takeIf { profile.mode == Mode.LOSS },
     )
+
+    /**
+     * The learned maintenance in effect on [logicalDay]: the latest live weekly row's estimate up to that day, if it
+     * has one (> 0). One rule for the target's cap and „איך קליל מחשב“ (013 review PT-2).
+     */
+    fun learnedMaintenance(history: List<TargetHistoryEntity>, logicalDay: String): Int? =
+        history.filter { it.deletedAt == null && it.weekStart <= logicalDay }
+            .maxByOrNull { it.weekStart }?.estimatedTdee?.takeIf { it > 0 }
 
     fun initial(profile: ProfileEntity, weightKg: Double, logicalDay: String) =
         DayTarget.initial(input(profile, weightKg, logicalDay))

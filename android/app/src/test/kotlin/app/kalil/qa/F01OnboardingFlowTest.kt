@@ -40,7 +40,6 @@ import app.kalil.core.journal.Area
 import app.kalil.core.journal.Kind
 import app.kalil.core.journal.Source
 import app.kalil.core.target.Bmr
-import app.kalil.core.target.Onboarding
 import app.kalil.core.target.SafeTarget
 import app.kalil.core.target.Sex
 import app.kalil.core.target.TargetCalculator
@@ -140,7 +139,7 @@ class F01OnboardingFlowTest {
             TargetCalculator.ageFrom(1988, LocalDate.now().year),
             178.0,
             92.0,
-            Onboarding.DEFAULT_ACTIVITY, // 013 FR-C02: an untouched choice is SEDENTARY now (was LIGHT)
+            TargetCalculator.DEFAULT_ACTIVITY, // 013 FR-C02: an untouched choice is SEDENTARY now (was LIGHT)
             goal,
             pace,
             // 010 FR-L20: a new profile's floor is max(1,200, BMR) rounded to 50 — with the 013 SEDENTARY default

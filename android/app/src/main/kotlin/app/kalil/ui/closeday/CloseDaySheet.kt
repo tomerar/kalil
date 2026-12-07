@@ -225,23 +225,14 @@ fun CloseDayContent(
     ) {
         // 013 A-16: CLOSED at the title's start only when everything is logged — no size chips with kcal, no photos.
         val allLogged = bubble && d.open.isEmpty() && d.pending.isEmpty()
-        Row(
+        app.kalil.ui.components.BubbleTitle(
+            closeDayTitle(d.day, d.today, d.yesterday),
+            app.kalil.ui.components.BubbleKind.CLOSED.takeIf { allLogged },
             Modifier.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (allLogged) {
-                app.kalil.ui.components.KalilBubble(
-                    app.kalil.ui.components.BubbleKind.CLOSED,
-                    app.kalil.ui.components.BubbleSize.MEDIUM,
-                )
-            }
-            Text(
-                closeDayTitle(d.day, d.today, d.yesterday),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
+            size = app.kalil.ui.components.BubbleSize.MEDIUM,
+            style = MaterialTheme.typography.titleLarge,
+            heading = true,
+        )
         Text(
             summaryLine(d),
             style = MaterialTheme.typography.bodyLarge,

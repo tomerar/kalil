@@ -113,7 +113,8 @@ private fun MealBody(state: MealSlotState, onSnap: () -> Unit, snapLabel: String
             MealSlotState.UPCOMING -> Text(
                 stringResource(R.string.meal_later),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                // 013 review DS-9 (BUG-129): full onSurfaceVariant — 4.5:1 on every surface (was 3.8:1 at 70 %).
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }

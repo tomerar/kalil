@@ -6,8 +6,8 @@ import app.kalil.core.model.Language
 import app.kalil.core.model.MealSlot
 import app.kalil.core.target.ActivityLevel
 import app.kalil.core.target.Limit
-import app.kalil.core.target.Onboarding
 import app.kalil.core.target.Sex
+import app.kalil.core.target.TargetCalculator
 import app.kalil.data.TestDb
 import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.repo.ProfileRepository
@@ -147,7 +147,7 @@ class SetupViewModelTest {
     @Test
     fun `F74_U1 FR-C02 a new profile preselects SEDENTARY and saves it`() = runTest {
         val vm = vm("s3.preferences_pb", backgroundScope)
-        assertThat(vm.state.value.activity).isEqualTo(Onboarding.DEFAULT_ACTIVITY)
+        assertThat(vm.state.value.activity).isEqualTo(TargetCalculator.DEFAULT_ACTIVITY)
         assertThat(vm.state.value.activity).isEqualTo(ActivityLevel.SEDENTARY)
         vm.onEvent(SetupEvent.Field(SetupViewModel.BIRTH_YEAR, "1988"))
         vm.onEvent(SetupEvent.Field(SetupViewModel.HEIGHT, "178"))

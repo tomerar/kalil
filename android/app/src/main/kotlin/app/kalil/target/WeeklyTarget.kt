@@ -213,7 +213,8 @@ object Reason {
         notEnoughCode(r) + ";" +
             "weighins=${r.weighIns};complete=${r.completeDays};required=${r.required};history=${r.historyDays}"
 
-    private fun notEnoughCode(r: AdaptiveResult.NotEnoughData) = when {
+    /** The one order (A-8: EARLY_WEEKS wins) for the stored code and the notification text (013 review PT-9). */
+    internal fun notEnoughCode(r: AdaptiveResult.NotEnoughData) = when {
         r.reason == NotEnoughReason.EARLY_WEEKS -> "EARLY_WEEKS"
         r.weighIns < 2 -> "NO_WEIGH_INS"
         else -> "NOT_ENOUGH_DATA"
@@ -239,9 +240,17 @@ object PlanStart {
         profile: app.kalil.data.entity.ProfileEntity,
         weights: List<app.kalil.data.entity.WeightEntryEntity>,
         history: List<TargetHistoryEntity>,
+    ): LocalDate? = of(clock, profile, weights.filter { it.deletedAt == null }.minOfOrNull { it.createdAt }, history)
+
+    /** The same with only the write time of the first live weigh-in (013 review PT-3: About needs no weigh-in list). */
+    suspend fun of(
+        clock: DayClock,
+        profile: app.kalil.data.entity.ProfileEntity,
+        firstWeightWrittenAt: Long?,
+        history: List<TargetHistoryEntity>,
     ): LocalDate? = AdaptiveTdee.planStart(
         clock.day(profile.createdAt),
-        weights.filter { it.deletedAt == null }.minOfOrNull { it.createdAt }?.let { clock.day(it) },
+        firstWeightWrittenAt?.let { clock.day(it) },
         history.filter { it.deletedAt == null }.minOfOrNull { it.weekStart }?.let(LocalDate::parse),
     )
 

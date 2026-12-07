@@ -52,10 +52,10 @@ import app.kalil.i18n.AppLanguage
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.formatPace
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -190,7 +190,7 @@ private fun GoalStep(state: SetupUiState, links: GoalLinks, onEvent: (SetupEvent
         imeAction = ImeAction.Done,
     )
     Text(
-        stringResource(R.string.setup_pace, ltr(formatKg(state.paceKgPerWeek))),
+        stringResource(R.string.setup_pace, ltr(formatPace(state.paceKgPerWeek))),
         style = MaterialTheme.typography.titleMedium,
     )
     val steps = ((state.maxPace - SetupUiState.MIN_PACE) / PACE_STEP).roundToInt() - 1
@@ -201,7 +201,7 @@ private fun GoalStep(state: SetupUiState, links: GoalLinks, onEvent: (SetupEvent
         steps = steps.coerceAtLeast(0),
     )
     Text(
-        stringResource(R.string.setup_pace_cap, ltr(formatKg(state.maxPace))),
+        stringResource(R.string.setup_pace_cap, ltr(formatPace(state.maxPace))),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -256,11 +256,7 @@ private fun GoalStep(state: SetupUiState, links: GoalLinks, onEvent: (SetupEvent
 private fun GoalLinkRow(links: GoalLinks) {
     if (links.onHowCalculated == null && links.onSafetyCheck == null) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        links.onHowCalculated?.let { open ->
-            TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.calc_link))
-            }
-        }
+        links.onHowCalculated?.let { open -> app.kalil.ui.components.CalcLink(open) }
         links.onSafetyCheck?.let { open ->
             TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp).testTag("goal_safety_check")) {
                 Text(stringResource(R.string.safety_settings_row))
@@ -435,12 +431,6 @@ private fun limitReason(limit: Limit) = when (limit) {
     Limit.FLOOR -> R.string.target_reason_floor
     Limit.MANUAL -> R.string.target_reason_manual
     Limit.NONE -> R.string.target_reason_none
-}
-
-@Composable
-private fun formatKg(kg: Double): String {
-    val nf = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 2 }
-    return nf.format(kg)
 }
 
 @Composable

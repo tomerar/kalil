@@ -330,12 +330,60 @@ class CopyLintTest {
             .associate { it.groupValues[1] to (it.groupValues[2] to it.groupValues[3]) }
         val en = strings("values")
         val he = strings("values-iw")
-        val keys = listOf("act_sedentary", "act_light", "act_moderate", "act_active", "act_hint")
+        val keys = listOf("act_sedentary", "act_light", "act_moderate", "act_active", "act_hint") +
+            listOf("activity_sedentary", "activity_light", "activity_moderate", "activity_active")
         (keys.map { it to it } + ("reason_early_weeks" to "calc_early")).forEach { (key, source) ->
             val (hebrew, english) = copy.getValue(source)
             assertWithMessage("he $key").that(he[key]).isEqualTo(hebrew)
             assertWithMessage("en $key").that(en[key]).isEqualTo(english)
         }
+        // DS-16: one name per level everywhere — „איך קליל מחשב“ uses the onboarding label, without its examples.
+        listOf("sedentary", "light", "moderate", "active").forEach { level ->
+            assertWithMessage(
+                "he $level",
+            ).that(he["activity_$level"]).isEqualTo(he["act_$level"]?.substringBefore(" — "))
+            assertWithMessage(
+                "en $level",
+            ).that(en["activity_$level"]).isEqualTo(en["act_$level"]?.substringBefore(" — "))
+        }
+    }
+
+    /**
+     * BUG-127 (design review DS-1, S2; design-system §11): a number range in Hebrew text — „07:00–23:00“, „3–5“ — reads
+     * backwards („23:00–07:00“) unless it sits in a left-to-right isolate (LRI…PDI, or FSI…PDI). Every digit–digit
+     * range in values-iw must be inside one.
+     */
+    @Test
+    fun `BUG-127 DS-1 every Hebrew number range is bidi-isolated`() {
+        val name = Regex("""name="([^"]+)"""")
+        val isolated = Regex("""[\u2066\u2068][^\u2069]*\u2069""")
+        val range = Regex("""\d[\s\u00A0]*[–\-—][\s\u00A0]*\d""")
+        val bad = values("values-iw").filter { (_, text) -> range.containsMatchIn(isolated.replace(text, "")) }
+            .map { (attrs, text) -> name.find(attrs)?.groupValues?.get(1) to text }
+        assertWithMessage("Hebrew strings with a number range outside an isolate").that(bad).isEmpty()
+        // The rule itself: an isolated range passes, a bare one fails.
+        assertThat(range.containsMatchIn(isolated.replace("כל שעה, \u206607:00–23:00\u2069.", ""))).isFalse()
+        assertThat(range.containsMatchIn("אימון 3–5 פעמים")).isTrue()
+    }
+
+    /**
+     * DS-22: the English strings 013 added use typographic ’ and “…” like the older ones („isn’t“) — never a straight '
+     * or " (in copy.md §1–§6 or in values/).
+     */
+    @Test
+    fun `DS-22 013 English strings use typographic apostrophes and quotes`() {
+        val name = Regex("""name="([^"]+)"""")
+        val row = Regex("""^\| (\w+) \| (.+?) \| (.+?) \|$""")
+        val copy = File("../../specs/013-bubble-brand/copy.md").readLines().mapNotNull { row.find(it) }
+            .filter { it.groupValues[1] != "key" }.associate { it.groupValues[1] to it.groupValues[3] }
+        assertThat(copy).isNotEmpty()
+        assertWithMessage("013 copy.md English with a straight quote")
+            .that(copy.filterValues { "'" in it || "\"" in it }).isEmpty()
+        val alias = mapOf("safety_title" to "safety_check_title", "calc_early" to "reason_early_weeks")
+        val ours = copy.keys.map { alias[it] ?: it }.toSet()
+        val bad = values("values").mapNotNull { (attrs, text) -> name.find(attrs)?.groupValues?.get(1)?.to(text) }
+            .filter { (key, text) -> key in ours && ("'" in text || "\"" in text) }
+        assertWithMessage("013 English strings with a straight quote").that(bad).isEmpty()
     }
 
     /**
@@ -356,9 +404,10 @@ class CopyLintTest {
         val en = strings("values")
         val he = strings("values-iw")
         val keys = copy.keys.filter { it.startsWith("safety_") && it != "safety_journal" }
-        // 21 + T651 (review R-2 `safety_manual_off`, R-14 `safety_failed`, copy.md §4).
-        assertThat(keys).hasSize(23)
-        val value = Regex("""\{(protein|kcal)\}""")
+        // 21 + T651 (review R-2 `safety_manual_off`, R-14 `safety_failed`, copy.md §4) + T651 B (design review DS-7
+        // `safety_card_start`, DS-13 `safety_applied_title` and the three `safety_row_*`).
+        assertThat(keys).hasSize(28)
+        val value = Regex("""\{(protein|kcal|change)\}""")
         (keys.map { (if (it == "safety_title") "safety_check_title" else it) to it } + ("calc_link" to "calc_link"))
             .forEach { (key, source) ->
                 val (hebrew, english) = copy.getValue(source)

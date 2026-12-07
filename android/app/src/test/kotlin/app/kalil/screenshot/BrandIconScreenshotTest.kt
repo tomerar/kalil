@@ -102,6 +102,17 @@ class BrandIconScreenshotTest {
         captureRoboImage("src/test/screenshots/brand_splash.png") { ColdStartBlinkOverlay(onDone = {}) }
     }
 
+    /** DS-12: the public app.kalil splash — its ink background from the committed main file, not debug's slate. */
+    @Test
+    fun `DS-12 FR-B03 the public splash look - the daily app's background`() {
+        removeLeftoverWindows()
+        restartComposeMainDispatcher()
+        val daily = BitmapFactory.decodeFile("src/main/res/mipmap-xxhdpi/ic_launcher_background.webp").asImageBitmap()
+        captureRoboImage("src/test/screenshots/brand_splash_public.png") {
+            ColdStartBlinkOverlay(onDone = {}, background = BitmapPainter(daily))
+        }
+    }
+
     @Test
     fun `F71_E1 FR-B02 both glyphs rendered at 24 px hold only white and alpha, and the plain one has no face holes`() {
         val kalil = render(R.drawable.ic_stat_kalil)

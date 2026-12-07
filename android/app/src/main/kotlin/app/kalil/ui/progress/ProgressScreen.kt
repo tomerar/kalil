@@ -311,7 +311,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(
         }
     }
     // 013 FR-I02: one text button that explains every target change (the weekly learning section).
-    if (onHowCalculated != null) item(key = "calc_link") { app.kalil.ui.today.CalcLink(onHowCalculated) }
+    if (onHowCalculated != null) item(key = "calc_link") { app.kalil.ui.components.CalcLink(onHowCalculated) }
     if (state.targets.isNotEmpty()) {
         itemsIndexed(state.targets, key = { _, t -> t.id }) { i, t ->
             // The current target receives the ring from Today (US-D5 #1).

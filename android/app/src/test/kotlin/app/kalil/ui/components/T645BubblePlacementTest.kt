@@ -498,9 +498,8 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertWithMessage("the one exception: the eight moods").that(bubbles.map { it.kind() })
             .containsExactlyElementsIn(app.kalil.ui.about.BRAND_MOODS).inOrder()
         assertThat(bannedTexts()).isEmpty()
-        val top = bubbles.minOf { it.boundsInRoot.top }
-        assertWithMessage("one row at 100 %").that(bubbles.all { it.boundsInRoot.top == top } || fontScale > 1f)
-            .isTrue()
+        // DS-8 (T651): MEDIUM moods in one row that scrolls sideways — one row at every font scale.
+        assertWithMessage("one row").that(bubbles.map { it.positionInRoot.y }.distinct()).hasSize(1)
     }
 
     // --- 013 T647 A-36: the safety check and its home card are plain health screens ---

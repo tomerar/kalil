@@ -53,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -659,7 +658,10 @@ fun TodayScreen(
                         }
                         // 013 FR-I02: under the calorie line, outside the ring's click; none while targets rest (CALM).
                         if (onHowCalculated != null && plan.hero != app.kalil.core.layout.Hero.CALM) {
-                            CalcLink(onHowCalculated, Modifier.align(Alignment.CenterHorizontally))
+                            app.kalil.ui.components.CalcLink(
+                                onHowCalculated,
+                                Modifier.align(Alignment.CenterHorizontally),
+                            )
                         }
                     }
                 }
@@ -1038,17 +1040,6 @@ private fun LifeModeChip(state: TodayUiState, onOpenLifeMode: () -> Unit, modifi
         modifier = modifier.semantics { contentDescription = cd },
     )
 }
-
-/** 013 FR-I02: the „איך זה מחושב?“ text button (48 dp, never an icon) — Today, Progress and Settings › „היעד שלי“. */
-@Composable
-internal fun CalcLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.material3.TextButton(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp).testTag(CALC_LINK_TAG),
-    ) { Text(stringResource(R.string.calc_link)) }
-}
-
-internal const val CALC_LINK_TAG = "calc_link"
 
 @Composable
 private fun Hero(state: TodayUiState, onPending: (() -> Unit)? = null) {
@@ -1596,10 +1587,16 @@ internal fun MealMoveCard(move: app.kalil.core.reminders.MoveSuggestion, onAnswe
 
 /** ux-flows §1.7: "mark day complete" — tells the weekly target update this day is fully logged (T074). */
 @Composable
-internal fun DayFooter(state: TodayUiState, onCloseDay: () -> Unit, onReopen: () -> Unit) {
+internal fun DayFooter(
+    state: TodayUiState,
+    onCloseDay: () -> Unit,
+    onReopen: () -> Unit,
+    /** 013 review DS-3 (BUG-128): Food's FAB sits at the bottom end — the footer keeps out of its lane. */
+    fabLane: Boolean = false,
+) {
     // 008 FR-E04, FR-E09: the switch became a door — open → „לסגור את היום“ (the sheet); closed → its state + reopen.
     androidx.compose.foundation.layout.Column(
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        Modifier.padding(start = 16.dp, end = if (fabLane) FAB_LANE else 16.dp, top = 8.dp, bottom = 96.dp),
     ) {
         val closed = state.dayState
         if (closed == null) {
@@ -1630,6 +1627,9 @@ internal fun DayFooter(state: TodayUiState, onCloseDay: () -> Unit, onReopen: ()
 }
 
 internal const val WATER_STEP_ML = 250
+
+/** DS-3: the capture FAB (64 dp) with its 16 dp margin on both sides — the footer's end padding beside it. */
+private val FAB_LANE = 96.dp
 
 /** FT2-04: from this font scale the meal-move answers stack. */
 private const val LARGE_FONT = 1.5f

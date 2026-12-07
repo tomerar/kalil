@@ -174,10 +174,11 @@ class ComponentsScreenshotTest {
     /** 013 T643 / A-35: an empty state with its optional LARGE bubble above the title. */
     @Test
     fun `T643 empty state with a bubble`() = captureMatrix("components_empty_bubble") {
+        // DS-24: from the string resources, so the Hebrew goldens show Hebrew.
         EmptyState(
-            "No weigh-ins yet",
-            "Your weight trend shows here after the first weigh-in.",
-            actionLabel = "Weigh in",
+            androidx.compose.ui.res.stringResource(app.kalil.R.string.progress_empty_title),
+            androidx.compose.ui.res.stringResource(app.kalil.R.string.weight_empty_body),
+            actionLabel = androidx.compose.ui.res.stringResource(app.kalil.R.string.area_quick_weigh),
             onAction = {},
             bubble = BubbleKind.WEIGHT,
         )

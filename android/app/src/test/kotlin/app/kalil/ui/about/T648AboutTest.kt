@@ -22,6 +22,7 @@ import app.kalil.core.target.TargetCalculator
 import app.kalil.data.entity.ProfileEntity
 import app.kalil.data.entity.TargetHistoryEntity
 import app.kalil.domain.CurrentTarget
+import app.kalil.ui.components.CALC_LINK_TAG
 import app.kalil.ui.more.MoreItem
 import app.kalil.ui.more.MoreScreen
 import app.kalil.ui.more.MoreUi
@@ -33,7 +34,6 @@ import app.kalil.ui.progress.ProgressSamples
 import app.kalil.ui.progress.ProgressScreen
 import app.kalil.ui.progress.ProgressTab
 import app.kalil.ui.theme.KalilTheme
-import app.kalil.ui.today.CALC_LINK_TAG
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
 import com.google.common.truth.Truth.assertThat
@@ -128,7 +128,7 @@ class T648AboutTest {
         compose.onNodeWithText("How Kalil calculates").assertIsDisplayed()
         compose.onNodeWithText("At rest: your body burns about ${"%,d".format(ui.bmrKcal)} calories a day", true)
             .assertExists()
-        compose.onNodeWithText("Your target today: ${"%,d".format(ui.targetKcal)}.").assertExists()
+        compose.onNodeWithText("Your target today: ${"%,d".format(ui.targetKcal)} calories.").assertExists() // DS-17 b
         compose.onNodeWithTag("calc_example").assertDoesNotExist()
     }
 
@@ -136,7 +136,8 @@ class T648AboutTest {
     fun `F76 M1 manual target - the page says it is manual and never shows a deficit line`() {
         val ui = checkNotNull(CalcExplain.of(profile(manual = 1800), 92.0, emptyList(), today))
         show { AboutScreen(AboutPage.CALC, ui) }
-        compose.onNodeWithText("You set a manual target: 1,800. Kalil doesn't change it.").assertExists()
+        // DS-17 b, DS-22
+        compose.onNodeWithText("You set a manual target: 1,800 calories. Kalil doesn’t change it.").assertExists()
         compose.onNodeWithText("To lose", true).assertDoesNotExist()
     }
 
@@ -148,7 +149,7 @@ class T648AboutTest {
         compose.onNodeWithText("Your floor is at or above what keeps your weight", true).assertExists()
         compose.onNodeWithText("Safety floor", true).assertDoesNotExist()
         compose.onNode(hasTestTag("about_calc")).performScrollToNode(hasTestTag(calcSectionTag(CalcSection.PROTEIN)))
-        compose.onNodeWithText("Your protein target: 70 g a day. The starting rule is 1.6 g per kg of goal weight.")
+        compose.onNodeWithText("Your target: 70 g a day. The starting rule is 1.6 g per kg of goal weight.") // DS-17 c
             .assertExists()
     }
 
@@ -187,6 +188,56 @@ class T648AboutTest {
         }
         assertThat(words).contains("Kalil Light. And full.")
         assertThat(words.filter { it.isBlank() }).isEmpty()
+    }
+
+    /**
+     * BUG-126 (ponytail PT-1): the calc page rounded the pace to one decimal („0.8“) while Settings showed „0.75“ — one
+     * `formatPace` (two decimals) for the page, Setup and the safety check.
+     */
+    @Test
+    fun `BUG-126 PT-1 the pace reads 0_75 as in Settings`() {
+        val ui = checkNotNull(CalcExplain.of(profile().copy(paceKgPerWeek = 0.75), 92.0, emptyList(), today))
+        show { AboutScreen(AboutPage.CALC, ui) }
+        compose.onNodeWithText("To lose 0.75 kg a week:", substring = true).assertExists()
+        compose.onNodeWithText("To lose 0.8 kg", substring = true).assertDoesNotExist()
+    }
+
+    /** DS-16: one name per activity level — the onboarding label, without its examples. */
+    @Test
+    fun `DS-16 the activity level has the onboarding name`() {
+        val ui = checkNotNull(CalcExplain.of(profile(activity = ActivityLevel.LIGHT), 92.0, emptyList(), today))
+        show { AboutScreen(AboutPage.CALC, ui) }
+        compose.onNodeWithText("With the activity you chose (“Light”)", substring = true).assertExists()
+        compose.onNodeWithText("Lightly active", substring = true).assertDoesNotExist()
+    }
+
+    /** DS-17 a: the example page doesn't say "Here are yours." */
+    @Test
+    fun `DS-17 the example intro stops after the first sentence`() {
+        show { AboutScreen(AboutPage.CALC, CalcExplain.example()) }
+        compose.onNodeWithText("Every number in the app comes from a known formula.").assertExists()
+        compose.onNodeWithText("Here are yours", substring = true).assertDoesNotExist()
+    }
+
+    /**
+     * BUG-130 (QA 1.9.3): after process death „איך קליל מחשב“ drew its intro before the numbers came back, and the
+     * restored scroll position was clamped to that one item — he landed at the top. Now the page waits for its numbers.
+     */
+    @Test
+    fun `BUG-130 process death - the page waits for its numbers and keeps its scroll position`() {
+        val ui = CalcExplain.example()
+        val calc = mutableStateOf<CalcExplainUi?>(ui)
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        RuntimeEnvironment.setFontScale(1f)
+        restore.setContent { KalilTheme { AboutScreen(AboutPage.CALC, calc.value) } }
+        compose.onNode(hasTestTag("about_calc")).performScrollToNode(hasTestTag(calcSectionTag(CalcSection.BMI)))
+        compose.onNodeWithText("Every number in the app comes from a known formula", true).assertDoesNotExist()
+        calc.value = null // the new process: the view model reads Room again
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Every number in the app comes from a known formula", true).assertDoesNotExist()
+        calc.value = ui
+        compose.waitForIdle()
+        compose.onNodeWithTag(calcSectionTag(CalcSection.BMI)).assertIsDisplayed()
     }
 
     @Test

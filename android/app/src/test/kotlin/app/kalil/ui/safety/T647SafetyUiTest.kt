@@ -5,9 +5,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -146,7 +148,7 @@ class T647SafetyUiTest {
             hasText("A quick check before we go on") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
         )
             .assertExists()
-        compose.onNodeWithText("Your answers aren't saved anywhere.").assertExists()
+        compose.onNodeWithText("Your answers aren’t saved anywhere.").assertExists() // DS-22
         compose.onNodeWithText("Kidney disease").performClick()
         compose.onNodeWithText("None of these").performClick()
         compose.onNodeWithText("Continue").performScrollTo().performClick()
@@ -168,9 +170,9 @@ class T647SafetyUiTest {
         compose.waitForIdle()
         val pace = compose.onNode(hasText("Pace:", substring = true)).fetchSemanticsNode()
             .config[SemanticsProperties.Text].joinToString { it.text }
-        assertThat(pace).contains("0.75\u2069 → \u20680.5")
-        compose.onNodeWithText("Protein 140 → 75 g").performScrollTo().assertExists()
-        compose.onNodeWithText("1,500 → 1,800 kcal").assertExists()
+        assertThat(pace).contains("0.75\u2069\u00A0→\u00A0\u20680.5") // DS-13: one unbreakable run
+        compose.onNodeWithText("Protein: 140\u00A0→\u00A075 g").performScrollTo().assertExists() // DS-13
+        compose.onNodeWithText("Daily calorie minimum: 1,500\u00A0→\u00A01,800 kcal").assertExists() // DS-13
         compose.onNodeWithText("Not now").performScrollTo().performClick()
         assertThat(calls).containsExactly("decline")
     }
@@ -191,7 +193,8 @@ class T647SafetyUiTest {
         show()
         assertTargets("applied")
         compose.onNode(
-            hasText("Saved ✓") and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion),
+            // DS-13: the title says what changed.
+            hasText("Target updated ✓") and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion),
         ).assertExists()
         compose.onNodeWithText("Undo").performClick()
         compose.onNodeWithText("Continue").performClick()
@@ -202,20 +205,21 @@ class T647SafetyUiTest {
     fun `RTL - Hebrew words, numbers isolated so before → after reads the right way`() {
         state.value = SafetySamples.result
         show(hebrew = true)
-        compose.onNodeWithText("האם משהו מאלה נכון לגבייך?", substring = true).assertDoesNotExist() // RESULT
+        compose.onNodeWithText("האם משהו מאלה נכון לגביך/ייך?", substring = true).assertDoesNotExist() // RESULT (DS-6)
         compose.onNodeWithText("מחלת כליות").performScrollTo().assertExists()
         val pace = compose.onNode(hasText("קצב:", substring = true)).fetchSemanticsNode()
             .config[SemanticsProperties.Text].joinToString { it.text }
-        assertThat(pace).contains("⁨0.75⁩ ← ⁨0.5⁩")
+        assertThat(pace).contains("⁨0.75⁩\u00A0←\u00A0⁨0.5⁩") // DS-13
         compose.onNodeWithText("לא עכשיו").performScrollTo().assertExists()
     }
 
     @Test
     fun `the home card - its words, a ✕ that TalkBack names, both 48 dp`() {
         compose.setContent { KalilTheme { SafetyCard(onOpen = { calls += "open" }, onDismiss = { calls += "x" }) } }
-        compose.onNodeWithText("A quick check before we go on (30 seconds)").performClick()
+        compose.onNodeWithText("A 30-second safety check for your target").performClick() // DS-7
+        compose.onNodeWithTag(SAFETY_CARD_START_TAG).assertTextEquals("Start").performClick() // DS-7: a way in
         compose.onNode(hasContentDescription("Dismiss")).performClick()
-        assertThat(calls).containsExactly("open", "x").inOrder()
+        assertThat(calls).containsExactly("open", "open", "x").inOrder()
         assertTargets("card")
     }
 

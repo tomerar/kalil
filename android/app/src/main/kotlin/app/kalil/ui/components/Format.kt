@@ -16,6 +16,18 @@ fun formatNumber(value: Int): String {
     return BidiFormatter.getInstance(locale).unicodeWrap(NumberFormat.getIntegerInstance(locale).format(value))
 }
 
+/**
+ * 013 review PT-1: a weekly pace in kg as the locale writes it, up to two decimals („0.75“) — the pace slider moves in
+ * 0.05 steps, so Settings, the safety check and „איך קליל מחשב“ all show the same number. Not isolated: the caller
+ * wraps it ([ltr] or [isolate]) as its line needs.
+ */
+@Composable
+@ReadOnlyComposable
+fun formatPace(kg: Double): String =
+    java.text.NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply {
+        maximumFractionDigits = 2
+    }.format(kg)
+
 /** DR-30: a compact, localized number for tiles ("8.4k" / "8.4 אלף", design-system v2 §G), bidi-isolated. */
 @Composable
 @ReadOnlyComposable

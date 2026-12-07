@@ -323,7 +323,9 @@ fun FoodDayScreen(
                 }
                 item(key = "totals") { DayTotals(state) }
                 // D-94: a closed day says so once, on top (the locked line); the footer is for closing.
-                if (!ahead && !locked) item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay) }
+                if (!ahead && !locked) {
+                    item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay, fabLane = !selecting) }
+                }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)) { data ->
                 if (data.visuals is QuickSnackVisuals) {

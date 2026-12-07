@@ -78,8 +78,14 @@ object TargetCalculator {
     fun ageFrom(birthYear: Int, currentYear: Int): Int = currentYear - birthYear
 
     /** Default protein target: 1.6 g per kg of goal weight, rounded to the nearest 5 g. */
-    fun defaultProteinG(goalWeightKg: Double): Int =
-        (goalWeightKg * PROTEIN_G_PER_KG / PROTEIN_ROUNDING).roundToInt() * PROTEIN_ROUNDING
+    fun defaultProteinG(goalWeightKg: Double): Int = proteinG(goalWeightKg, PROTEIN_G_PER_KG)
+
+    /** [perKg] grams of protein per kg of [kg], rounded to the nearest 5 g (013 review PT-8: one rounding rule). */
+    internal fun proteinG(kg: Double, perKg: Double): Int =
+        (kg * perKg / PROTEIN_ROUNDING).roundToInt() * PROTEIN_ROUNDING
+
+    /** 013 FR-C02: a NEW profile starts at „יושבני“ — most people pick one level too high (D-102, PT-11). */
+    val DEFAULT_ACTIVITY: ActivityLevel = ActivityLevel.SEDENTARY
 
     /** Highest selectable pace (Constitution IV): 1% of body weight per week. */
     fun maxPaceKgPerWeek(weightKg: Double): Double = weightKg * MAX_WEEKLY_LOSS_FRACTION

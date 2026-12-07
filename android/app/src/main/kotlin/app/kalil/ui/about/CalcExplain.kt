@@ -70,8 +70,8 @@ object CalcExplain {
         val kg = weightKg ?: return null
         val initial = CurrentTarget.initial(profile, kg, today) ?: return null
         val live = history.filter { it.deletedAt == null && it.weekStart <= today }
-        // The maintenance in effect is the one CurrentTarget caps with: the latest live estimate, else the formula.
-        val cap = live.maxByOrNull { it.weekStart }?.estimatedTdee?.takeIf { it > 0 } ?: initial.tdeeKcal
+        // The maintenance in effect is the one CurrentTarget caps with (PT-2: one rule): learned, else the formula.
+        val cap = CurrentTarget.learnedMaintenance(history, today) ?: initial.tdeeKcal
         // "After learning from you" only once a weekly update really learned (not a "not enough data" row).
         val learned = cap.takeIf { live.any { app.kalil.target.Reason.parse(it.reason).first in LEARNED } }
         val target = CurrentTarget.kcal(profile, kg, today, history)
@@ -137,13 +137,14 @@ class AboutViewModel
     ) : ViewModel() {
         val calc: StateFlow<CalcExplainUi?> = combine(
             db.profileDao().observe(),
-            db.weightEntryDao().observeAll(),
+            db.weightEntryDao().observeLatest(),
+            db.weightEntryDao().observeFirstWrittenAt(),
             db.targetHistoryDao().observeAll(),
-        ) { profile, weights, history ->
-            val latest = weights.filter { it.deletedAt == null }.maxByOrNull { it.logicalDay }?.kg
+        ) { profile, latest, firstWrittenAt, history ->
             profile?.let {
-                val newPlan = app.kalil.target.PlanStart.of(clock, it, weights, history) != null
-                CalcExplain.of(it, latest, history, clock.today(), newPlan)
+                // R-11: day 0 follows the first weigh-in's write time (PlanStart), not the whole list (PT-3).
+                val newPlan = app.kalil.target.PlanStart.of(clock, it, firstWrittenAt, history) != null
+                CalcExplain.of(it, latest?.kg, history, clock.today(), newPlan)
             } ?: CalcExplain.example()
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null) // null = still reading
 

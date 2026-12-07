@@ -1,9 +1,9 @@
 package app.kalil.ui.about
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -56,6 +57,7 @@ import app.kalil.ui.components.KalilBubble
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.KalilWordmark
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.formatPace
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
@@ -63,8 +65,22 @@ import app.kalil.ui.theme.KalilTheme
 /** 013 FR-I01: the three pages of „על קליל“ (one More row, A-6). */
 enum class AboutPage { WHAT, CALC, BRAND }
 
-/** 013 FR-I01/I02: the sections of „איך קליל מחשב“; a „איך זה מחושב?“ link opens the page at its section. */
-enum class CalcSection { CALORIES, WEEKLY, PROTEIN, TREND, WATER_STEPS, BMI }
+/**
+ * 013 FR-I01/I02: the sections of „איך קליל מחשב“ with their heading, „למה?“ text and source (PT-5: one list, so a new
+ * section can't miss one); a „איך זה מחושב?“ link opens the page at its section.
+ */
+enum class CalcSection(
+    @StringRes val heading: Int,
+    @StringRes val why: Int,
+    @StringRes val source: Int,
+) {
+    CALORIES(R.string.calc_h_calories, R.string.calc_why_calories, R.string.calc_src_calories),
+    WEEKLY(R.string.calc_h_weekly, R.string.calc_why_weekly, R.string.calc_src_weekly),
+    PROTEIN(R.string.calc_h_protein, R.string.calc_why_protein, R.string.calc_src_protein),
+    TREND(R.string.calc_h_trend, R.string.calc_why_trend, R.string.calc_src_trend),
+    WATER_STEPS(R.string.calc_h_water_steps, R.string.calc_why_water_steps, R.string.calc_src_water_steps),
+    BMI(R.string.calc_h_bmi, R.string.calc_why_bmi, R.string.calc_src_bmi),
+}
 
 fun calcSectionTag(section: CalcSection) = "calc_${section.name.lowercase()}"
 
@@ -136,6 +152,9 @@ fun AboutScreen(
         },
     ) { padding ->
         val list = rememberLazyListState()
+        // T651 (QA 1.9.3): after process death the numbers load again — draw the page only with them, so it never
+        // shows a half page and the restored scroll position lands on the full list (never clamped to the intro).
+        if (page == AboutPage.CALC && calc == null) return@Scaffold
         // FR-I02: a link lands on its section (once; Back and rotation keep his own scroll).
         var landed by rememberSaveable { mutableStateOf(false) }
         val target = section?.takeIf { page == AboutPage.CALC && calc != null }
@@ -210,7 +229,9 @@ private const val CALC_HEADER_ITEMS = 1
 private fun LazyListScope.calcPage(calc: CalcExplainUi?) {
     item(key = "intro") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.calc_intro), style = MaterialTheme.typography.bodyLarge)
+            // DS-17 a: the example isn't "yours" — its intro stops after the first sentence.
+            val intro = if (calc?.example == true) R.string.calc_intro_example else R.string.calc_intro
+            Text(stringResource(intro), style = MaterialTheme.typography.bodyLarge)
             if (calc?.example == true) {
                 Text(
                     stringResource(R.string.calc_example),
@@ -242,7 +263,7 @@ private fun CalcCard(section: CalcSection, calc: CalcExplainUi) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(section.heading()),
+                stringResource(section.heading),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
@@ -259,42 +280,15 @@ private fun CalcCard(section: CalcSection, calc: CalcExplainUi) {
                 )
             }
             if (why) {
-                Text(stringResource(section.why()), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(section.why), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.calc_source, stringResource(section.source())),
+                    stringResource(R.string.calc_source, stringResource(section.source)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
-}
-
-private fun CalcSection.heading() = when (this) {
-    CalcSection.CALORIES -> R.string.calc_h_calories
-    CalcSection.WEEKLY -> R.string.calc_h_weekly
-    CalcSection.PROTEIN -> R.string.calc_h_protein
-    CalcSection.TREND -> R.string.calc_h_trend
-    CalcSection.WATER_STEPS -> R.string.calc_h_water_steps
-    CalcSection.BMI -> R.string.calc_h_bmi
-}
-
-private fun CalcSection.why() = when (this) {
-    CalcSection.CALORIES -> R.string.calc_why_calories
-    CalcSection.WEEKLY -> R.string.calc_why_weekly
-    CalcSection.PROTEIN -> R.string.calc_why_protein
-    CalcSection.TREND -> R.string.calc_why_trend
-    CalcSection.WATER_STEPS -> R.string.calc_why_water_steps
-    CalcSection.BMI -> R.string.calc_why_bmi
-}
-
-private fun CalcSection.source() = when (this) {
-    CalcSection.CALORIES -> R.string.calc_src_calories
-    CalcSection.WEEKLY -> R.string.calc_src_weekly
-    CalcSection.PROTEIN -> R.string.calc_src_protein
-    CalcSection.TREND -> R.string.calc_src_trend
-    CalcSection.WATER_STEPS -> R.string.calc_src_water_steps
-    CalcSection.BMI -> R.string.calc_src_bmi
 }
 
 /** A number of his, bidi-isolated (P7). */
@@ -312,7 +306,7 @@ private fun calcLines(section: CalcSection, c: CalcExplainUi): List<String> {
                 add(
                     stringResource(
                         R.string.calc_deficit,
-                        ltr(app.kalil.ui.today.formatKg(c.paceKgPerWeek)),
+                        ltr(formatPace(c.paceKgPerWeek)),
                         n(c.deficitKcal),
                     ),
                 )
@@ -359,16 +353,15 @@ private fun ActivityLevel.label() = when (this) {
     ActivityLevel.ACTIVE -> R.string.activity_active
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 private fun LazyListScope.brandPage() {
     item(key = "moods") {
-        // A-22: static (no float, no pulse), decorative — TalkBack skips them; no number on this page.
-        FlowRow(
-            Modifier.fillMaxWidth().testTag("about_moods"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        // A-22: static (no float, no pulse), decorative — TalkBack skips them; no number on this page. DS-8: MEDIUM
+        // (72 dp) so each face reads, in one row that scrolls sideways.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("about_moods"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BRAND_MOODS.forEach { KalilBubble(it, BubbleSize.SMALL, animate = false) }
+            BRAND_MOODS.forEach { KalilBubble(it, BubbleSize.MEDIUM, animate = false) }
         }
     }
     item(key = "body") {

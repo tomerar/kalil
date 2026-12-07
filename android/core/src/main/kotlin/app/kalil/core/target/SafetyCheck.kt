@@ -1,7 +1,5 @@
 package app.kalil.core.target
 
-import kotlin.math.roundToInt
-
 /**
  * 013 FR-C03: the answers to „האם משהו מאלה נכון לגבייך?“. In memory only — never stored, logged or sent (SC-C4).
  * [toString] names no answer (A-12), so a log line or a crash report built from state can't give one away.
@@ -82,10 +80,9 @@ object SafetyCheck {
     const val BF_MAX_PACE = 0.5
     const val BF_MIN_FLOOR = 1800
     const val KIDNEY_PROTEIN_G_PER_KG = 0.8
-    private const val PROTEIN_ROUNDING = 5
 
     fun kidneyProteinG(currentWeightKg: Double): Int =
-        (currentWeightKg * KIDNEY_PROTEIN_G_PER_KG / PROTEIN_ROUNDING).roundToInt() * PROTEIN_ROUNDING
+        TargetCalculator.proteinG(currentWeightKg, KIDNEY_PROTEIN_G_PER_KG)
 
     /**
      * In question order. [currentWeightKg] = the latest weigh-in (null = none yet), for the kidney protein;

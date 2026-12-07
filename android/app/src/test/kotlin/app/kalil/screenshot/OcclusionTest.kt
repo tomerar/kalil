@@ -62,6 +62,31 @@ class OcclusionTest {
         const val MIN_TEXT = 10
     }
 
+    /**
+     * BUG-128 (design review DS-3): on an empty day the outlined „לסגור את היום“ ran under the FAB — part of a target
+     * hidden, two actions in one corner. The footer now keeps out of the FAB's lane.
+     */
+    private fun footerClearOfFab(hebrew: Boolean) {
+        RuntimeEnvironment.setQualifiers("+" + if (hebrew) "iw" else "en")
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.emptyDay) } }
+        compose.waitForIdle()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val fab = compose.onNode(
+            androidx.compose.ui.test.hasContentDescription(ctx.getString(app.kalil.R.string.capture_open_menu)),
+        ).fetchSemanticsNode().boundsInRoot
+        val footer = compose.onNode(
+            androidx.compose.ui.test.hasText(ctx.getString(app.kalil.R.string.close_day_open_footer)) and
+                androidx.compose.ui.test.hasClickAction(),
+        ).fetchSemanticsNode().boundsInRoot
+        assertWithMessage(
+            "„Close the day“ $footer under the FAB $fab (he=$hebrew)",
+        ).that(footer.overlaps(fab)).isFalse()
+    }
+
+    @Test fun `BUG-128 DS-3 empty day - the close-day button never shares the FAB lane, en`() = footerClearOfFab(false)
+
+    @Test fun `BUG-128 DS-3 empty day - the close-day button never shares the FAB lane, he`() = footerClearOfFab(true)
+
     @Test fun `F12_E2 F15_E2 Today en 100`() = check(false, 1f)
 
     @Test fun `F12_E2 F15_E2 Today en 200`() = check(false, 2f)

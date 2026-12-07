@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +36,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -52,8 +52,8 @@ import app.kalil.core.target.ProfileSnapshot
 import app.kalil.core.target.SafetyAnswer
 import app.kalil.core.target.SafetyOffer
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.formatPace
 import app.kalil.ui.components.isolate
-import java.text.NumberFormat
 
 /** What the check's buttons do (the screen itself holds no state — SC-C4). */
 class SafetyActions(
@@ -197,7 +197,7 @@ private fun ColumnScope.Result(state: SafetyUiState, actions: SafetyActions) {
 @Composable
 private fun ColumnScope.Applied(state: SafetyUiState, actions: SafetyActions) {
     Text(
-        stringResource(R.string.day_saved),
+        stringResource(R.string.safety_applied_title), // DS-13: what changed, not "saved" after "nothing is saved"
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.semantics {
             heading()
@@ -282,25 +282,18 @@ private fun Changes(before: ProfileSnapshot, after: ProfileSnapshot) {
         if (manual != null && after.manualTargetKcal == null) {
             Text(stringResource(R.string.safety_manual_off, isolate(formatNumber(manual))), style = style)
         }
+        // DS-13: one row format, "label: before → after", each change kept on one line.
         if (before.paceKgPerWeek != after.paceKgPerWeek) {
             Text(
-                stringResource(
-                    R.string.setup_pace,
-                    stringResource(R.string.proposal_from_to, pace(before.paceKgPerWeek), pace(after.paceKgPerWeek)),
-                ),
+                stringResource(R.string.safety_row_pace, change(pace(before.paceKgPerWeek), pace(after.paceKgPerWeek))),
                 style = style,
             )
         }
         if (before.floorKcal != after.floorKcal) {
-            Text(stringResource(R.string.setup_floor_title), style = MaterialTheme.typography.labelLarge)
             Text(
                 stringResource(
-                    R.string.setup_floor_value,
-                    stringResource(
-                        R.string.proposal_from_to,
-                        formatNumber(before.floorKcal),
-                        formatNumber(after.floorKcal),
-                    ),
+                    R.string.safety_row_floor,
+                    change(formatNumber(before.floorKcal), formatNumber(after.floorKcal)),
                 ),
                 style = style,
             )
@@ -308,18 +301,19 @@ private fun Changes(before: ProfileSnapshot, after: ProfileSnapshot) {
         if (before.proteinG != after.proteinG) {
             Text(
                 stringResource(
-                    R.string.today_protein,
-                    stringResource(
-                        R.string.proposal_from_to,
-                        formatNumber(before.proteinG),
-                        formatNumber(after.proteinG),
-                    ),
+                    R.string.safety_row_protein,
+                    change(formatNumber(before.proteinG), formatNumber(after.proteinG)),
                 ),
                 style = style,
             )
         }
     }
 }
+
+/** „a ← b“ as one unbreakable run (no-break spaces around the arrow). */
+@Composable
+private fun change(from: String, to: String): String =
+    stringResource(R.string.proposal_from_to, from, to).replace(' ', '\u00A0')
 
 /** A 56 dp checkbox row; the whole row toggles and TalkBack reads it as one checkbox. */
 @Composable
@@ -347,10 +341,7 @@ private fun offerText(offer: SafetyOffer.Change): String = when (offer) {
 }
 
 @Composable
-private fun pace(kg: Double): String {
-    val nf = NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).apply { maximumFractionDigits = 2 }
-    return isolate(nf.format(kg))
-}
+private fun pace(kg: Double): String = isolate(formatPace(kg))
 
 private fun offerOf(offer: SafetyOffer.Change): SafetyAnswer? = when (offer) {
     SafetyOffer.ToMaintenance -> SafetyAnswer.PREGNANT
@@ -387,16 +378,23 @@ fun SafetyCard(onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = M
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag(SAFETY_CARD_TAG),
     ) {
-        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.safety_card),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp),
-            )
-            IconButton(onClick = onDismiss) {
-                Icon(Icons.Rounded.Close, stringResource(R.string.action_dismiss), Modifier.size(20.dp))
+        Column(Modifier.padding(start = 16.dp, bottom = 12.dp, end = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.safety_card),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f).padding(top = 12.dp),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, stringResource(R.string.action_dismiss), Modifier.size(20.dp))
+                }
             }
+            // DS-7: a visible way in (tonal — Today has no filled primary, C5).
+            FilledTonalButton(
+                onClick = onOpen,
+                modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp).testTag(SAFETY_CARD_START_TAG),
+            ) { Text(stringResource(R.string.safety_card_start)) }
         }
     }
 }
@@ -404,4 +402,5 @@ fun SafetyCard(onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = M
 const val SAFETY_TAG = "safety_check"
 const val SAFETY_CHANGES_TAG = "safety_changes"
 const val SAFETY_CARD_TAG = "safety_card"
+const val SAFETY_CARD_START_TAG = "safety_card_start"
 const val SAFETY_FAILED_TAG = "safety_failed"

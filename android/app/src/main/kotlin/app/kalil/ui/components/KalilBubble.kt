@@ -4,9 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,13 +22,26 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -145,8 +160,13 @@ fun KalilBubble(
         }
     }
     val glow = kind == BubbleKind.GLOW
+    val painter = painterResource(kind.drawable)
+    // DS-2 (brand README): on a light surface the cream bubble gets a 1 dp ink outline at 12 % — drawn here, never
+    // baked into the art. The outline follows the picture's own edge (its alpha), so props are outlined too.
+    val outline = MaterialTheme.colorScheme.surface.luminance() > LIGHT_SURFACE
+    val ink = app.kalil.ui.theme.BrandInk
     Image(
-        painter = painterResource(kind.drawable),
+        painter = painter,
         contentDescription = contentDescription,
         modifier = modifier
             .size(size.size)
@@ -159,7 +179,8 @@ fun KalilBubble(
                 val angle = 2 * PI * phase
                 translationY = (-sin(angle) * FLOAT_FRACTION * size.size.toPx()).toFloat()
                 if (glow) alpha = (1 - GLOW_DEPTH * (1 - cos(angle)) / 2).toFloat()
-            },
+            }
+            .then(if (outline) Modifier.bubbleOutline(painter, ink) else Modifier),
     )
 }
 
@@ -186,20 +207,60 @@ fun KalilWordmark(modifier: Modifier = Modifier) {
 }
 
 /**
- * 013 A-3, A-20 (design-system §Q): a screen title with its SMALL companion at the start side — area headers and
- * Settings places. Without a bubble it is the plain title.
+ * 013 A-3, A-20 (design-system §Q): a title with its companion at the start side — area headers and Settings places
+ * (SMALL), the close-day and photo sheets (MEDIUM, a [heading]; review PT-10: one row for all). Without a bubble it is
+ * the plain title.
  */
 @Composable
-fun BubbleTitle(title: String, bubble: BubbleKind?) {
+fun BubbleTitle(
+    title: String,
+    bubble: BubbleKind?,
+    modifier: Modifier = Modifier,
+    size: BubbleSize = BubbleSize.SMALL,
+    style: TextStyle = LocalTextStyle.current,
+    heading: Boolean = false,
+) {
+    val text: @Composable () -> Unit = {
+        Text(title, style = style, modifier = if (heading) Modifier.semantics { heading() } else Modifier)
+    }
     if (bubble == null) {
-        Text(title)
+        Box(modifier) { text() }
         return
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        KalilBubble(bubble, BubbleSize.SMALL)
-        Text(title)
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        KalilBubble(bubble, size)
+        text()
     }
 }
+
+/**
+ * DS-2: the picture's silhouette in [ink], offset 1 dp in eight directions and composited once at 12 % behind the art —
+ * a 1 dp outline that never darkens where the copies overlap.
+ */
+private fun Modifier.bubbleOutline(painter: Painter, ink: Color): Modifier = drawWithContent {
+    val w = OUTLINE_WIDTH.toPx()
+    val tint = ColorFilter.tint(ink, BlendMode.SrcIn)
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(Rect(Offset.Zero, size).inflate(w), Paint().apply { alpha = OUTLINE_ALPHA })
+        for (i in 0 until OUTLINE_STEPS) {
+            val a = 2 * PI * i / OUTLINE_STEPS
+            translate((cos(a) * w).toFloat(), (sin(a) * w).toFloat()) {
+                with(painter) { draw(this@drawWithContent.size, colorFilter = tint) }
+            }
+        }
+        canvas.restore()
+    }
+    drawContent()
+}
+
+private val OUTLINE_WIDTH = 1.dp
+private const val OUTLINE_ALPHA = 0.12f
+private const val OUTLINE_STEPS = 8
+private const val LIGHT_SURFACE = 0.5f
 
 private const val CYCLE_MILLIS = 3_000L
 private const val FLOAT_FRACTION = 0.02 // ±2 % of the bubble's size

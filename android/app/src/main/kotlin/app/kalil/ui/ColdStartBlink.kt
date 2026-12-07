@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -95,7 +96,12 @@ fun AfterColdStartBlink(content: @Composable () -> Unit) {
 
 /** The splash's own look (ink, the adaptive icon in its circle), drawn by Compose — see [ColdStartBlink]. */
 @Composable
-fun ColdStartBlinkOverlay(onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun ColdStartBlinkOverlay(
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The icon's background; a test passes the public app's (unit tests run on the debug resources, DS-12). */
+    background: Painter = painterResource(R.mipmap.ic_launcher_background),
+) {
     var step by remember { mutableIntStateOf(0) } // 0 open, 1 closed, 2 open, 3 fading
     val done by rememberUpdatedState(onDone)
     val fade by animateFloatAsState(
@@ -121,7 +127,7 @@ fun ColdStartBlinkOverlay(onDone: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         // The platform splash masks the 108 dp adaptive icon into a 160 dp circle: the whole canvas is 240 dp.
         Box(Modifier.size(ICON_CIRCLE).clip(CircleShape), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.mipmap.ic_launcher_background), null, Modifier.requiredSize(ICON_CANVAS))
+            Image(background, null, Modifier.requiredSize(ICON_CANVAS))
             val frame = if (step == 1) R.mipmap.ic_launcher_foreground_blink else R.mipmap.ic_launcher_foreground
             Image(
                 painterResource(frame),

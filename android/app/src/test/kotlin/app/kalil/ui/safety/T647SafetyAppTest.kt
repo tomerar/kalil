@@ -134,7 +134,7 @@ class T647SafetyAppTest {
     @Test
     fun `F75_E3 SCC4_bundle F75_I1 the home card, no answer in the Bundle, a process death restarts the check clean`() {
         val before = runBlocking { db.profileDao().get() }
-        waitFor("A quick check before we go on (30 seconds)")
+        waitFor("A 30-second safety check for your target") // DS-7
         compose.onNode(hasTestTag(SAFETY_CARD_TAG)).performClick()
         waitFor("Does any of these apply to you?")
         compose.onNodeWithText("None of these").assertIsOn() // the default
@@ -176,7 +176,7 @@ class T647SafetyAppTest {
 
     @Test
     fun `A-32 the card's ✕ puts it away for good`() {
-        waitFor("A quick check before we go on (30 seconds)")
+        waitFor("A 30-second safety check for your target") // DS-7
         compose.onNode(hasContentDescription("Dismiss") and hasAnyAncestor(hasTestTag(SAFETY_CARD_TAG))).performClick()
         compose.waitUntil(WAIT_MS) { runBlocking { local.safetyCheckDone() } }
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(SAFETY_CARD_TAG)).fetchSemanticsNodes().isEmpty() }

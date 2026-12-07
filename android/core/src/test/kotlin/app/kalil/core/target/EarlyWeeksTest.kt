@@ -136,6 +136,6 @@ class EarlyWeeksTest {
 
     @Test
     fun `F74_U1 FR-C02 new profiles start at SEDENTARY - the one default`() {
-        assertThat(Onboarding.DEFAULT_ACTIVITY).isEqualTo(ActivityLevel.SEDENTARY)
+        assertThat(TargetCalculator.DEFAULT_ACTIVITY).isEqualTo(ActivityLevel.SEDENTARY)
     }
 }
