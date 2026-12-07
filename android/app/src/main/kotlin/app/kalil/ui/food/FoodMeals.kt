@@ -80,13 +80,6 @@ internal fun Meal(
 ) {
     val context = LocalContext.current
     val undo = app.kalil.ui.changes.LocalUndoAction.current.forArea(app.kalil.core.journal.Area.FOOD)
-    val range = if (section.startMin != null &&
-        section.endMin != null
-    ) {
-        "${hhmm(section.startMin)}–${hhmm(section.endMin)}"
-    } else {
-        ""
-    }
     // 014 T673 (FR-V21, A-34): the meal now (today, open, nothing logged) is the timeline's now card — „צלם לאחר כך“,
     // „כרגיל · N“ and „+ הוסף“ in its body. Claude stays on the FAB's long-press and in Add.
     val nowCard = isNowCard(section, locked, pastDay, aheadDay, rows.selecting)
@@ -94,7 +87,8 @@ internal fun Meal(
     val addToMeal = { onCapture(CaptureMethod.FAVORITE, section.slot) }
     MealSlotSection(
         title = stringResource(slotName(section.slot)),
-        timeRange = range,
+        // 014 T673: on the timeline the rail shows the meal's time; the heading keeps the name (never cut at 200 %).
+        timeRange = "",
         kcal = section.kcal,
         state = if (locked) {
             MealSlotState.LOGGED
@@ -110,6 +104,7 @@ internal fun Meal(
             }
         },
         badge = if (nowCard) ({ NowChip() }) else null,
+        laterInline = true,
         now = {
             NowActions(
                 section.slot,
@@ -137,7 +132,9 @@ internal fun Meal(
                     usual.ui?.chips.orEmpty().drop(if (firstUsual != null) 1 else 0),
                     usual,
                     snap = rows.actions.onSnapNow.takeIf {
-                        !nowCard && !pastDay && !aheadDay &&
+                        !nowCard &&
+                            !pastDay &&
+                            !aheadDay &&
                             (section.state == SlotState.NOW || section.state == SlotState.MISSED)
                     },
                 )
@@ -418,7 +415,11 @@ internal fun isNowCard(
     pastDay: Boolean,
     aheadDay: Boolean,
     selecting: Boolean,
-): Boolean = section.state == SlotState.NOW && section.entries.isEmpty() && !locked && !pastDay && !aheadDay &&
+): Boolean = section.state == SlotState.NOW &&
+    section.entries.isEmpty() &&
+    !locked &&
+    !pastDay &&
+    !aheadDay &&
     !selecting
 
 /**
@@ -484,12 +485,13 @@ internal fun UsualFoodChip(
     val dontSuggest = stringResource(R.string.add_food_dont_suggest)
     var menu by remember { mutableStateOf(false) }
     val shape = if (asButton) CircleShape else androidx.compose.material3.AssistChipDefaults.shape
+    val fill = if (asButton) app.kalil.ui.theme.KalilTheme.area.food.track else MaterialTheme.colorScheme.surface
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             // An assist chip's look (32 dp, outlined) with a long-press: AssistChip has no onLongClick.
             Surface(
                 shape = shape,
-                color = if (asButton) app.kalil.ui.theme.KalilTheme.area.food.track else MaterialTheme.colorScheme.surface,
+                color = fill,
                 border = if (asButton) {
                     null
                 } else {

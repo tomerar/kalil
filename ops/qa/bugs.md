@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-142 A later meal's card cut the rail's dot while selecting — S4 — status: verified
+Flow: F39 / FR-V21 (shape: edge — selection mode)  ·  Build: 1.9.4 T673 (golden review of `today_selection_*`)
+Steps: Food at lunchtime; long-press a breakfast row (selection mode).
+Expected: each meal on the timeline keeps its time, a whole dot and its line; nothing opens Add while selecting.
+Actual: selection hides the later card's „+“, so the one-row card was 38 dp — the rail's 12 dp dot was cut at its
+bottom — and a tap on the card still opened Add.
+Fix: a later card is at least 56 dp (`MealTimeline` `LATER_MIN`), and its tap is off while selecting. Evidence:
+`T673FoodTimelineTest` „BUG-142 while selecting …“ red (card height < 56) → green; goldens `today_selection_*`.
 ### BUG-141 The chart's Hebrew day label read „יום יום ב׳“ — S3 — status: verified
 Flow: F81 / FR-G05, FR-G07 (shape: i18n — Hebrew)  ·  Build: 1.9.4 T670 (golden review of the full view)
 Steps: Hebrew; select a day on the chart, or open the full view's table.
@@ -10,6 +18,7 @@ Actual: %1$s got the short weekday name, which in Hebrew is already „יום ב
 Fix: `readoutWeekday` gives Hebrew the day's letter (narrow name), other languages the short name. Evidence:
 `T670ChartFullTest` „BUG-141 Hebrew - a day row reads one day word“ red („but was: יום יום ב׳ · 7.12“) → green; goldens
 `chart_full_*_he_*`.
+
 
 ### BUG-140 The chart's value axis rounded a 0.25 step („90.2“ for 90.25, „90.8“ for 90.75) — S3 — status: verified
 Flow: F81 / FR-G01 (shape: edge — a narrow weight range)  ·  Build: 1.9.4 T670 (golden review of the full view)

@@ -137,7 +137,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - **Every 1.9.3 key keeps its order** (spec FR-V20 table), `safety_card` included. CoachMark 2 gets the key `coach_fab`; `coach_1…3` stay.
   - **Hero behaviours:** ring tap → the Calories full view at „איך נקבע היעד“; long-press → `DayTimelineSheet`; the Food part keeps „Opens Food“, „Add food“, the per-meal line and „פתח מחדש“ (SC-H3 selectors).
   - All states from ux-flows §1, with screenshots.
-- [ ] **T673 Food timeline** (Amendments A-13) (FR-V21; ux-flows §2).
+- [x] **T673 Food timeline** (Amendments A-13) (FR-V21; ux-flows §2).
   - `MealTimeline` with the logged, now, later and closed states.
   - The day row with swipe + ‹ ›, and the 24 dp header gap.
   - Item rows unchanged; no swipe delete (the D-89 test stays green).

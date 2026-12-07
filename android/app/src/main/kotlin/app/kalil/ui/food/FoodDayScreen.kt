@@ -1,5 +1,6 @@
 package app.kalil.ui.food
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -264,7 +264,7 @@ fun FoodDayScreen(
                     MealTimeline(
                         time = section.startMin?.let { hhmm(it) }.orEmpty(),
                         kind = kind,
-                        onLaterTap = { capture(CaptureMethod.FAVORITE, section.slot) }.takeIf { !ahead },
+                        onLaterTap = { capture(CaptureMethod.FAVORITE, section.slot) }.takeIf { !ahead && !selecting },
                         laterLabel = stringResource(R.string.add_to_meal_cd, stringResource(slotName(section.slot))),
                     ) {
                         Meal(
@@ -479,8 +479,8 @@ private fun dayLabel(state: TodayUiState): String = when (state.dayOffset) {
 
 /**
  * 014 T673 (FR-V21, ux §2): the day summary — „1,130“ (20/800, the food text tone) „מתוך 1,950 קק״ל“, the day with
- * ‹ › (48 each) at the end, and an 8 dp macro bar by grams (protein · carbs · fat, 2 dp gaps). A horizontal swipe on the
- * card changes the day (FR-H21, P5: the arrows do the same); rows never react to a sideways gesture (FR-H50). TalkBack
+ * ‹ › (48 each) at the end, and an 8 dp macro bar by grams (protein · carbs · fat, 2 dp gaps). A horizontal swipe on
+ * the card changes the day (FR-H21, P5: so do the arrows); rows never react to a sideways gesture (FR-H50). TalkBack
  * reads one sentence for the numbers („היום · 1,130 קק״ל“, then the target) and the bar's grams; the arrows are their
  * own buttons. In Sick / Break (and with no target) the target is left out, as on Today.
  */

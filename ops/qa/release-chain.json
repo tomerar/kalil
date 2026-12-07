@@ -266,7 +266,8 @@
  {
   "release": "1.9.4",
   "task": "T673",
-  "status": "todo"
+  "status": "done",
+  "evidence": "MealTimeline + now card (A-34) + day summary; T673FoodTimelineTest 7; 52 goldens; verify 2695/0 failed; tap tests green"
  },
  {
   "release": "1.9.4",

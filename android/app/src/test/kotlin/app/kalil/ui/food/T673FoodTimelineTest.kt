@@ -96,6 +96,25 @@ class T673FoodTimelineTest {
     }
 
     @Test
+    fun `BUG-142 while selecting a later card keeps its height for the rail's dot and opens nothing`() {
+        compose.setContent {
+            KalilTheme {
+                FoodDayScreen(
+                    TodaySamples.lunchtime,
+                    onCapture = { m, s -> captured += m to s },
+                    selection = setOf("e1"),
+                )
+            }
+        }
+        val dinner = hasTestTag(LATER_CARD_TAG) and hasAnyDescendant(hasText("Dinner", substring = true))
+        scrollTo(dinner)
+        val card = compose.onNode(dinner).getUnclippedBoundsInRoot()
+        // Without its „+“ (selection hides it) the one-row card was 38 dp and cut the rail's dot.
+        assertThat((card.bottom - card.top).value).isAtLeast(56f)
+        assertThat(compose.onNode(dinner).fetchSemanticsNode().config.contains(SemanticsActions.OnClick)).isFalse()
+    }
+
+    @Test
     fun `A-35 every item row of a six-item meal is visible - no more fold in Food`() {
         val six = (1..6).map { ItemUi("x$it", "Food $it", 100, 2, 10, 3, grams = 50.0) }
         val state = TodaySamples.itemRows.copy(

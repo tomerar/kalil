@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -85,7 +86,7 @@ private fun Rail(time: String, kind: TimelineKind) {
     val scale = LocalDensity.current.fontScale
     // The time grows at most 1.3× (the ring caption's cap), so „08:00“ stays inside the rail at 200 %.
     val size = (TIME_SP * scale.coerceIn(1f, TIME_CAP) / scale).sp
-    val track = KalilTheme.area.food.track
+    val track = MaterialTheme.colorScheme.outlineVariant
     Column(
         Modifier.fillMaxSize().testTag(RAIL_TAG).clearAndSetSemantics {},
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -151,7 +152,7 @@ private fun MealCard(
     if (kind == TimelineKind.LATER) {
         val dash = colors.outlineVariant
         Box(
-            Modifier.fillMaxWidth().testTag(LATER_CARD_TAG).clip(CardShape)
+            Modifier.fillMaxWidth().heightIn(min = LATER_MIN).testTag(LATER_CARD_TAG).clip(CardShape)
                 .then(
                     if (onLaterTap != null) {
                         Modifier.clickable(role = Role.Button, onClickLabel = laterLabel, onClick = onLaterTap)
@@ -171,17 +172,22 @@ private fun MealCard(
                             ),
                         )
                     }
-                }
-                .padding(vertical = 4.dp),
+                },
+            contentAlignment = Alignment.CenterStart,
         ) { content() }
         return
     }
+    val card = raisedSurface()
     Surface(
         shape = CardShape,
-        color = raisedSurface(),
+        color = card,
         border = if (kind == TimelineKind.NOW) BorderStroke(2.dp, colors.primary) else null,
         modifier = Modifier.fillMaxWidth().testTag(if (kind == TimelineKind.NOW) NOW_CARD_TAG else MEAL_CARD_TAG),
-    ) { Box(Modifier.padding(vertical = 6.dp)) { content() } }
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.components.LocalEntryRowColor provides card) {
+            Box(Modifier.padding(vertical = 6.dp)) { content() }
+        }
+    }
 }
 
 /** The „עכשיו“ chip beside the now meal's name (mint, like the FAB). */
@@ -213,6 +219,9 @@ const val PULSE_MILLIS = 2_000L
 private const val PULSE_ALPHA = 0.8f
 private val PULSE_GROW = 8.dp
 private val RAIL_GAP = 8.dp
+
+/** A later card is one 48 dp target at least, with room for the rail's time and dot. */
+private val LATER_MIN = 56.dp
 private const val TIME_SP = 12f
 private const val TIME_CAP = 1.3f
 private const val LARGE_FONT = 1.3f

@@ -2009,3 +2009,15 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     (the section's first element; the target cards are built per week below it). The ring's TalkBack click label reads
     „איך נקבע היעד“ (`full_how_target`, was „פתח התקדמות“). (a) As built. (b) Land on the first week's card.
     — status: assumed (a), to confirm.
+26. **The now card's „צלם“ reads „צלם לאחר כך“ (T673, A-34).** A-34 makes the now meal's „צלם“ the D-71 capture; the
+    button shows its own words „צלם לאחר כך“ (`snap_later`, TalkBack `snap_later_cd`), not the mockup's bare „צלם“, so it is
+    never mistaken for „צלם ב-Claude“. (a) As built. (b) The short „צלם“ with the same TalkBack label.
+    — status: assumed (a), to confirm.
+27. **Food's meal headings drop the window range (T673, ux §2).** The rail shows the meal's start time; the heading keeps
+    the name only (at 200 % the range was cut, „08:00–09:3“). The windows stay in Settings › My day. (a) As built.
+    (b) Keep the range under the name. — status: assumed (a), to confirm.
+28. **A later meal keeps its small „+“ (T673, F6).** A tap anywhere on the dashed card opens Add for that meal; the
+    „+“ (TalkBack „הוסף לארוחת ערב“) stays as its second way (P8). (a) As built. (b) The card only.
+    — status: assumed (a), to confirm.
+29. **Food's opening stagger and the day-change slide (T673, ux §2 motion) are left to T683** (transitions map); T673
+    builds the now dot's pulse. (a) As built. (b) Build them in T673. — status: assumed (a), to confirm.

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.ui.theme.KalilTheme
 
-/** 014 T673 (FR-V21): NOW = the open meal with nothing logged yet — its body is the caller's [MealSlotSection] `now` row. */
+/** 014 T673 (FR-V21): NOW = the open meal with nothing logged yet; its body is the `now` row. */
 enum class MealSlotState { LOGGED, MISSED, UPCOMING, NOW }
 
 /**
@@ -50,9 +50,12 @@ fun MealSlotSection(
     badge: (@Composable () -> Unit)? = null,
     /** 014 T673 (FR-V21): the now meal's actions, its body in [MealSlotState.NOW]. */
     now: (@Composable () -> Unit)? = null,
+    /** 014 T673 (FR-V21): a later meal on the timeline says „בהמשך“ on its heading's line (one compact row). */
+    laterInline: Boolean = false,
     entries: @Composable () -> Unit = {},
 ) {
     val dim = state == MealSlotState.UPCOMING
+    val inline = laterInline && dim
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(
@@ -70,10 +73,11 @@ fun MealSlotSection(
         ) {
             headerStart?.invoke()
             MealHeading(title, timeRange, kcal, dim, Modifier.weight(1f))
+            if (inline) LaterText(Modifier.padding(start = 8.dp))
             badge?.invoke()
             headerEnd?.invoke()
         }
-        MealBody(state, onSnap, snapLabel, now ?: {}, entries)
+        if (!inline) MealBody(state, onSnap, snapLabel, now ?: {}, entries)
         footer?.invoke()
     }
 }
@@ -123,15 +127,20 @@ private fun MealBody(
             MealSlotState.LOGGED -> entries()
             MealSlotState.NOW -> now()
             MealSlotState.MISSED -> MissedLine(onSnap, snapLabel)
-            MealSlotState.UPCOMING -> Text(
-                stringResource(R.string.meal_later),
-                style = MaterialTheme.typography.bodyMedium,
-                // 013 review DS-9 (BUG-129): full onSurfaceVariant — 4.5:1 on every surface (was 3.8:1 at 70 %).
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            MealSlotState.UPCOMING -> LaterText(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
     }
+}
+
+@Composable
+private fun LaterText(modifier: Modifier) {
+    Text(
+        stringResource(R.string.meal_later),
+        style = MaterialTheme.typography.bodyMedium,
+        // 013 review DS-9 (BUG-129): full onSurfaceVariant — 4.5:1 on every surface (was 3.8:1 at 70 %).
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 /**
