@@ -1997,3 +1997,15 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 22. **The Weight area's own ⤢ (T670).** The full view opens from Progress's weight chart and „איך נקבע היעד“; the
     Weight area's chart keeps no ⤢ until T676 rebuilds that area. (a) As built. (b) Wire it now. — status: assumed
     (a), to confirm.
+23. **The hero's per-meal line (T672, A-35, copy `hero_meals_left`).** The Food part keeps the 1.9.3 per-meal line
+    („בוקר 520 · צהריים —“, the SC-H3 selector) under „אכלת … מתוך …“; the mockup's „3 ארוחות נשארו“ (`hero_meals_left`)
+    and a „עוד N“ fold are not added (FR-V20 names the per-meal line). (a) As built. (b) Replace the line with
+    „N ארוחות נשארו“ (new plural with the Hebrew two form, A-13; the SC-H3 selector moves). — status: assumed (a), to confirm.
+24. **The next step's buttons (T672, ux §1).** The card is ink (dark: mint); „צלם“ and the single-action buttons are
+    filled with mint, „כרגיל · N“ and „רשום ארוחת …“ have the 2 dp outline, „משהו אחר“ is a text button — the 1.9.3
+    buttons in their 1.9.3 order (the mockup puts „צלם“ first). (a) As built. (b) „צלם“ first at the start side.
+    — status: assumed (a), to confirm.
+25. **Where the ring lands (T672, A-15).** The RING shared element lands on the „איך נקבע היעד“ heading of the full view
+    (the section's first element; the target cards are built per week below it). The ring's TalkBack click label reads
+    „איך נקבע היעד“ (`full_how_target`, was „פתח התקדמות“). (a) As built. (b) Land on the first week's card.
+    — status: assumed (a), to confirm.

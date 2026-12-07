@@ -91,8 +91,9 @@ internal fun HeroSection(
     // The fasting hero falls back to the rings when the fast ended while Today was open (never an empty box).
     val ringCard = hero == Hero.RING ||
         (hero == Hero.FASTING && state.fasting !is FastState.Fasting && state.fasting !is FastState.KitchenClosed)
-    // 014 T672 (FR-V20, ux §1): the rings in the brightest card; the fasting hero in the fasting container (its own
-    // area's colours, FR-V01); CALM as it was. The Food part is the ring card's footer, else its own card under the hero.
+    // 014 T672 (FR-V20, ux §1): the rings in the brightest card; the fasting hero in the fasting container (its
+    // own area's colours, FR-V01); CALM as it was. The Food part is the ring card's footer, else its own card
+    // under the hero.
     val fastingCard = hero == Hero.FASTING && !ringCard
     val large = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     val area = KalilTheme.area.fasting

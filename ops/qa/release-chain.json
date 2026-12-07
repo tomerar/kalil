@@ -260,7 +260,8 @@
  {
   "release": "1.9.4",
   "task": "T672",
-  "status": "todo"
+  "status": "done",
+  "evidence": "938600ac+final; T672TodayTest 5 + TodayStatesScreenshotTest 24 goldens; 136 goldens; verify 2689/0 failed; lint/detekt/ktlint/core green"
  },
  {
   "release": "1.9.4",

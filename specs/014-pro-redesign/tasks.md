@@ -132,7 +132,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The change bar is unchanged. Under reduce-motion, only the change bar shows.
 
 ## Phase 3 — screens
-- [ ] **T672 Today** (Amendments A-1…A-4, A-13, A-15, A-19…A-21) (FR-V20; ux-flows §1).
+- [x] **T672 Today** (Amendments A-1…A-4, A-13, A-15, A-19…A-21) (FR-V20; ux-flows §1).
   - The header, the hero by `TodayLayoutPolicy.Hero` (RING → `RingCluster` + `CalcLink`; FASTING → `FastingSplitHero`/`FastingCard`; CALM unchanged), the restyled `NextActionCard`, and the 2×2 tiles with their actions.
   - **Every 1.9.3 key keeps its order** (spec FR-V20 table), `safety_card` included. CoachMark 2 gets the key `coach_fab`; `coach_1…3` stay.
   - **Hero behaviours:** ring tap → the Calories full view at „איך נקבע היעד“; long-press → `DayTimelineSheet`; the Food part keeps „Opens Food“, „Add food“, the per-meal line and „פתח מחדש“ (SC-H3 selectors).
