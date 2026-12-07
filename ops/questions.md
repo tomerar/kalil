@@ -1843,4 +1843,19 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     value). — status: assumed (a), to confirm.
 25. **„איך זה מחושב?“ in Settings › „היעד שלי“ (T647, A-15).** The button is wired by T648 (its page does not exist yet);
     until then only „בדיקת בטיחות“ shows there. `safety_title` is `safety_check_title` in the app (the backup's safety
-    copies already own `safety_title`). (a) As built. — status: assumed (a), to confirm.
+    copies already own `safety_title`). (a) As built. — status: assumed (a), to confirm. *T648: now wired and shown
+    in Settings › „היעד שלי“ (opens „איך קליל מחשב“ at daily calories).*
+26. **„על קליל“ layout (T648, FR-I01, A-6).** More › „על קליל“ opens page 1 „מה זה קליל“ (WELCOME + wordmark + tagline +
+    the A-7 text), then two rows „איך קליל מחשב“ and „על המותג“ that open pages 2 and 3, then the existing About content
+    unchanged (its own heading „אודות“, version, What's new, crash share, credits, diagnostics). (a) As built. (b) Three
+    tabs on one screen. — status: assumed (a), to confirm.
+27. **The calc page's extra words (T648, copy.md §2).** copy.md had no section headings, no „למה?“ texts and no sources, so
+    T648 added `calc_h_*`, `calc_why_*`, `calc_src_*` and `calc_bmi`, written from `docs/nutrition-method.md` §1–§5 (short
+    citations, e.g. „Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS)“; no dietitian claim). „השבועיים
+    הראשונים…“ (calc_early) shows in the weekly section for everyone as information; „אחרי שלמד ממך: כ-…“ only once a
+    weekly update really learned (a "not enough data" row alone never counts). Before setup the page shows an example
+    person (90 kg, 180 cm, 35, „פעיל קלות“, goal 80, 0.5 kg a week), marked „דוגמה“. (a) As built. (b) Reword. —
+    status: assumed (a), to confirm.
+28. **Where the links sit (T648, FR-I02).** Today: one „איך זה מחושב?“ under the ring and protein line (not while Sick/
+    Break rest the targets); Progress › targets: under the „יעדים“ title (opens the weekly learning); Settings › „היעד
+    שלי“: beside „בדיקת בטיחות“ (opens daily calories). (a) As built. (b) Other places. — status: assumed (a), to confirm.

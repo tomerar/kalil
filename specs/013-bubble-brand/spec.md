@@ -98,7 +98,7 @@ One line in the update card:
 
 ### FR-I01 „על קליל“ in More (one entry, three pages)
 1. **„מה זה קליל“:** what the app does in five short lines, what it never does (no ads, no account, your data stays on your phone), the tagline, and the bubble WELCOME.
-2. **„איך קליל מחשבת“:** each number the app shows, in plain words, each with a „למה?“ expander and its source.
+2. **„איך קליל מחשב“:** each number the app shows, in plain words, each with a „למה?“ expander and its source.
    - **The numbers covered:** daily calories (BMR → activity → deficit → safe floor → never above maintenance), the weekly learning (adaptive), protein, the trend line, water, steps, and the BMI note.
    - **Where the text comes from:** copy.md §2, which is generated from `docs/nutrition-method.md`.
    - **Live numbers:** each section shows **the user's own current numbers** (read-only), using the same `:core` functions as the app. The page never computes anything on its own.
@@ -106,7 +106,7 @@ One line in the update card:
    - **What the app may claim:** it never says „מאושר ע״י דיאטנים“ until a licensed clinical dietitian has signed the review in `docs/nutrition-method.md` › Review (owner item; R74).
 3. **„על המותג“:** why the name, why the bubble, and the colours. Four short lines and the bubble's moods in a row (decorative).
 
-### FR-I02 Links into „איך קליל מחשבת“
+### FR-I02 Links into „איך קליל מחשב“
 Each target number (Today's calorie line, Progress › target change explanation, Settings › target) gets a small „איך זה מחושב?“ link that opens page 2 at its section.
 - These are existing places only.
 - The link is a text button, 48 dp tall, not an icon.

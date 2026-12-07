@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -123,6 +124,8 @@ fun TodayRoute(
     onCravingOpen: () -> Unit = {},
     /** 013 FR-C03 (A-32): the one-time safety card opens the check. */
     onOpenSafetyCheck: () -> Unit = {},
+    /** 013 FR-I02: „איך זה מחושב?“ under the calorie line → „איך קליל מחשב“; null = not shown. */
+    onHowCalculated: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var calendarSheet by rememberSaveable { mutableStateOf(false) }
@@ -357,6 +360,7 @@ fun TodayRoute(
                 null
             },
             sleepLine = sleepMinutes?.let { m -> { SleepLineCard(m, onDismiss = sleepVm::dismiss) } },
+            onHowCalculated = onHowCalculated,
         )
     }
     celebrate.playing?.let { m ->
@@ -530,6 +534,8 @@ fun TodayScreen(
     sleepLine: (@Composable () -> Unit)? = null,
     /** 013 FR-C03 (A-32): the one-time „בדיקה קצרה לפני שממשיכים“ card; null = none. */
     safetyCard: (@Composable () -> Unit)? = null,
+    /** 013 FR-I02: the calorie line's „איך זה מחושב?“; null = not shown (previews, tests). */
+    onHowCalculated: (() -> Unit)? = null,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -650,6 +656,10 @@ fun TodayScreen(
                         // 009 FR-RX21: under the ring, outside its click (each chip is its own TalkBack stop).
                         LocalMedHero.current?.let { h ->
                             h.gap?.let { ProteinGapChips(it, h.onChip, Modifier.padding(horizontal = 16.dp)) }
+                        }
+                        // 013 FR-I02: under the calorie line, outside the ring's click; none while targets rest (CALM).
+                        if (onHowCalculated != null && plan.hero != app.kalil.core.layout.Hero.CALM) {
+                            CalcLink(onHowCalculated, Modifier.align(Alignment.CenterHorizontally))
                         }
                     }
                 }
@@ -1028,6 +1038,17 @@ private fun LifeModeChip(state: TodayUiState, onOpenLifeMode: () -> Unit, modifi
         modifier = modifier.semantics { contentDescription = cd },
     )
 }
+
+/** 013 FR-I02: the „איך זה מחושב?“ text button (48 dp, never an icon) — Today, Progress and Settings › „היעד שלי“. */
+@Composable
+internal fun CalcLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp).testTag(CALC_LINK_TAG),
+    ) { Text(stringResource(R.string.calc_link)) }
+}
+
+internal const val CALC_LINK_TAG = "calc_link"
 
 @Composable
 private fun Hero(state: TodayUiState, onPending: (() -> Unit)? = null) {

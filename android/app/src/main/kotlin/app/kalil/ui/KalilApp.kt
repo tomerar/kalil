@@ -522,6 +522,11 @@ fun KalilApp(
                                                 navController.navigate(app.kalil.ui.navigation.SafetyCheckDest)
                                             }
                                         },
+                                        onHowCalculated = {
+                                            home.ifFront {
+                                                navController.openCalc(app.kalil.ui.about.CalcSection.CALORIES)
+                                            }
+                                        },
                                         onOpenSection = { s ->
                                             home.ifFront { navController.navigate(SettingsRoute(s.name)) }
                                         },
@@ -740,6 +745,7 @@ fun KalilApp(
                             ProgressRoute(
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
+                                onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
                             )
                         }
                     }
@@ -772,6 +778,20 @@ fun KalilApp(
                             onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
                             onOpenChanges = { openChanges(null, null) },
                             onOpenSafetyCheck = { navController.navigate(app.kalil.ui.navigation.SafetyCheckDest) },
+                            onOpenHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.CALORIES) },
+                        )
+                    }
+                    // 013 FR-I01/I02: „על קליל“ — three pages; the links open page 2 at their section.
+                    composable<app.kalil.ui.navigation.AboutDest> { entry ->
+                        val dest = entry.toRoute<app.kalil.ui.navigation.AboutDest>()
+                        app.kalil.ui.about.AboutRoute(
+                            page = app.kalil.ui.about.AboutPage.entries.firstOrNull { it.name == dest.page }
+                                ?: app.kalil.ui.about.AboutPage.WHAT,
+                            section = app.kalil.ui.about.CalcSection.entries.firstOrNull { it.name == dest.section },
+                            actions = app.kalil.ui.about.AboutActions(
+                                onBack = { navController.popBackStack() },
+                                onOpenPage = { navController.navigate(app.kalil.ui.navigation.AboutDest(it.name)) },
+                            ),
                         )
                     }
                     composable<app.kalil.ui.navigation.SafetyCheckDest> {
@@ -896,6 +916,12 @@ private fun NavHostController.openClaude() {
     navigate(ClaudeRoute) { launchSingleTop = true }
 }
 
+/** 013 FR-I02: a „איך זה מחושב?“ link opens „איך קליל מחשב“ at [section]; Back returns to the link's screen. */
+private fun NavHostController.openCalc(section: app.kalil.ui.about.CalcSection) =
+    navigate(app.kalil.ui.navigation.AboutDest(app.kalil.ui.about.AboutPage.CALC.name, section.name)) {
+        launchSingleTop = true
+    }
+
 /** 011 T612 (ux §8): a More row opens its place on top of More. */
 private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, openChanges: () -> Unit) {
     val section = app.kalil.ui.navigation.SettingsSection.MY_DAY.name // „צום“: fasting is under „היום שלי“
@@ -910,7 +936,7 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
         app.kalil.ui.more.MoreItem.DELETED -> navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
         app.kalil.ui.more.MoreItem.MY_FOODS -> navigate(MyFoodsDest())
         app.kalil.ui.more.MoreItem.SETTINGS -> navigate(SettingsRoute())
-        app.kalil.ui.more.MoreItem.ABOUT -> Unit // shown in place by MoreRoute
+        app.kalil.ui.more.MoreItem.ABOUT -> navigate(app.kalil.ui.navigation.AboutDest())
     }
 }
 

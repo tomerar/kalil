@@ -146,8 +146,8 @@
  {
   "release": "1.9.3",
   "task": "T648 about pages",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "About (3 pages) + 3 links + MethodConstantsTest SC-C3 + A-25 ban; T648AboutTest 14, placement +6, CopyLint +2"
  },
  {
   "release": "1.9.3",

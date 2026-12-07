@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.RestorePage
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WaterDrop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,13 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,7 +86,7 @@ private fun MoreItem.label(): Int = when (this) {
     MoreItem.DELETED -> R.string.more_recently_deleted
     MoreItem.MY_FOODS -> R.string.more_my_foods
     MoreItem.SETTINGS -> R.string.more_settings
-    MoreItem.ABOUT -> R.string.more_about
+    MoreItem.ABOUT -> R.string.about_row
 }
 
 private fun MoreItem.icon(): ImageVector = when (this) {
@@ -145,19 +140,11 @@ private fun MoreRow(item: MoreItem, unread: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The More tab with its data; About opens in place (Settings › About's content, T093). */
+/** The More tab with its data; 013 A-6: About opens „על קליל“ (AboutDest) like every other row. */
 @Composable
 fun MoreRoute(claudeVisible: Boolean, onOpen: (MoreItem) -> Unit, viewModel: MoreViewModel = hiltViewModel()) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    var about by rememberSaveable { mutableStateOf(false) }
-    MoreScreen(ui.copy(claude = claudeVisible)) { if (it == MoreItem.ABOUT) about = true else onOpen(it) }
-    if (about) {
-        AlertDialog(
-            onDismissRequest = { about = false },
-            confirmButton = { TextButton(onClick = { about = false }) { Text(stringResource(R.string.whats_new_ok)) } },
-            text = { app.kalil.ui.settings.AboutSection() },
-        )
-    }
+    MoreScreen(ui.copy(claude = claudeVisible), onOpen)
 }
 
 @HiltViewModel

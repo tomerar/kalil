@@ -2,7 +2,7 @@
 
 **Status:** written by the architect, 2026-12-05, for 013 / v1.9.3.
 - **Not yet reviewed by a licensed clinical dietitian.** Until the Review section below is signed, the app may say only „מבוסס על הנחיות מקצועיות“ (based on professional guidelines), never „מאושר ע״י דיאטנים“ (R74).
-- **Single source:** this file is the source for the in-app page „איך קליל מחשבת“ (013 FR-I01), and its Constants table is checked against the code by a test (013 SC-C3).
+- **Single source:** this file is the source for the in-app page „איך קליל מחשב“ (013 FR-I01; Kalil is masculine, A-30), and its Constants table is checked against the code by a test (013 SC-C3).
 - **Medical stance:** Kalil is a self-tracking tool for healthy adults. It does not diagnose or treat anything, and it is not a diet plan.
 
 ## 1. Daily calories: the starting target
@@ -20,17 +20,20 @@
    - 1,000 kcal/day.
    - Why: a 500–750 kcal/day deficit and about 0.5–1 kg/week is the range in the AHA/ACC/TOS adult obesity guideline. The 1 %-of-body-weight cap protects smaller people.
    - Source: Jensen MD et al., 2013 AHA/ACC/TOS Guideline, *Circulation* 2014;129(25 Suppl 2):S102–38.
-4. **Safety floor:** the target is never below the floor.
-   - The floor is max(1,200, BMR) rounded to 50 kcal. It can be changed in Settings between 1,000 and 3,000, with a warning under 1,200.
+4. **Safety floor:** the target is not set below the floor — except in the one case of point 5.
+   - For a **new** profile the floor is max(1,200, BMR) rounded to 50 kcal. A stored floor is never changed by the app (an older profile may hold 1,500). It can be changed in Settings between 1,000 and 3,000, in steps of 50, with a warning under 1,200.
    - Why: the same guideline's typical diets are 1,200–1,500 kcal/day for women and 1,500–1,800 for men. Eating under one's own BMR is not advised without supervision.
 5. **Never above maintenance:** while losing weight, the target is never higher than maintenance (D-91, Constitution 1.3.1).
+   - One rule decides: target = min(max(raw, floor), maintenance).
+   - So maintenance can sit **below** the floor. Then the target is maintenance (below the floor), and the app says so kindly: "your floor is at or above what keeps your weight, so your target is maintenance".
 
 ## 2. The weekly learning (adaptive expenditure)
 Equations can be off by 10 % or more, so once a week Kalil checks itself against reality.
 - **Data:** it uses the last 21 days of food logged on *complete* days and the change in the smoothed weight trend.
+- **Rest days:** days lived in Sick, Travel or Break mode are left out; they never change the target.
 - **Formula:** observed expenditure = average intake − (trend change × 7,700 ÷ days).
 - **Smoothing:** new estimate = 0.7 × previous + 0.3 × observed.
-- **Limit:** the target moves at most 150 kcal per week. The deficit cap and the floor always apply again.
+- **Limit:** the target usually moves at most 150 kcal per week. The one exception: when that limit would make the deficit bigger than the safe pace, the pace wins and the target rises further (reason PACE). The deficit cap, the floor and the maintenance rule always apply again.
 - **When it runs:** only with ≥ 14 days of history, ≥ 10 complete days in the last 14, and weigh-ins at least 7 days apart.
 - **Since 1.9.3, the first 14 days after the plan starts are ignored.**
   - Why: early loss is mostly water and glycogen, which would make expenditure look higher than it is.
@@ -44,7 +47,8 @@ Daily weight jumps with water, salt and the scale.
 - **Status:** this is a practical smoothing method, not a clinical one.
 
 ## 4. Protein
-- **The target:** 1.6 g per kg of *goal* weight, rounded to 5 g.
+- **The starting rule:** 1.6 g per kg of *goal* weight, rounded to 5 g, set once when the profile is made.
+- **The target in use is the stored one:** it is not recomputed when the goal changes; he can change it, and the safety check's kidney offer changes it. The page shows the stored value and, when it differs, the starting rule.
 - **Why:** during a calorie deficit, 1.2–1.6 g/kg/day helps keep lean mass and fullness.
   - Sources: Leidy HJ et al., *Am J Clin Nutr* 2015;101:1320S–1329S. Morton RW et al., *Br J Sports Med* 2018;52:376–84.
 - **Kidney disease:** this target is not suitable. The safety check offers 0.8 g/kg (013 FR-C03).
@@ -71,35 +75,44 @@ Daily weight jumps with water, salt and the scale.
 ## Constants (checked against the code by a test — keep in sync)
 | name | value | where |
 |---|---|---|
-| Mifflin kg factor | 10.0 | `TargetCalculator.KG` |
-| Mifflin cm factor | 6.25 | `TargetCalculator.CM` |
-| Mifflin age factor | 5.0 | `TargetCalculator.AGE` |
-| Mifflin male constant | 5.0 | `TargetCalculator.MALE` |
-| Mifflin female constant | -161.0 | `TargetCalculator.FEMALE` |
+| Mifflin kg factor | 10.0 | `Bmr.KG` |
+| Mifflin cm factor | 6.25 | `Bmr.CM` |
+| Mifflin age factor | 5.0 | `Bmr.AGE` |
+| Mifflin male constant | 5.0 | `Bmr.MALE` |
+| Mifflin female constant | -161.0 | `Bmr.FEMALE` |
 | kcal per kg | 7700.0 | `TargetCalculator.KCAL_PER_KG` |
 | max deficit kcal/day | 1000.0 | `TargetCalculator.MAX_DEFICIT_KCAL` |
 | max weekly loss fraction | 0.01 | `TargetCalculator.MAX_WEEKLY_LOSS_FRACTION` |
 | protein g/kg goal weight | 1.6 | `TargetCalculator.PROTEIN_G_PER_KG` |
+| protein rounding g | 5 | `TargetCalculator.PROTEIN_ROUNDING` |
 | min default floor kcal | 1200 | `SafeTarget.MIN_DEFAULT_FLOOR` |
 | floor range | 1000–3000 | `SafeTarget.FLOOR_MIN`, `SafeTarget.FLOOR_MAX` |
+| floor step kcal | 50 | `SafeTarget.FLOOR_STEP` |
+| floor warning below kcal | 1200 | `SafeTarget.FLOOR_WARN_BELOW` |
 | adaptive window days | 21 | `AdaptiveTdee.WINDOW_DAYS` |
 | adaptive min history days | 14 | `AdaptiveTdee.MIN_HISTORY_DAYS` |
+| adaptive recent days | 14 | `AdaptiveTdee.RECENT_DAYS` |
 | adaptive min complete of last 14 | 10 | `AdaptiveTdee.MIN_COMPLETE_RECENT` |
+| adaptive min weigh-in span days | 7 | `AdaptiveTdee.MIN_SPAN_DAYS` |
 | adaptive max weekly change kcal | 150 | `AdaptiveTdee.MAX_WEEKLY_CHANGE` |
 | adaptive smoothing keep/new | 0.7 / 0.3 | `AdaptiveTdee.KEEP`, `AdaptiveTdee.NEW` |
 | early weeks skipped (days) | 14 | `AdaptiveTdee.EARLY_SKIP_DAYS` (new in 1.9.3) |
+| first update not before day | 28 | `AdaptiveTdee.EARLY_WEEKS_DAYS` (new in 1.9.3) |
 | trend alpha | 0.1 | `WeightTrend.ALPHA` |
 | trend outlier kg | 2.0 | `WeightTrend.OUTLIER_KG` |
 | underweight BMI | 18.5 | `GoalCheck.HEALTHY_BMI_MIN` |
 | adult age | 18 | `GoalCheck.ADULT_AGE` |
-| activity factors | 1.2 / 1.375 / 1.55 / 1.725 | `ActivityLevel` |
-| kidney protein g/kg | 0.8 | `SafetyCheck.KIDNEY_PROTEIN_G_PER_KG` (new) |
-| breastfeeding max pace / min floor | 0.5 / 1800 | `SafetyCheck` (new) |
+| activity factors | 1.2 / 1.375 / 1.55 / 1.725 | `ActivityLevel.SEDENTARY`, `ActivityLevel.LIGHT`, `ActivityLevel.MODERATE`, `ActivityLevel.ACTIVE` |
+| kidney protein g/kg | 0.8 | `SafetyCheck.KIDNEY_PROTEIN_G_PER_KG` (new in 1.9.3) |
+| breastfeeding max pace / min floor | 0.5 / 1800 | `SafetyCheck.BF_MAX_PACE`, `SafetyCheck.BF_MIN_FLOOR` (new in 1.9.3) |
 
-Private constants that the test must read become `internal` (no behaviour change).
+How the test reads this table (`MethodConstantsTest` in `:core`, 013 SC-C3, A-23): every row's `where` names one or more
+constants in backticks; a value cell with several values is split on `–` or ` / ` in the order of the `where` list.
+Every row must name a constant the test knows, and every constant the test knows must have a row — drift either way
+fails the build. Private constants that the test must read are `internal` (no behaviour change).
 
 ## Review (owner item)
 - **Reviewer:** licensed clinical dietitian (דיאטנית קלינית), name, licence number and date.
-- **Scope:** §1–§6 and the in-app text of „איך קליל מחשבת“ (013 copy.md §2).
+- **Scope:** §1–§6 and the in-app text of „איך קליל מחשב“ (013 copy.md §2).
 - **Outcome:** ☐ approved as is · ☐ approved with changes (listed here) · ☐ not approved.
 - **Until this is signed:** the app's wording stays „מבוסס על הנחיות מקצועיות“.

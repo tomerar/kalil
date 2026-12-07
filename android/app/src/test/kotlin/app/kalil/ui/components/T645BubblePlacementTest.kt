@@ -59,7 +59,7 @@ import org.robolectric.annotation.Config
  * 013 T645 SC-B3 (P16, D-100, placement-map.md, A-3, A-4, A-13, A-16…A-21, A-36): walks every placement of the map
  * at 100 % and 200 % text. Each screen shows exactly the bubble the map gives it (or none), and no calorie, weight,
  * protein or BMI text sits in the bubble's row or within 48 dp of it. Medication screens and celebrations show none.
- * (About comes with T648, which adds its own rows here; T647 added the safety check, A-36.)
+ * (T648 added About, rows 21–23 with the A-22 mood row; T647 added the safety check, A-36.)
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -473,6 +473,34 @@ class T645BubblePlacementTest(private val fontScale: Float) {
             hasEntries = true,
             windowSlots = setOf(app.kalil.core.model.MealSlot.LUNCH),
         )
+    }
+
+    // --- 013 T648 About (placement-map rows 21–23, A-6, A-22) ---
+
+    @Test fun `row 21 About - What Kalil is - WELCOME, and the About content below it has none`() {
+        show {
+            app.kalil.ui.about.AboutScreen(app.kalil.ui.about.AboutPage.WHAT, null) {
+                app.kalil.ui.settings.DataCredits()
+            }
+        }
+        assertPlaced(BubbleKind.WELCOME)
+    }
+
+    @Test fun `row 22 About - How Kalil calculates - none (his numbers)`() {
+        val calc = app.kalil.ui.about.CalcExplain.example()
+        show { app.kalil.ui.about.AboutScreen(app.kalil.ui.about.AboutPage.CALC, calc) }
+        assertPlaced(null)
+        assertThat(bannedTexts()).isNotEmpty() // the page is full of kcal — exactly why it has no bubble
+    }
+
+    @Test fun `row 23 A-22 About - the brand - the eight moods in one static row, no number on the page`() {
+        show { app.kalil.ui.about.AboutScreen(app.kalil.ui.about.AboutPage.BRAND, null) }
+        assertWithMessage("the one exception: the eight moods").that(bubbles.map { it.kind() })
+            .containsExactlyElementsIn(app.kalil.ui.about.BRAND_MOODS).inOrder()
+        assertThat(bannedTexts()).isEmpty()
+        val top = bubbles.minOf { it.boundsInRoot.top }
+        assertWithMessage("one row at 100 %").that(bubbles.all { it.boundsInRoot.top == top } || fontScale > 1f)
+            .isTrue()
     }
 
     // --- 013 T647 A-36: the safety check and its home card are plain health screens ---

@@ -18,11 +18,11 @@ enum class Mode { LOSS, MAINTENANCE }
 enum class Limit { PACE, ONE_PERCENT, MAX_DEFICIT, FLOOR, MANUAL, NONE }
 
 object Bmr {
-    private const val KG = 10.0
-    private const val CM = 6.25
-    private const val AGE = 5.0
-    private const val MALE = 5.0
-    private const val FEMALE = -161.0
+    internal const val KG = 10.0
+    internal const val CM = 6.25
+    internal const val AGE = 5.0
+    internal const val MALE = 5.0
+    internal const val FEMALE = -161.0
 
     /** Mifflin-St Jeor resting energy (kcal/day). */
     fun mifflinStJeor(sex: Sex, weightKg: Double, heightCm: Double, age: Int): Double =
@@ -71,9 +71,9 @@ object TargetCalculator {
     const val MAX_WEIGHT_KG = 350.0
     private const val MAX_AGE = 120
 
-    private const val PROTEIN_G_PER_KG = 1.6
+    internal const val PROTEIN_G_PER_KG = 1.6
     private const val FLOAT_EPSILON = 1e-9
-    private const val PROTEIN_ROUNDING = 5
+    internal const val PROTEIN_ROUNDING = 5
 
     fun ageFrom(birthYear: Int, currentYear: Int): Int = currentYear - birthYear
 

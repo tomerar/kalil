@@ -374,4 +374,78 @@ class CopyLintTest {
             }
         }
     }
+
+    /**
+     * 013 T648 FR-I01 (copy.md §1–§2, A-7, A-10, A-26, A-30): About and „איך קליל מחשב“ are copy.md word for word in
+     * both languages; `{x}` values become `%n$s` in their order; `calc_early` lives as `reason_early_weeks` (T646).
+     */
+    @Test
+    fun `T648 FR-I01 A-7 A-10 A-26 A-30 the about pages are copy_md word for word`() {
+        val name = Regex("""name="([^"]+)"""")
+
+        fun strings(dir: String) = values(dir).associate { (attrs, text) ->
+            // A literal % is %% in a string with values (aapt formats it).
+            name.find(attrs)?.groupValues?.get(1).orEmpty() to
+                text.replace("\\'", "'").replace("\\\"", "\"").replace("%%", "%")
+        }
+        val row = Regex("""^\| (\w+) \| (.+?) \| (.+?) \|$""")
+        val copy = File("../../specs/013-bubble-brand/copy.md").readLines().mapNotNull { row.find(it) }
+            .associate { it.groupValues[1] to (it.groupValues[2] to it.groupValues[3]) }
+        val placeholder = Regex("""\{(\w+)\}""")
+
+        fun positional(text: String): String {
+            var n = 0
+            return placeholder.replace(text) { "%${++n}\$s" }
+        }
+        val en = strings("values")
+        val he = strings("values-iw")
+        val keys = copy.keys.filter { it.startsWith("about_") || it.startsWith("calc_") }
+        assertThat(
+            keys,
+        ).containsAtLeast("about_row", "calc_title", "calc_at_maintenance", "calc_learned", "calc_disclaimer")
+        keys.forEach { source ->
+            val key = if (source == "calc_early") "reason_early_weeks" else source
+            val (hebrew, english) = copy.getValue(source)
+            assertWithMessage("he $key").that(he[key]).isEqualTo(positional(hebrew))
+            assertWithMessage("en $key").that(en[key]).isEqualTo(positional(english))
+        }
+        // A-30: Kalil is masculine; A-7: the data leaves only if he connects Claude himself.
+        assertThat(he["calc_title"]).isEqualTo("איך קליל מחשב")
+        assertThat(he["about_what_body"]).contains("ויוצאים מהם רק אם חיברת את Claude בעצמך")
+        assertThat(he.values.filter { it.contains("קליל מחשבת") }).isEmpty()
+    }
+
+    /**
+     * 013 T648 A-25 (R74, D-101): the app never claims dietitian approval until a licensed clinical dietitian signs the
+     * Review in docs/nutrition-method.md — every string, every array item (What's new too) and the 013 copy.md. The
+     * disclaimer ("talk to a doctor or dietitian") is not a claim.
+     */
+    @Test
+    fun `T648 A-25 no dietitian approval claim in any string or in copy_md`() {
+        val banned = listOf(
+            "מאושר ע״י",
+            "מאושר ע\"י",
+            "מאושר ע'י",
+            "מאושר על ידי",
+            "באישור דיאטנ",
+            "approved by",
+            "dietitian-approved",
+            "dietitian approved",
+            "endorsed by",
+        )
+
+        fun claims(text: String) = banned.any { text.contains(it, ignoreCase = true) }
+        val strings = (values("values") + values("values-iw")).map { it.second.replace("\\\"", "\"") }
+        val copy = File("../../specs/013-bubble-brand/copy.md").readLines()
+        assertWithMessage("strings that claim dietitian approval").that(strings.filter(::claims)).isEmpty()
+        assertWithMessage("013 copy.md lines that claim dietitian approval").that(copy.filter(::claims)).isEmpty()
+        // The rule catches every spelling, and the disclaimer stays allowed.
+        assertThat(listOf("מאושר ע״י דיאטנים", "Dietitian-Approved", "APPROVED BY a dietitian").all(::claims)).isTrue()
+        assertThat(
+            strings,
+        ).contains(
+            "Based on published professional guidelines. Not medical advice; " +
+                "with a medical condition, talk to a doctor or dietitian.",
+        )
+    }
 }

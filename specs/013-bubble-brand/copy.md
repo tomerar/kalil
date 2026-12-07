@@ -15,26 +15,52 @@ These rules come from P1–P16:
 | whats_new_193 | לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב. | Kalil has a new face, and now explains how it calculates. |
 | about_row | על קליל | About Kalil |
 | about_what_title | מה זה קליל | What Kalil is |
-| about_what_body | קליל עוזר לך לרשום מה אכלת בכמה שניות, לראות את המגמה ולא את הקפיצות, ולהתקדם בקצב בטוח. בלי פרסומות, בלי חשבון — הנתונים שלך נשארים בטלפון ובגיבוי שלך. קליל לא שופט, לא מתקן אותך ולא נותן דיאטה. | Kalil helps you log what you ate in seconds, see the trend instead of the jumps, and move at a safe pace. No ads, no account — your data stays on your phone and in your own backup. Kalil doesn't judge, scold, or give you a diet. |
+| about_what_body | קליל עוזר לך לרשום מה אכלת בכמה שניות, לראות את המגמה ולא את הקפיצות, ולהתקדם בקצב בטוח. בלי פרסומות, בלי חשבון — הנתונים שלך נשארים בטלפון ובגיבוי שלך, ויוצאים מהם רק אם חיברת את Claude בעצמך. קליל לא שופט, לא מתקן אותך ולא נותן דיאטה. | Kalil helps you log what you ate in seconds, see the trend instead of the jumps, and move at a safe pace. No ads, no account — your data stays on your phone and in your own backup, and leaves only if you connect Claude yourself. Kalil doesn't judge, scold, or give you a diet. |
 | about_brand_title | על המותג | About the brand |
-| about_brand_body | „קליל“ — כי זו המטרה: להרגיש קל יותר, בלי להיות רעב/ה. הבועה היא חבר/ה שקט/ה: היא שמחה איתך, אף פעם לא כועסת, ונעלמת כשיש מספרים על המסך. ירוק כהה, קרם ומנטה הם של קליל; כל שאר הצבעים שייכים לנתונים שלך. | "Kalil" means light in Hebrew — that's the goal: to feel lighter without being hungry. The bubble is a quiet friend: happy with you, never angry, and it steps aside when numbers are on screen. Ink green, cream and mint are Kalil's; every other colour belongs to your data. |
+| about_brand_body | „קליל“ — כי זו המטרה: להרגיש קל יותר, בלי להיות רעב/ה. הבועה היא חבר/ה שקט/ה: היא שמחה איתך, אף פעם לא כועסת, ולא יושבת ליד מספרים. ירוק כהה, קרם ומנטה הם של קליל; כל שאר הצבעים שייכים לנתונים שלך. | "Kalil" means light in Hebrew — that's the goal: to feel lighter without being hungry. The bubble is a quiet friend: happy with you, never angry, and never sits next to a number. Ink green, cream and mint are Kalil's; every other colour belongs to your data. |
 
-## 2. „איך קליל מחשבת“ (source: docs/nutrition-method.md)
+## 2. „איך קליל מחשב“ (source: docs/nutrition-method.md; A-10, A-30)
+Section headings (`calc_h_*`), the „למה?“ texts (`calc_why_*`), the sources (`calc_src_*`) and `calc_bmi` were added by T648
+from `docs/nutrition-method.md` §1–§5 (FR-I01: each section has a „למה?“ expander and its source).
+
 | key | he | en |
 |---|---|---|
-| calc_title | איך קליל מחשבת | How Kalil calculates |
+| calc_title | איך קליל מחשב | How Kalil calculates |
 | calc_intro | כל מספר באפליקציה מגיע מנוסחה מוכרת. הנה שלך. | Every number in the app comes from a known formula. Here are yours. |
 | calc_bmr | מנוחה: הגוף שלך שורף כ-{bmr} קלוריות ביום במנוחה (נוסחת Mifflin-St Jeor). | At rest: your body burns about {bmr} calories a day (Mifflin-St Jeor equation). |
 | calc_activity | עם הפעילות שבחרת („{level}“): כ-{maint} ביום. זה מה ששומר על המשקל. | With the activity you chose ("{level}"): about {maint} a day. That keeps your weight stable. |
 | calc_deficit | כדי לרדת בקצב של {pace} ק״ג בשבוע: פחות {deficit} ביום. הגרעון אף פעם לא עולה על 1% ממשקל הגוף בשבוע או 1,000 ביום. | To lose {pace} kg a week: {deficit} less a day. The deficit never exceeds 1% of body weight a week or 1,000 a day. |
 | calc_floor | רצפת בטיחות: היעד לא יורד מתחת ל-{floor}. | Safety floor: the target never goes below {floor}. |
+| calc_at_maintenance | הרצפה שלך גבוהה או שווה למה ששומר על המשקל, אז היעד הוא שמירה: {maint}. | Your floor is at or above what keeps your weight, so your target is maintenance: {maint}. |
 | calc_target | היעד שלך היום: {target}. | Your target today: {target}. |
 | calc_manual | קבעת יעד ידני: {target}. קליל לא משנה אותו. | You set a manual target: {target}. Kalil doesn't change it. |
-| calc_weekly | פעם בשבוע קליל בודק את עצמו: לפי מה שאכלת בימים מלאים ולפי מגמת המשקל, הוא מתקן את היעד — עד 150 קלוריות בשבוע. | Once a week Kalil checks itself: from what you ate on complete days and your weight trend, it adjusts the target — at most 150 calories a week. |
+| calc_weekly | פעם בשבוע קליל בודק את עצמו: לפי מה שאכלת בימים מלאים ולפי מגמת המשקל, הוא מתקן את היעד — בדרך כלל עד 150 קלוריות בשבוע; מהר יותר רק כדי לשמור על קצב בטוח. | Once a week Kalil checks itself: from what you ate on complete days and your weight trend, it adjusts the target — usually at most 150 calories a week; faster only to keep the pace safe. |
+| calc_learned | אחרי שלמד ממך: כ-{estimate} ביום שומרים על המשקל. | After learning from you: about {estimate} a day keeps your weight stable. |
+| calc_rest_days | ימי מחלה, נסיעה והפסקה לא משנים את היעד. | Sick, travel and break days never change the target. |
 | calc_early | בשבועיים הראשונים רוב הירידה היא מים. קליל מתחיל ללמוד ממך מהשבוע השלישי. | In the first two weeks most of the loss is water. Kalil starts learning from you in week three. |
 | calc_trend | קו המגמה מחליק את הקפיצות של המשקל היומי (מים, מלח, המשקל עצמו). | The trend line smooths daily jumps (water, salt, the scale itself). |
 | calc_protein | חלבון: {protein} גרם ביום — 1.6 גרם לכל ק״ג ממשקל היעד, כדי לשמור על שריר ושובע. | Protein: {protein} g a day — 1.6 g per kg of goal weight, to keep muscle and fullness. |
+| calc_protein_set | יעד החלבון שלך: {protein} גרם ביום. כלל ההתחלה הוא 1.6 גרם לכל ק״ג ממשקל היעד. | Your protein target: {protein} g a day. The starting rule is 1.6 g per kg of goal weight. |
 | calc_water_steps | מים: {water} מ״ל · צעדים: {steps}. שניהם ניתנים לשינוי בהגדרות. | Water: {water} ml · Steps: {steps}. Both can be changed in Settings. |
+| calc_bmi | יעד מתחת ל-BMI 18.5 מקבל אזהרה עדינה, ומתחת לגיל 18 מוצגת הערה. | A goal under BMI 18.5 gets a gentle warning, and under 18 years of age the app shows a note. |
+| calc_h_calories | קלוריות ביום | Daily calories |
+| calc_h_weekly | הלמידה השבועית | The weekly learning |
+| calc_h_protein | חלבון | Protein |
+| calc_h_trend | קו המגמה | The trend line |
+| calc_h_water_steps | מים וצעדים | Water and steps |
+| calc_h_bmi | הערת BMI | BMI note |
+| calc_why_calories | נוסחת המנוחה קרובה בטווח של כ-10% למדידה אצל רוב האנשים, לא אצל כולם. ההנחיות למבוגרים ממליצות על גרעון של בין 500 ל-750 ביום, כחצי ק״ג עד ק״ג בשבוע; התקרה של 1% ממשקל הגוף שומרת על אנשים קטנים יותר. | The resting equation is within about 10 percent of measured values for most people, but not all. The adult guideline advises a deficit of 500 to 750 a day, about half a kilo to a kilo a week; the cap at 1 percent of body weight protects smaller people. |
+| calc_why_weekly | נוסחאות יכולות להיות רחוקות ב-10% ויותר מהמציאות, אז פעם בשבוע קליל בודק את עצמו מולה. בהתחלה רוב הירידה היא מים וגליקוגן, ולכן קליל לא לומד ממנה. | Equations can be off by 10 percent or more, so once a week Kalil checks itself against reality. Early loss is mostly water and glycogen, so Kalil doesn't learn from it. |
+| calc_why_protein | בזמן גרעון קלורי, בין 1.2 ל-1.6 גרם לק״ג ביום עוזרים לשמור על השריר ועל השובע. במחלת כליות היעד הזה לא מתאים. | During a calorie deficit, 1.2 to 1.6 g per kg a day helps keep muscle and fullness. With kidney disease this target is not suitable. |
+| calc_why_trend | ממוצע נע שזוכר כ-10 ימים. שקילה שרחוקה יותר מ-2 ק״ג מהמגמה נשארת בצד, אלא אם הקלדת אותה בעצמך. | A moving average with about a 10-day memory. A weigh-in more than 2 kg from the trend is set aside unless you typed it yourself. |
+| calc_why_water_steps | הכמות המומלצת של מים לנשים היא 2 ליטר ביום ולגברים 2.5 ליטר, כולל מה שבאוכל. התועלת של צעדים מתייצבת בין 6,000 ל-10,000 ביום, לפי הגיל. | The advised total water is 2 litres a day for women and 2.5 for men, food included. The benefit of steps levels off between 6,000 and 10,000 a day, depending on age. |
+| calc_why_bmi | BMI הוא כלי גס, אבל מתחת ל-18.5 נחשב תת-משקל אצל מבוגרים. | BMI is a rough tool, but under 18.5 counts as underweight in adults. |
+| calc_src_calories | Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS) | Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS) |
+| calc_src_weekly | Hall 2011 (Lancet) | Hall 2011 (Lancet) |
+| calc_src_protein | Leidy 2015; Morton 2018; KDIGO 2020 | Leidy 2015; Morton 2018; KDIGO 2020 |
+| calc_src_trend | שיטת החלקה מעשית, לא קלינית | A practical smoothing method, not a clinical one |
+| calc_src_water_steps | EFSA 2010; Paluch 2022 (Lancet Public Health) | EFSA 2010; Paluch 2022 (Lancet Public Health) |
+| calc_src_bmi | WHO | WHO |
 | calc_why | למה? | Why? |
 | calc_source | מקור: {citation} | Source: {citation} |
 | calc_disclaimer | מבוסס על הנחיות מקצועיות מפורסמות. זו לא המלצה רפואית; במצב רפואי — היוועצ/י ברופא/ה או בדיאטנ/ית. | Based on published professional guidelines. Not medical advice; with a medical condition, talk to a doctor or dietitian. |

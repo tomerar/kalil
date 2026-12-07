@@ -69,9 +69,10 @@
   *Done: `:core` `SafetyCheck` (offers + apply, D-91 grid), `SafetyApplier` (existing writers, in-memory undo per A-2 — not a ChangeWriter group), onboarding step after the profile save (A-5), Settings › „היעד שלי“ button (A-15), home card after „מה זז“ (A-32); answers only in ViewModel memory; SC-C4 scans Room, DataStore, DeviceLocalStore, backup JSON, data-repo export, coach, logs, crash report and the saved-instance Bundle — nothing found; questions #19–#25.*
 
 ## Phase 4 — about
-- [ ] **T648 „על קליל“** (FR-I01, FR-I02).
+- [x] **T648 „על קליל“** (FR-I01, FR-I02).
+  *Done: `ui/about/` (AboutDest, three pages, `CalcExplain` from `CurrentTarget`), links on Today / Progress / Settings › „היעד שלי“; copy.md + nutrition-method.md per A-7/A-10/A-24/A-26/A-30; `MethodConstantsTest` (SC-C3); A-25 ban; questions #26–#28.*
   - A More row, then three pages.
-  - „איך קליל מחשבת“ shows the user's own numbers through existing `:core` results, with a „למה?“ expander and a source per section.
+  - „איך קליל מחשב“ shows the user's own numbers through existing `:core` results, with a „למה?“ expander and a source per section.
   - Three „איך זה מחושב?“ links.
   - SC-C3: the constants test against `docs/nutrition-method.md`.
 - [ ] **T649 What's new + consistency pass** (FR-B09, B08).

@@ -202,6 +202,8 @@ fun SettingsScreen(
     onOpenChanges: () -> Unit = {},
     /** 013 FR-C03 (A-15): „היעד שלי“ › „בדיקת בטיחות“. */
     onOpenSafetyCheck: () -> Unit = {},
+    /** 013 FR-I02 (A-15): „היעד שלי“ › „איך זה מחושב?“; null = not shown. */
+    onOpenHowCalculated: (() -> Unit)? = null,
 ) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
@@ -226,6 +228,7 @@ fun SettingsScreen(
             onOpenRecentlyDeleted = onOpenRecentlyDeleted,
             onOpenChanges = onOpenChanges,
             onOpenSafetyCheck = onOpenSafetyCheck,
+            onOpenHowCalculated = onOpenHowCalculated,
         )
     }
 }
@@ -335,6 +338,7 @@ private fun SettingsPlaceScreen(
     onOpenRecentlyDeleted: () -> Unit = {},
     onOpenChanges: () -> Unit = {},
     onOpenSafetyCheck: () -> Unit = {},
+    onOpenHowCalculated: (() -> Unit)? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -411,6 +415,7 @@ private fun SettingsPlaceScreen(
                     },
                     viewModel = vm,
                     onSafetyCheck = onOpenSafetyCheck,
+                    onHowCalculated = onOpenHowCalculated,
                 )
             }
             return@Scaffold

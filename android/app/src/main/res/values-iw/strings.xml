@@ -2160,7 +2160,6 @@
     <string name="more_recently_deleted">נמחקו לאחרונה</string>
     <string name="more_my_foods">האוכל שלי</string>
     <string name="more_settings">הגדרות</string>
-    <string name="more_about">אודות</string>
     <!-- 011 T612a (D-94): a closed day locks food -->
     <string name="day_locked_line">היום סגור ✓</string>
     <string name="day_locked_pill">היום סגור ✓ · פתח מחדש</string>
@@ -2263,4 +2262,49 @@
     <string name="safety_back_to_loss">חזרה לירידה במשקל</string>
     <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
     <string name="calc_link">איך זה מחושב?</string>
+    <!-- 013 T648 FR-I01/I02 (copy.md §1–§2, A-6, A-7, A-10, A-26, A-30): About Kalil -->
+    <string name="about_row">על קליל</string>
+    <string name="about_what_title">מה זה קליל</string>
+    <string name="about_what_body">קליל עוזר לך לרשום מה אכלת בכמה שניות, לראות את המגמה ולא את הקפיצות, ולהתקדם בקצב בטוח. בלי פרסומות, בלי חשבון — הנתונים שלך נשארים בטלפון ובגיבוי שלך, ויוצאים מהם רק אם חיברת את Claude בעצמך. קליל לא שופט, לא מתקן אותך ולא נותן דיאטה.</string>
+    <string name="about_brand_title">על המותג</string>
+    <string name="about_brand_body">„קליל“ — כי זו המטרה: להרגיש קל יותר, בלי להיות רעב/ה. הבועה היא חבר/ה שקט/ה: היא שמחה איתך, אף פעם לא כועסת, ולא יושבת ליד מספרים. ירוק כהה, קרם ומנטה הם של קליל; כל שאר הצבעים שייכים לנתונים שלך.</string>
+    <string name="calc_title">איך קליל מחשב</string>
+    <string name="calc_intro">כל מספר באפליקציה מגיע מנוסחה מוכרת. הנה שלך.</string>
+    <string name="calc_bmr">מנוחה: הגוף שלך שורף כ-%1$s קלוריות ביום במנוחה (נוסחת Mifflin-St Jeor).</string>
+    <string name="calc_activity">עם הפעילות שבחרת („%1$s“): כ-%2$s ביום. זה מה ששומר על המשקל.</string>
+    <string name="calc_deficit">כדי לרדת בקצב של %1$s ק״ג בשבוע: פחות %2$s ביום. הגרעון אף פעם לא עולה על 1%% ממשקל הגוף בשבוע או 1,000 ביום.</string>
+    <string name="calc_floor">רצפת בטיחות: היעד לא יורד מתחת ל-%1$s.</string>
+    <string name="calc_at_maintenance">הרצפה שלך גבוהה או שווה למה ששומר על המשקל, אז היעד הוא שמירה: %1$s.</string>
+    <string name="calc_target">היעד שלך היום: %1$s.</string>
+    <string name="calc_manual">קבעת יעד ידני: %1$s. קליל לא משנה אותו.</string>
+    <string name="calc_weekly">פעם בשבוע קליל בודק את עצמו: לפי מה שאכלת בימים מלאים ולפי מגמת המשקל, הוא מתקן את היעד — בדרך כלל עד 150 קלוריות בשבוע; מהר יותר רק כדי לשמור על קצב בטוח.</string>
+    <string name="calc_learned">אחרי שלמד ממך: כ-%1$s ביום שומרים על המשקל.</string>
+    <string name="calc_rest_days">ימי מחלה, נסיעה והפסקה לא משנים את היעד.</string>
+    <string name="calc_trend">קו המגמה מחליק את הקפיצות של המשקל היומי (מים, מלח, המשקל עצמו).</string>
+    <string name="calc_protein">חלבון: %1$s גרם ביום — 1.6 גרם לכל ק״ג ממשקל היעד, כדי לשמור על שריר ושובע.</string>
+    <string name="calc_protein_set">יעד החלבון שלך: %1$s גרם ביום. כלל ההתחלה הוא 1.6 גרם לכל ק״ג ממשקל היעד.</string>
+    <string name="calc_water_steps">מים: %1$s מ״ל · צעדים: %2$s. שניהם ניתנים לשינוי בהגדרות.</string>
+    <string name="calc_bmi">יעד מתחת ל-BMI 18.5 מקבל אזהרה עדינה, ומתחת לגיל 18 מוצגת הערה.</string>
+    <string name="calc_h_calories">קלוריות ביום</string>
+    <string name="calc_h_weekly">הלמידה השבועית</string>
+    <string name="calc_h_protein">חלבון</string>
+    <string name="calc_h_trend">קו המגמה</string>
+    <string name="calc_h_water_steps">מים וצעדים</string>
+    <string name="calc_h_bmi">הערת BMI</string>
+    <string name="calc_why_calories">נוסחת המנוחה קרובה בטווח של כ-10% למדידה אצל רוב האנשים, לא אצל כולם. ההנחיות למבוגרים ממליצות על גרעון של בין 500 ל-750 ביום, כחצי ק״ג עד ק״ג בשבוע; התקרה של 1% ממשקל הגוף שומרת על אנשים קטנים יותר.</string>
+    <string name="calc_why_weekly">נוסחאות יכולות להיות רחוקות ב-10% ויותר מהמציאות, אז פעם בשבוע קליל בודק את עצמו מולה. בהתחלה רוב הירידה היא מים וגליקוגן, ולכן קליל לא לומד ממנה.</string>
+    <string name="calc_why_protein">בזמן גרעון קלורי, בין 1.2 ל-1.6 גרם לק״ג ביום עוזרים לשמור על השריר ועל השובע. במחלת כליות היעד הזה לא מתאים.</string>
+    <string name="calc_why_trend">ממוצע נע שזוכר כ-10 ימים. שקילה שרחוקה יותר מ-2 ק״ג מהמגמה נשארת בצד, אלא אם הקלדת אותה בעצמך.</string>
+    <string name="calc_why_water_steps">הכמות המומלצת של מים לנשים היא 2 ליטר ביום ולגברים 2.5 ליטר, כולל מה שבאוכל. התועלת של צעדים מתייצבת בין 6,000 ל-10,000 ביום, לפי הגיל.</string>
+    <string name="calc_why_bmi">BMI הוא כלי גס, אבל מתחת ל-18.5 נחשב תת-משקל אצל מבוגרים.</string>
+    <string name="calc_src_calories">Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS)</string>
+    <string name="calc_src_weekly">Hall 2011 (Lancet)</string>
+    <string name="calc_src_protein">Leidy 2015; Morton 2018; KDIGO 2020</string>
+    <string name="calc_src_trend">שיטת החלקה מעשית, לא קלינית</string>
+    <string name="calc_src_water_steps">EFSA 2010; Paluch 2022 (Lancet Public Health)</string>
+    <string name="calc_src_bmi">WHO</string>
+    <string name="calc_why">למה?</string>
+    <string name="calc_source">מקור: %1$s</string>
+    <string name="calc_disclaimer">מבוסס על הנחיות מקצועיות מפורסמות. זו לא המלצה רפואית; במצב רפואי — היוועצ/י ברופא/ה או בדיאטנ/ית.</string>
+    <string name="calc_example">דוגמה — אחרי ההגדרה תראה/י כאן את המספרים שלך.</string>
 </resources>

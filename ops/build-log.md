@@ -3776,3 +3776,24 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   ktlint, detekt, `:core:test` 1014/1014, `:app:testDebugUnitTest` 2443 (1 skipped, 0 failed; one run timed out
   `F23F24DataTest` F23_B1 under parallel lint — 6/6 alone and green in the verify run), lintDebug, verifyRoborazziDebug
   — green. Questions #19–#25.
+- T648 „על קליל“ (FR-I01/I02, A-6/7/10/15/22/23/24/25/26/30): docs first — copy.md §1–§2 (A-7 Claude line, A-10 keys
+  `calc_at_maintenance`/`calc_learned`/`calc_rest_days`/`calc_protein_set`, reworded `calc_weekly`, A-26, A-30 masculine
+  „איך קליל מחשב“; + section headings, „למה?“ texts, sources and `calc_bmi` from nutrition-method §1–§5, question #27);
+  `docs/nutrition-method.md` §1.4/§1.5 (maintenance below the floor; floor default for new profiles), §2 (rest days,
+  PACE exception), §4 (stored protein), Constants `Bmr.*` + more rows, parse rule. `:core`: `Bmr.*`, `PROTEIN_G_PER_KG`,
+  `PROTEIN_ROUNDING`, `KEEP`, `NEW` → internal (no behaviour change); `MethodConstantsTest` (2: doc = code for 38
+  constants both ways, parser catches drift) reads the doc via `kalil.methodDoc` + `inputs.file` — red with a drifted
+  alpha (0.12) → green. App: `AboutDest(page, section)` replaces the More dialog (row label `about_row` „על קליל“);
+  `ui/about/AboutScreen.kt` (page 1 WELCOME LARGE + wordmark/tagline + A-7 text + rows to pages 2/3 + the unchanged
+  `AboutSection()`; page 2 six sections with his numbers, „למה?“ + source each, disclaimer; page 3 the A-22 static mood
+  row); `CalcExplain` reads `CurrentTarget.initial`/`kcal` and the latest live estimate (learned only after a real
+  update), example before setup. Links (48 dp text buttons, `CalcLink`): Today under the ring (not in CALM), Progress ›
+  targets (weekly section), Settings › „היעד שלי“ (question #25 closed). Tests: `T648AboutTest` 14 (3 personas = the
+  app's numbers, manual, at-maintenance + protein set, example, why/source at 200 %, link lands, page 1, More row, he
+  title, 3 links), `T645BubblePlacementTest` +6 (rows 21/22/23 × 100/200 %), CopyLintTest +2 (word for word; A-25
+  dietitian-claim ban) — red (no keys/screens; BUG-088 judging word „לטעות“ and StringParity % in English caught on the
+  way, reworded) → green. Expectations changed per A-6: `T612MoreTest` Hebrew row „על קליל“, `Q05MainThreadDbTest`
+  walks About as a place (+ the calc page). Goldens: new `about_*` (28), `today_calc_link`/`progress_target_calc_link`
+  (4+4); re-recorded `more*` (row label, 16) and `settings_goal_safety` (both A-15 buttons, 6) — all looked at.
+  Note: the first runs failed with "Unable to load Robolectric native runtime" / corrupt test metadata — the disk was
+  full (178 MB free); freed the Gradle build cache (11 GB), stale Robolectric extracts and build reports.

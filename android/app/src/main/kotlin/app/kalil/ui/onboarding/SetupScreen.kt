@@ -69,7 +69,7 @@ fun SetupRoute(
     ),
     /** 013 A-15: Settings › „היעד שלי“ only — „בדיקת בטיחות“ under the target preview. */
     onSafetyCheck: (() -> Unit)? = null,
-    /** 013 A-15: „איך זה מחושב?“ — wired by T648 (the about pages); null = not shown yet. */
+    /** 013 A-15 / FR-I02: „איך זה מחושב?“ → „איך קליל מחשב“ at its calories section; null = not shown. */
     onHowCalculated: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

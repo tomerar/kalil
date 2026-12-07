@@ -120,8 +120,8 @@ object AdaptiveTdee {
 
     private const val COMPLETE_FRACTION = 0.6
     private const val MIN_MEALS = 2
-    private const val KEEP = 0.7
-    private const val NEW = 0.3
+    internal const val KEEP = 0.7
+    internal const val NEW = 0.3
 
     /**
      * estimate − planned deficit, moved at most ±150 kcal a week — but the limit never makes the deficit

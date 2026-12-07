@@ -2115,7 +2115,6 @@
     <string name="more_recently_deleted">Recently deleted</string>
     <string name="more_my_foods">My foods</string>
     <string name="more_settings">Settings</string>
-    <string name="more_about">About</string>
     <!-- 011 T612a (D-94): a closed day locks food -->
     <string name="day_locked_line">Day closed ✓</string>
     <string name="day_locked_pill">Day closed ✓ · Reopen</string>
@@ -2215,4 +2214,49 @@
     <string name="safety_back_to_loss">Back to losing weight</string>
     <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
     <string name="calc_link">How is this calculated?</string>
+    <!-- 013 T648 FR-I01/I02 (copy.md §1–§2, A-6, A-7, A-10, A-26, A-30): About Kalil -->
+    <string name="about_row">About Kalil</string>
+    <string name="about_what_title">What Kalil is</string>
+    <string name="about_what_body">Kalil helps you log what you ate in seconds, see the trend instead of the jumps, and move at a safe pace. No ads, no account — your data stays on your phone and in your own backup, and leaves only if you connect Claude yourself. Kalil doesn\'t judge, scold, or give you a diet.</string>
+    <string name="about_brand_title">About the brand</string>
+    <string name="about_brand_body">\"Kalil\" means light in Hebrew — that\'s the goal: to feel lighter without being hungry. The bubble is a quiet friend: happy with you, never angry, and never sits next to a number. Ink green, cream and mint are Kalil\'s; every other colour belongs to your data.</string>
+    <string name="calc_title">How Kalil calculates</string>
+    <string name="calc_intro">Every number in the app comes from a known formula. Here are yours.</string>
+    <string name="calc_bmr">At rest: your body burns about %1$s calories a day (Mifflin-St Jeor equation).</string>
+    <string name="calc_activity">With the activity you chose (\"%1$s\"): about %2$s a day. That keeps your weight stable.</string>
+    <string name="calc_deficit">To lose %1$s kg a week: %2$s less a day. The deficit never exceeds 1%% of body weight a week or 1,000 a day.</string>
+    <string name="calc_floor">Safety floor: the target never goes below %1$s.</string>
+    <string name="calc_at_maintenance">Your floor is at or above what keeps your weight, so your target is maintenance: %1$s.</string>
+    <string name="calc_target">Your target today: %1$s.</string>
+    <string name="calc_manual">You set a manual target: %1$s. Kalil doesn\'t change it.</string>
+    <string name="calc_weekly">Once a week Kalil checks itself: from what you ate on complete days and your weight trend, it adjusts the target — usually at most 150 calories a week; faster only to keep the pace safe.</string>
+    <string name="calc_learned">After learning from you: about %1$s a day keeps your weight stable.</string>
+    <string name="calc_rest_days">Sick, travel and break days never change the target.</string>
+    <string name="calc_trend">The trend line smooths daily jumps (water, salt, the scale itself).</string>
+    <string name="calc_protein">Protein: %1$s g a day — 1.6 g per kg of goal weight, to keep muscle and fullness.</string>
+    <string name="calc_protein_set">Your protein target: %1$s g a day. The starting rule is 1.6 g per kg of goal weight.</string>
+    <string name="calc_water_steps">Water: %1$s ml · Steps: %2$s. Both can be changed in Settings.</string>
+    <string name="calc_bmi">A goal under BMI 18.5 gets a gentle warning, and under 18 years of age the app shows a note.</string>
+    <string name="calc_h_calories">Daily calories</string>
+    <string name="calc_h_weekly">The weekly learning</string>
+    <string name="calc_h_protein">Protein</string>
+    <string name="calc_h_trend">The trend line</string>
+    <string name="calc_h_water_steps">Water and steps</string>
+    <string name="calc_h_bmi">BMI note</string>
+    <string name="calc_why_calories">The resting equation is within about 10 percent of measured values for most people, but not all. The adult guideline advises a deficit of 500 to 750 a day, about half a kilo to a kilo a week; the cap at 1 percent of body weight protects smaller people.</string>
+    <string name="calc_why_weekly">Equations can be off by 10 percent or more, so once a week Kalil checks itself against reality. Early loss is mostly water and glycogen, so Kalil doesn\'t learn from it.</string>
+    <string name="calc_why_protein">During a calorie deficit, 1.2 to 1.6 g per kg a day helps keep muscle and fullness. With kidney disease this target is not suitable.</string>
+    <string name="calc_why_trend">A moving average with about a 10-day memory. A weigh-in more than 2 kg from the trend is set aside unless you typed it yourself.</string>
+    <string name="calc_why_water_steps">The advised total water is 2 litres a day for women and 2.5 for men, food included. The benefit of steps levels off between 6,000 and 10,000 a day, depending on age.</string>
+    <string name="calc_why_bmi">BMI is a rough tool, but under 18.5 counts as underweight in adults.</string>
+    <string name="calc_src_calories">Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS)</string>
+    <string name="calc_src_weekly">Hall 2011 (Lancet)</string>
+    <string name="calc_src_protein">Leidy 2015; Morton 2018; KDIGO 2020</string>
+    <string name="calc_src_trend">A practical smoothing method, not a clinical one</string>
+    <string name="calc_src_water_steps">EFSA 2010; Paluch 2022 (Lancet Public Health)</string>
+    <string name="calc_src_bmi">WHO</string>
+    <string name="calc_why">Why?</string>
+    <string name="calc_source">Source: %1$s</string>
+    <string name="calc_disclaimer">Based on published professional guidelines. Not medical advice; with a medical condition, talk to a doctor or dietitian.</string>
+    <string name="calc_example">Example — after setup you\'ll see your own numbers here.</string>
 </resources>

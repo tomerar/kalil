@@ -58,7 +58,7 @@ class SafetyScreenshotTest {
                 goalDate = java.time.LocalDate.of(2027, 4, 24),
                 preview = app.kalil.core.target.TargetResult(1848, 2540, 550, 1990, app.kalil.core.target.Limit.PACE),
             ),
-            GoalLinks(onSafetyCheck = {}),
+            GoalLinks(onHowCalculated = {}, onSafetyCheck = {}), // 013 A-15: both text buttons (T648 wired the first)
         ) {}
     }
 }

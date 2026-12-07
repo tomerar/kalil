@@ -100,6 +100,12 @@ object SettingsLinks {
 /** 002 T235: one stored Weekly Story. */
 @Serializable data class StoryDest(val id: String)
 
+/**
+ * 013 FR-I01/I02 (A-6): „על קליל“ — [page] is an `AboutPage` name; [section] a `CalcSection` name that page 2 opens at
+ * (the „איך זה מחושב?“ links).
+ */
+@Serializable data class AboutDest(val page: String = "WHAT", val section: String? = null)
+
 /** 013 FR-C03 (A-15, A-32): the safety check from Settings › „היעד שלי“ or the home card. No argument (SC-C4). */
 @Serializable data object SafetyCheckDest
 
