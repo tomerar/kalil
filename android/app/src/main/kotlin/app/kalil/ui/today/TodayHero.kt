@@ -75,7 +75,7 @@ class HeroFood(
 internal fun HeroSection(
     hero: Hero,
     state: TodayUiState,
-    onOpenProgress: () -> Unit,
+    onOpenTarget: () -> Unit,
     fast: FastActions,
     onPending: (() -> Unit)?,
     calmBubble: app.kalil.ui.components.BubbleKind?,
@@ -91,24 +91,36 @@ internal fun HeroSection(
     // The fasting hero falls back to the rings when the fast ended while Today was open (never an empty box).
     val ringCard = hero == Hero.RING ||
         (hero == Hero.FASTING && state.fasting !is FastState.Fasting && state.fasting !is FastState.KitchenClosed)
+    // 014 T672 (FR-V20, ux §1): the rings in the brightest card; the fasting hero in the fasting container (its own
+    // area's colours, FR-V01); CALM as it was. The Food part is the ring card's footer, else its own card under the hero.
+    val fastingCard = hero == Hero.FASTING && !ringCard
+    val large = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val area = KalilTheme.area.fasting
+    val heroModifier = when {
+        ringCard -> Modifier.padding(horizontal = 16.dp).background(heroCardColor(), CardShape)
+        fastingCard -> Modifier.padding(horizontal = 16.dp).background(area.container, CardShape)
+        else -> Modifier
+    }
     Column(Modifier.fillMaxWidth()) {
-        Column(
-            if (ringCard) Modifier.padding(horizontal = 16.dp).background(heroCardColor(), CardShape) else Modifier,
-        ) {
+        Column(heroModifier) {
             HeroTopRow(state, openLegend)
             // T478 (A-6, P1): one time, after the first-Today tour — the rings have words behind a tap. It takes its
             // height from the hero's own room (the rings need less than the fasting hero), so nothing below moves.
             if (state.ringsHint) RingsHint(openLegend, Modifier.align(Alignment.End))
             // At large text every variant grows anyway (the fasting hero most): no reserved room there, so the rings
             // hero stays short and the tiles stay reachable (P5).
-            val large = LocalDensity.current.fontScale >= STACK_FONT_SCALE
             val room = when {
                 large -> 0.dp
                 state.ringsHint -> HERO_MIN_HEIGHT - HINT_HEIGHT
                 else -> HERO_MIN_HEIGHT
             }
             Box(Modifier.fillMaxWidth().heightIn(min = room), contentAlignment = Alignment.Center) {
-                HeroContent(hero, ringCard, state, onOpenProgress, fast, onPending, calmBubble)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalContentColor provides
+                        if (fastingCard) area.onContainer else androidx.compose.material3.LocalContentColor.current,
+                ) {
+                    HeroContent(hero, ringCard, state, onOpenTarget, fast, onPending, calmBubble)
+                }
             }
             // 009 FR-RX20/RX21: inside the card under the rings, outside their click (each chip its own TalkBack stop).
             LocalMedHero.current?.let { h ->
@@ -125,9 +137,14 @@ internal fun HeroSection(
                 }
                 h.gap?.let { ProteinGapChips(it, h.onChip, inset.padding(top = 8.dp)) }
             }
+            if (ringCard) HeroFoodPart(state, food, framed = false)
+        }
+        if (!ringCard) {
             // P16: the calm hero's bubble stays 48 dp from the Food part's number at large text too (T645 row 11).
             if (large && hero == Hero.CALM) Spacer(Modifier.height(CALM_FOOD_GAP))
-            HeroFoodPart(state, food, framed = !ringCard)
+            // A-2: in FASTING and CALM the Food part is its own card directly under the hero (no gap: the anchors
+            // below stay where the rings hero has them, F15 G2).
+            HeroFoodPart(state, food, framed = true)
         }
         // 013 FR-I02: under the card, outside the ring's click; none while targets rest (CALM).
         if (onHowCalculated != null && hero != Hero.CALM) {
@@ -218,7 +235,7 @@ private fun HeroContent(
     hero: Hero,
     ringCard: Boolean,
     state: TodayUiState,
-    onOpenProgress: () -> Unit,
+    onOpenTarget: () -> Unit,
     fast: FastActions,
     onPending: (() -> Unit)?,
     calmBubble: app.kalil.ui.components.BubbleKind?,
@@ -228,12 +245,12 @@ private fun HeroContent(
     val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
     if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
     when {
-        // Ring → Progress › target (shared element, US-D5 #1; T670 moves it to the Calories full view, D-110).
+        // 014 T672 (D-110, A-15): ring → the Calories full view at „איך נקבע היעד“ (shared element, US-D5 #1).
         ringCard -> Box(
             Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
                 .combinedClickable(
-                    onClickLabel = stringResource(R.string.cd_open_progress),
-                    onClick = onOpenProgress,
+                    onClickLabel = stringResource(R.string.full_how_target),
+                    onClick = onOpenTarget,
                     onLongClickLabel = stringResource(R.string.timeline_title),
                     onLongClick = {
                         haptics.perform(app.kalil.ui.haptics.KalilHaptic.LONG_PRESS) // DR-29
@@ -268,8 +285,10 @@ private fun HeroContent(
             else -> FastingCard(
                 state.fasting,
                 state.fastLiftedToday,
-                Modifier.padding(horizontal = 16.dp),
+                Modifier,
                 fast.takeIf { state.dayOffset == 0 },
+                // 014 T672: drawn on the hero's fasting container, never a card in a card.
+                color = Color.Transparent,
             )
         }
         else -> app.kalil.ui.components.SpotlightTile(

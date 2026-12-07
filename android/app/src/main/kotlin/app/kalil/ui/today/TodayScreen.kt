@@ -89,7 +89,8 @@ fun TodayRoute(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     /** 008: a photo waiting for details, by entry id, on any day (the close-day sheet's „פתח לפרטים“). */
     onOpenReview: (String) -> Unit = {},
-    onOpenProgress: () -> Unit = {},
+    /** 014 T672 (D-110, A-15): the hero's ring → the Calories full view at „איך נקבע היעד“. */
+    onOpenTarget: () -> Unit = {},
     /** Bumped by the widgets' Weight button: open the weight dialog. */
     weightRequest: Int = 0,
     /** 008 FR-E20: bumped by the launcher shortcut „צלם ארוחה“ — the camera, the meal by the clock. */
@@ -110,7 +111,7 @@ fun TodayRoute(
     /** 011 T611 (ux §2.2): the area cards open Food, Water, Weight and Movement (null water = the drinks sheet). */
     onOpenFood: () -> Unit = {},
     onOpenWaterArea: (() -> Unit)? = null,
-    onOpenWeight: () -> Unit = onOpenProgress,
+    onOpenWeight: () -> Unit = {},
     onOpenMovement: () -> Unit = {},
     /** 005 T473 (A-10 rule 7): the craving sheet opened by his tap (the chip, + › בא לי לנשנש) — a loop stat. */
     onCravingOpen: () -> Unit = {},
@@ -273,7 +274,7 @@ fun TodayRoute(
             state = state.copy(moveRing = movement.ring),
             movement = movement,
             layout = viewModel.frozenLayout,
-            onOpenProgress = onOpenProgress,
+            onOpenTarget = onOpenTarget,
             onOpenClaude = onOpenClaude,
             onMicroDone = movementViewModel::microDone,
             onKeysPrompt = viewModel::keysPromptSeen,
@@ -482,7 +483,8 @@ fun TodayScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** Frozen at resume by [TodayRoute] (US-D3 #3); computed now when absent (previews, tests). */
     layout: app.kalil.core.layout.TodayLayout? = null,
-    onOpenProgress: () -> Unit = {},
+    /** 014 T672 (D-110, A-15): the ring tap → the Calories full view at „איך נקבע היעד“ (1 tap, was Progress). */
+    onOpenTarget: () -> Unit = {},
     onOpenLifeMode: () -> Unit = {},
     /** ‹ day › (T318): earlier days to fix a forgotten meal; delete by swipe (U-D-06, U-D-07). */
     onPreviousDay: () -> Unit = {},
@@ -607,7 +609,7 @@ fun TodayScreen(
     }
     // 014 FR-V12 (D-104, A-1): the header's bubble — none while the medication module shows anything on Today, and none
     // while the calm hero has its own (one bubble per screen); else the time band with Today's companion, FOOD.
-    // 014 T671 (A-5, D-88): a fast started or ended from its own controls stays unjournaled — the save moment's hop only.
+    // 014 T671 (A-5, D-88): a fast started or ended from its own controls stays unjournaled — the hop only.
     val moment = app.kalil.ui.components.LocalSaveMoment.current
     val startFast: () -> Unit = {
         onStartFast()
@@ -662,7 +664,7 @@ fun TodayScreen(
                     HeroSection(
                         plan.hero,
                         state,
-                        onOpenProgress,
+                        onOpenTarget,
                         FastActions(startFast, endFast, onEditFastStart, onEditFastEnd, fastEditRefused),
                         onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
                         // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
@@ -726,7 +728,7 @@ fun TodayScreen(
                         Spotlight(it, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
                     }
                 }
-                // 011 T613: the third tip points at the area cards (home has no FAB since T611; FR-H05).
+                // 014 A-19: the third tip points at the frame „+“ (D-109); the key stays `coach_cards`.
                 if (state.coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
                 item(key = "areas") {
                     HomeAreaCards(
@@ -1389,7 +1391,8 @@ private fun CoachMark(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     val text = when (step) {
         0 -> R.string.coach_ring
         1 -> R.string.coach_next
-        else -> R.string.coach_1
+        // 014 A-19: home has the frame „+“ now (D-109); „מה זז“ keeps coach_1…3 (A-11).
+        else -> R.string.coach_fab
     }
     androidx.compose.material3.Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,

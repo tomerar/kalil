@@ -73,6 +73,7 @@ import app.kalil.ui.components.readoutText
 import app.kalil.ui.components.signedLtr
 import app.kalil.ui.components.topicLabelRes
 import app.kalil.ui.components.unitOf
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import java.time.LocalDate
@@ -374,7 +375,9 @@ private fun LazyListScope.howTarget(weight: ProgressUiState, onHowCalculated: ((
         Text(
             stringResource(R.string.full_how_target),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 8.dp).semantics { heading() }.testTag(HOW_TARGET_KEY),
+            // 014 A-15: where the hero's ring lands (shared element; reduce motion → the route's fade).
+            modifier = Modifier.padding(top = 8.dp).kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
+                .semantics { heading() }.testTag(HOW_TARGET_KEY),
         )
     }
     targetCards(weight, onHowCalculated)

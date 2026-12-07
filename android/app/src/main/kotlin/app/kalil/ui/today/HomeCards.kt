@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -12,7 +11,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import app.kalil.ui.components.WaterWave
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.navigation.SharedKeys
-import app.kalil.ui.theme.HeroShape
 import app.kalil.ui.theme.KalilTheme
 import java.util.Locale
 import kotlin.math.abs
@@ -58,13 +56,11 @@ internal fun MealDueCard(
     onSnap: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = HeroShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = modifier.fillMaxWidth().testTag(NEXT_STEP_TAG),
-    ) {
+    // 014 T672 (FR-V20, ux §1): the next step is ink (dark: mint), its words 20/700; „צלם“ filled with mint, „כרגיל“
+    // with a 2 dp outline, the rest in the card's words colour. Same buttons, same order, same tap counts.
+    app.kalil.ui.components.NextStepSurface(modifier.testTag(NEXT_STEP_TAG)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(text, style = KalilTheme.type.cardTitle)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -72,8 +68,12 @@ internal fun MealDueCard(
                 if (usual != null) {
                     val kcal = ltr(formatNumber(usual.kcal))
                     val cd = stringResource(R.string.next_usual_cd, usual.name, kcal)
-                    Button(
+                    OutlinedButton(
                         onClick = { onUsual(usual) },
+                        border = app.kalil.ui.components.nextStepOutline(),
+                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
                         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
                     ) {
                         Text(
@@ -81,11 +81,22 @@ internal fun MealDueCard(
                             maxLines = 2,
                         )
                     }
-                    TextButton(onClick = { onAddFood(slot) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    TextButton(
+                        onClick = { onAddFood(slot) },
+                        colors = app.kalil.ui.components.nextStepTextColors(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Text(stringResource(R.string.next_other))
                     }
                 } else {
-                    Button(onClick = { onAddFood(slot) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    OutlinedButton(
+                        onClick = { onAddFood(slot) },
+                        border = app.kalil.ui.components.nextStepOutline(),
+                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Text(
                             slot?.let { stringResource(R.string.next_log_meal, stringResource(slotName(it))) }
                                 ?: stringResource(R.string.area_quick_add_cd),
@@ -93,7 +104,11 @@ internal fun MealDueCard(
                     }
                 }
                 onSnap?.let { snap ->
-                    TextButton(onClick = snap, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Button(
+                        onClick = snap,
+                        colors = app.kalil.ui.components.nextStepButtonColors(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Icon(Icons.Rounded.PhotoCamera, null, Modifier.padding(end = 8.dp))
                         Text(stringResource(R.string.action_snap))
                     }

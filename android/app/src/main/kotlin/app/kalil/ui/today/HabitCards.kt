@@ -57,7 +57,14 @@ data class FastActions(
 
 /** Live fasting / cut-off card on Today (T079, ux-flows §2 hero split). Neutral wording only. */
 @Composable
-fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Modifier, actions: FastActions? = null) {
+fun FastingCard(
+    state: FastState,
+    liftedToday: Boolean,
+    modifier: Modifier = Modifier,
+    actions: FastActions? = null,
+    /** 014 T672: transparent on Today's fasting hero container (A-28: this card lives here). */
+    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainer,
+) {
     if (state == FastState.Off) return
     val (title, detail) = when (state) {
         is FastState.Eating -> stringResource(R.string.fast_eating) to
@@ -70,7 +77,12 @@ fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Mod
             stringResource(R.string.fast_opens_in, fastDuration(state.opensInMin))
         FastState.Off -> "" to ""
     }
-    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+    val content = if (color == androidx.compose.ui.graphics.Color.Transparent) {
+        androidx.compose.material3.LocalContentColor.current
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Surface(shape = CardShape, color = color, contentColor = content, modifier = modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(16.dp).semantics(mergeDescendants = true) {
             },

@@ -2245,6 +2245,8 @@
     <string name="coach_1">הקש על כרטיס כדי לפתוח את התחום</string>
     <string name="coach_2">כל יומן האוכל נמצא כאן, בלשונית „אוכל“</string>
     <string name="coach_3">אחרי כל שינוי, „בטל“ נשאר למטה עד שתסגור</string>
+    <!-- 014 T672 (A-19): CoachMark 2 on home, now that home has the „+“ (D-109). -->
+    <string name="coach_fab">הכפתור „+“ למטה מוסיף הכל. לחיצה ארוכה מצלמת ישר ב-Claude.</string>
     <!-- 012 הגדרות › בריאות ושעון, הקישור בתנועה (copy.md, A-21) -->
     <string name="health_workouts">אימונים מהשעון</string>
     <string name="health_workouts_sub">ריצות, חדר כושר והליכות של 30+ דקות נכנסים לתנועה לבד</string>

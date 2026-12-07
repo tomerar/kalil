@@ -2198,6 +2198,8 @@
     <string name="coach_1">Tap a card to open its area</string>
     <string name="coach_2">Your full food diary lives here, in the Food tab</string>
     <string name="coach_3">After every change, Undo stays at the bottom until you close it</string>
+    <!-- 014 T672 (A-19): CoachMark 2 on home, now that home has the „+“ (D-109). -->
+    <string name="coach_fab">The „+“ button below adds anything. Long-press snaps straight in Claude.</string>
     <!-- 012 Settings › Health & watch, Movement's link (copy.md, A-21) -->
     <string name="health_workouts">Workouts from your watch</string>
     <string name="health_workouts_sub">Runs, gym and walks of 30+ min appear in Movement by themselves</string>

@@ -513,11 +513,16 @@ fun KalilApp(
                                         onOpenSection = { s ->
                                             home.ifFront { navController.navigate(SettingsRoute(s.name)) }
                                         },
-                                        onOpenProgress = {
-                                            navController.navigate(ProgressRoute) {
-                                                popUpToToday(save = true)
-                                                launchSingleTop = true
-                                                restoreState = true
+                                        // 014 T672 (D-110, A-15): the ring → the Calories full view at the target.
+                                        onOpenTarget = {
+                                            home.ifFront {
+                                                navController.navigate(
+                                                    app.kalil.ui.navigation.ChartFullDest(
+                                                        app.kalil.core.chart.ChartTopic.CALORIES.name,
+                                                        app.kalil.core.chart.ChartRange.MONTH.name,
+                                                        app.kalil.ui.navigation.ChartFullDest.TARGET,
+                                                    ),
+                                                ) { launchSingleTop = true }
                                             }
                                         },
                                         onCapture = { method, slot ->
@@ -760,19 +765,23 @@ fun KalilApp(
                         },
                     ) { entry ->
                         val dest = entry.toRoute<app.kalil.ui.navigation.ChartFullDest>()
-                        app.kalil.ui.progress.ChartFullRoute(
-                            topic = app.kalil.core.chart.ChartTopic.entries.firstOrNull { it.name == dest.topic }
-                                ?: app.kalil.core.chart.ChartTopic.WEIGHT,
-                            initialRange = app.kalil.core.chart.ChartRange.entries.firstOrNull { it.name == dest.range }
-                                ?: app.kalil.core.chart.ChartRange.MONTH,
-                            section = dest.section,
-                            actions = app.kalil.ui.progress.ChartFullActions(
-                                onBack = { navController.popBackStack() },
-                                onOpenFood = { navController.openFood() },
-                                onOpenWater = { navController.navigate(app.kalil.ui.navigation.WaterDest) },
-                                onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
-                            ),
+                        val topic = app.kalil.core.chart.ChartTopic.entries.firstOrNull { it.name == dest.topic }
+                        val range = app.kalil.core.chart.ChartRange.entries.firstOrNull { it.name == dest.range }
+                        val actions = app.kalil.ui.progress.ChartFullActions(
+                            onBack = { navController.popBackStack() },
+                            onOpenFood = { navController.openFood() },
+                            onOpenWater = { navController.navigate(app.kalil.ui.navigation.WaterDest) },
+                            onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
                         )
+                        // 014 T672 (A-15): the ring → target shared element lands on „איך נקבע היעד“.
+                        ProvideNavScope {
+                            app.kalil.ui.progress.ChartFullRoute(
+                                topic = topic ?: app.kalil.core.chart.ChartTopic.WEIGHT,
+                                initialRange = range ?: app.kalil.core.chart.ChartRange.MONTH,
+                                section = dest.section,
+                                actions = actions,
+                            )
+                        }
                     }
                     composable<app.kalil.ui.navigation.StoryDest> { entry ->
                         app.kalil.ui.story.StoryRoute(
