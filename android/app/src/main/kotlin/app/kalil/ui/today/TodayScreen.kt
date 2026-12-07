@@ -729,7 +729,11 @@ fun TodayScreen(
                             onWeigh = { onCapture(CaptureMethod.WEIGHT, null) }.takeIf { state.dayOffset == 0 },
                             onOpenMovement = onOpenMovement,
                             onWorkout = { onCapture(CaptureMethod.WORKOUT, null) }.takeIf { state.dayOffset == 0 },
+                            // 014 T667: the fasting tile; its place is Settings › My day until T691 (FastingDest).
+                            onOpenFasting = { onOpenSection(app.kalil.ui.navigation.SettingsSection.MY_DAY) },
+                            fast = FastActions(onStartFast, onEndFast).takeIf { state.dayOffset == 0 },
                         ),
+                        columns = plan.columns,
                     )
                 }
                 // P13: the medication card only while the module is on (today only, as 1.8).

@@ -2322,4 +2322,11 @@
     <string name="rings_legend_calories">הטבעת הגדולה: מה שאכלת מתוך היעד של היום, %1$d%%</string>
     <string name="rings_legend_over">אחרי היעד היא ממשיכה בסיבוב שני, בהיר יותר, באותו צבע.</string>
     <string name="rings_legend_protein">הטבעת הקטנה: חלבון מתוך היעד שלך, %1$d%%</string>
+    <!-- 014 T667: home's area tiles (copy.md › Navigation and headers; FR-V20, A-17) -->
+    <string name="tile_water_of">מתוך %1$s</string>
+    <string name="water_of">ליטר מתוך %1$s</string>
+    <string name="tile_fast_start">התחל</string>
+    <string name="tile_fast_end">סיים</string>
+    <string name="tile_fast_until">עד %1$s</string>
+    <string name="tile_fast_open">חלון האכילה פתוח</string>
 </resources>

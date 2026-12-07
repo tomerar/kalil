@@ -2275,4 +2275,11 @@
     <string name="rings_legend_calories">The big ring: food eaten of today’s target, %1$d%%</string>
     <string name="rings_legend_over">Past the target it goes on in a second, lighter lap of the same colour.</string>
     <string name="rings_legend_protein">The small ring: protein of your target, %1$d%%</string>
+    <!-- 014 T667: home's area tiles (copy.md › Navigation and headers; FR-V20, A-17) -->
+    <string name="tile_water_of">of %1$s</string>
+    <string name="water_of">L of %1$s</string>
+    <string name="tile_fast_start">Start</string>
+    <string name="tile_fast_end">End</string>
+    <string name="tile_fast_until">Until %1$s</string>
+    <string name="tile_fast_open">Eating window open</string>
 </resources>

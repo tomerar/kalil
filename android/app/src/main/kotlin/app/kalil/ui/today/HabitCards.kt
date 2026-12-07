@@ -61,13 +61,13 @@ fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Mod
     if (state == FastState.Off) return
     val (title, detail) = when (state) {
         is FastState.Eating -> stringResource(R.string.fast_eating) to
-            stringResource(R.string.fast_closes_in, duration(state.closesInMin))
-        is FastState.Fasting -> stringResource(R.string.fast_fasting, duration(state.fastedMin)) to
-            stringResource(R.string.fast_opens_in, duration(state.opensInMin))
+            stringResource(R.string.fast_closes_in, fastDuration(state.closesInMin))
+        is FastState.Fasting -> stringResource(R.string.fast_fasting, fastDuration(state.fastedMin)) to
+            stringResource(R.string.fast_opens_in, fastDuration(state.opensInMin))
         is FastState.Open -> stringResource(R.string.fast_kitchen_open) to
-            stringResource(R.string.fast_closes_in, duration(state.closesInMin))
+            stringResource(R.string.fast_closes_in, fastDuration(state.closesInMin))
         is FastState.KitchenClosed -> stringResource(R.string.fast_kitchen_closed) to
-            stringResource(R.string.fast_opens_in, duration(state.opensInMin))
+            stringResource(R.string.fast_opens_in, fastDuration(state.opensInMin))
         FastState.Off -> "" to ""
     }
     Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
@@ -122,7 +122,7 @@ internal fun FastButton(state: FastState, actions: FastActions) {
 }
 
 @Composable
-private fun duration(minutes: Int): String =
+internal fun fastDuration(minutes: Int): String =
     // Words around the numbers: never LTR-isolated (that scrambles Hebrew).
     if (minutes >=
         HOUR

@@ -31,6 +31,12 @@ object SharedKeys {
     const val RING = "ring" // Today ring → Progress › target
     const val WEIGHT = "weight" // weight tile → weight chart
 
+    // 014 T667 (FR-V50): a home tile → its area screen's AreaHero.
+    const val AREA_WATER = "area-water"
+    const val AREA_WEIGHT = "area-weight"
+    const val AREA_MOVEMENT = "area-movement"
+    const val AREA_FASTING = "area-fasting"
+
     fun entry(id: String) = "entry-$id" // meal row → entry detail
 
     fun claude(id: String) = "claude-$id" // Claude card → its detail (DR-34)

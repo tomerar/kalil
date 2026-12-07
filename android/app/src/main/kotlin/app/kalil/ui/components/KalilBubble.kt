@@ -1,7 +1,6 @@
 package app.kalil.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,14 +11,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -34,8 +26,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -46,13 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import app.kalil.R
 import app.kalil.ui.theme.KalilTheme
-import app.kalil.ui.theme.rememberReduceMotion
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -114,8 +99,9 @@ internal val LocalBubbleMotion = staticCompositionLocalOf { true }
 internal val BubbleKindKey = SemanticsPropertyKey<BubbleKind>("KalilBubble")
 
 /**
- * Test seam (SC-B2): called once per animation frame, so a frame-clock test can prove "no frames". When set, the float
- * runs on the plain frame clock (the compose test rule cancels infinite animations); production never sets it.
+ * Test seam (SC-B2): called once per animation frame of an idle loop ([rememberIdleLoop]: the bubble's float and, since
+ * 014 T667, the water wave), so a frame-clock test can prove "no frames". When set, the loop runs on the plain frame
+ * clock (the compose test rule cancels infinite animations); production never sets it.
  */
 internal val LocalBubbleFrameObserver = staticCompositionLocalOf<(() -> Unit)?> { null }
 
@@ -136,33 +122,7 @@ fun KalilBubble(
     contentDescription: String? = null,
     animate: Boolean = true,
 ) {
-    val reduced = rememberReduceMotion()
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    var onScreen by remember { mutableStateOf(false) }
-    val visible = onScreen && lifecycle.isAtLeast(Lifecycle.State.STARTED)
-    val active = animate && LocalBubbleMotion.current && !reduced && visible
-    val observer = LocalBubbleFrameObserver.current
-    var phase by remember { mutableFloatStateOf(0f) } // 0…1 over one 3 s cycle; read in the draw layer only
-    LaunchedEffect(active) {
-        if (!active) {
-            phase = 0f
-            return@LaunchedEffect
-        }
-        var start = -1L
-        val frame: (Long) -> Unit = { now ->
-            if (start < 0) start = now
-            phase = ((now - start) % CYCLE_MILLIS) / CYCLE_MILLIS.toFloat()
-            observer?.invoke()
-        }
-        while (true) {
-            // An infinite animation: UI tests' policy cancels it, so `waitForIdle` never waits on the float. Only the
-            // frame-clock test (which sets the observer) runs it on the plain frame clock to count frames.
-            if (observer == null) withInfiniteAnimationFrameMillis(frame) else withFrameMillis(frame)
-            // A 1 ms yield between frames: on a device the next vsync follows anyway; a paused test looper
-            // (Robolectric, screenshots) runs only what is due now, so its idle() ends instead of looping on frames.
-            delay(1)
-        }
-    }
+    val loop = rememberIdleLoop(CYCLE_MILLIS, animate)
     val glow = kind == BubbleKind.GLOW
     val painter = painterResource(kind.drawable)
     // DS-2 (brand README): on a light surface the cream bubble gets a 1 dp ink outline at 12 % — drawn here, never
@@ -175,12 +135,9 @@ fun KalilBubble(
         modifier = modifier
             .size(size.size)
             .semantics { this[BubbleKindKey] = kind }
-            .onGloballyPositioned {
-                val b = it.boundsInWindow()
-                onScreen = b.width > 0f && b.height > 0f
-            }
+            .trackOnScreen(loop)
             .graphicsLayer {
-                val angle = 2 * PI * phase
+                val angle = 2 * PI * loop.phase
                 translationY = (-sin(angle) * FLOAT_FRACTION * size.size.toPx()).toFloat()
                 if (glow) alpha = (1 - GLOW_DEPTH * (1 - cos(angle)) / 2).toFloat()
             }
