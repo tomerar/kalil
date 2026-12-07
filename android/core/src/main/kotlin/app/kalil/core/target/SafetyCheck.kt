@@ -1,7 +1,8 @@
 package app.kalil.core.target
 
 /**
- * 013 FR-C03: the answers to „האם משהו מאלה נכון לגבייך?“. In memory only — never stored, logged or sent (SC-C4).
+ * 013 FR-C03: the answers to „האם משהו מאלה נכון לגביך/ייך?“ (DS-6). In memory only — never stored, logged or
+ * sent (SC-C4).
  * [toString] names no answer (A-12), so a log line or a crash report built from state can't give one away.
  */
 enum class SafetyAnswer {

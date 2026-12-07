@@ -104,6 +104,7 @@ Daily weight jumps with water, salt and the scale.
 | adaptive smoothing keep/new | 0.7 / 0.3 | `AdaptiveTdee.KEEP`, `AdaptiveTdee.NEW` |
 | early weeks skipped (days) | 14 | `AdaptiveTdee.EARLY_SKIP_DAYS` (new in 1.9.3) |
 | first update not before day | 28 | `AdaptiveTdee.EARLY_WEEKS_DAYS` (new in 1.9.3) |
+| early weeks from (plan day 0 on or after) | 2026-12-07 | `AdaptiveTdee.EARLY_WEEKS_FROM` (new in 1.9.3) |
 | trend alpha | 0.1 | `WeightTrend.ALPHA` |
 | trend outlier kg | 2.0 | `WeightTrend.OUTLIER_KG` |
 | underweight BMI | 18.5 | `GoalCheck.HEALTHY_BMI_MIN` |
@@ -113,7 +114,8 @@ Daily weight jumps with water, salt and the scale.
 | breastfeeding max pace / min floor | 0.5 / 1800 | `SafetyCheck.BF_MAX_PACE`, `SafetyCheck.BF_MIN_FLOOR` (new in 1.9.3) |
 
 How the test reads this table (`MethodConstantsTest` in `:core`, 013 SC-C3, A-23): every row's `where` names one or more
-constants in backticks; a value cell with several values is split on `–` or ` / ` in the order of the `where` list.
+constants in backticks; a value cell with several values is split on `–` or ` / ` in the order of the `where` list;
+a date constant's value is an ISO date (D13-02).
 Every row must name a constant the test knows, and every constant the test knows must have a row — drift either way
 fails the build. Private constants that the test must read are `internal` (no behaviour change).
 

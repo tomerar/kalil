@@ -1790,10 +1790,12 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     Material's generated pairs, which are stronger for text (tested ≥ standard), but M3's medium container pairs sit at
     ~5:1 (AA) instead of standard's ~8:1. (a) As done. (b) Force the standard container pairs at every level. — status:
     assumed (a), to confirm.
-14. **The bubble's size inside its box (T643).** The art keeps the ChatGPT canvas margins, so the bubble itself fills about
-    half of SMALL 40 dp (a companion's face is ~16–20 dp) and the README's "1 dp ink outline at 12 % on light surfaces"
-    is not drawn (the art's own shading and shadow carry it on cream; see `components_bubble_*` goldens). (a) As is.
-    (b) Crop the margins in the export script for SMALL/MEDIUM and/or add the outline. — status: assumed (a), to confirm.
+14. **The bubble's size inside its box (T643; rewritten at T652 to what was built — DS-2 / BUG-131 added the outline,
+    see #35).** The art keeps the ChatGPT canvas margins, so the bubble itself fills about half of SMALL 40 dp (a
+    companion's face is ~16–20 dp). On light surfaces `KalilBubble` now draws the 1 dp ink outline at 12 % from the
+    picture's own edge (#35), so the cream bubble stays visible on cream. (a) As built: margins kept, outline drawn.
+    (b) Crop the margins in the export script for SMALL/MEDIUM so the bubble looks bigger. — status: assumed (a), to
+    confirm.
 15. **The cold-start blink (T644, FR-B03, A-14).** Compose repeats the splash (ink, the adaptive icon masked to a 160 dp
     circle, drawn from the same 108 dp mipmaps the platform splash uses) and blinks once: 120 ms open → 120 ms closed →
     120 ms open → 120 ms fade (480 ms). Once per process, launcher intent only; while the start screen is read, a launcher
@@ -1823,10 +1825,12 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
 19. **The safety check's first screen (T647, FR-C03).** „אף אחד מאלה“ is ticked by default ("default none"); ticking an
     answer unticks it and the reverse. Every offer on the next screen starts unticked (D-102: offers, never defaults).
     (a) As built. (b) Nothing ticked at first, „המשך“ disabled until he picks. — status: assumed (a), to confirm.
-20. **How offers are accepted (T647, A-2).** Each answer gets a card (its words, and its offer as a checkbox); one
-    „המשך“ applies everything ticked at once after a before → after list (existing strings: pace, daily minimum, protein),
-    „לא עכשיו“ changes nothing. The saved screen shows „נשמר ✓“ with „בטל“ (back to the offers, all restored) and
-    „המשך“. (a) As built. (b) One screen per answer. — status: assumed (a), to confirm.
+20. **How offers are accepted (T647, A-2; rewritten at T652 to what was built after DS-13).** Each answer gets a card
+    (its words, and its offer as a checkbox); one „המשך“ applies everything ticked at once; „לא עכשיו“ changes nothing.
+    The result screen is titled „היעד עודכן ✓“ / "Target updated ✓" and lists what changed as "label: before → after"
+    rows („קצב: …“, „מינימום קלוריות ביום: …“, „חלבון: …“; a manual target turned off has its own row), with „בטל“ (back
+    to the offers, everything restored) and „המשך“. Nothing is journaled. (a) As built. (b) One screen per answer. —
+    status: assumed (a), to confirm.
 21. **Breastfeeding while in maintenance, or together with pregnancy (T647, D-91, health → safer).** In „שמירה“ there is no
     deficit, and a floor of 1,800 would lift the target above maintenance, so no pace/floor offer; when both
     „עבור/י לשמירה“ and „התאם/י קצב ורצפה“ are ticked, maintenance wins (the pace/floor part is not applied).
@@ -1851,11 +1855,13 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     tabs on one screen. — status: assumed (a), to confirm.
 27. **The calc page's extra words (T648, copy.md §2).** copy.md had no section headings, no „למה?“ texts and no sources, so
     T648 added `calc_h_*`, `calc_why_*`, `calc_src_*` and `calc_bmi`, written from `docs/nutrition-method.md` §1–§5 (short
-    citations, e.g. „Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS)“; no dietitian claim). „השבועיים
-    הראשונים…“ (calc_early) shows in the weekly section for everyone as information; „אחרי שלמד ממך: כ-…“ only once a
-    weekly update really learned (a "not enough data" row alone never counts). Before setup the page shows an example
-    person (90 kg, 180 cm, 35, „פעיל קלות“, goal 80, 0.5 kg a week), marked „דוגמה“. (a) As built. (b) Reword. —
-    status: assumed (a), to confirm.
+    citations, e.g. „Mifflin 1990; Frankenfield 2005; Jensen 2013 (AHA/ACC/TOS)“; no dietitian claim). (Rewritten at
+    T652 to what was built after R-11 / BUG-117 and DS-16.) „בשבועיים הראשונים…“ (`reason_early_weeks`) shows in the
+    weekly section **only for a plan started with 1.9.3** (an older plan, like yours, never sees it, because the rule
+    does not apply to it); „אחרי שלמד ממך: כ-…“ only once a weekly update really learned (a "not enough data" row alone
+    never counts). Before setup the page shows an example person (90 kg, 180 cm, 35, activity „קל“ — the same label as
+    onboarding, without its examples — goal 80, 0.5 kg a week), marked „דוגמה“. (a) As built. (b) Reword. — status:
+    assumed (a), to confirm.
 28. **Where the links sit (T648, FR-I02).** Today: one „איך זה מחושב?“ under the ring and protein line (not while Sick/
     Break rest the targets); Progress › targets: under the „יעדים“ title (opens the weekly learning); Settings › „היעד
     שלי“: beside „בדיקת בטיחות“ (opens daily calories). (a) As built. (b) Other places. — status: assumed (a), to confirm.

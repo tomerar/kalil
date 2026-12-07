@@ -16,7 +16,7 @@ differ; everything in Part B that Part A doesn't change stays binding.
 
 | Theme | Seed / primary (light) | Light surface | Dark surface | Character |
 |---|---|---|---|---|
-| **Kalil** (default) | `#2F8F6B` / buttons & text `#23704F` | `#F6F9F7` | `#101513` | brand green |
+| **Kalil** (default) | ink `#0F3B30` (dark: primary mint `#9BE3C3`; mint is a container only on light) | cream `#F4EFE3` | night `#0B1714` | brand (§Q, 013; was brand green `#2F8F6B` until 1.9.2) |
 | **Forest** | `#4F6B2A` (moss) | `#F6F8F2` | `#12160E` | earthy, distinct from Kalil |
 | **Ocean** | `#0E6E68` (teal; was #0F6E73, too close to dark carbs — T204) | `#F4F9F9` | `#0E1717` | cool, distinct from water blue |
 | **Sunset** | `#8E3B6A` (plum dusk) | `#FBF6F9` | `#171015` | warm, distinct from calories/Claude |
@@ -298,6 +298,9 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   when the closed day is today). Food from outside asks „‹יום› סגור. לפתוח אותו ולהוסיף?“ (AlertDialog, confirm
   first; F1-37, 1.9.1: the question always names its day, e.g. „יום שבת · 7.11 סגור. לפתוח אותו ולהוסיף?“).
   Plain water stays open; a drink with calories locks like food.
+- **Home order (as of 1.9.3):** the backup banner, the sleep line (012), the coach mark, „מה זז“, then the one-time
+  safety card (013 FR-C03, A-32, DS-7 — shown only after „מה זז“ is done, today only, ✕ dismisses it for good), then
+  the hero, the area cards, the next-step card, the status line and the day footer. One card at a time.
 - **`AreaCard`** (`ui/components/AreaCard.kt`): `surfaceContainerLow`, shape `large` (Part A §F), 16 dp padding,
   min height 72 dp; a 40 dp icon tile tinted with the area's data colour (Part A §B: calories for Food, water,
   movement; weight = `primary`; medication = `tertiary`), then title (`titleSmall`) over a one-line summary
@@ -405,8 +408,12 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
 - **Mark:** the bubble, from the ChatGPT files in `docs/brand/bubble/chatgpt/`. It serves as the launcher icon (adaptive: foreground, ink-gradient background and monochrome), the notification glyph `ic_stat_kalil` (medication notifications use the plain glyph `ic_stat_plain`, without a face), and the splash (ink background, one blink in the first frame).
 - **Wordmark and tagline:** „קליל“ / "Kalil" in Rubik ExtraBold. The tagline „קליל. ושבע.“ appears only on the welcome, onboarding and About.
 - **`KalilBubble(kind, size)`:** sizes are SMALL 40 dp (area header, at the title's start), MEDIUM 72 dp (sheets, cards) and LARGE 160 dp (empty states, onboarding, recovery). The idle float is ±2 % over 3 s, with a soft pulse for GLOW. Nothing moves under reduce-motion, off-screen or in the background. It is decorative unless it carries a state.
-- **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; on Today's home cards; on medication screens or notifications; twice on one screen; with a sad or angry face.
-- **The one exception (A-22):** About › „על המותג“ shows the eight moods (WELCOME, MORNING, NICE_JOB, NUDGE, OOPS, CLOSED, GLOW, SLEEPY) in one static row — no float, no pulse, decorative, no number on that page.
+- **Outline (DS-2, BUG-131):** on light surfaces `KalilBubble` draws a 1 dp ink outline at 12 % alpha from the picture's own silhouette, so the cream bubble never melts into the cream surface. None in dark.
+- **`BubbleTitle` (PT-10):** the one way to put a bubble beside a title — SMALL in area headers, MEDIUM in the close-day and photo sheets, 12 dp gap, the title keeps its own semantics.
+- **Sizes as built:** LARGE for onboarding, recovery screens and most empty states; the empty Food day uses FOOD **MEDIUM** (A-3: a list item after the meals with 48 dp above and below, away from the day's kcal).
+- **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; on Today's home cards (one exception: SICK_DAY / BREAK MEDIUM replaces the icon of Today's CALM hero while that life mode is on — Travel keeps the normal hero, and with the medication module showing anything on Today there is none, A-21); on medication screens or notifications; on the safety check or its home card (A-36); twice on one screen; with a sad or angry face.
+- **The one exception (A-22, as built DS-8):** About › „על המותג“ shows the eight moods (WELCOME, MORNING, NICE_JOB, NUDGE, OOPS, CLOSED, GLOW, SLEEPY) at MEDIUM 72 dp in one row that scrolls sideways — no float, no pulse, decorative, no number on that page.
+- **The safety check (013 FR-C03):** no bubble (A-36); `SecureWindow` (`FLAG_SECURE`) while it shows, so Recents keeps no snapshot (R-9); the home card is a quiet card with a tonal „להתחיל“ and ✕ (DS-7); an accepted offer shows "label: before → after" rows and „היעד עודכן ✓“ with an in-screen „בטל“ (DS-13, A-2).
 - **About (013 FR-I01):** „מה זה קליל“ carries WELCOME LARGE with the wordmark and tagline; „איך קליל מחשב“ has no bubble (his numbers). The „איך זה מחושב?“ links are 48 dp text buttons, never icons.
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
@@ -450,6 +457,9 @@ stable to be learnable). Themes are Kalil + 4 curated themes (002, Part A §A); 
 wallpaper (dynamic) color option.
 
 #### 3.1 Brand & scheme seeds
+*Superseded for the Kalil theme by Part A §A / §Q (013, 1.9.3: ink / cream / mint / night, generated by
+`android/tools/gen-colors.mjs`). The table below is the 001 history; the tertiary and error rules still hold.*
+
 Generate full light/dark M3 tonal schemes with **Material Theme Builder** from these seeds
 and commit the generated `Color.kt`:
 

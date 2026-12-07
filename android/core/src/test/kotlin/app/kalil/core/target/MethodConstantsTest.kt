@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.time.LocalDate
 
 /**
  * 013 SC-C3 (FR-C04, A-23, F76 E1): every number in the Constants table of `docs/nutrition-method.md`
@@ -49,6 +50,11 @@ class MethodConstantsTest {
         "SafetyCheck.BF_MIN_FLOOR" to SafetyCheck.BF_MIN_FLOOR,
     ) + ActivityLevel.entries.associate { "ActivityLevel.${it.name}" to it.factor }
 
+    /** Date constants (D13-02): the value cell is an ISO date. */
+    private val knownDates: Map<String, LocalDate> = mapOf(
+        "AdaptiveTdee.EARLY_WEEKS_FROM" to AdaptiveTdee.EARLY_WEEKS_FROM,
+    )
+
     private val doc: File = File(System.getProperty("kalil.methodDoc") ?: "../../docs/nutrition-method.md")
 
     /** The Constants table: (name, values in `where` order, constants named in backticks). */
@@ -71,6 +77,12 @@ class MethodConstantsTest {
         rows.forEach { (name, values, where) ->
             assertWithMessage("$name: one value per constant named in `where`").that(values).hasSize(where.size)
             values.zip(where).forEach { (text, constant) ->
+                knownDates[constant]?.let { date ->
+                    assertWithMessage("$name: `$constant` in the doc vs the code")
+                        .that(LocalDate.parse(text))
+                        .isEqualTo(date)
+                    return@forEach
+                }
                 val code = known[constant]
                 assertWithMessage("$name: `$constant` is not a constant the test knows").that(code).isNotNull()
                 assertWithMessage("$name: `$constant` in the doc vs the code")
@@ -79,7 +91,8 @@ class MethodConstantsTest {
             }
         }
         val named = rows.flatMap { it.third }
-        assertWithMessage("constants with no row in the doc").that(known.keys - named.toSet()).isEmpty()
+        val unnamed = known.keys + knownDates.keys - named.toSet()
+        assertWithMessage("constants with no row in the doc").that(unnamed).isEmpty()
         assertWithMessage("a constant named twice").that(named).containsNoDuplicates()
     }
 

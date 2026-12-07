@@ -16,7 +16,7 @@ Legend — **Today:** what the place shows in 1.9.2. **1.9.3:** kind · size, or
 | # | Screen / place (code) | Today (1.9.2) | 1.9.3 | Why |
 |---|---|---|---|---|
 | 1 | System splash (API 31+ via `res/values-v31/themes.xml`, new; API 29–30 `windowBackground`) | platform default: launcher icon on `kalil_window_background` | adaptive icon (bubble) on ink `#0F3B30` | FR-B03, A-14 |
-| 2 | Cold-start blink overlay (`ui/KalilApp.kt`, new) | — | WELCOME blink, ≤ 500 ms, launcher cold start only, not in onboarding, none under reduce-motion | FR-B03, A-14 |
+| 2 | Cold-start blink overlay (`ui/KalilApp.kt`, new; *as built `ui/ColdStartBlink.kt` via `MainActivity`, API 31+ only — R-7*) | — | WELCOME blink, ≤ 500 ms, launcher cold start only, not in onboarding, none under reduce-motion | FR-B03, A-14 |
 | 3 | Onboarding › Welcome (`ui/onboarding/RestoreScreen.kt:105`, `OnboardingStep.WELCOME`) | title + body text, no image | **WELCOME · LARGE** + wordmark + tagline | FR-B05, FR-B07, A-4 |
 | 4 | Onboarding › Backup folder (`onboarding/BackupFolderScreen.kt:142`) | text + folder buttons | none | not in the three onboarding kinds; keep the step short (A-4) |
 | 5 | Onboarding › Profile + Goal (`onboarding/SetupScreen.kt:112` ProfileStep, `:169` GoalStep) | height/weight/birth-year fields; goal, pace, target preview kcal, BMI ask | none | weight, kcal and BMI numbers (A-4) |
@@ -71,12 +71,12 @@ Legend — **Today:** what the place shows in 1.9.2. **1.9.3:** kind · size, or
 
 | # | Empty state (code) | Today (1.9.2) | 1.9.3 | Why |
 |---|---|---|---|---|
-| E1 | Claude feed empty (`claude/ClaudeFeedScreen.kt:293-294`, `EmptyState`) | title + body | **THINKING · LARGE** | replaces "Claude reads" (A-18) |
+| E1 | Claude feed empty (`claude/ClaudeFeedScreen.kt:293-294`, `EmptyState`) | title + body | **THINKING · LARGE** (*also on the not-connected feed, DS-4*) | replaces "Claude reads" (A-18) |
 | E2 | Progress › weight tab, no weights (`progress/ProgressScreen.kt:203-204`) | `EmptyState` | **PROGRESS · LARGE** | no numbers while empty |
 | E3 | Progress › insights, nothing yet (first week) (`ProgressScreen.kt:254`) | `EmptyState` (title only) | **PROGRESS · LARGE** | FR-B05 "Progress first week" |
 | E4 | Progress › workouts empty (`ProgressScreen.kt:265`) | `EmptyState` | none | not in FR-B05 |
 | E5 | Progress › targets empty (`ProgressScreen.kt:287`) | `EmptyState` | none | about calorie targets |
-| E6 | Weight area, no weigh-ins (`areas/AreaScreens.kt:171` skips the chart) | only the „שקילה“ button | **WEIGHT · LARGE** above the button | fills an empty place (A-3) |
+| E6 | Weight area, no weigh-ins (`areas/AreaScreens.kt:171` skips the chart) | only the „שקילה“ button | **WEIGHT · LARGE** above the button (*plus a title and body, DS-5*) | fills an empty place (A-3) |
 | E7 | Food day with no entries (`food/FoodDayScreen.kt:284-307`) | meal sections with „+ הוסף“ | **FOOD · MEDIUM**, list item after the meals with 48 dp padding above and below | ≥ 48 dp from `DayHeader`/`DayTotals` kcal (A-3) |
 | E8 | „שינויים“ empty (`changes/ChangesSheet.kt:112`) | one line | **SETTINGS · LARGE** | FR-B05 |
 | E9 | Movement: no steps / no micro days / no workouts (`movement/MovementCharts.kt:68`, `:86`; `movement/WorkoutsCard.kt:85`) | hint lines | none (the Movement header already has its bubble) | one per screen; F72 Mixed |

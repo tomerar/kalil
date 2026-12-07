@@ -23,6 +23,8 @@ These rules come from P1–P16:
 | about_brand_title | על המותג | About the brand |
 | about_brand_body | „קליל“ — כי זו המטרה: להרגיש קל יותר, בלי להיות רעב/ה. הבועה היא חבר/ה שקט/ה: היא שמחה איתך, אף פעם לא כועסת, ולא יושבת ליד מספרים. ירוק כהה, קרם ומנטה הם של קליל; כל שאר הצבעים שייכים לנתונים שלך. | “Kalil” means light in Hebrew — that’s the goal: to feel lighter without being hungry. The bubble is a quiet friend: happy with you, never angry, and never sits next to a number. Ink green, cream and mint are Kalil’s; every other colour belongs to your data. |
 
+*Key in the app (D13-06): `whats_new_193` ships as the `string-array whats_new_items` (with `whats_new_version` 1.9.3).*
+
 ## 2. „איך קליל מחשב“ (source: docs/nutrition-method.md; A-10, A-30)
 Section headings (`calc_h_*`), the „למה?“ texts (`calc_why_*`), the sources (`calc_src_*`) and `calc_bmi` were added by T648
 from `docs/nutrition-method.md` §1–§5 (FR-I01: each section has a „למה?“ expander and its source).
@@ -72,6 +74,8 @@ from `docs/nutrition-method.md` §1–§5 (FR-I01: each section has a „למה?
 | calc_example | דוגמה — אחרי ההגדרה תראה/י כאן את המספרים שלך. | Example — after setup you’ll see your own numbers here. |
 | calc_link | איך זה מחושב? | How is this calculated? |
 
+*Key in the app (D13-06, A-8): `calc_early` ships as `reason_early_weeks` — one text, one key; CopyLintTest maps it.*
+
 ## 3. Activity (onboarding)
 | key | he | en |
 |---|---|---|
@@ -118,6 +122,11 @@ from `docs/nutrition-method.md` §1–§5 (FR-I01: each section has a „למה?
 | safety_row_floor | מינימום קלוריות ביום: {change} קק״ל | Daily calorie minimum: {change} kcal |
 | safety_row_protein | חלבון: {change} גרם | Protein: {change} g |
 
+*Keys in the app (D13-06; the table rows stay as written because CopyLintTest reads them):*
+- *`safety_title` ships as `safety_check_title` — the backup's safety copies already own `safety_title` (question #25).*
+- *`safety_journal` is **not built** (A-2: nothing is journaled); the app must not have it (CopyLintTest).*
+- *Built but not in the table: `safety_back_to_loss` „חזרה לירידה במשקל“ / "Back to losing weight" (A-11's text).*
+
 ## 5. Bubble descriptions (TalkBack; only where the bubble carries a state)
 | key | he | en |
 |---|---|---|
@@ -125,6 +134,9 @@ from `docs/nutrition-method.md` §1–§5 (FR-I01: each section has a „למה?
 | bubble_safe | הנתונים שלך בטוחים | Your data is safe |
 | bubble_oops | משהו השתבש, אפשר לתקן | Something went wrong, it can be fixed |
 | bubble_closed | היום נסגר | Day closed |
+
+*Not used (D13-06): every bubble placed in 1.9.3 is decorative (T645, ponytail "checked and kept"), and "Kalil is reading
+the meal" has no placement since A-18. None of these four keys exists in the app.*
 
 ## 6. Review fixes (T651, 2026-12-07; design review DS-4, DS-5)
 | key | he | en |

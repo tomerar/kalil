@@ -925,7 +925,8 @@ re-recorded Welcome, Water, Movement, Claude problem, photo sheet, corrupt data 
 - [ ] Food › a day with nothing logged [FOOD between the meals and the totals line, far from „0 קק״ל“].
 - [ ] Progress with no weigh-ins, and Insights in the first week [PROGRESS]; with a trend [none].
 - [ ] Settings › Backups [BACKUP on the title]; My day [FASTING]; Workouts [WATCH]; every other place [none].
-- [ ] Claude feed connected and empty [THINKING]; a Claude answer with no meal [OOPS]; a Claude meal with kcal [none].
+- [ ] Claude feed connected and empty [THINKING]; Claude feed **not connected** (no data repo set up) [THINKING too,
+  DS-4]; a Claude answer with no meal [OOPS]; a Claude meal with kcal [none].
 - [ ] Close the day with every meal logged [CLOSED beside the title]; with open meals or the medication module [none].
 - [ ] Photo sheet „שליחת תמונת ארוחה ל-Claude“ [PHOTO]. „בא לי לנשנש“ wait with Claude's ideas row [CRAVING beside
   10:00]; without that row [none].
@@ -976,3 +977,27 @@ else of F71–F76 is automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.
   2. Ask: "where does your daily number come from?"
   [in one sentence they name what keeps the weight (from height, weight, age and activity) minus a safe amount for
   0.5 kg a week, never below the floor; note any word they stumble on]
+
+## QA pass 1.9.3 — edge-to-edge and the window (R-3, R-9, R-10, R-12; BUG-119; drift D13-05) · ~20 min
+Current 1.9.3 beta on a real phone. Robolectric only simulates insets (40/48/500 dp), so these steps are the device
+proof. Expected result in brackets. Do steps 1–2 twice: once with **gesture navigation**, once with **3-button
+navigation** (Settings › System › Gestures / Navigation mode), each at font 100 % and at the largest (200 %).
+1. Open, one after another: More › „על קליל“ (all three pages), Settings › „היעד שלי“ › „בדיקת בטיחות“, More, the Water
+   area and Food. Scroll each to the bottom.
+   [nothing hides under the status bar or the navigation bar / gesture handle; the last button is fully tappable above
+   the bar; no grey or black band where the app should draw behind the bars]
+2. The damaged-data screen (debug build: QA pass 1.9.2 steps 1–3).
+   [the heading is below the status bar and „התחל מחדש“ is above the navigation bar]
+3. Keyboard over fields: font 200 %, Settings › „היעד שלי“ › tap the goal weight field; then Food › „+ הוסף“ › manual
+   entry › tap the calories field.
+   [the focused field moves above the keyboard and stays visible while typing; the save button can be reached by
+   scrolling; nothing is covered by the keyboard]
+4. Status-bar icon colour: the phone in **light** system mode, Kalil › Settings › „מראה“ › „כהה“ / Appearance › Dark. Go back to
+   Today. Then the phone in dark mode with Kalil on Light.
+   [the clock, battery and navigation icons are readable in both: light icons on the dark app, dark icons on the light
+   app — they follow Kalil's own setting, not the phone's]
+5. Recents snapshot of the safety check: open Settings › „היעד שלי“ › „בדיקת בטיחות“, tick one answer, press the Recents
+   button (or swipe up and hold).
+   [Kalil's card in Recents is blank (FLAG_SECURE), no answer visible; a screenshot of that screen is refused]
+6. Leave the safety check (Back) and open Recents again.
+   [Kalil's card shows the screen normally again — only the safety check is hidden]

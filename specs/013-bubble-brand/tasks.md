@@ -75,15 +75,15 @@
   - „איך קליל מחשב“ shows the user's own numbers through existing `:core` results, with a „למה?“ expander and a source per section.
   - Three „איך זה מחושב?“ links.
   - SC-C3: the constants test against `docs/nutrition-method.md`.
-- [x] **T649 What's new + consistency pass** (FR-B09, B08).
+- [x] **T649 What's new + consistency pass** (FR-B09, B08). *Done: `whats_new_version` 1.9.3 with one line (`string-array whats_new_items`); token audit fixes (`AreaCard`, `StoryScreen`, About footer); D-65 files → `docs/brand/archive/`; goldens regenerated once, no diff after the token fixes.*
   - One line in `WhatsNew`.
   - Audit every screen against the tokens; fix only differences.
   - Retire the D-65 files to `docs/brand/archive/`.
   - Regenerate the goldens once.
 
 ## Phase 5 — release
-- [x] **T650 QA.** F71–F76 in seven shapes, registered in `android/scripts/qa_coverage.py`. The whole suite F01–F76 must be green.
-- [x] **T651 Reviews.** `/ponytail-review`, an independent fresh-context reviewer, and `/egm:egm-drift-report`. Fix the accepted findings.
+- [x] **T650 QA.** F71–F76 in seven shapes, registered in `android/scripts/qa_coverage.py`. The whole suite F01–F76 must be green. *Done: `qa_coverage.py --check` 964/964 (61 new cases, 8 [D] in `ops/manual-tests.md`); `ops/qa/report-1.9.3.md`; double gate green twice at ee90719.*
+- [x] **T651 Reviews.** `/ponytail-review`, an independent fresh-context reviewer, and `/egm:egm-drift-report`. Fix the accepted findings. *Done: `docs/reviews/2026-12-07_013-fresh-review.md` (R-1…R-14), `2026-12-07_013-ponytail-review.md` (PT-1…PT-11), `2026-12-07_013-design-review.md` (DS-1…DS-27), `2026-12-07_013-drift-report.md` (D13-01…D13-11, gate pass with conditions; Resolution filled at T652); BUG-112…BUG-131; double gate green twice at 66fc990.*
 - [ ] **T652 Release checkpoint 1.9.3.**
   - Version, CHANGELOG he/en, README (new icon and tagline).
   - Mark decisions D-99…D-102 and risks R72…R76 as built; update CLAUDE.md state and design-system §Q.
@@ -98,7 +98,8 @@ amendment wins. Placements: [placement-map.md](./placement-map.md).
 - **A-1** (T646, FR-C01, R75, SC-C1; G13-01, S1) `planStart` = the earliest of the logical day of `profile.createdAt`, the
   earliest live `weight_entry.logicalDay` and the earliest live `target_history.weekStart` (a reinstall + Merge restore
   keeps a fresh `createdAt`). Tests: new profile (SC-C2), fresh `createdAt` with 60 days of weights (= `planStart` null),
-  Replace restore.
+  Replace restore. *(As built: R-1, BUG-112: the weigh-in's `createdAt`, not its `logicalDay`; question #17 / R-5:
+  `AdaptiveTdee.EARLY_WEEKS_FROM` = 2026-12-07, an earlier plan → `planStart` null.)*
 - **A-2** (T647, FR-C03, F75; G13-02, S1) Offers are **not** journaled (the profile is not a journaled table; no new
   `Area`). Apply with the existing writers: `ProfileRepository.save` (pace, floor, protein) and the Progress maintenance
   path (`profiles.save(mode = MAINTENANCE)` + `WeeklyTarget.startMaintenance()`), after a before → after view. The result
@@ -146,7 +147,8 @@ amendment wins. Placements: [placement-map.md](./placement-map.md).
 - **A-13** (T645; G13-13, S2) No bubble on `Celebration` (over Today's kcal; NEW_LOW is a weight event).
 - **A-14** (T644, FR-B03; G13-14, S3) Add `res/values-v31/themes.xml` (`android:windowSplashScreenBackground` ink); no
   splash library. The blink overlay: launcher cold start only (not notification, shortcut, tile, widget, deep link), not
-  during onboarding, ≤ 500 ms, never consumes touches, none under reduce-motion.
+  during onboarding, ≤ 500 ms, never consumes touches, none under reduce-motion. *(As built, R-7 / BUG-124: API ≥ 31 only,
+  no ink overlay on API 29–30; `ui/ColdStartBlink.kt` via `MainActivity`.)*
 - **A-15** (T647, T648; G13-15, S3) "Settings › יעדים" = Settings › „היעד שלי“ (`SetupRoute` editing): two text buttons under
   the target preview, editing mode only: „איך זה מחושב?“ and „בדיקת בטיחות“.
 - **A-16** (T645; G13-16, S3) CLOSED MEDIUM on the close-day sheet only in the all-logged state (no open-meal rows, no
