@@ -144,7 +144,7 @@ private fun RepeatButton(label: String, sign: String, onStep: () -> Unit) {
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.size(56.dp)
-            // TalkBack: one double-tap = one step; a tap = one step; a hold repeats (the release after it is not one more).
+            // A tap or a TalkBack double-tap = one step; a hold repeats (its release is not one more step).
             .semantics {
                 contentDescription = label
                 role = androidx.compose.ui.semantics.Role.Button

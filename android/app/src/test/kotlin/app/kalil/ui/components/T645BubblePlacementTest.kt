@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import app.kalil.R
 import app.kalil.core.layout.LifeMode
 import app.kalil.screenshot.MedSamples
 import app.kalil.screenshot.MovementSamples

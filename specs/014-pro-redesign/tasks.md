@@ -151,7 +151,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The topics and `KalilChart`.
   - **Every card in its D-110 place:** consistency, the weekly summary + Story, patterns, maintenance/regain/outlier notes under Weight.
   - **What moves:** Target → the Calories full view; Workouts → Movement; „עוד“ weigh-ins → Weight; past fasts → Fasting, with a link kept in „עוד“.
-- [ ] **T676 Water + Weight** (Amendments A-14, A-22, A-27) (FR-V23; ux-flows §6–§7).
+- [x] **T676 Water + Weight** (Amendments A-14, A-22, A-27) (FR-V23; ux-flows §6–§7).
   - **Water:** the glass hero; his own cups (`DrinkCups.visible`) with a visible „עוד“ and „ערוך כוסות“ (`CupsEditor`); the list; the chart against `waterGoalMl`.
   - **Weight:**
     - the chart as hero;

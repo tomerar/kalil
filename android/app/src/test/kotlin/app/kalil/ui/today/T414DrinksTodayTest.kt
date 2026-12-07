@@ -112,7 +112,7 @@ class T414DrinksTodayTest {
         return compose.onNode(matcher).performScrollTo()
     }
 
-    /** The Water area is open: its „ערוך כוסות“ shows (014 FR-V23: the header names the area, the card has no title). */
+    /** The Water area is open: „ערוך כוסות“ shows (014 FR-V23: the header names the area, no card title). */
     private fun openSheet(title: String = "Edit cups") {
         until { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isNotEmpty() }
         until { !rig.vm.state.value.loading } // tap once the day is in: the area's list is final

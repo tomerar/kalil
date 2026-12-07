@@ -2038,3 +2038,13 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 35. **Each Progress topic keeps its own range in memory (T675, A-7).** Weight opens on a month (as 1.9.3 and T669),
     the bar topics on a week; the header's dates follow the topic on screen. Nothing is stored. (a) As built. (b) One
     range for all topics. — status: assumed (a), to confirm.
+36. **The weigh-in field opens empty, ± starts from the trend (T676, ux §7).** ux §7 says "pre-filled with the last
+    value"; 1.9.3's „שקילה“ opened an empty field (a pre-filled value saved by mistake would be a false weigh-in). The
+    ± 0.1 steppers start from the typed value, else the trend. (a) As built. (b) Pre-fill the last weigh-in.
+    — status: assumed (a), to confirm.
+37. **Water has no bottom pill (T676, ux §6).** His cups (56 dp, water button tone) are the area's actions; a 60 dp
+    pill would repeat the first cup. Weight's „שקילה“ is its pill (under the frame's change bar). (a) As built.
+    (b) A „+ כוס“ pill for the first cup. — status: assumed (a), to confirm.
+38. **The Water header keeps the area's name `area_water` (T676, ux §6).** Hebrew „שתייה“ as ux §6; English "Water"
+    (the home tile's word) — the 1.9.3 card title "Drinks" is gone (the header names the area). (a) As built.
+    (b) English "Drinks". — status: assumed (a), to confirm.
