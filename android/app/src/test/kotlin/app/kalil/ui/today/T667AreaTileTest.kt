@@ -163,7 +163,10 @@ class T667AreaTileTest {
     @Test fun `A-17 eating - the fasting tile says until when and starts the fast in one tap`() {
         tiles(eating)
         // 12:30 (the tests' clock) + 450 min = 20:00
-        compose.onNodeWithContentDescription("Fasting, Until 20:00 · Eating window open. Opens Fasting", substring = true)
+        compose.onNodeWithContentDescription(
+            "Fasting, Until 20:00 · Eating window open. Opens Fasting",
+            substring = true,
+        )
             .assertExists()
         // BUG-137: the pill sits whole inside its tile (a wrapped pill once fell below the row's height)
         val tile = bounds("Fasting, ")
@@ -273,16 +276,26 @@ class T667AreaTileTest {
                         tiles = listOf(
                             { m ->
                                 app.kalil.ui.components.AreaTile(
-                                    area.movement, "Movement", "6,240", {},
-                                    app.kalil.ui.components.AreaPill("+ Workout", {}), m,
-                                    value = "6,240", caption = "of 8,000",
+                                    area.movement,
+                                    "Movement",
+                                    "6,240",
+                                    {},
+                                    app.kalil.ui.components.AreaPill("+ Workout", {}),
+                                    m,
+                                    value = "6,240",
+                                    caption = "of 8,000",
                                 )
                             },
                             { m ->
                                 app.kalil.ui.components.AreaTile(
-                                    area.weight, "Weight", "Trend 92.6", {},
-                                    app.kalil.ui.components.AreaPill("Weigh in", {}), m,
-                                    value = "92.6", caption = "Trend 92.6",
+                                    area.weight,
+                                    "Weight",
+                                    "Trend 92.6",
+                                    {},
+                                    app.kalil.ui.components.AreaPill("Weigh in", {}),
+                                    m,
+                                    value = "92.6",
+                                    caption = "Trend 92.6",
                                 )
                             },
                         ),
@@ -303,7 +316,8 @@ class T667AreaTileTest {
             }
         }
         compose.onNodeWithText("1.3").assertExists()
-        val keys = listOf(SharedKeys.AREA_WATER, SharedKeys.AREA_WEIGHT, SharedKeys.AREA_MOVEMENT, SharedKeys.AREA_FASTING)
+        val keys =
+            listOf(SharedKeys.AREA_WATER, SharedKeys.AREA_WEIGHT, SharedKeys.AREA_MOVEMENT, SharedKeys.AREA_FASTING)
         assertThat(keys.toSet()).hasSize(4)
         assertThat(keys).containsNoneOf(SharedKeys.WEIGHT, SharedKeys.RING, SharedKeys.CAPTURE)
     }

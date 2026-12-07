@@ -170,8 +170,9 @@ internal fun HomeAreaCards(
                 actions.onOpenWeight,
                 actions.onWeigh?.let { AreaPill(stringResource(R.string.area_quick_weigh), it) },
                 m,
-                caption = state.weightTrendKg?.let { stringResource(R.string.area_weight_trend_only, ltr(formatKg(it))) }
-                    ?: stringResource(R.string.area_weight_none_today),
+                caption =
+                    state.weightTrendKg?.let { stringResource(R.string.area_weight_trend_only, ltr(formatKg(it))) }
+                        ?: stringResource(R.string.area_weight_none_today),
                 sharedKey = SharedKeys.AREA_WEIGHT,
                 graphic = state.weightWeek.takeIf { w -> w.count { it != null } >= 2 }?.let { week ->
                     { TileSparkline(week, area.weight.accent) }
@@ -204,13 +205,14 @@ private fun MovementTile(movement: app.kalil.ui.movement.MovementUi, actions: Ho
 
 /**
  * A-17: the fast now — „עד 20:00“ (when this part ends) and its words; „התחל“ while eating, „סיים“ while fasting
- * (with the 1.9.3 confirmation). A cut-off kitchen has no fast to start or end (FastControls, intermittent only), so its
- * tile has no action (questions v1.9.4). Another day (A-21): that day's fast from the history, no action.
+ * (with the 1.9.3 confirmation). A cut-off kitchen has no fast to start or end (FastControls, intermittent only),
+ * so its tile has no action (questions v1.9.4). Another day (A-21): that day's fast from the history, no action.
  */
 @Composable
 private fun FastingTile(state: TodayUiState, actions: HomeAreaActions, modifier: Modifier) {
     val fast = state.fasting
     val now = app.kalil.ui.components.LocalBubbleClock.current.minuteOfDay
+
     @Composable fun until(inMin: Int) = ltr(clockText(now + inMin))
     val today = state.dayOffset == 0
     val (value, caption) = if (today) {
@@ -237,7 +239,10 @@ private fun FastingTile(state: TodayUiState, actions: HomeAreaActions, modifier:
     var confirmEnd by rememberSaveable { mutableStateOf(false) }
     val pill = actions.fast?.takeIf { today }?.let { a ->
         when (app.kalil.core.habits.FastControls.button(fast)) {
-            app.kalil.core.habits.FastControls.Button.START -> AreaPill(stringResource(R.string.tile_fast_start), a.onStart)
+            app.kalil.core.habits.FastControls.Button.START -> AreaPill(
+                stringResource(R.string.tile_fast_start),
+                a.onStart,
+            )
             app.kalil.core.habits.FastControls.Button.END ->
                 AreaPill(stringResource(R.string.tile_fast_end), { confirmEnd = true })
             null -> null

@@ -230,7 +230,8 @@
  {
   "release": "1.9.4",
   "task": "T667",
-  "status": "todo"
+  "status": "done",
+  "evidence": "T667AreaTileTest 13 + T667WaterWaveFramesTest 5; BUG-137 red->green; 76 goldens; ktlint+detekt+core 1045+lintDebug+verifyRoborazziDebug 2624 tests 0 failed 1 skipped"
  },
  {
   "release": "1.9.4",
