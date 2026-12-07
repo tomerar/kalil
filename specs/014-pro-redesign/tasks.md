@@ -112,7 +112,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - Test-first, covering every SC-G1 case: the day-kind table, per-day targets, the water goal, the rolling week, and the ticks.
   - Replace `ProgressScreen.ChartRange` and `windowed`.
   - Build the 60-day and 400-day fixtures.
-- [ ] **T669 `KalilChart`** (Amendments A-6, A-12, A-30, A-31) (FR-G01…G03, G05, G06, G08; plan §3.2).
+- [x] **T669 `KalilChart`** (Amendments A-6, A-12, A-30, A-31) (FR-G01…G03, G05, G06, G08; plan §3.2).
   - **Marks:** bars and a line on Vico. **LTR with today on the right** (R-02 kept); the axis on the right; the goal line; the day kinds; dimming.
   - **Reading:** the readout with count-up; drag selection with `SEGMENT_FREQUENT_TICK`; the keyboard; the TalkBack summary.
   - **Tests:**

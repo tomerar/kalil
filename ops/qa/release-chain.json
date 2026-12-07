@@ -242,7 +242,8 @@
  {
   "release": "1.9.4",
   "task": "T669",
-  "status": "todo"
+  "status": "done",
+  "evidence": "KalilChart on Vico 3.3.1; T669KalilChartTest 16 + ChartsScreenshotTest 10; full verify 2650/0 failed; spike: ScrubController drops vertical drags"
  },
  {
   "release": "1.9.4",

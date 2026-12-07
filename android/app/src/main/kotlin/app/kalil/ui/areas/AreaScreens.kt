@@ -185,7 +185,10 @@ fun WeightAreaScreen(
     // 014 FR-V12 (D-104): WEIGHT in the header, except while the empty place shows its own (one bubble per screen).
     AreaScaffold(R.string.area_weight, onBack, onOpenChanges, bubble = BubbleKind.WEIGHT.takeIf { !empty }) {
         // FR-V12: 24 dp between the header and the readout, so the bubble stays ≥ 48 dp from the kg (SC-B3).
-        if (state.trend.isNotEmpty()) item { Box(Modifier.padding(top = 24.dp)) { WeightChart(state) } }
+        // 014 T669: the chart keeps the screen's 16 dp gutters, so its value axis on the right is never cut.
+        if (state.trend.isNotEmpty()) {
+            item { Box(Modifier.padding(top = 24.dp, start = 16.dp, end = 16.dp)) { WeightChart(state) } }
+        }
         // 013 A-3 (E6): no weigh-ins yet — the WEIGHT bubble fills the empty place above „שקילה“ (no header bubble).
         if (empty) {
             item(key = "empty_bubble") {

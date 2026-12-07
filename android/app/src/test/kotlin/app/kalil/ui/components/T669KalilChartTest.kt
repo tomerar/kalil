@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,8 +20,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +28,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -102,7 +100,19 @@ class T669KalilChartTest {
             ) {
                 KalilTheme {
                     val chart = @androidx.compose.runtime.Composable {
-                        KalilChart(topic, range, pts(), goal = if (topic == ChartTopic.WEIGHT) null else 1950.0, { range = it })
+                        KalilChart(
+                            topic,
+                            range,
+                            pts(),
+                            goal = if (topic ==
+                                ChartTopic.WEIGHT
+                            ) {
+                                null
+                            } else {
+                                1950.0
+                            },
+                            { range = it },
+                        )
                     }
                     if (scroll != null) {
                         Column(Modifier.height(600.dp).verticalScroll(scroll)) {
@@ -166,7 +176,9 @@ class T669KalilChartTest {
         plot.performTouchInput { down(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), 1), height / 2f)) }
         frame()
         for (i in 2..5) {
-            plot.performTouchInput { moveTo(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), i), height / 2f)) }
+            plot.performTouchInput {
+                moveTo(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), i), height / 2f))
+            }
             frame()
         }
         plot.performTouchInput { up() }
@@ -296,6 +308,7 @@ class T669KalilChartTest {
         show(reduce = true)
         val img = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
         val n = 7
+
         fun columnColor(i: Int): Color? {
             val x = (img.width * PLOT_SHARE / n * (i + 0.5f)).toInt()
             // A bar's colour near the base (just above the axis band).
@@ -322,9 +335,12 @@ class T669KalilChartTest {
             range = ChartRange.MONTH
             show(topic = ChartTopic.WEIGHT, pts = { pts }, rtl = rtl)
             val img = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
+
             fun lineY(xShare: Float): Int {
                 val x = (img.width * PLOT_SHARE * xShare).toInt()
-                return (0 until img.height).first { y -> img[x, y].let { it.green > it.red + 0.15f && it.alpha > 0.9f } }
+                return (0 until img.height).first { y ->
+                    img[x, y].let { it.green > it.red + 0.15f && it.alpha > 0.9f }
+                }
             }
             val left = lineY(0.08f)
             val right = lineY(0.92f)
@@ -339,7 +355,14 @@ class T669KalilChartTest {
         val first = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
         compose.mainClock.advanceTimeBy(1_000)
         val later = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
-        assertThat((0 until first.width step 7).all { x -> (0 until first.height step 7).all { y -> first[x, y] == later[x, y] } })
+        assertThat(
+            (0 until first.width step 7).all { x ->
+                (0 until first.height step 7).all { y ->
+                    first[x, y] ==
+                        later[x, y]
+                }
+            },
+        )
             .isTrue()
     }
 

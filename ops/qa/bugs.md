@@ -2,6 +2,23 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-139 At 200 % the chart's „3 months“ range button was cut („3 חודשי…“) — S3 — status: verified
+Flow: F81 / FR-G01, P5 (shape: edge — 200 % text)  ·  Build: 1.9.4 T669 (golden review + full-suite gate)
+Steps: Progress › Weight at 200 % text; the four range buttons Week · Month · 3 months · Year in one row.
+Expected: every label whole (P5), no text under 12 sp (FR-V02).
+Actual: the 4th of the width left „months“ no room; with a 12 sp auto-size floor it still overflowed.
+Fix: from 150 % text the range buttons stand in two rows of two (`RangeRow`, the shared `STACK_FONT_SCALE`); a label
+may wrap between words. Evidence: `F12SettingsFlowTest` „F12_E1 Progress at 200 percent font …“ en + he red on the
+T669 draft („"3 months" is clipped at 200 %“) → green; goldens `chart_*_large_*`, `progress_*_200pct`.
+
+### BUG-138 The new chart rounded Vico's x with `roundToInt` (NaN would crash) — S4 — status: verified
+Flow: F81 / FR-G01 (shape: edge — non-finite input)  ·  Build: 1.9.4 T669 (full-suite gate)
+Steps: KalilChart maps Vico's x (marker targets, axis labels, column provider) to a day index.
+Expected: no shown or drawn number goes through a bare `roundToInt` in `ui` (BUG-102 RR3); a NaN x gives no day.
+Actual: three `x.roundToInt()` calls in `KalilChart.kt` — a NaN or infinite x would throw instead of selecting nothing.
+Fix: `Double.plotIndex()` (finite → the nearest index, else null) at the three places. Evidence:
+`F169NonFiniteShownTest` „BUG-102 RR3 …“ red on the T669 draft → green.
+
 ### BUG-137 A home tile's caption broke inside a word beside its pill („8,0/00“, „Tren/d“) — S3 — status: verified
 Flow: F78 / FR-V20 (shape: edge — narrow tile)  ·  Build: 1.9.4 T667 (golden review, `components_tiles_*`)
 Steps: Today, the 2×2 tiles (Movement „of 8,000“ + „+ Workout“, Weight „Trend 92.6“ + „Weigh in“).

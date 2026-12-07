@@ -87,8 +87,9 @@ class T663HapticsTest {
             .isEqualTo(HapticFeedbackConstants.SEGMENT_FREQUENT_TICK)
         assertThat(KalilHaptics.constant(KalilHaptic.SEGMENT_FREQUENT_TICK, 33))
             .isEqualTo(HapticFeedbackConstants.TEXT_HANDLE_MOVE)
-        val progress = File("src/main/kotlin/app/kalil/ui/progress/ProgressScreen.kt").readText()
-        assertThat(progress).contains("KalilHaptic.SEGMENT_FREQUENT_TICK")
-        assertThat(progress).doesNotContain("KalilHaptic.SEGMENT_TICK)")
+        // 014 T669 (plan §3.2, FR-G05): the scrub moved from Progress's weight chart into the shared KalilChart.
+        val chart = File("src/main/kotlin/app/kalil/ui/components/KalilChart.kt").readText()
+        assertThat(chart).contains("KalilHaptic.SEGMENT_FREQUENT_TICK")
+        assertThat(chart).doesNotContain("KalilHaptic.SEGMENT_TICK)")
     }
 }

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -107,7 +109,6 @@ import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /** 014 FR-G03: how one index of a chart is drawn (the plot's whole vocabulary — tested by SC-G3). */
 enum class ChartMark { BAR, BAR_SOFT, CAP, DOT, NONE }
@@ -132,9 +133,18 @@ private fun ChartPoint.plotted(topic: ChartTopic): Double? = if (topic == ChartT
 
 /** 014 FR-G02: the value axis — bars from 0, weight on a padded min–max (the goal only when near). */
 internal fun chartTicks(points: List<ChartPoint>, topic: ChartTopic, goal: Double?): List<Double> {
-    val values = points.mapNotNull { it.plotted(topic) } + points.mapNotNull { p -> p.value.takeIf { topic == ChartTopic.WEIGHT } }
+    val values =
+        points.mapNotNull { it.plotted(topic) } +
+            points.mapNotNull { p -> p.value.takeIf { topic == ChartTopic.WEIGHT } }
     return if (topic == ChartTopic.WEIGHT) {
-        val all = values + listOfNotNull(goal?.takeIf { g -> values.isEmpty() || g in values.min() - GOAL_NEAR..values.max() + GOAL_NEAR })
+        val all =
+            values +
+                listOfNotNull(
+                    goal?.takeIf { g ->
+                        values.isEmpty() ||
+                            g in values.min() - GOAL_NEAR..values.max() + GOAL_NEAR
+                    },
+                )
         if (all.isEmpty()) listOf(0.0, 1.0) else ChartSeries.ticks(all.min(), all.max(), startAtZero = false)
     } else {
         ChartSeries.ticks(0.0, (values + listOfNotNull(goal)).maxOrNull() ?: 0.0, startAtZero = true)
@@ -182,18 +192,7 @@ fun KalilChart(
                 }
             }
         }
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            ChartRange.entries.forEachIndexed { i, r ->
-                SegmentedButton(
-                    selected = r == range,
-                    onClick = { if (r != range) onRangeChange(r) },
-                    shape = SegmentedButtonDefaults.itemShape(i, ChartRange.entries.size),
-                    icon = {},
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    label = { Text(stringResource(rangeLabelRes(r)), maxLines = 1) },
-                )
-            }
-        }
+        RangeRow(range, onRangeChange)
         if (points.any { it.plotted(topic) != null || it.kind == ChartDayKind.FASTED }) {
             val interaction = remember { MutableInteractionSource() }
             val focused by interaction.collectIsFocusedAsState()
@@ -284,7 +283,7 @@ private fun ChartPlot(
             private var startedOnSelected = false
             private var moved = false
 
-            private fun index(targets: List<CartesianMarker.Target>) = targets.firstOrNull()?.x?.roundToInt()
+            private fun index(targets: List<CartesianMarker.Target>) = targets.firstOrNull()?.x?.plotIndex()
 
             override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
                 val i = index(targets) ?: return
@@ -315,9 +314,15 @@ private fun ChartPlot(
         val line = rememberLineComponent(fill = Fill(ink.copy(alpha = 0.55f)), thickness = 1.5.dp)
         val label = rememberTextComponent(
             style = KalilTheme.type.axis.copy(color = ink, fontWeight = FontWeight.Bold),
-            lineCount = 2,
+            margins = com.patrykandpatrick.vico.compose.common.Insets(end = 8.dp, top = 2.dp, bottom = 2.dp),
+            padding = com.patrykandpatrick.vico.compose.common.Insets(start = 4.dp, end = 4.dp),
+            // Readable where the label has to sit over a bar (the line near the top of the plot).
+            background = rememberShapeComponent(
+                fill = Fill(MaterialTheme.colorScheme.background),
+                shape = RoundedCornerShape(4.dp),
+            ),
         )
-        val text = "$goalWord\n${axisNumber(g, ticks, locale)}"
+        val text = "$goalWord ${axisNumber(g, ticks, locale)}"
         remember(g, line, label, text) {
             HorizontalLine(
                 y = { g },
@@ -347,7 +352,7 @@ private fun ChartPlot(
     val spacing = labelSpacing(range)
     val timeFormatter = remember(points, range, locale, todayWord) {
         CartesianValueFormatter { _, x, _ ->
-            val i = x.roundToInt()
+            val i = x.plotIndex() ?: -1
             points.getOrNull(i)?.let { timeLabel(it, i == points.lastIndex, range, locale, todayWord) } ?: ""
         }
     }
@@ -358,11 +363,29 @@ private fun ChartPlot(
         tick = null,
         guideline = null,
         itemPlacer = remember(spacing, n) {
-            HorizontalAxis.ItemPlacer.aligned(spacing = { spacing }, offset = { (n - 1) % spacing })
+            // Labels count back from today; one closer to the plot's start than half a step would be cut („10.…“),
+            // so it is left out.
+            val first = (n - 1) % spacing
+            val aligned = HorizontalAxis.ItemPlacer.aligned(spacing = { spacing }, offset = { first })
+            val skip = if (first < spacing / 2) first else -1
+            object : HorizontalAxis.ItemPlacer by aligned {
+                override fun getLabelValues(
+                    context: CartesianDrawingContext,
+                    visibleXRange: ClosedFloatingPointRange<Double>,
+                    fullXRange: ClosedFloatingPointRange<Double>,
+                    maxLabelWidth: Float,
+                ): List<Double> = aligned.getLabelValues(context, visibleXRange, fullXRange, maxLabelWidth)
+                    .filter { it.plotIndex() != skip }
+            }
         },
     )
     val rangeProvider = remember(n, ticks) {
-        CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = (n - 1).toDouble(), minY = ticks.first(), maxY = ticks.last())
+        CartesianLayerRangeProvider.fixed(
+            minX = 0.0,
+            maxX = (n - 1).toDouble(),
+            minY = ticks.first(),
+            maxY = ticks.last(),
+        )
     }
     val noMarker = remember { object : CartesianMarker {} }
     // Spike (A-12): show-on-press selects and follows a sideways drag, but with consumeMoveEvents = true it also eats a
@@ -382,7 +405,9 @@ private fun ChartPlot(
             val weighInDot = rememberShapeComponent(fill = Fill(accent.copy(alpha = 0.35f)), shape = CircleShape)
             val dots = LineCartesianLayer.rememberLine(
                 fill = remember { LineCartesianLayer.LineFill.single(Fill(Color.Transparent)) },
-                pointProvider = LineCartesianLayer.PointProvider.single(LineCartesianLayer.Point(weighInDot, size = 6.dp)),
+                pointProvider = LineCartesianLayer.PointProvider.single(
+                    LineCartesianLayer.Point(weighInDot, size = 6.dp),
+                ),
             )
             val ring = rememberShapeComponent(
                 fill = Fill(accent),
@@ -426,7 +451,9 @@ private fun ChartPlot(
         val decorations = remember(goalLine, plotMarks, capHeight, dotSize, barPx) {
             listOfNotNull(goalLine, plotMarks.decoration(capHeight, dotSize, barPx))
         }
-        val persistent: (com.patrykandpatrick.vico.compose.cartesian.CartesianChart.PersistentMarkerScope.(ExtraStore) -> Unit)? =
+        val persistent: (
+            com.patrykandpatrick.vico.compose.cartesian.CartesianChart.PersistentMarkerScope.(ExtraStore) -> Unit
+        )? =
             remember(topic, plotMarks) {
                 if (topic == ChartTopic.WEIGHT) {
                     { _ -> selectedState.value?.let { plotMarks.crosshairMarker.at(it) } }
@@ -477,15 +504,22 @@ private class ScrubController(private val inner: CartesianMarkerController) : Ca
                 startY = interaction.point.y
                 direction = 0
             }
-            is Interaction.Move -> if (direction == 0) {
-                val dx = kotlin.math.abs(interaction.point.x - startX)
-                val dy = kotlin.math.abs(interaction.point.y - startY)
-                if (dx > SLOP || dy > SLOP) direction = if (dx >= dy) 1 else -1
-            }
+            is Interaction.Move -> if (direction == 0) direction = decide(interaction.point.x, interaction.point.y)
             else -> Unit
         }
         if (interaction is Interaction.Move && direction < 0) return false
         return inner.shouldAcceptInteraction(interaction, targets)
+    }
+
+    /** 0 until the finger moved past the slop; then sideways (1) or vertical (-1), by the larger move. */
+    private fun decide(x: Float, y: Float): Int {
+        val dx = kotlin.math.abs(x - startX)
+        val dy = kotlin.math.abs(y - startY)
+        return when {
+            dx <= SLOP && dy <= SLOP -> 0
+            dx >= dy -> 1
+            else -> -1
+        }
     }
 
     override fun shouldShowMarker(interaction: Interaction, targets: List<CartesianMarker.Target>): Boolean =
@@ -508,8 +542,12 @@ private class BarProvider(
     private fun withAlpha(alpha: Float): LineComponent =
         if (alpha >= 1f) full else cache.getOrPut(alpha) { full.copy(fill = Fill(full.fill.color.copy(alpha = alpha))) }
 
-    override fun getColumn(entry: ColumnCartesianLayerModel.Entry, seriesIndex: Int, extraStore: ExtraStore): LineComponent {
-        val i = entry.x.roundToInt()
+    override fun getColumn(
+        entry: ColumnCartesianLayerModel.Entry,
+        seriesIndex: Int,
+        extraStore: ExtraStore,
+    ): LineComponent {
+        val i = entry.x.plotIndex() ?: -1
         val soft = marks.getOrNull(i) == ChartMark.BAR_SOFT
         var alpha = if (soft) SOFT_ALPHA else 1f
         val selected = selection.value
@@ -562,7 +600,8 @@ private class PlotMarks(
 /** The x of day [index] on the canvas (x step 1, from 0). */
 private fun canvasX(context: CartesianDrawingContext, index: Int): Float =
     context.layerBounds.left + context.layerDimensions.startPadding +
-        ((index - context.ranges.minX) / context.ranges.xStep).toFloat() * context.layerDimensions.xSpacing - context.scroll
+        ((index - context.ranges.minX) / context.ranges.xStep).toFloat() * context.layerDimensions.xSpacing -
+        context.scroll
 
 /** FR-G08: the model at [grow] (0 → 1); bars by column with a left → right stagger, the line drawn in. */
 private fun buildModel(
@@ -581,9 +620,24 @@ private fun buildModel(
         CartesianChartModel(
             LineCartesianLayerModel.build {
                 // A series needs at least one point: an empty one sits at the axis minimum, invisible.
-                series(trend.map { it.index }.ifEmpty { listOf(0) }, trend.map { it.value.trend!! }.ifEmpty { listOf(axisMin) })
-                series(weighIns.map { it.index }.ifEmpty { listOf(0) }, weighIns.map { it.value.value!! }.ifEmpty { listOf(axisMin) })
-                series(today.map { it.index }.ifEmpty { listOf(0) }, today.map { it.value.trend!! }.ifEmpty { listOf(axisMin) })
+                series(
+                    trend.map {
+                        it.index
+                    }.ifEmpty { listOf(0) },
+                    trend.map { it.value.trend!! }.ifEmpty { listOf(axisMin) },
+                )
+                series(
+                    weighIns.map {
+                        it.index
+                    }.ifEmpty { listOf(0) },
+                    weighIns.map { it.value.value!! }.ifEmpty { listOf(axisMin) },
+                )
+                series(
+                    today.map {
+                        it.index
+                    }.ifEmpty { listOf(0) },
+                    today.map { it.value.trend!! }.ifEmpty { listOf(axisMin) },
+                )
                 series(points.indices.toList(), List(n) { axisMin })
             },
         )
@@ -649,10 +703,19 @@ fun shortDate(day: LocalDate): String = "${day.dayOfMonth}.${day.monthValue}"
 internal fun axisNumber(v: Double, ticks: List<Double>, locale: Locale): String {
     val step = if (ticks.size > 1) ticks[1] - ticks[0] else 1.0
     val f = java.text.NumberFormat.getNumberInstance(locale)
-    f.maximumFractionDigits = if (step >= 1.0) 0 else if (step >= 0.1) 1 else 2
+    f.maximumFractionDigits = when {
+        step >= 1.0 -> 0
+        step >= TENTH -> 1
+        else -> 2
+    }
     f.minimumFractionDigits = 0
     return f.format(v)
 }
+
+/** BUG-138: an x from Vico as a day index — NaN or infinite → null, never a crash (BUG-102 RR3). */
+internal fun Double.plotIndex(): Int? = if (isFinite()) kotlin.math.round(this).toInt() else null
+
+private const val TENTH = 0.1
 
 internal const val PLOT_TAG = "kalil_chart_plot"
 const val CHART_TAG = "kalil_chart"
@@ -664,6 +727,42 @@ private val CAP = 2.dp
 private val DOT = 5.dp
 private const val MONTH_LABEL_EVERY = 7
 private const val QUARTER_LABEL_EVERY = 3
+
+/**
+ * The range buttons (48 dp). From 150 % text they stand in two rows of two, so „3 months“ stays whole at 200 %
+ * (P5, F12 E1) without shrinking below 12 sp (FR-V02); a label may still wrap between words, never be cut.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RangeRow(range: ChartRange, onRangeChange: (ChartRange) -> Unit) {
+    val perRow = if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) 2 else ChartRange.entries.size
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChartRange.entries.chunked(perRow).forEach { row ->
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                row.forEachIndexed { i, r ->
+                    SegmentedButton(
+                        selected = r == range,
+                        onClick = { if (r != range) onRangeChange(r) },
+                        shape = SegmentedButtonDefaults.itemShape(i, row.size),
+                        icon = {},
+                        modifier = Modifier.fillMaxHeight().heightIn(min = 48.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 4.dp,
+                            vertical = 4.dp,
+                        ),
+                        label = {
+                            Text(
+                                stringResource(rangeLabelRes(r)),
+                                maxLines = 2,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
 
 /** The readout (FR-G01, 72 dp): the range summary, or the selected day. */
 @Composable
@@ -679,14 +778,27 @@ private fun ChartReadout(
     val reduced = rememberReduceMotion()
     val shown = remember { Animatable(text.number?.toFloat() ?: 0f) }
     LaunchedEffect(text.number) {
-        text.number?.let { target -> if (reduced) shown.snapTo(target.toFloat()) else shown.animateTo(target.toFloat(), KalilMotion.countUp(reduced)) }
+        text.number?.let { target ->
+            if (reduced) {
+                shown.snapTo(
+                    target.toFloat(),
+                )
+            } else {
+                shown.animateTo(target.toFloat(), KalilMotion.countUp(reduced))
+            }
+        }
     }
     val locale = LocalConfiguration.current.locales[0]
     val value = text.number?.let { formatValue(shown.value.toDouble(), topic, locale) } ?: "—"
     Column(modifier.heightIn(min = 72.dp).semantics(mergeDescendants = true) {}) {
         Text(text.label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(ltr(value), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                ltr(value),
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             text.unit?.let { Text(it, fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp)) }
         }
         text.detail?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -699,27 +811,18 @@ data class Readout(val label: String, val number: Double?, val unit: String?, va
 
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 @Composable
-fun readoutText(topic: ChartTopic, range: ChartRange, points: List<ChartPoint>, goal: Double?, selected: Int?): Readout {
+fun readoutText(
+    topic: ChartTopic,
+    range: ChartRange,
+    points: List<ChartPoint>,
+    goal: Double?,
+    selected: Int?,
+): Readout {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
     val p = selected?.let { points.getOrNull(it) }
     val bucket = range == ChartRange.QUARTER || range == ChartRange.YEAR
-    if (topic == ChartTopic.WEIGHT) {
-        if (p == null) {
-            val s = ChartSeries.weightSummary(points)
-            val change = s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '\u2212')) }
-            return Readout(
-                stringResource(R.string.readout_trend),
-                s.trendNow,
-                unit,
-                change?.let { stringResource(R.string.readout_trend_change, it, stringResource(inRangeRes(range))) },
-            )
-        }
-        val label = stringResource(R.string.readout_day, weekday(p.start, locale), ltr(shortDate(p.start)))
-        val detail = p.value?.let { stringResource(R.string.readout_weighin, isolate("${formatValue(it, topic, locale)} $unit")) }
-            ?: stringResource(R.string.readout_no_weighin)
-        return Readout(label, p.trend, unit, detail)
-    }
+    if (topic == ChartTopic.WEIGHT) return weightReadout(range, points, p, unit)
     if (p == null) {
         val s = ChartSeries.summary(points, okRule(topic))
         if (s.average == null) return Readout(stringResource(R.string.readout_first_week), null, null, null)
@@ -745,10 +848,35 @@ fun readoutText(topic: ChartTopic, range: ChartRange, points: List<ChartPoint>, 
         p.kind == ChartDayKind.PENDING -> stringResource(R.string.readout_pending)
         p.partialData -> stringResource(R.string.readout_protein_partial)
         else -> p.target?.let {
-            stringResource(R.string.readout_detail, stringResource(topicLabelRes(topic)), formatValue(it, topic, locale))
+            stringResource(
+                R.string.readout_detail,
+                stringResource(topicLabelRes(topic)),
+                formatValue(it, topic, locale),
+            )
         }
     }
     return Readout(label, p.value, unit.takeIf { p.value != null }, detail)
+}
+
+/** The weight readout: the trend now and its change over the range, or the selected day's trend and weigh-in. */
+@Composable
+private fun weightReadout(range: ChartRange, points: List<ChartPoint>, p: ChartPoint?, unit: String?): Readout {
+    val locale = LocalConfiguration.current.locales[0]
+    if (p == null) {
+        val s = ChartSeries.weightSummary(points)
+        val change = s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '\u2212')) }
+        return Readout(
+            stringResource(R.string.readout_trend),
+            s.trendNow,
+            unit,
+            change?.let { stringResource(R.string.readout_trend_change, it, stringResource(inRangeRes(range))) },
+        )
+    }
+    val label = stringResource(R.string.readout_day, weekday(p.start, locale), ltr(shortDate(p.start)))
+    val detail = p.value?.let {
+        stringResource(R.string.readout_weighin, isolate("${formatValue(it, ChartTopic.WEIGHT, locale)} $unit"))
+    } ?: stringResource(R.string.readout_no_weighin)
+    return Readout(label, p.trend, unit, detail)
 }
 
 fun okRule(topic: ChartTopic): (Double, Double?) -> Boolean = when (topic) {
