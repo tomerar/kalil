@@ -55,6 +55,8 @@ data class ProgressUiState(
     /** Maintenance: the trend has been > 1.5 kg above goal for a week (shown, not only notified). */
     val regainAlert: Boolean = false,
     val mode: Mode = Mode.LOSS,
+    /** 014 T668: the logical today (the clock) — the charts end on it; null = the trend's last day. */
+    val today: LocalDate? = null,
 )
 
 /** Progress (T071, US5 #2–#5): weigh-ins + trend, 7/30-day change, weekly targets with reasons. */
@@ -105,7 +107,7 @@ class ProgressViewModel
 
         val state: StateFlow<ProgressUiState> =
             combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->
-                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h)
+                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h).copy(today = LocalDate.parse(clock.today()))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ProgressUiState())
 
         fun logWeight(kg: Double) = viewModelScope.launch { runCatching { weights.logToday(kg) } }

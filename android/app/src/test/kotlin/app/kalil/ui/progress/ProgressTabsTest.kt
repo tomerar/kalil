@@ -18,9 +18,9 @@ class ProgressTabsTest {
     @Test
     fun `DR-35 weight first, Target and Workouts each one tap away`() {
         compose.setContent { KalilTheme { ProgressScreen(ProgressSamples.sample, {}, {}) } }
-        compose.onNodeWithText("2W").assertExists()
+        compose.onNodeWithText("3 months").assertExists()
         compose.onNodeWithText("Target").performClick()
-        compose.onNodeWithText("2W").assertDoesNotExist()
+        compose.onNodeWithText("3 months").assertDoesNotExist()
         compose.onNodeWithText("Workouts").performClick()
         compose.onNodeWithText("Your workouts, steps and quick exercises", substring = true).assertIsDisplayed()
     }

@@ -118,6 +118,8 @@ Daily weight jumps with water, salt and the scale.
 | trend outlier kg | 2.0 | `WeightTrend.OUTLIER_KG` |
 | brisk steps per minute | 100 | `WalkMinutes.BRISK_STEPS` |
 | walk suggestion max minutes | 90 | `WalkMinutes.MAX_SUGGESTION_MIN` (new in 1.9.4) |
+| chart: near the calorie target (share) | 0.1 | `ChartSeries.NEAR_TARGET` (new in 1.9.4) |
+| chart: protein target met (share) | 0.9 | `ChartSeries.PROTEIN_OK` (new in 1.9.4) |
 | underweight BMI | 18.5 | `GoalCheck.HEALTHY_BMI_MIN` |
 | adult age | 18 | `GoalCheck.ADULT_AGE` |
 | activity factors | 1.2 / 1.375 / 1.55 / 1.725 | `ActivityLevel.SEDENTARY`, `ActivityLevel.LIGHT`, `ActivityLevel.MODERATE`, `ActivityLevel.ACTIVE` |

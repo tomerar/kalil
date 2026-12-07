@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.chart.ChartRange
 import app.kalil.core.target.Mode
 import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.KalilPreviews
@@ -336,19 +337,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(
     }
 }
 
-/** Chart ranges (002 US-D7 #1): two weeks · one month · three months · all. */
-enum class ChartRange(val days: Int?) { TWO_WEEKS(14), MONTH(30), THREE_MONTHS(90), ALL(null) }
-
-/** The days shown for [range]: the last N days of the trend, re-indexed from 0 (Vico animates the rescale). */
-internal fun ProgressUiState.windowed(range: ChartRange): ProgressUiState {
-    val days = range.days ?: return this
-    val drop = (trend.size - days).coerceAtLeast(0)
-    if (drop == 0) return this
-    return copy(
-        trend = trend.drop(drop),
-        weighIns = weighIns.filter { it.first >= drop }.map { (it.first - drop) to it.second },
-        firstDay = firstDay?.plusDays(drop.toLong()),
-    )
+/**
+ * 014 T668 (FR-G04, plan §3.1): the weight points of [range] from `:core` `ChartSeries` — daily, oldest first, today
+ * last. [ProgressUiState.today] is the logical day (the clock); without it, the last day of the trend.
+ */
+internal fun ProgressUiState.weightPoints(range: ChartRange): List<app.kalil.core.chart.ChartPoint> {
+    val first = firstDay ?: return emptyList()
+    val trendByDay = trend.withIndex().associate { (i, kg) -> first.plusDays(i.toLong()) to kg }
+    val weighInsByDay = weighIns.associate { (i, kg) -> first.plusDays(i.toLong()) to kg }
+    val end = today ?: first.plusDays((trend.size - 1).coerceAtLeast(0).toLong())
+    return app.kalil.core.chart.ChartSeries.weight(weighInsByDay, trendByDay, end, range)
 }
 
 @Composable
@@ -361,7 +359,14 @@ private fun WeightChartContent(full: ProgressUiState) {
     var range by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(ChartRange.MONTH)
     }
-    val state = remember(full, range) { full.windowed(range) }
+    val points = remember(full, range) { full.weightPoints(range) }
+    // x = the day's index in the range; the trend on every day it has one, weigh-ins as dots (R-02: oldest left).
+    val trendXs = points.indices.filter { points[it].trend != null }
+    val state = full.copy(
+        trend = trendXs.map { points[it].trend!! },
+        weighIns = points.indices.filter { points[it].value != null }.map { it to points[it].value!! },
+        firstDay = points.firstOrNull()?.start,
+    )
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartRange.entries.forEach { r ->
             androidx.compose.material3.FilterChip(
@@ -373,10 +378,10 @@ private fun WeightChartContent(full: ProgressUiState) {
     }
     val trendColor = KalilTheme.data.weightTrend
     val pointColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val model = remember(state.trend, state.weighIns) {
+    val model = remember(state.trend, state.weighIns, trendXs) {
         CartesianChartModel(
             LineCartesianLayerModel.build {
-                series(state.trend.indices.toList(), state.trend)
+                series(trendXs, state.trend)
                 if (state.weighIns.isNotEmpty()) {
                     series(
                         state.weighIns.map {
@@ -417,7 +422,7 @@ private fun WeightChartContent(full: ProgressUiState) {
         )
     }
     val weekly = remember(range) {
-        HorizontalAxis.ItemPlacer.aligned(spacing = { if (range == ChartRange.TWO_WEEKS) 2 else DAYS_PER_LABEL })
+        HorizontalAxis.ItemPlacer.aligned(spacing = { if (range == ChartRange.WEEK) 1 else DAYS_PER_LABEL })
     }
     val locale = LocalConfiguration.current.locales[0]
     val first = state.firstDay
@@ -516,11 +521,11 @@ private fun WeightChartContent(full: ProgressUiState) {
     }
 }
 
-private fun rangeLabel(r: ChartRange) = when (r) {
-    ChartRange.TWO_WEEKS -> R.string.chart_range_2w
-    ChartRange.MONTH -> R.string.chart_range_1m
-    ChartRange.THREE_MONTHS -> R.string.chart_range_3m
-    ChartRange.ALL -> R.string.chart_range_all
+internal fun rangeLabel(r: ChartRange) = when (r) {
+    ChartRange.WEEK -> R.string.range_week
+    ChartRange.MONTH -> R.string.range_month
+    ChartRange.QUARTER -> R.string.range_quarter
+    ChartRange.YEAR -> R.string.range_year
 }
 
 private const val BAND_ALPHA = 0.12f

@@ -1118,10 +1118,11 @@
     <string name="widget_open_mark">○</string>
     <string name="widget_toolbar_label">Kalil — quick log</string>
     <string name="widget_checklist_label">Kalil — today\'s checklist</string>
-    <string name="chart_range_2w">2W</string>
-    <string name="chart_range_1m">1M</string>
-    <string name="chart_range_3m">3M</string>
-    <string name="chart_range_all">All</string>
+    <!-- 014 T668 FR-G04: the chart ranges (copy.md §Charts). -->
+    <string name="range_week">Week</string>
+    <string name="range_month">Month</string>
+    <string name="range_quarter">3 months</string>
+    <string name="range_year">Year</string>
     <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
     <string name="life_mode_title">Life mode</string>

@@ -46,6 +46,8 @@ class MethodConstantsTest {
         "WeightTrend.OUTLIER_KG" to WeightTrend.OUTLIER_KG,
         "WalkMinutes.BRISK_STEPS" to WalkMinutes.BRISK_STEPS,
         "WalkMinutes.MAX_SUGGESTION_MIN" to WalkMinutes.MAX_SUGGESTION_MIN,
+        "ChartSeries.NEAR_TARGET" to app.kalil.core.chart.ChartSeries.NEAR_TARGET,
+        "ChartSeries.PROTEIN_OK" to app.kalil.core.chart.ChartSeries.PROTEIN_OK,
         "GoalCheck.HEALTHY_BMI_MIN" to GoalCheck.HEALTHY_BMI_MIN,
         "GoalCheck.ADULT_AGE" to GoalCheck.ADULT_AGE,
         "SafetyCheck.KIDNEY_PROTEIN_G_PER_KG" to SafetyCheck.KIDNEY_PROTEIN_G_PER_KG,

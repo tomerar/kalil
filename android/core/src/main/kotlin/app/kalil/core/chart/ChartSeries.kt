@@ -1,0 +1,290 @@
+package app.kalil.core.chart
+
+import app.kalil.core.day.DayStateKind
+import app.kalil.core.history.DayHistory
+import app.kalil.core.history.DayMark
+import app.kalil.core.history.DayTotals
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.roundToLong
+
+/** 014 FR-G04: שבוע · חודש · 3 חודשים · שנה — 7 days, 30 days, 13 rolling weeks, the last 12 calendar months. */
+enum class ChartRange { WEEK, MONTH, QUARTER, YEAR }
+
+/** 014 D-107 (FR-V22): Progress's topics, plus water for the Water area (FR-V23). */
+enum class ChartTopic { CALORIES, WEIGHT, STEPS, PROTEIN, WATER }
+
+/** 014 FR-G03: how a day is drawn. `core/day/DayKind` is the day reading's own enum — this one is the chart's. */
+enum class ChartDayKind { LOGGED, FASTED, PARTIAL, PENDING, TODAY, EMPTY }
+
+/**
+ * One stored day as a chart sees it (plan §3.1). [value] null = nothing counted. [state] and [entries] matter for
+ * calories only (008 A-4: a FASTED state on a day with an entry reads as no state); the other topics come from
+ * their own data ([measured]: a value → LOGGED, nothing → EMPTY, A-6).
+ */
+data class DayInput(
+    val value: Double?,
+    val target: Double?,
+    val state: DayStateKind? = null,
+    /** D-73's `LoggedDay.isLogged`, reused through `DayHistory.mark`. */
+    val logged: Boolean = value != null,
+    val pendingPhotos: Int = 0,
+    val entries: Int = 0,
+    /** A-32: some entry has kcal but no protein, carbs or fat (protein only). */
+    val missingProtein: Boolean = false,
+) {
+    companion object {
+        /** A-6: a calorie day from History's totals — the same marks as History ([DayHistory.mark]). */
+        fun calories(t: DayTotals?, target: Double?, now: Long = Long.MAX_VALUE): DayInput {
+            if (t == null) return DayInput(null, target, logged = false)
+            val logged = DayHistory.mark(t, target?.toInt() ?: 0, now) != DayMark.NONE
+            return DayInput(
+                value = t.kcal.toDouble().takeIf { logged || t.entries > 0 || t.pendingPhotos > 0 },
+                target = target,
+                state = t.state,
+                logged = logged,
+                pendingPhotos = t.pendingPhotos,
+                entries = t.entries,
+            )
+        }
+
+        /** Water, steps, protein: the stored value, or nothing. A day state never zeroes them (A-6). */
+        fun measured(value: Double?, target: Double?, missingProtein: Boolean = false): DayInput =
+            DayInput(value, target, missingProtein = missingProtein)
+    }
+}
+
+/** A day, or a bucket of days (QUARTER: 7 days, YEAR: a month). Buckets are LOGGED or EMPTY. */
+data class ChartPoint(
+    val start: LocalDate,
+    val end: LocalDate,
+    val value: Double?,
+    val kind: ChartDayKind,
+    /** That day's own target; a bucket's = the average of its days' targets. */
+    val target: Double?,
+    /** Days counted (LOGGED or FASTED) and the days the point covers (up to today). */
+    val loggedDays: Int,
+    val totalDays: Int,
+    /** Protein: some entries had no protein (A-32) — the readout says so. */
+    val partialData: Boolean = false,
+    /** Weight only: that day's trend. */
+    val trend: Double? = null,
+)
+
+/** FR-G07's tiles for bars. [daysOk] counts the counted points that meet the topic's rule. */
+data class ChartSummary(
+    val average: Double?,
+    val min: Double?,
+    val max: Double?,
+    val daysOk: Int,
+    val daysCounted: Int,
+)
+
+/** FR-G07's weight tiles: מגמה עכשיו, שינוי בתקופה, שקילות, השקילה הנמוכה. */
+data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIns: Int, val lowest: Double?)
+
+/**
+ * 014 T668 (FR-G03, FR-G04, plan §3.1): shapes stored days into chart points. It reads nothing itself — the day
+ * totals, targets (`DayTarget.kcal`), water goal and trend come from their own owners; `today` is the logical day
+ * (`LogicalDay` with the profile's day start).
+ */
+object ChartSeries {
+    /** FR-G07 (docs/nutrition-method.md §5): a calorie day "near the target" is within this share of its target. */
+    const val NEAR_TARGET = 0.1
+
+    /** FR-G07: a protein day counts at this share of the protein target. */
+    const val PROTEIN_OK = 0.9
+
+    private const val WEEK = 7L
+    private const val MONTH_DAYS = 30L
+    private const val QUARTER_WEEKS = 13L
+    private const val YEAR_MONTHS = 12L
+
+    /** The days [range] covers, oldest first, ending [today]. */
+    fun days(range: ChartRange, today: LocalDate): List<LocalDate> {
+        val first = when (range) {
+            ChartRange.WEEK -> today.minusDays(WEEK - 1)
+            ChartRange.MONTH -> today.minusDays(MONTH_DAYS - 1)
+            ChartRange.QUARTER -> today.minusDays(QUARTER_WEEKS * WEEK - 1)
+            ChartRange.YEAR -> YearMonth.from(today).minusMonths(YEAR_MONTHS - 1).atDay(1)
+        }
+        return (0..ChronoUnit.DAYS.between(first, today)).map { first.plusDays(it) }
+    }
+
+    /** FR-G03 in A-6's order: TODAY, PENDING, FASTED, PARTIAL, LOGGED, EMPTY. */
+    fun kind(input: DayInput?, day: LocalDate, today: LocalDate): ChartDayKind {
+        // 008 A-4: a FASTED row on a day with food reads as no state.
+        val state = input?.state?.takeUnless { it == DayStateKind.FASTED && input.entries > 0 }
+        return when {
+            day == today -> ChartDayKind.TODAY
+            input == null -> ChartDayKind.EMPTY
+            input.pendingPhotos > 0 -> ChartDayKind.PENDING
+            state == DayStateKind.FASTED -> ChartDayKind.FASTED
+            state == DayStateKind.PARTIAL -> ChartDayKind.PARTIAL
+            input.logged -> ChartDayKind.LOGGED
+            else -> ChartDayKind.EMPTY
+        }
+    }
+
+    /** WEEK and MONTH plot days; QUARTER and YEAR plot buckets. */
+    fun series(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): List<ChartPoint> = when (range) {
+        ChartRange.WEEK, ChartRange.MONTH -> daily(days, today, range)
+        ChartRange.QUARTER, ChartRange.YEAR -> bucketed(days, today, range)
+    }
+
+    /** One point per day of [range]. */
+    fun daily(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): List<ChartPoint> =
+        days(range, today).map { day -> dayPoint(day, days[day], today) }
+
+    /** QUARTER: 13 rolling weeks ending today; YEAR: the calendar months. A bucket = the average of its counted days. */
+    fun bucketed(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): List<ChartPoint> {
+        val all = days(range, today)
+        val groups = when (range) {
+            ChartRange.YEAR -> all.groupBy { YearMonth.from(it) }.values.toList()
+            else -> all.reversed().chunked(WEEK.toInt()).map { it.reversed() }.reversed()
+        }
+        return groups.map { group ->
+            val points = group.map { dayPoint(it, days[it], today) }
+            val counted = points.filter { it.counted }
+            val targets = points.mapNotNull { it.target }
+            ChartPoint(
+                start = group.first(),
+                end = group.last(),
+                value = counted.mapNotNull { it.value }.averageOrNull(),
+                kind = if (counted.isEmpty()) ChartDayKind.EMPTY else ChartDayKind.LOGGED,
+                target = targets.averageOrNull(),
+                loggedDays = counted.size,
+                totalDays = group.size,
+                partialData = counted.any { it.partialData },
+            )
+        }
+    }
+
+    /**
+     * FR-G04: weight always plots days. [weighIns] = the confirmed weigh-ins (no outliers); [trend] = the trend on
+     * every day it has one (also between weigh-ins).
+     */
+    fun weight(
+        weighIns: Map<LocalDate, Double>,
+        trend: Map<LocalDate, Double>,
+        today: LocalDate,
+        range: ChartRange,
+    ): List<ChartPoint> = days(range, today).map { day ->
+        val w = weighIns[day]
+        ChartPoint(
+            start = day,
+            end = day,
+            value = w,
+            kind = when {
+                day == today -> ChartDayKind.TODAY
+                w != null -> ChartDayKind.LOGGED
+                else -> ChartDayKind.EMPTY
+            },
+            target = null,
+            loggedDays = if (w != null) 1 else 0,
+            totalDays = 1,
+            trend = trend[day],
+        )
+    }
+
+    /** FR-G07's tiles: averages count LOGGED and FASTED points only (today, PARTIAL and PENDING never). */
+    fun summary(points: List<ChartPoint>, ok: (value: Double, target: Double?) -> Boolean): ChartSummary {
+        val counted = points.filter { it.counted && it.value != null }
+        val values = counted.mapNotNull { it.value }
+        return ChartSummary(
+            average = values.averageOrNull(),
+            min = values.minOrNull(),
+            max = values.maxOrNull(),
+            daysOk = counted.count { ok(it.value!!, it.target) },
+            daysCounted = counted.size,
+        )
+    }
+
+    /** FR-G07's weight tiles, over the days [points] cover. */
+    fun weightSummary(points: List<ChartPoint>): WeightSummary {
+        val trends = points.mapNotNull { it.trend }
+        val weighIns = points.mapNotNull { it.value }
+        return WeightSummary(
+            trendNow = trends.lastOrNull(),
+            change = if (trends.size > 1) trends.last() - trends.first() else null,
+            weighIns = weighIns.size,
+            lowest = weighIns.minOrNull(),
+        )
+    }
+
+    /** Calories: within ±[NEAR_TARGET] of that day's own target. */
+    fun okCalories(value: Double, target: Double?): Boolean =
+        target != null && target > 0 && abs(value - target) <= target * NEAR_TARGET + EPSILON
+
+    /** Steps: at or above the goal. */
+    fun okSteps(value: Double, target: Double?): Boolean = target != null && value >= target
+
+    /** Protein: at least [PROTEIN_OK] of the target. */
+    fun okProtein(value: Double, target: Double?): Boolean =
+        target != null && target > 0 && value >= target * PROTEIN_OK - EPSILON
+
+    /** A-32: an entry with kcal and no macros at all (quick calories) — its protein is unknown, not 0. */
+    fun missingProtein(kcal: Double, protein: Double, carbs: Double, fat: Double): Boolean =
+        kcal > 0 && protein + carbs + fat == 0.0
+
+    /**
+     * FR-G02: 2–[maxTicks] round ticks (1, 2, 2.5 or 5 × 10ⁿ apart) that cover [min]–[max]; bars start at 0
+     * ([startAtZero]). A flat series still gets a small span.
+     */
+    fun ticks(min: Double, max: Double, startAtZero: Boolean, maxTicks: Int = 4): List<Double> {
+        val lo = if (startAtZero) minOf(0.0, min) else min
+        var hi = maxOf(max, lo)
+        if (hi - lo < EPSILON) hi = lo + if (lo == 0.0) 1.0 else maxOf(abs(lo) * FLAT_SPAN, MIN_SPAN)
+        val rough = (hi - lo) / (maxTicks - 1)
+        var exponent = floor(log10(rough)).toInt() - 1
+        while (true) {
+            for (m in MANTISSAS) {
+                val step = m * TEN.pow(exponent)
+                val first = floor(lo / step + EPSILON)
+                val last = ceil(hi / step - EPSILON)
+                val count = (last - first).roundToLong() + 1
+                if (count in 2..maxTicks) return (0 until count).map { clean((first + it) * step) }
+            }
+            exponent++
+        }
+    }
+
+    private fun dayPoint(day: LocalDate, input: DayInput?, today: LocalDate): ChartPoint {
+        val kind = kind(input, day, today)
+        val value = when (kind) {
+            ChartDayKind.FASTED -> 0.0
+            ChartDayKind.EMPTY -> null
+            else -> input?.value
+        }
+        return ChartPoint(
+            start = day,
+            end = day,
+            value = value,
+            kind = kind,
+            target = input?.target,
+            loggedDays = if (kind == ChartDayKind.LOGGED || kind == ChartDayKind.FASTED) 1 else 0,
+            totalDays = 1,
+            partialData = input?.missingProtein == true,
+        )
+    }
+
+    /** Counted in averages (FR-G03): LOGGED and FASTED. */
+    private val ChartPoint.counted: Boolean get() = kind == ChartDayKind.LOGGED || kind == ChartDayKind.FASTED
+
+    private fun List<Double>.averageOrNull(): Double? = if (isEmpty()) null else average()
+
+    private fun clean(v: Double): Double = (v * ROUND).roundToLong() / ROUND
+
+    private val MANTISSAS = listOf(1.0, 2.0, 2.5, 5.0)
+    private const val TEN = 10.0
+    private const val ROUND = 1e9
+    private const val EPSILON = 1e-9
+    private const val FLAT_SPAN = 0.002
+    private const val MIN_SPAN = 0.1
+}
