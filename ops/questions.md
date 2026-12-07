@@ -1682,8 +1682,7 @@ show in place of the card).
    `DeviceLocalStore`; the build keeps the minutes only in memory (a StateFlow in `HealthConnectSleep`) and writes only
    the dismissed day. Privacy-safer (SC-W3: no sleep value on disk at all); the cost: after Kalil is closed by the
    system, the Settings status line says „עוד אין לילה מהשעון“ until the next open reads again (once, after 05:00).
-   Assumed: (a) memory only. (b) Store `{day, minutes}` device-locally as the spec allowed. — status: answered (a) by the owner 2026-12-07, to
-   confirm.
+   Assumed: (a) memory only. (b) Store `{day, minutes}` device-locally as the spec allowed. — status: answered (a) by the owner 2026-12-07.
 9. **Food item rows: what keeps the 1.9.1 meal row (T629, FR-W50).** Assumed: (a) a one-item meal and a meal waiting for
    review keep the 1.9.1 row and the meal editor (SC-W2 pins); only counted meals of 2+ items show item rows. (b) Item
    rows for every meal. — status: answered (a) by the owner 2026-12-07.
@@ -1692,8 +1691,7 @@ show in place of the card).
    Assumed: (a) as built. (b) „הועתק“ wins over Claude. — status: answered (a) by the owner 2026-12-07.
 11. **The item editor (T629, FR-W51).** ×½ ×1 ×2 act on the item as it was logged (×1 returns to it); the editor shows
    only the item (meal and time live in „כל הארוחה“); the photo shows on the first item row only; deleting the last
-   item deletes the meal (A-9). Assumed: (a) as built. (b) Show meal/time in the item editor too. — status: answered (assumed option confirmed) by the owner 2026-12-07
-   (a), to confirm.
+   item deletes the meal (A-9). Assumed: (a) as built. (b) Show meal/time in the item editor too. — status: answered (a) by the owner 2026-12-07.
 12. **The tray's editor (T630, FR-W60, A-32).** A tray item of a one-item entry opens Food's editor sheet on that item
    (the T629 item editor: ×½ ×1 ×2, „כל הארוחה“), several items open the meal editor; both close back onto the tray.
    Assumed: (a) the one sheet (P11). (b) A separate tray-only editor. — status: answered (a) by the owner 2026-12-07.
@@ -1703,7 +1701,7 @@ show in place of the card).
 14. **The 2 s tint after „סיום“ (T630, FR-W63, A-11).** Back and ✕ leave like „סיום“ and tint too; the list scrolls to
    the latest entry the flow added; a flow begun on home returns home with no tint. With reduce motion every Food tint
    (a single log's too, DR-35) is static — no fade in or out. Assumed: (a) as built. (b) Tint only on „סיום“. — status:
-   assumed (a), to confirm.
+   answered (a) by the owner 2026-12-07.
 15. **Restore after a damaged database (T631, FR-W71, A-2 e).** „שחזר מהגיבוי האחרון“ restores with Replace (the fresh
    database is empty; anything written since is kept as a safety copy first) the newest backup in the folder (or this
    phone's safety copies) exported at or before the damage. When only later backups exist, or no folder is set, the
@@ -1713,8 +1711,7 @@ show in place of the card).
    push and pull (Claude's messages), the data-repo export and the watch imports (workouts, the pre-reminder import,
    sleep, the smart-scale weights) refuse; the app starts nothing at launch and MainActivity shows only the recovery
    screen. A notification or widget action (a water cup) still writes into the fresh database — never lost, a Replace
-   restore keeps it in a safety copy first. Assumed: (a) as built. (b) Block those too. — status: answered (a) by the owner 2026-12-07, to
-   confirm.
+   restore keeps it in a safety copy first. Assumed: (a) as built. (b) Block those too. — status: answered (a) by the owner 2026-12-07.
 17. **Damaged database and newer data together (T631, F70 M1).** The recovery screen comes first; once the marker is
    cleared the newer-data screen shows (a restore there fails safely — the newer file can't be opened). Assumed: (a)
    as built (qa-flows M1). — status: answered (a) by the owner 2026-12-07.
@@ -1732,8 +1729,8 @@ show in place of the card).
    class untouched and leave the refusal untested. — status: answered (a) by the owner 2026-12-07.
 21. **The card → area shared-element transition (D11-13 / FR-H73) and the ux §11 walk (drift D12-01).** 011 promised
    them for 1.9.2, but 012's scope does not include them and they are not built. Assumed: (a) later — after 1.9.3, as
-   its own small task (keeps 1.9.2 and 1.9.3 to their approved scope). (b) In 1.9.3. (c) Drop it. — status: answered (assumed option confirmed) by the owner 2026-12-07
-   (a), to confirm.
+   its own small task (keeps 1.9.2 and 1.9.3 to their approved scope). (b) In 1.9.3. (c) Drop it. — status: answered by the owner 2026-12-07: **in 1.9.4** (the 014
+   redesign rebuilds home and the areas; 014 FR-V50 / T683, see the owner round below).
 22. **„שתף עותק לבדיקה“ after a damaged database (T634, fresh review R-1, D-79 — medication safety, safer option
    taken).** The kept copy is the whole raw database; with the medication module on it holds the medication tables in
    clear, and the button's purpose is to send it to someone. Assumed: (a) hide the share when the module is on — read
@@ -1745,7 +1742,7 @@ show in place of the card).
    optional features (watch workouts, the sleep line) that live behind switches in Settings › „בריאות ושעון“; Movement
    already offers „לחבר את השעון“. Assumed: (a) keep it as the 1.9.x releases did — no What's new dialog; the CHANGELOG
    and Movement's link tell. (b) Bump it to 1.9.2 with two items (watch workouts, item rows) in en + he. — status:
-   assumed (a), to confirm.
+   answered (a) by the owner 2026-12-07.
 
 Note (T634, not a question — later work): the recovery screen restores only from the backup folder. Two ideas the
 fresh review raised stay for a later version: R-4 — offer this phone's `restore-safety/` copies when no folder is set
@@ -1784,18 +1781,17 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     launcher colour, so `ic_launcher.xml` already points at the bubble mipmaps from T641; T644 adds the splash, the blink,
     the medication glyph wiring and the icon screenshot tests. The blink frame (`icon-foreground-blink.png`) is not
     exported yet — T644 adds it to the script with its overlay. (a) As done. (b) Keep the aperture until T644. — status:
-    assumed (a), to confirm.
+    answered (a) by the owner 2026-12-07.
 13. **Medium/high contrast in the brand theme (T642, A-9).** The brand surfaces (cream / night) and the ink primary hold
     at every contrast level; the exact mint container and cream onPrimary are the standard level's. Medium/high keep
     Material's generated pairs, which are stronger for text (tested ≥ standard), but M3's medium container pairs sit at
     ~5:1 (AA) instead of standard's ~8:1. (a) As done. (b) Force the standard container pairs at every level. — status:
-    assumed (a), to confirm.
+    answered (a) by the owner 2026-12-07.
 14. **The bubble's size inside its box (T643; rewritten at T652 to what was built — DS-2 / BUG-131 added the outline,
     see #35).** The art keeps the ChatGPT canvas margins, so the bubble itself fills about half of SMALL 40 dp (a
     companion's face is ~16–20 dp). On light surfaces `KalilBubble` now draws the 1 dp ink outline at 12 % from the
     picture's own edge (#35), so the cream bubble stays visible on cream. (a) As built: margins kept, outline drawn.
-    (b) Crop the margins in the export script for SMALL/MEDIUM so the bubble looks bigger. — status: answered (a) by the owner 2026-12-07, to
-    confirm.
+    (b) Crop the margins in the export script for SMALL/MEDIUM so the bubble looks bigger. — status: answered (a) by the owner 2026-12-07.
 15. **The cold-start blink (T644, FR-B03, A-14).** Compose repeats the splash (ink, the adaptive icon masked to a 160 dp
     circle, drawn from the same 108 dp mipmaps the platform splash uses) and blinks once: 120 ms open → 120 ms closed →
     120 ms open → 120 ms fade (480 ms). Once per process, launcher intent only; while the start screen is read, a launcher
@@ -1806,8 +1802,7 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     row sits between it and „נשארו X קק״ל היום“ (without the row the kcal line is within 48 dp → no bubble). CLOSED is
     hidden on the close-day sheet when the medication module is on (its low-intake header). MORNING appears only in
     onboarding; Settings › My day carries FASTING on its title instead (one bubble per screen). Header bubbles (SMALL)
-    look small because of the art's margins (see #14). (a) As built. (b) Show them anyway. — status: answered (a) by the owner 2026-12-07, to
-    confirm.
+    look small because of the art's margins (see #14). (a) As built. (b) Show them anyway. — status: answered (a) by the owner 2026-12-07.
 17. **Early weeks only for plans that start with 1.9.3 (T646, FR-C01, SC-C1, A-1; owner rule "existing profiles get
     identical targets").** The spec assumed his profile is older than 14 days, but his data starts around 2026-11-08, so
     the rule would still have reached into the 21-day window (days 28–34 change the measured trend). Safer option taken:
@@ -1861,7 +1856,7 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     does not apply to it); „אחרי שלמד ממך: כ-…“ only once a weekly update really learned (a "not enough data" row alone
     never counts). Before setup the page shows an example person (90 kg, 180 cm, 35, activity „קל“ — the same label as
     onboarding, without its examples — goal 80, 0.5 kg a week), marked „דוגמה“. (a) As built. (b) Reword. — status:
-    assumed (a), to confirm.
+    answered (a) by the owner 2026-12-07.
 28. **Where the links sit (T648, FR-I02).** Today: one „איך זה מחושב?“ under the ring and protein line (not while Sick/
     Break rest the targets); Progress › targets: under the „יעדים“ title (opens the weekly learning); Settings › „היעד
     שלי“: beside „בדיקת בטיחות“ (opens daily calories). (a) As built. (b) Other places. — status: answered (a) by the owner 2026-12-07.
@@ -1873,8 +1868,7 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
 30. **QA catalog letters (T650).** The 013 catalog used F1 / S1 and one "G1–G5" line, which the coverage script does not
     read. T650 renamed them (F74 F1 and F76 F1 → U1, F75 S1 → E3, G1…G5 one line each) and added ids for table cells
     without a bullet (F71 G3 G4 B1 M1 E3 I2 R1 U1 · F72 M1 E3 I1 U1 · F73 M1 E2 I1 U1 · F74 B1 M1 E2 E3 E4 I1 R1 ·
-    F75 B1 E2 I1 U1 · F76 B1 M1 E2 I1 R1 R2). Nothing was renumbered. (a) As built. (b) Other ids. — status: answered (assumed option confirmed) by the owner 2026-12-07
-    (a), to confirm.
+    F75 B1 E2 I1 U1 · F76 B1 M1 E2 I1 R1 R2). Nothing was renumbered. (a) As built. (b) Other ids. — status: answered (a) by the owner 2026-12-07.
 31. **Accepted safety offers are visible as ordinary targets (T651, fresh review R-8).** The answers are never stored,
     but an accepted offer changes stored values — floor 1,800 with pace 0.5 (breastfeeding), protein 0.8 g × kg
     (kidney), maintenance + its target row (pregnancy). The profile goes to the data repo and into Claude's context,
@@ -1886,14 +1880,13 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     `FLAG_SECURE` while shown (no Recents snapshot, no screenshot) and clear it when they leave. The review noted that
     the medication screens would benefit in the same spirit (D-79), but there it would also block his own screenshots of
     a dose log or visit summary. (a) As built: the safety check only. (b) Also every medication screen. — status:
-    assumed (a), to confirm.
+    answered (a) by the owner 2026-12-07.
 33. **What a failed safety write says (T651, fresh review R-14).** A database error while applying or undoing an offer
     now shows „לא הצלחנו לשמור הפעם — שום דבר לא השתנה. אפשר לנסות שוב.“ (new copy key `safety_failed`, copy.md §4) under
     the before → after, and nothing is logged (SC-C4: the check's files never log, so not even the error). (a) As
     built. (b) Log a masked line without the exception text. — status: answered (a) by the owner 2026-12-07.
 34. **„לגביך/ייך“ (T651 B, design review DS-6).** The safety question is now „האם משהו מאלה נכון לגביך/ייך?“ (the app's
-    slash convention). (a) As built. (b) A genderless rewording („האם אחד מאלה נוגע לך?“). — status: answered (a) by the owner 2026-12-07, to
-    confirm.
+    slash convention). (a) As built. (b) A genderless rewording („האם אחד מאלה נוגע לך?“). — status: answered (a) by the owner 2026-12-07.
 35. **The bubble's outline on light surfaces (T651 B, DS-2).** Drawn in `KalilBubble` (never in the art): the picture's
     own silhouette, 1 dp, brand ink at 12 %, whenever the surface is light (any theme) — so props are outlined too.
     (a) As built. (b) A plain circle around the body only (needs per-picture geometry). — status: answered (a) by the owner 2026-12-07.
@@ -1901,7 +1894,7 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     static row" kept). (a) As built. (b) Two rows of four. — status: answered (a) by the owner 2026-12-07.
 37. **The close-day button beside the FAB (T651 B, DS-3).** In Food the footer is narrower at its end (the FAB's 96 dp
     lane) instead of moving below the FAB. (a) As built. (b) Extra bottom space so it scrolls clear only. — status:
-    assumed (a), to confirm.
+    answered (a) by the owner 2026-12-07.
 38. **Units on „איך קליל מחשב“ (T651 B, DS-17).** The page now says „קלוריות“ / "calories" after every energy number
     (not „קק״ל“ / "kcal"), like its first line. (a) As built. (b) „קק״ל“ / "kcal". — status: answered (a) by the owner 2026-12-07.
 
