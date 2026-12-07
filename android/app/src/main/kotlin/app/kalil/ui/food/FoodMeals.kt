@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddAPhoto
@@ -86,12 +87,19 @@ internal fun Meal(
     } else {
         ""
     }
+    // 014 T673 (FR-V21, A-34): the meal now (today, open, nothing logged) is the timeline's now card — „צלם לאחר כך“,
+    // „כרגיל · N“ and „+ הוסף“ in its body. Claude stays on the FAB's long-press and in Add.
+    val nowCard = isNowCard(section, locked, pastDay, aheadDay, rows.selecting)
+    val firstUsual = usual.ui?.chips?.firstOrNull()?.takeIf { nowCard }
+    val addToMeal = { onCapture(CaptureMethod.FAVORITE, section.slot) }
     MealSlotSection(
         title = stringResource(slotName(section.slot)),
         timeRange = range,
         kcal = section.kcal,
         state = if (locked) {
             MealSlotState.LOGGED
+        } else if (nowCard) {
+            MealSlotState.NOW
         } else {
             when (section.state) {
                 SlotState.LOGGED -> MealSlotState.LOGGED
@@ -100,6 +108,16 @@ internal fun Meal(
                 SlotState.NOW -> MealSlotState.MISSED
                 SlotState.UPCOMING -> MealSlotState.UPCOMING
             }
+        },
+        badge = if (nowCard) ({ NowChip() }) else null,
+        now = {
+            NowActions(
+                section.slot,
+                snap = rows.actions.onSnapNow,
+                usual = firstUsual,
+                usualActions = usual,
+                onAdd = addToMeal,
+            )
         },
         // An earlier day's "Add" stays manual entry for that day (re-audit E-10); today it is Claude.
         onSnap = { onCapture(if (pastDay) CaptureMethod.MANUAL else CaptureMethod.CLAUDE, section.slot) },
@@ -115,10 +133,12 @@ internal fun Meal(
                     section,
                     onCraving,
                     rows,
-                    usual.ui?.chips.orEmpty(),
+                    // The first usual food is the now card's „כרגיל · N“ (A-34); the others stay chips.
+                    usual.ui?.chips.orEmpty().drop(if (firstUsual != null) 1 else 0),
                     usual,
                     snap = rows.actions.onSnapNow.takeIf {
-                        !pastDay && !aheadDay && (section.state == SlotState.NOW || section.state == SlotState.MISSED)
+                        !nowCard && !pastDay && !aheadDay &&
+                            (section.state == SlotState.NOW || section.state == SlotState.MISSED)
                     },
                 )
             },
@@ -137,9 +157,10 @@ internal fun Meal(
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = copyCd },
                         ) { Text(stringResource(R.string.copy_meal_today)) }
                     }
-                    if (!locked) {
+                    // The now card's „+ הוסף“ carries the same label (one „Add to X“ per meal).
+                    if (!locked && !nowCard) {
                         val cd = stringResource(R.string.add_to_meal_cd, meal)
-                        IconButton(onClick = { onCapture(CaptureMethod.FAVORITE, section.slot) }) {
+                        IconButton(onClick = addToMeal) {
                             Icon(Icons.Rounded.Add, contentDescription = cd)
                         }
                     }
@@ -376,6 +397,70 @@ internal fun SnapLaterChip(slot: MealSlot, onSnap: (MealSlot) -> Unit) {
     )
 }
 
+/** 014 T673 (FR-V21): where a meal stands on the timeline (a closed day's empty meal reads as missed, D-94). */
+internal fun timelineKind(
+    section: MealSectionUi,
+    locked: Boolean,
+    pastDay: Boolean,
+    aheadDay: Boolean,
+    selecting: Boolean,
+): TimelineKind = when {
+    section.entries.isNotEmpty() -> TimelineKind.LOGGED
+    isNowCard(section, locked, pastDay, aheadDay, selecting) -> TimelineKind.NOW
+    !locked && section.state == SlotState.UPCOMING -> TimelineKind.LATER
+    else -> TimelineKind.MISSED
+}
+
+/** 014 T673 (FR-V21): the meal now on today — open, nothing logged, not closed, not while selecting. */
+internal fun isNowCard(
+    section: MealSectionUi,
+    locked: Boolean,
+    pastDay: Boolean,
+    aheadDay: Boolean,
+    selecting: Boolean,
+): Boolean = section.state == SlotState.NOW && section.entries.isEmpty() && !locked && !pastDay && !aheadDay &&
+    !selecting
+
+/**
+ * 014 T673 (FR-V21, ux §2, A-34): the now card's three buttons, each 48 dp: „צלם לאחר כך“ (brand; the D-71 capture,
+ * TalkBack `snap_later_cd`), „כרגיל · N“ (his first usual food for this meal, the usual chip's own label, menu and
+ * TalkBack action) and „+ הוסף“ (Add for this meal, read „הוסף לצהריים“). At 200 % they wrap, never cut.
+ */
+@Composable
+private fun NowActions(
+    slot: MealSlot,
+    snap: ((MealSlot) -> Unit)?,
+    usual: UsualChip?,
+    usualActions: UsualChipsActions,
+    onAdd: () -> Unit,
+) {
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag(NOW_ACTIONS_TAG),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val meal = stringResource(slotName(slot))
+        snap?.let { s ->
+            val cd = stringResource(R.string.snap_later_cd, meal)
+            androidx.compose.material3.Button(
+                onClick = { s(slot) },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
+            ) {
+                Icon(Icons.Rounded.AddAPhoto, null, Modifier.size(18.dp))
+                Text(stringResource(R.string.snap_later), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+        usual?.let { UsualFoodChip(it, usualActions, asButton = true) }
+        val addCd = stringResource(R.string.add_to_meal_cd, meal)
+        androidx.compose.material3.OutlinedButton(
+            onClick = onAdd,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = addCd },
+        ) { Text(stringResource(R.string.area_quick_add)) }
+    }
+}
+
+const val NOW_ACTIONS_TAG = "food_now_actions"
+
 /** 006 T506: what Today shows and does with the usual-now chips. */
 data class UsualChipsActions(
     val ui: UsualChipsUi? = null,
@@ -388,18 +473,28 @@ data class UsualChipsActions(
  * (T511: a 48 dp button of its own, never a small clickable inside the chip).
  */
 @Composable
-internal fun UsualFoodChip(chip: UsualChip, usual: UsualChipsActions) {
+internal fun UsualFoodChip(
+    chip: UsualChip,
+    usual: UsualChipsActions,
+    /** 014 T673: the now card's „כרגיל · N“ — a 48 dp track pill; the same label, menu and TalkBack action. */
+    asButton: Boolean = false,
+) {
     val kcal = "${app.kalil.ui.components.formatNumber(chip.kcal)} ${stringResource(R.string.unit_kcal)}"
     val spoken = stringResource(R.string.usual_chip_cd, chip.name, app.kalil.ui.components.formatNumber(chip.kcal))
     val dontSuggest = stringResource(R.string.add_food_dont_suggest)
     var menu by remember { mutableStateOf(false) }
-    val shape = androidx.compose.material3.AssistChipDefaults.shape
+    val shape = if (asButton) CircleShape else androidx.compose.material3.AssistChipDefaults.shape
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             // An assist chip's look (32 dp, outlined) with a long-press: AssistChip has no onLongClick.
             Surface(
                 shape = shape,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = if (asButton) app.kalil.ui.theme.KalilTheme.area.food.track else MaterialTheme.colorScheme.surface,
+                border = if (asButton) {
+                    null
+                } else {
+                    androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                },
                 modifier = Modifier.minimumInteractiveComponentSize()
                     .clip(shape)
                     .combinedClickable(
@@ -418,12 +513,25 @@ internal fun UsualFoodChip(chip: UsualChip, usual: UsualChipsActions) {
                     },
             ) {
                 Row(
-                    Modifier.heightIn(min = 32.dp).padding(start = 8.dp, end = 16.dp),
+                    Modifier.heightIn(min = if (asButton) 48.dp else 32.dp)
+                        .padding(start = if (asButton) 16.dp else 8.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                    Text("${chip.name} · $kcal", style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                    if (asButton) {
+                        Text(
+                            stringResource(
+                                R.string.usual_button,
+                                app.kalil.ui.components.isolate(app.kalil.ui.components.formatNumber(chip.kcal)),
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                        )
+                    } else {
+                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text("${chip.name} · $kcal", style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                    }
                 }
             }
             androidx.compose.material3.DropdownMenu(menu, { menu = false }) {

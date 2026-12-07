@@ -55,7 +55,15 @@ class P5LargeTextLayoutTest {
 
     @Test
     fun `BUG-081 P5-03 Food's rows keep their words at 200 percent - the name and the not-logged line`() {
-        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
+        // 014 A-34 (T673): the open lunch is the timeline's now card (no not-logged line) — the line lives on a missed
+        // meal, so lunch is a missed one here; the check is the same.
+        val missedLunch = TodaySamples.lunchtime.copy(
+            meals = TodaySamples.lunchtime.meals.map {
+                val lunch = it.slot == app.kalil.core.model.MealSlot.LUNCH
+                if (lunch) it.copy(state = app.kalil.core.today.SlotState.MISSED) else it
+            },
+        )
+        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(missedLunch) } }
         // Beside the icon tile and the kcal column the name took four lines („Shakshuk/a + 2/slices/bread“).
         assertThat(compose.onNodeWithText("Shakshuka + 2 slices bread", useUnmergedTree = true).lines()).isAtMost(2)
         // Beside its button the not-logged line took a word or two per line.

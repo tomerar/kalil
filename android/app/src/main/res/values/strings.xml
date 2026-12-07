@@ -2343,4 +2343,8 @@
     <string name="tile_fast_end">End</string>
     <string name="tile_fast_until">Until %1$s</string>
     <string name="tile_fast_open">Eating window open</string>
+    <!-- 014 T673 (FR-V21, copy.md Food): the timeline -->
+    <string name="food_day_of">of %1$s kcal</string>
+    <string name="meal_now">Now</string>
+    <string name="usual_button">Usual · %1$s</string>
 </resources>

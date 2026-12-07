@@ -23,7 +23,8 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.ui.theme.KalilTheme
 
-enum class MealSlotState { LOGGED, MISSED, UPCOMING }
+/** 014 T673 (FR-V21): NOW = the open meal with nothing logged yet — its body is the caller's [MealSlotSection] `now` row. */
+enum class MealSlotState { LOGGED, MISSED, UPCOMING, NOW }
 
 /**
  * Meal-window header (name, time range, kcal) + entries, or a soft empty row (§8, ux-flows §2.5):
@@ -45,6 +46,10 @@ fun MealSlotSection(
     headerStart: (@Composable () -> Unit)? = null,
     /** T406: the "+" (add to this meal), after the kcal. */
     headerEnd: (@Composable () -> Unit)? = null,
+    /** 014 T673 (FR-V21): a chip after the name — the now meal's „עכשיו“. */
+    badge: (@Composable () -> Unit)? = null,
+    /** 014 T673 (FR-V21): the now meal's actions, its body in [MealSlotState.NOW]. */
+    now: (@Composable () -> Unit)? = null,
     entries: @Composable () -> Unit = {},
 ) {
     val dim = state == MealSlotState.UPCOMING
@@ -65,9 +70,10 @@ fun MealSlotSection(
         ) {
             headerStart?.invoke()
             MealHeading(title, timeRange, kcal, dim, Modifier.weight(1f))
+            badge?.invoke()
             headerEnd?.invoke()
         }
-        MealBody(state, onSnap, snapLabel, entries)
+        MealBody(state, onSnap, snapLabel, now ?: {}, entries)
         footer?.invoke()
     }
 }
@@ -105,10 +111,17 @@ private fun MealHeading(title: String, timeRange: String, kcal: Int?, dim: Boole
 }
 
 @Composable
-private fun MealBody(state: MealSlotState, onSnap: () -> Unit, snapLabel: String?, entries: @Composable () -> Unit) {
+private fun MealBody(
+    state: MealSlotState,
+    onSnap: () -> Unit,
+    snapLabel: String?,
+    now: @Composable () -> Unit,
+    entries: @Composable () -> Unit,
+) {
     Column {
         when (state) {
             MealSlotState.LOGGED -> entries()
+            MealSlotState.NOW -> now()
             MealSlotState.MISSED -> MissedLine(onSnap, snapLabel)
             MealSlotState.UPCOMING -> Text(
                 stringResource(R.string.meal_later),

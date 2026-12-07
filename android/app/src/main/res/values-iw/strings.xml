@@ -2393,4 +2393,8 @@
     <string name="tile_fast_end">סיים</string>
     <string name="tile_fast_until">עד %1$s</string>
     <string name="tile_fast_open">חלון האכילה פתוח</string>
+    <!-- 014 T673 (FR-V21, copy.md Food): the timeline -->
+    <string name="food_day_of">מתוך %1$s קק״ל</string>
+    <string name="meal_now">עכשיו</string>
+    <string name="usual_button">כרגיל · %1$s</string>
 </resources>
