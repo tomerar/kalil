@@ -2021,3 +2021,11 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     — status: assumed (a), to confirm.
 29. **Food's opening stagger and the day-change slide (T673, ux §2 motion) are left to T683** (transitions map); T673
     builds the now dot's pulse. (a) As built. (b) Build them in T673. — status: assumed (a), to confirm.
+30. **Add keeps the full meal picker row (T674, ux §3).** The mockup's compact „צהריים ▾“ chip in the header would move
+    the meal change and break the 1.9.3 tap counts (T609, F65); the picker row stays under the header, restyled with
+    the sheet. (a) As built. (b) The header chip (a tap-count change, needs a decision). — status: assumed (a), to confirm.
+31. **The tray keeps its one line `tray_line` (T674, A-13).** „צהריים: נוספו שני פריטים · 600 קק״ל“ — one line, as T609
+    reads it; A-13's „שני פריטים“ is the line's Hebrew "two" form, no separate `tray_count`/sum keys. (a) As built.
+    (b) Two lines, count and sum. — status: assumed (a), to confirm.
+32. **„צלם לאחר כך“ in Add only on today's flow (T674, A-37).** Another day's Add (from Food's 📅) has no chip: the D-71
+    capture always lands on today. (a) As built. (b) Show it and snap for today anyway. — status: assumed (a), to confirm.

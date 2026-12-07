@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.ui.theme.KalilTheme
@@ -124,6 +125,61 @@ private fun SplitPart(
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+    ) { content() }
+}
+
+/**
+ * 014 T674 (FR-V31, A-9): Add's two way tiles — the split row restyled, one 64 dp tile (corner 22) per capture method.
+ * **צלם** = Snap in Claude (ink, the primary way) and **הדבק** = Paste from Claude (lit, with „↩“, after a
+ * Claude visit, FR-M16 — never colour alone). Same labels, tags and TalkBack names as [ClaudeSplitRow].
+ */
+@Composable
+fun WayTiles(onSnap: () -> Unit, onPaste: () -> Unit, highlighted: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shape = app.kalil.ui.theme.KalilShapeScale.fab
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val snap = stringResource(R.string.capture_claude)
+        Surface(
+            shape = shape,
+            color = colors.primary,
+            contentColor = colors.onPrimary,
+            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp).testTag(SNAP_TAG)
+                .semantics(mergeDescendants = true) { contentDescription = snap }
+                .clickable(role = Role.Button, onClickLabel = snap, onClick = onSnap),
+        ) {
+            WayTile {
+                Icon(Icons.Rounded.PhotoCamera, contentDescription = null)
+                Text(snap, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            }
+        }
+        val paste = stringResource(R.string.capture_paste_claude)
+        Surface(
+            shape = shape,
+            color = if (highlighted) colors.tertiaryContainer else raisedSurface(),
+            contentColor = if (highlighted) colors.onTertiaryContainer else colors.onSurface,
+            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp).testTag(PASTE_TAG)
+                .semantics(mergeDescendants = true) { contentDescription = paste }
+                .clickable(role = Role.Button, onClickLabel = paste, onClick = onPaste),
+        ) {
+            WayTile {
+                Icon(Icons.Rounded.ContentPaste, contentDescription = null)
+                Text(
+                    stringResource(if (highlighted) R.string.paste_short_ready else R.string.paste_short),
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag(if (highlighted) PASTE_READY_TAG else PASTE_PLAIN_TAG),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WayTile(content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) { content() }
 }
 

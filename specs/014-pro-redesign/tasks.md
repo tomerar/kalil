@@ -141,7 +141,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - `MealTimeline` with the logged, now, later and closed states.
   - The day row with swipe + ‹ ›, and the 24 dp header gap.
   - Item rows unchanged; no swipe delete (the D-89 test stays green).
-- [ ] **T674 Add** (Amendments A-9, A-13) (FR-V31; ux-flows §3). A restyle, with no logic change:
+- [x] **T674 Add** (Amendments A-9, A-13) (FR-V31; ux-flows §3). A restyle, with no logic change:
   - `AddFoodDest` stays a route, styled as a sheet; the nav is absent;
   - the header, the search highlight, the two way tiles (צלם, Claude) and the field's scan icon (FR-W61);
   - the `+`/✓ rows, each one saving at once (D-90);

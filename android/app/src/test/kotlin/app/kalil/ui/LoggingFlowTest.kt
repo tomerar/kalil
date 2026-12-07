@@ -76,7 +76,12 @@ class LoggingFlowTest {
         // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.onNodeWithText("Add food").performTouchInput { click() }
-        compose.waitUntilAtLeastOneExists(hasText("Shakshuka + bread"), timeoutMillis = 10_000)
+        // 014 FR-V31 (ux §3): the way tiles sit under the field now, so his list starts lower — scroll to it (no tap).
+        compose.waitUntil(10_000) {
+            runCatching {
+                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Shakshuka + bread"))
+            }.isSuccess
+        }
         // Shown under Favorites and Recent; T407: the Favorites row's "+" logs its usual amount (a tap on the name
         // opens the amount step instead).
         compose.onAllNodes(hasContentDescription("Log Shakshuka + bread, the usual amount"))[0].performClick()

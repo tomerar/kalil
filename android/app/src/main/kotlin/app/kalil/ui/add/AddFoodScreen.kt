@@ -1,5 +1,6 @@
 package app.kalil.ui.add
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -9,10 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Keyboard
@@ -31,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -59,6 +62,7 @@ import app.kalil.ui.components.checkTurn
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.showUndo
+import app.kalil.ui.today.slotName
 
 @Composable
 fun AddFoodRoute(
@@ -76,6 +80,8 @@ fun AddFoodRoute(
     onFinish: (Set<String>) -> Unit = { onDone() },
     /** 012 T630 (FR-W60, A-32): a tray item to edit; null = the one entry editor sheet, hosted here. */
     onEditItem: ((app.kalil.core.food.MealTray.Item) -> Unit)? = null,
+    /** 014 T674 (A-37): „צלם לאחר כך“ — the D-71 capture for the meal; null (another day's flow) = not offered. */
+    onSnapLater: ((MealSlot?) -> Unit)? = null,
 ) {
     // F1-57 (BUG-091): a step opened from here is the flow's until the flow leaves the back stack (a tab switch keeps
     // this view model, but logs on the other tab are not the flow's) — RX1: KalilApp's one watch ends it.
@@ -156,6 +162,7 @@ fun AddFoodRoute(
         ),
         clearKey = logged,
         snackbar = snackbar,
+        onSnapLater = onSnapLater,
     )
 }
 
@@ -198,6 +205,8 @@ fun AddFoodScreen(
     clearKey: Int = 0,
     snackbar: androidx.compose.material3.SnackbarHostState =
         androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+    /** 014 T674 (A-37, BUG-089): „צלם לאחר כך“ for this meal — a photo now, details later; null = not offered. */
+    onSnapLater: ((MealSlot?) -> Unit)? = null,
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
 ) {
     state.step?.let { step ->
@@ -226,106 +235,192 @@ fun AddFoodScreen(
             }
         }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.add_food_title)) },
-                navigationIcon = {
-                    // 011 ux §13.1: one exit name — ✕ „סיום“ (every item is already saved).
-                    IconButton(onClick = trayActions.onDone) {
-                        Icon(Icons.Rounded.Close, stringResource(R.string.add_close))
+    // 014 T674 (FR-V31, ux §3): the route drawn as a sheet — a 45 % scrim above, top corners 32, a grab handle; the
+    // nav stays absent and the tray floats in its place. Logic unchanged (D-90: each „+“ saves at once).
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = SCRIM_ALPHA)),
+    ) {
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = SHEET_TOP).testTag(ADD_SHEET_TAG),
+        ) {
+            Scaffold(
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+                topBar = { SheetHeader(trayActions.onDone) },
+                bottomBar = { MealTray(tray, trayActions) },
+                snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
+            ) { padding ->
+                AddList(state, padding, onQuery, onSlot, onLog, onMyFoods, more, tray, clearKey, onSnapLater, onMethod)
+            }
+        }
+    }
+}
+
+/** ux §3: the handle (40×5), „מה אכלת?“ 26/800 and ✕ „סיום“ (011 ux §13.1: one exit name; every item is saved). */
+@Composable
+private fun SheetHeader(onDone: () -> Unit) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally).size(40.dp, 5.dp)
+                .background(
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HANDLE_ALPHA),
+                    androidx.compose.foundation.shape.CircleShape,
+                ),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.add_title),
+                style = KalilTheme.type.screenTitle,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            IconButton(onClick = onDone) { Icon(Icons.Rounded.Close, stringResource(R.string.add_close)) }
+        }
+    }
+}
+
+@Composable
+private fun AddList(
+    state: AddFoodUiState,
+    padding: androidx.compose.foundation.layout.PaddingValues,
+    onQuery: (String) -> Unit,
+    onSlot: (MealSlot?) -> Unit,
+    onLog: (String) -> Unit,
+    onMyFoods: (MealSlot?) -> Unit,
+    more: AddFoodMore,
+    tray: TrayUi,
+    clearKey: Int,
+    onSnapLater: ((MealSlot?) -> Unit)?,
+    onMethod: (CaptureMethod, MealSlot?) -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // 006 A-12 → 007 A-24 → 014 FR-V31: MealPicker → search → the ways → „עכשיו בדרך כלל“ / results.
+        item { app.kalil.ui.components.MealPicker(state.slot, onSlot) }
+        item {
+            // T407 root cause: typed text is shown from local state, not the view model's late copy (caret jump).
+            var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
+            var cleared by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(clearKey) }
+            if (cleared != clearKey) {
+                cleared = clearKey
+                query = ""
+            }
+            // 011 ux §13.1: the search is focused from every entry point; it keeps focus after each log.
+            val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+            LaunchedEffect(clearKey) { runCatching { focus.requestFocus() } }
+            val brand = MaterialTheme.colorScheme.primary
+            OutlinedTextField(
+                value = query,
+                onValueChange = {
+                    query = it
+                    onQuery(it)
+                },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                // 012 T630 (FR-W61, A-31): the scanner from the field's end (48 dp); the method button went.
+                trailingIcon = {
+                    IconButton(
+                        onClick = { onMethod(CaptureMethod.BARCODE, state.slot) },
+                        modifier = Modifier.testTag(SEARCH_SCAN_TAG),
+                    ) {
+                        Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.search_scan_barcode))
                     }
                 },
+                placeholder = { Text(stringResource(R.string.add_food_search_kcal)) },
+                singleLine = true,
+                // 014 FR-V31: a 56 dp pill with the brand outline.
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = brand,
+                    unfocusedBorderColor = brand,
+                ),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
             )
-        },
-        bottomBar = { MealTray(tray, trayActions) },
-        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // 006 A-12 → 007 A-24: MealPicker → search → „עכשיו בדרך כלל“ → „שלך“ → methods.
-            item { app.kalil.ui.components.MealPicker(state.slot, onSlot) }
-            item {
-                // T407 root cause: typed text is shown from local state, not the view model's late copy (caret jump).
-                var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
-                var cleared by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(clearKey) }
-                if (cleared != clearKey) {
-                    cleared = clearKey
-                    query = ""
+        }
+        item(key = "ways") { Ways(state.slot, onMethod, onMyFoods, onSnapLater) }
+        if (state.hint && state.query.isBlank()) item(key = "kcal-hint") { KcalHint() }
+        if (state.query.isNotBlank()) {
+            item(key = "filters") { Filters(state.filter, more.onFilter) }
+            state.quick?.let { kcal -> item(key = "quick") { QuickRow(kcal, more.onAddQuickKcal) } }
+            results(state, onLog, more, tray.times)
+            item(key = "not-found") { NotFoundRow(state.query, state.quick, more.onNotFound) }
+        } else {
+            if (state.usual.isNotEmpty() || state.repeat != null) {
+                heading(R.string.add_food_usual)
+                state.repeat?.let { r -> item(key = "usual-repeat") { RepeatRow(r, more.onRepeat) } }
+                items(state.usual, key = { "usual-${it.key}" }) { p ->
+                    PickRow(p.entity.name, state.amounts[p.key], p.entity.kcalPerServing, { more.onPickOpen(p) }, {
+                        more.onPickLog(p)
+                    }, onDismiss = { more.onDismiss(p) }, times = tray.times[p.key] ?: 0)
                 }
-                // 011 ux §13.1: the search is focused from every entry point; it keeps focus after each log.
-                val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-                LaunchedEffect(clearKey) { runCatching { focus.requestFocus() } }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = {
-                        query = it
-                        onQuery(it)
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    // 012 T630 (FR-W61, A-31): the scanner from the field's end (48 dp); the method button went.
-                    trailingIcon = {
-                        IconButton(
-                            onClick = { onMethod(CaptureMethod.BARCODE, state.slot) },
-                            modifier = Modifier.testTag(SEARCH_SCAN_TAG),
-                        ) {
-                            Icon(Icons.Rounded.QrCodeScanner, stringResource(R.string.search_scan_barcode))
-                        }
-                    },
-                    placeholder = { Text(stringResource(R.string.add_food_search_kcal)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                        .focusRequester(focus),
-                )
             }
-            if (state.hint && state.query.isBlank()) item(key = "kcal-hint") { KcalHint() }
-            if (state.query.isNotBlank()) {
-                item(key = "filters") { Filters(state.filter, more.onFilter) }
-                state.quick?.let { kcal -> item(key = "quick") { QuickRow(kcal, more.onAddQuickKcal) } }
-                results(state, onLog, more, tray.times)
-                item(key = "not-found") { NotFoundRow(state.query, state.quick, more.onNotFound) }
+            // FR-M20: one list of his foods („שלך“: ★ first, then recents); T477: none yet = one quiet line.
+            if (state.mine.isEmpty()) {
+                item { NoFavoritesLine() }
             } else {
-                if (state.usual.isNotEmpty() || state.repeat != null) {
-                    heading(R.string.add_food_usual)
-                    state.repeat?.let { r -> item(key = "usual-repeat") { RepeatRow(r, more.onRepeat) } }
-                    items(state.usual, key = { "usual-${it.key}" }) { p ->
-                        PickRow(p.entity.name, state.amounts[p.key], p.entity.kcalPerServing, { more.onPickOpen(p) }, {
-                            more.onPickLog(p)
-                        }, onDismiss = { more.onDismiss(p) }, times = tray.times[p.key] ?: 0)
-                    }
-                }
-                // FR-M20: one list of his foods („שלך“: ★ first, then recents); T477: none yet = one quiet line.
-                if (state.mine.isEmpty()) {
-                    item { NoFavoritesLine() }
-                } else {
-                    section(R.string.add_food_yours, state.mine, state.amounts, onLog, more.onOpen, tray.times)
-                }
+                section(R.string.add_food_yours, state.mine, state.amounts, onLog, more.onOpen, tray.times)
             }
-            item {
-                FlowRow(
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+        }
+        item(key = "end") { androidx.compose.foundation.layout.Spacer(Modifier.size(16.dp)) }
+    }
+}
+
+/**
+ * 014 T674 (FR-V31, A-9, A-37): the two way tiles — 1.9.3's Claude split row restyled, one tile per capture method:
+ * **צלם** (`CaptureMethod.CLAUDE`, ink, primary) and **הדבק** (`PASTE`, lit after a Claude visit, FR-M16) — then
+ * „הזן ידנית“, „האוכל שלי“ and „צלם לאחר כך“ (BUG-089; today's flow only), each one tap as in 1.9.3. The barcode is
+ * the search field's icon (FR-W61).
+ */
+@Composable
+private fun Ways(
+    slot: MealSlot?,
+    onMethod: (CaptureMethod, MealSlot?) -> Unit,
+    onMyFoods: (MealSlot?) -> Unit,
+    onSnapLater: ((MealSlot?) -> Unit)?,
+) {
+    val pasteHint = app.kalil.ui.components.LocalPasteHint.current
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(focused) { if (focused) pasteHint.refresh() }
+    androidx.compose.foundation.layout.Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        app.kalil.ui.components.WayTiles(
+            onSnap = { onMethod(CaptureMethod.CLAUDE, slot) },
+            onPaste = { onMethod(CaptureMethod.PASTE, slot) },
+            highlighted = pasteHint.highlighted,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Method(Icons.Rounded.Keyboard, R.string.capture_manual, Modifier.testTag("method-manual")) {
+                onMethod(CaptureMethod.MANUAL, slot)
+            }
+            // T412: foods, meals and recipes he made — log with an amount, create from a label.
+            Method(Icons.Rounded.Restaurant, R.string.my_foods_title) { onMyFoods(slot) }
+            onSnapLater?.let { snap ->
+                val meal = stringResource(slot?.let { slotName(it) } ?: R.string.slot_other)
+                val cd = stringResource(R.string.snap_later_cd, meal)
+                FilledTonalButton(
+                    onClick = { snap(slot) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag(ADD_SNAP_LATER_TAG)
+                        .semantics { contentDescription = cd },
                 ) {
-                    // 007 T526 (FR-M16): Snap | Paste — one round trip, one row; Paste lights up after a Claude visit.
-                    val pasteHint = app.kalil.ui.components.LocalPasteHint.current
-                    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
-                    LaunchedEffect(focused) { if (focused) pasteHint.refresh() }
-                    app.kalil.ui.components.ClaudeSplitRow(
-                        onSnap = { onMethod(CaptureMethod.CLAUDE, state.slot) },
-                        onPaste = { onMethod(CaptureMethod.PASTE, state.slot) },
-                        highlighted = pasteHint.highlighted,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Method(Icons.Rounded.Keyboard, R.string.capture_manual, Modifier.testTag("method-manual")) {
-                        onMethod(CaptureMethod.MANUAL, state.slot)
-                    }
-                    // T412: foods, meals and recipes he made — log with an amount, create from a label.
-                    Method(Icons.Rounded.Restaurant, R.string.my_foods_title) { onMyFoods(state.slot) }
+                    Icon(Icons.Rounded.AddAPhoto, null)
+                    Text(stringResource(R.string.snap_later), modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
     }
 }
+
+const val ADD_SHEET_TAG = "add_sheet"
+const val ADD_SNAP_LATER_TAG = "add_snap_later"
+private val SHEET_TOP = 70.dp
+private const val SCRIM_ALPHA = 0.45f
+private const val HANDLE_ALPHA = 0.4f
 
 const val SEARCH_SCAN_TAG = "add_search_scan"
 
@@ -431,13 +526,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(
         }
         return
     }
-    section(R.string.add_food_yours, state.results, state.amounts, onLog, more.onOpen, times)
+    section(R.string.add_food_yours, state.results, state.amounts, onLog, more.onOpen, times, state.query)
     if (state.bank.isNotEmpty()) {
         heading(R.string.add_food_basics)
         items(state.bank, key = { "bank-${it.key}" }) { p ->
             PickRow(p.entity.name, state.amounts[p.key], p.entity.kcalPerServing, { more.onPickOpen(p) }, {
                 more.onPickLog(p)
-            }, times = times[p.key] ?: 0)
+            }, times = times[p.key] ?: 0, query = state.query)
         }
         if (state.moreBank > 0) {
             item {
@@ -467,6 +562,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     onLog: (String) -> Unit,
     onOpen: (LibraryFoodEntity) -> Unit,
     times: Map<String, Int> = emptyMap(),
+    query: String = "",
 ) {
     if (foods.isEmpty()) return
     heading(title)
@@ -477,8 +573,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             food.kcalPerServing,
             { onOpen(food) },
             { onLog(food.id) },
-            times =
-                times[food.id] ?: 0,
+            times = times[food.id] ?: 0,
+            query = query,
         )
     }
 }
@@ -501,6 +597,29 @@ private fun NoFavoritesLine() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+/**
+ * 014 FR-V31 (ux §3): the typed part of a name, underlined in the food text tone (case-insensitive, first match). The
+ * text itself is unchanged — TalkBack and search read the plain name.
+ */
+@Composable
+private fun highlightTyped(name: String, query: String): androidx.compose.ui.text.AnnotatedString {
+    val typed = query.trim()
+    val at = if (typed.isEmpty()) -1 else name.indexOf(typed, ignoreCase = true)
+    if (at < 0) return androidx.compose.ui.text.AnnotatedString(name)
+    val tone = KalilTheme.area.food.text
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(name)
+        addStyle(
+            androidx.compose.ui.text.SpanStyle(
+                color = tone,
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+            ),
+            at,
+            at + typed.length,
         )
     }
 }
@@ -535,6 +654,8 @@ private fun PickRow(
     onDismiss: (() -> Unit)? = null,
     /** 011 ux §13.2: how many times this flow added the row — "+" shows ✓ (and „×2“); a tap adds another. */
     times: Int = 0,
+    /** 014 FR-V31: the typed text, underlined where the name has it. */
+    query: String = "",
 ) {
     val line = pickLine(amount, fallbackKcal)
     // FR-B12: TalkBack reads "1 יחידה בינונית, 76 קלוריות" for the line (never "קק״ל").
@@ -561,7 +682,12 @@ private fun PickRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                highlightTyped(name, query),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 line,
                 style = MaterialTheme.typography.bodyMedium,
@@ -576,20 +702,30 @@ private fun PickRow(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        IconButton(onClick = onQuickLog, modifier = Modifier.testTag("pick-add-$name")) {
-            Icon(
-                if (times > 0) Icons.Rounded.Check else Icons.Rounded.Add,
-                stringResource(R.string.relog_quick_cd, name),
-                // 014 T671 (FR-V40): inside Add the row's ✓ is the save moment (no FAB here).
-                modifier = Modifier.checkTurn(times > 0),
-                tint = if (times >
-                    0
-                ) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    androidx.compose.material3.LocalContentColor.current
-                },
-            )
+        // 014 T674 (FR-V31): a round „+“ in a 48 dp target (the food track); once added, ✓ on the food button colour.
+        val food = KalilTheme.area.food
+        val added = stringResource(R.string.add_row_added_a11y)
+        IconButton(
+            onClick = onQuickLog,
+            modifier = Modifier.testTag("pick-add-$name").semantics {
+                if (times > 0) stateDescription = added
+            },
+        ) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(40.dp).background(
+                    if (times > 0) food.button else food.track,
+                    androidx.compose.foundation.shape.CircleShape,
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (times > 0) Icons.Rounded.Check else Icons.Rounded.Add,
+                    stringResource(R.string.relog_quick_cd, name),
+                    // 014 T671 (FR-V40): inside Add the row's ✓ is the save moment (no FAB here).
+                    modifier = Modifier.checkTurn(times > 0),
+                    tint = if (times > 0) food.onButton else MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
         if (onDismiss != null) {
             var open by androidx.compose.runtime.remember { mutableStateOf(false) }

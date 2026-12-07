@@ -335,6 +335,15 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   multi-item entry the meal editor; both close back onto the tray. The ✕ stays.
   *Amended in 1.9.4 (014 FR-V31): a floating 64 dp pill (corner full, ink) above the content instead of docked; logic
   unchanged — each „+“ saves at once and „סיום“ only closes the flow (§R).*
+  **Built in 1.9.4 (014 T674):** the tray floats 16 dp from the sides and above the keyboard / navigation bar
+  (`ime ∪ navigationBars` insets), at least 64 dp tall, corner 32, `primary` ink with `onPrimary` text and shadow 6;
+  „סיום“ is a mint `primaryContainer` button; the meal line (`tray_line`, Hebrew „שני פריטים“ for two), the last
+  change with „בטל“, „סרוק עוד“, the expand list and tap-to-edit are unchanged. Add itself is the `AddFoodDest` route
+  drawn as a sheet (45 % scrim, top corners 32, 70 dp below the status bar, a 40×5 handle, „מה אכלת?“ heading and ✕
+  = „סיום“; no navigation bar). Under the field: the two 64 dp way tiles (corner 22: „צלם ב-Claude“ ink, „הדבק“ lit
+  after a Claude visit), then „הזן ידנית“, „האוכל שלי“ and „צלם לאחר כך“ (A-37, today's flow only). A row's „+“ is
+  a 40 dp `food.track` circle that turns `food.button` with ✓ once added (TalkBack state „נוסף“); the typed part of
+  a result's name is underlined in the food text tone.
 - **„סרוק עוד“** (012 FR-W62, `MealTray.ScanMore`): after a barcode log of the flow, a `FilledTonalButton`
   (QrCodeScanner icon, 48 dp, full width) is the tray's first line, above the meal line, for 10 s — the timer only
   (another tray action leaves it); with TalkBack on it never times out (WCAG 2.2.1). It opens the scanner again.
@@ -702,3 +711,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
   scan icon, Food item rows + group label, the home sleep line, the watch mark, `CorruptDataScreen`.
 - **v2.7** (2026-12-06): §R P17 a professional tool with a face (014, D-103…D-110); amended notes on §P (MealTray, the bottom bar, C5, motion) and §Q (HEADER 56).
 - **v2.8** (2026-12-07): §R checked against the 1.9.3 code (014 pre-build check): button/onButton roles and darker text tones with measured contrast, the FAB's day context and hide rules, the real Today order, the backup rule reused, the walk (FR-V51); §Q sizes for 1.9.4.
+- **v2.9** (2026-12-07): §P MealTray and Add food as built in 1.9.4 (014 T674): the floating tray, Add as a sheet, the way tiles, the „+“/✓ rows.

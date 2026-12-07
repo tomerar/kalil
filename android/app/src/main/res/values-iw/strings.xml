@@ -2160,7 +2160,7 @@
     <string name="a11y_undo_action">בטל: %1$s</string>
     <plurals name="tray_line">
         <item quantity="one">%1$s: נוסף %2$d פריט · %3$s קק״ל</item>
-        <item quantity="two">%1$s: נוספו %2$d · %3$s קק״ל</item>
+        <item quantity="two">%1$s: נוספו שני פריטים · %3$s קק״ל</item>
         <item quantity="many">%1$s: נוספו %2$d · %3$s קק״ל</item>
         <item quantity="other">%1$s: נוספו %2$d · %3$s קק״ל</item>
     </plurals>
@@ -2397,4 +2397,7 @@
     <string name="food_day_of">מתוך %1$s קק״ל</string>
     <string name="meal_now">עכשיו</string>
     <string name="usual_button">כרגיל · %1$s</string>
+    <!-- 014 T674 (FR-V31, copy.md Add) -->
+    <string name="add_title">מה אכלת?</string>
+    <string name="add_row_added_a11y">נוסף</string>
 </resources>

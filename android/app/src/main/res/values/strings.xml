@@ -2347,4 +2347,7 @@
     <string name="food_day_of">of %1$s kcal</string>
     <string name="meal_now">Now</string>
     <string name="usual_button">Usual · %1$s</string>
+    <!-- 014 T674 (FR-V31, copy.md Add) -->
+    <string name="add_title">What did you eat?</string>
+    <string name="add_row_added_a11y">Added</string>
 </resources>

@@ -454,7 +454,7 @@ Fix: `AlarmCoordinator.recompute` tells the planners whose channels' access chan
 the lock, never on the process's first recompute); `FastingAlarms` updates the ongoing notification at once.
 Regression test F19FastingLiveTest „F19_R1 notifications back on mid-fast …“ (BUG-090).
 
-### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: reopened (T660, 2026-12-07; open for 1.9.4)
+### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: verified (T674, 2026-12-07; fixed in 1.9.4)
 Flow: T609 add flow, ux §13.1, mockup 5 (shapes: good)  ·  Build: 1.9.1 finish (Phase 5 review P5-08)
 Steps: Food → „+ הוסף“ (Add food).
 Expected (ux §13.1, mockup 5): a „צלם לאחר כך“ chip at the top of Add food.
@@ -470,6 +470,11 @@ Add (only `T608FoodAreaTest` and `F42SnapNowTest`, both on Food / the shortcut).
 tile the Claude camera, so 1.9.4 does not close it as planned; the fix waits on `ops/questions.md` › v1.9.4 #5 (then a
 failing test first (Add food shows „צלם לאחר כך“ before typing,
 one tap writes the pending photo for the flow's meal)).
+Fix (T674, A-37): Add food's ways row ends with a „צלם לאחר כך“ chip (`snap_later`, TalkBack `snap_later_cd` with the
+meal's name; `ADD_SNAP_LATER_TAG`) — the same D-71 capture as Food's now card (`rememberSnapNow(TodayViewModel::snapNow)`
+in `AddFoodDest`), only in today's flow (another day's Add has none). Regression test: T674AddSheetTest „A-37 BUG-089
+Add has the Snap for later chip …“ (red on the 1.9.3 code: no node; green) + „A-37 another day's flow has no Snap for
+later“. Status: verified.
 
 ### BUG-088 „טעות הקלדה“ in the weigh-in warning and its notification — S4 — status: verified
 Flow: F04 weigh-in (unusual value), Constitution IV copy (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review

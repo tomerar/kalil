@@ -565,7 +565,20 @@ fun KalilApp(
                         val leave = {
                             if (navController.currentBackStackEntry?.id == entry.id) navController.backToOrigin()
                         }
+                        // 014 T674 (A-37, BUG-089): „צלם לאחר כך“ in Add — the D-71 capture through today's state
+                        // (the activity-scoped view model the frame FAB uses); today's flow only.
+                        val todayVm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
+                            viewModelStoreOwner = androidx.activity.compose.LocalActivity.current
+                                as androidx.lifecycle.ViewModelStoreOwner,
+                            key = "frame_fab",
+                        )
+                        val snapLater = app.kalil.ui.closeday.rememberSnapNow(todayVm::snapNow)
                         AddFoodRoute(
+                            onSnapLater = if (day == null) {
+                                { slot -> snapLater.launch(slot ?: MealSlot.OTHER) }
+                            } else {
+                                null
+                            },
                             onBack = leave,
                             onLogged = {},
                             onDone = leave,
