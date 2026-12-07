@@ -3863,3 +3863,52 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   --rerun-tasks`, buildSrc test, `:app:verifyRoborazziDebug :app:assembleDebug`, qa_coverage): run 1 and run 2 both
   green — core 1020 / 0 failed, app 2523 / 0 failed (1 skipped, as before), buildSrc 25 / 0, Roborazzi verify clean
   (run 2's verify reused run 1's identical inputs: up-to-date), APK built, QA coverage 964/964.
+
+### 2026-12-07 — v1.9.3 release checkpoint (T652)
+- Drift fixes `80d8fc1` (D13-01…D13-11, all doc-side; Resolution in `docs/reviews/2026-12-07_013-drift-report.md`):
+  inline "as built" notes in spec / A-1 / A-14 / plan / placement-map (amendments win, history kept), R75 prevention =
+  the `EARLY_WEEKS_FROM` cutoff + SC-C1 goldens, R73 → F75 E3, D-100 places, design-system §A (ink / cream / night) +
+  Part B §3.1 superseded + §Q/§P items, copy.md key notes, `SafetyCheck.kt` KDoc, brand README "In the app (1.9.3)",
+  Done lines T649–T651, a new device block "QA pass 1.9.3 — edge-to-edge and the window" (6 steps) in
+  `ops/manual-tests.md`. D13-02: `nutrition-method.md` Constants row `AdaptiveTdee.EARLY_WEEKS_FROM` 2026-12-07 and
+  `MethodConstantsTest` parses ISO dates — 2/2 green; red with the doc's date set to 2026-12-08, then restored.
+  Questions #14, #20 and #27 rewritten to what was built (outline drawn #35; „היעד עודכן ✓“ + before → after rows; the
+  early-weeks line only for a 1.9.3 plan, label „קל“) — the owner confirms them in the round.
+- REL commit `6d305b7`: `android/version.properties` PATCH=3 (1.9.3; `whats_new_version` already 1.9.3, What's new shows
+  one line); CHANGELOG `[1.9.3]` (en + he lines; BUG-110…131, BUG-111 test harness; known issues R-14 BackToLoss, DS-11,
+  DS-20, DS-27); README current version, tagline „קליל. ושבע.“, how Kalil calculates (no dietitian claim); D-99…D-102 and
+  R72…R76 shipped in 1.9.3; CLAUDE.md 013 line (placement-map, "Amendments A-1…A-36 bind"), the 2026-12-05 history line
+  keeps „איך קליל מחשבת“ with a note (built „איך קליל מחשב“, A-30), the 1.9.2 entry already existed, new 1.9.3 entry.
+- Gate after the bump (`scratchpad/gate2.sh`, RUNS=1): the first run's step C (`verifyRoborazziDebug`, which re-runs the
+  unit tests) had 2 red tests that were green in its step A — both test-harness timing (BUG-132): `T627SleepPrivacyTest`
+  SCW3_crash ran at 05:10 UTC, so the crash report's own `time:` line contained the night's "5:10"; F49_G2 searched
+  `SemanticsConfiguration@9007300`'s toString for "900". Fix: the T627 check allows only the report's own `time:` line;
+  F49_G2 reads the line's Text / ContentDescription (and asserts the words are there). No app change. Re-run in full:
+  A/B/C exit 0 (16m02s / 8s / 11m47s) — `:core` 1020/0, `:app` 2523/0 (1 skipped, BackupFixtureTest's opt-in writer),
+  buildSrc 25/0, lint/ktlint/detekt clean, Roborazzi verified (no golden diff), debug APK built, qa_coverage 964/964.
+- Migration proof (kalil-migration check, no schema/backup change in 1.9.3):
+  - `MigrationTest.FROZEN_V6_SHA256` = 88460a1b68b7161f467388d312eae99977ae64911b25a915e44293c4de2f90bc, unchanged vs
+    origin/main (0ab3219, no diff in the line); `sha256sum android/app/schemas/app.kalil.data.KalilDatabase/6.json` = the
+    same value; `git diff origin/main -- android/app/schemas` empty (no 7.json).
+  - `BackupSerializer.CURRENT` = 4 (backup format 4 unchanged).
+  - `git diff --stat origin/main -- android/app/schemas android/app/src/test/resources/fixtures` is empty (backup
+    goldens backup-v1…v4.json byte-identical).
+  - `WeeklyTarget.ALGORITHM_VERSION` = 1.
+  - SC-C1 goldens unchanged since T646a: `git diff 88e3088 -- android/core/src/test/resources/sc-c1
+    android/app/src/test/resources/sc-c1` empty (fixture-60d.csv, adaptive-golden.txt, target-history-golden.txt). The
+    two golden test classes only gained case ids in their names and new byte-for-byte checks (planStart null / 400 days /
+    Merge restore; an existing plan never reads EARLY_WEEKS) — no assertion was loosened.
+- Local beta run **117** (from android/, `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=117 :app:assembleRelease`) →
+  `app.kalil.beta` 1.9.3-beta.117 (versionCode 10903117), 21,758,204 bytes (20.8 MB), SHA-256
+  a0dc6cf5b3bc87fc90479be07d68e2617e56545a0b9e9e4e94796f0442e082f8. `release_smoke.py` OK (120 serializers, 12
+  components, 5 workers, 0 missing). APK budget (A-31, SC-B5): +522,008 bytes vs 1.9.2-beta.116 (21,236,196) — within
+  1.5 MiB (1,572,864) and within 1,500,000 (decimal). apksigner: the same fixed beta certificate as 1.9.2-beta.116
+  (CN=Kalil Alpha Debug, SHA-256 3f247ba3…13d11684) — installs over 1.9.2 and keeps the data; schema 6 unchanged, so the
+  database opens as is. Internal chat file only (D-92), never published. Next run number 118 (`ops/local-release.md`).
+- Checkpoint: T640–T652 done; Goldfish A-1…A-36; fresh (R-1…R-14), ponytail (PT-1…PT-11), design (DS-1…DS-27) and EGM
+  drift (D13-01…D13-11) resolved; BUG-110…BUG-132 verified with regression tests; QA 964/964 (F71–F76); [D] cases in
+  `ops/manual-tests.md` (placements, icon/colours/about, edge-to-edge). Owner actions: the one AskUserQuestion round
+  (`ops/questions.md` v1.9.3 #1–#38, with screenshots of the icon, welcome, Food header, an empty state, About › calc
+  page and the safety check), the device passes, PR/merge by the release owner, then Actions › release (D-92).
+- **v1.9.3 closed** (branch `013-bubble-brand`; beta 1.9.3-beta.117; next run number 118).
+

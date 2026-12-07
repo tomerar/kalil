@@ -170,8 +170,8 @@
  {
   "release": "1.9.3",
   "task": "T652 release 1.9.3 + beta",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "drift D13-01…11 fixed; REL docs; gate A/B/C 0 (core 1020, app 2523, buildSrc 25, 964/964); beta 1.9.3-beta.117 10903117 21,758,204 B (+522,008) sha256 a0dc6cf5…082f8, same beta cert; migration proof clean; BUG-132 test harness"
  },
  {
   "release": "all",

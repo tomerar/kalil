@@ -223,7 +223,7 @@ Android project lives in `android/`.
   (`EARLY_WEEKS_FROM`; first learned update day 28; existing targets byte-identical, SC-C1), sedentary default, the
   safety check (answers in ViewModel memory only, `FLAG_SECURE`), edge-to-edge fixes. No schema/backup change (schema 6,
   backup format 4, `ALGORITHM_VERSION` 1). Goldfish + fresh (R-1…R-14), ponytail (PT-1…PT-11), design (DS-1…DS-27) and
-  EGM drift (D13-01…D13-11) fixed; BUG-110…131; QA 964/964, :core 1020, :app 2523. Local beta 1.9.3-beta.117; next run
+  EGM drift (D13-01…D13-11) fixed; BUG-110…132 (111, 132 test harness); QA 964/964, :core 1020, :app 2523. Local beta 1.9.3-beta.117; next run
   number 118.
 
 ## Working with the owner

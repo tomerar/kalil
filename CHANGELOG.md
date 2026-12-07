@@ -36,7 +36,7 @@ targets (P16, D-99…D-102).
 - מותג הבועה של קליל (אייקון, מסך פתיחה עם קריצה, סמל התראה — רגיל בתרופות), „על קליל“ עם „איך קליל מחשב“, בדיקת בטיחות
   קצרה שלא נשמרת בשום מקום, ערכת צבעים חדשה, השבועיים הראשונים של תוכנית חדשה לא מלמדים, ברירת מחדל „יושבני/ת“.
 ### Fixed
-Found in the new 1.9.3 parts before release, each with a regression test (`ops/qa/bugs.md` BUG-110…BUG-131):
+Found in the new 1.9.3 parts before release, each with a regression test (`ops/qa/bugs.md` BUG-110…BUG-132):
 - „דרכים נוספות“ on a small screen now brings the GitHub restore into view (BUG-110).
 - Back-dated Health Connect weigh-ins no longer shorten a new plan's early weeks (BUG-112).
 - The pregnancy offer also turns a manual deficit target off (BUG-113).
@@ -51,7 +51,8 @@ Found in the new 1.9.3 parts before release, each with a regression test (`ops/q
   (BUG-124); the window background still had the 1.9.2 colours (BUG-125).
 - Hebrew number ranges read backwards (BUG-127); the FAB covered „לסגור את היום“ on an empty day (BUG-128); „בהמשך
   היום“ was below AA contrast (BUG-129); the cream bubble vanished on cream — now a thin ink outline (BUG-131).
-- Test harness only (no change in the app): the F01 onboarding tests clicked a clipped button and stalled (BUG-111).
+- Test harness only (no change in the app): the F01 onboarding tests clicked a clipped button and stalled (BUG-111);
+  two privacy tests matched the wall clock and an object hash (BUG-132).
 - תוקנו לפני השחרור: שקילות מ-Health Connect בתאריך קודם, יעד ידני בהריון, בדיקת הבטיחות ב„אחרונים“, פס סטטוס כפול,
   מקלדת מעל שדה, טווחי מספרים בעברית, ניגודיות ומתאר לבועה.
 ### Known issues

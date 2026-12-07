@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-132 Two privacy tests matched the wall clock and an object hash — S4 (test harness) — status: verified
+Flow: F68 SC-W3, F49 G2 (shape: edge — timing)  ·  Build: 1.9.3 T652 (gate after the version bump, step C)
+Steps: run `T627SleepPrivacyTest` at 05:10 UTC, and `F49ProteinLowIntakeTest` F49_G2 when the semantics config's hash
+holds "900".  Expected: green (no sleep length in the crash report; no number in the low-intake line).  Actual: red —
+the crash report's own `time: 2026-12-07T05:10:21…` line contains "5:10", and `SemanticsConfiguration@9007300` contains
+"900". Both passed in step A of the same gate; the app is unchanged (nothing leaked).
+Fix: the T627 check allows the report's own wall-clock `time:` line (still checks every other line for 5:10, 310 and
+sleep words); F49_G2 checks the line's shown text and content description instead of the config's `toString`. Evidence:
+red in gate step C at 05:10 UTC (both failures logged) → green (8/8, 15/15) and in the full gate.
+
 ### BUG-131 The cream bubble vanished on cream (no outline) — S3 — status: verified
 Flow: F72 (shape: edge — light theme)  ·  Build: 1.9.3 T651 B (design review DS-2)
 Steps: any bubble on a light surface (welcome, About, Water).  Expected: the brand README's 1 dp ink outline at 12 %.

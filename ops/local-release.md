@@ -64,7 +64,10 @@ as a chat file.
 key 3F:24:7B…, smoke OK (20.1 MB); sha256 5e9fbb23…08bb7ccac; schema 6 / backup format 4; sent as a chat file.
 **v1.9.2 (2026-12-06):** the watch fills in (012), beta 1.9.2 run **116**, `app.kalil.beta` 1.9.2-beta.116 (code 10902116),
 fixed key 3F:24:7B…, smoke OK (20.3 MB); sha256 0f4332dc…2e950327; schema 6 / backup format 4; a chat file only.
-**Next run number: 117.**
+**v1.9.3 (2026-12-07):** the Kalil bubble (013), beta 1.9.3 run **117**, `app.kalil.beta` 1.9.3-beta.117 (code 10903117),
+fixed key 3F:24:7B…, smoke OK (20.8 MB; 21,758,204 bytes, +522,008 vs 1.9.2-beta.116); sha256 a0dc6cf5…0442e082f8;
+schema 6 / backup format 4; a chat file only.
+**Next run number: 118.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

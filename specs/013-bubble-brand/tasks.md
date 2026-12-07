@@ -84,7 +84,7 @@
 ## Phase 5 — release
 - [x] **T650 QA.** F71–F76 in seven shapes, registered in `android/scripts/qa_coverage.py`. The whole suite F01–F76 must be green. *Done: `qa_coverage.py --check` 964/964 (61 new cases, 8 [D] in `ops/manual-tests.md`); `ops/qa/report-1.9.3.md`; double gate green twice at ee90719.*
 - [x] **T651 Reviews.** `/ponytail-review`, an independent fresh-context reviewer, and `/egm:egm-drift-report`. Fix the accepted findings. *Done: `docs/reviews/2026-12-07_013-fresh-review.md` (R-1…R-14), `2026-12-07_013-ponytail-review.md` (PT-1…PT-11), `2026-12-07_013-design-review.md` (DS-1…DS-27), `2026-12-07_013-drift-report.md` (D13-01…D13-11, gate pass with conditions; Resolution filled at T652); BUG-112…BUG-131; double gate green twice at 66fc990.*
-- [ ] **T652 Release checkpoint 1.9.3.**
+- [x] **T652 Release checkpoint 1.9.3.** *Done: drift fixes D13-01…D13-11 (80d8fc1), REL docs (6d305b7), gate after the bump green, local beta 1.9.3-beta.117 (+522,008 bytes vs 1.9.2-beta.116), migration proof in the build log; the AskUserQuestion round is the release owner's.*
   - Version, CHANGELOG he/en, README (new icon and tagline).
   - Mark decisions D-99…D-102 and risks R72…R76 as built; update CLAUDE.md state and design-system §Q.
   - Local beta, sent to the owner as a chat file.
