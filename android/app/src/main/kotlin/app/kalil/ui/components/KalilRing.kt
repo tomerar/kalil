@@ -74,7 +74,11 @@ fun KalilRing(
         } else {
             MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * factor) }
         }
-        val unitStyle = MaterialTheme.typography.labelSmall.let { it.copy(fontSize = it.fontSize * factor) }
+        // 014 FR-V02: the unit scales with the ring but never below labelSmall's 12 sp.
+        val unitStyle = MaterialTheme.typography.labelSmall.let {
+            val scaled = it.fontSize * factor
+            it.copy(fontSize = if (scaled < it.fontSize) it.fontSize else scaled)
+        }
         val captionStyle = MaterialTheme.typography.bodyMedium.let { it.copy(fontSize = it.fontSize * factor) }
         // N-12: an inner margin past the stroke, so "1,950 / 1,130" never touches it at 200 % text. FT-19: at least the
         // square that fits inside the circle — the caption sits low, where the ring curves in.

@@ -22,12 +22,14 @@ fun KalilTheme(
     CompositionLocalProvider(
         LocalKalilDataColors provides spec.dataColors(),
         LocalKalilAreaColors provides spec.areaColors(),
+        LocalKalilType provides KalilTypeRoles,
     ) {
-        // material3 1.5 (011 T600a, design-system §P): the expressive theme with the *standard* motion scheme —
-        // calm screens don't bounce.
+        // 014 FR-V03 (D-105, amends §P): the expressive motion scheme — controls (FAB, sheets, chips, the bubble, the
+        // tray) may bounce; data never does (rings, bars, lines and counts use KalilMotion.value(), A-30). No M3
+        // component that shows a value (progress indicators, slider) reads the scheme (A-23).
         MaterialExpressiveTheme(
             colorScheme = spec.colorScheme(),
-            motionScheme = MotionScheme.standard(),
+            motionScheme = MotionScheme.expressive(),
             typography = KalilTypography,
             shapes = KalilShapes,
             content = content,
@@ -40,6 +42,11 @@ object KalilTheme {
     val data: KalilDataColors
         @Composable @ReadOnlyComposable
         get() = LocalKalilDataColors.current
+
+    /** 014 FR-V02: Kalil's own type roles — `KalilTheme.type.heroNumber`. */
+    val type: KalilType
+        @Composable @ReadOnlyComposable
+        get() = LocalKalilType.current
 
     /** 014 FR-V01: the area colour roles — `KalilTheme.area.water.text`. */
     val area: KalilAreaColors

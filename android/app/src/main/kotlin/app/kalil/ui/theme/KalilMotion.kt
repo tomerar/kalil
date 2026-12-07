@@ -3,6 +3,7 @@ package app.kalil.ui.theme
 import android.provider.Settings
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.KeyframesSpec
@@ -17,9 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Motion tokens v2 (design-system v2 §C, FR-D02). Values equal M3 Expressive's expressive scheme, so a later
- * swap to `MotionScheme.expressive()` changes nothing visible. Reduce motion: spatial → [Tween.fade],
- * numbers/rings snap (no roll); system animator scale 0 → Compose snaps everything already.
+ * Motion tokens v2 (design-system v2 §C, FR-D02). Values equal M3 Expressive's expressive scheme, which the theme uses
+ * from 014 (FR-V03). Data marks (rings, bars, lines, counts) use [value] or [countUp] — never an overshooting spec.
+ * Reduce motion: spatial → [Tween.fade], numbers/rings snap (no roll); system animator scale 0 → Compose snaps
+ * everything already.
  */
 object KalilMotion {
     /** Spring (damping, stiffness) pairs. */
@@ -73,6 +75,13 @@ object KalilMotion {
     const val STAGGER_MAX = 6
 
     fun staggerDelay(index: Int): Int = index.coerceAtMost(STAGGER_MAX - 1).coerceAtLeast(0) * STAGGER_MILLIS
+
+    /** 014 FR-V03: a number counting to its new value — 800 ms EaseOutCubic (never overshoots); reduced → snap. */
+    fun <T> countUp(reduced: Boolean): AnimationSpec<T> =
+        if (reduced) snap() else tween(durationMillis = COUNT_UP_MILLIS, easing = EaseOutCubic)
+
+    /** 014 FR-V03: 600–900 ms. */
+    const val COUNT_UP_MILLIS = 800
 
     /** Ring/progress fill after a log: the value spring; reduce motion → snap. */
     fun <T> ringFill(reduced: Boolean): AnimationSpec<T> = if (reduced) snap() else value()

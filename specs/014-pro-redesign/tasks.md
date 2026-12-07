@@ -54,7 +54,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - Notifications and the fasting Live Update read `res/values/colors.xml` (`data_fasting`, `data_water`, `data_claude`), not Compose: update those resources to the same accents, with a unit test that the XML values equal `KalilAreaColors` light accents.
   - Extend `ThemeQualityTest` to every role pair in plan §1.1's contrast table, in all five themes, light and dark (SC-V2): text ≥ 4.5 on cream and on the container, onButton ≥ 4.5 on the button, the accent ≥ 3 for marks.
   - A test that no ring or bar uses `caloriesOver`.
-- [ ] **T662 Shape, type and motion** (Amendments A-23, A-29, A-30) (FR-V02, V03; plan §1.2–1.3).
+- [x] **T662 Shape, type and motion** (Amendments A-23, A-29, A-30) (FR-V02, V03; plan §1.2–1.3).
   - **Shape:** the scale, then `CardShape` = 28.
   - **Type:** add the roles as the new `KalilTheme.type` (no M3 remapping); raise `labelSmall` from 11 to 12 sp; nothing below 12 sp.
   - **Motion scheme:** swap to `MotionScheme.expressive()`. Data marks reuse `KalilMotion.value()` (damping 1.0, stiffness 380) as `dataSpatial`, and a test proves no data mark overshoots.

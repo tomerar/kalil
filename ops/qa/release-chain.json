@@ -194,7 +194,8 @@
  {
   "release": "1.9.4",
   "task": "T662",
-  "status": "todo"
+  "status": "done",
+  "evidence": "shape 28/22/40, KalilTheme.type, labelSmall 12, MotionScheme.expressive, countUp, SpatialFrames helper; 370 goldens; 2542 app tests (F01 load flake, green alone)"
  },
  {
   "release": "1.9.4",
