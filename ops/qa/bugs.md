@@ -2,6 +2,23 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-141 The chart's Hebrew day label read „יום יום ב׳“ — S3 — status: verified
+Flow: F81 / FR-G05, FR-G07 (shape: i18n — Hebrew)  ·  Build: 1.9.4 T670 (golden review of the full view)
+Steps: Hebrew; select a day on the chart, or open the full view's table.
+Expected: copy.md `readout_day` „יום %1$s · %2$s“ → „יום ב׳ · 7.12“.
+Actual: %1$s got the short weekday name, which in Hebrew is already „יום ב׳“, so the label doubled the word.
+Fix: `readoutWeekday` gives Hebrew the day's letter (narrow name), other languages the short name. Evidence:
+`T670ChartFullTest` „BUG-141 Hebrew - a day row reads one day word“ red („but was: יום יום ב׳ · 7.12“) → green; goldens
+`chart_full_*_he_*`.
+
+### BUG-140 The chart's value axis rounded a 0.25 step („90.2“ for 90.25, „90.8“ for 90.75) — S3 — status: verified
+Flow: F81 / FR-G01 (shape: edge — a narrow weight range)  ·  Build: 1.9.4 T670 (golden review of the full view)
+Steps: a weight range of under 1 kg (trend 90.0 → 90.7); `ChartSeries.ticks` picks a 0.25 step.
+Expected: every axis label is its tick (90, 90.25, 90.5, 90.75).
+Actual: the label used 1 decimal for any step ≥ 0.1, so 90.25 drew as „90.2“ and 90.75 as „90.8“.
+Fix: `axisNumber` uses as many decimals as the step needs (0–2). Evidence: `T669KalilChartTest` „BUG-140 axis labels
+show every tick exactly“ red („but was [90, 90.2, 90.5, 90.8]“) → green; goldens `chart_full_weight_*`.
+
 ### BUG-139 At 200 % the chart's „3 months“ range button was cut („3 חודשי…“) — S3 — status: verified
 Flow: F81 / FR-G01, P5 (shape: edge — 200 % text)  ·  Build: 1.9.4 T669 (golden review + full-suite gate)
 Steps: Progress › Weight at 200 % text; the four range buttons Week · Month · 3 months · Year in one row.

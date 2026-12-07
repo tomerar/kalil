@@ -1984,3 +1984,16 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 18. **The water „+N“ haptic (T667, ux §1 says CONFIRM).** One CONFIRM per save (T663); the 1.9.3 pill plays the light
     `SEGMENT_TICK` and the change bar confirms the save. (a) As built: the tick stays. (b) CONFIRM on the tile.
     — status: assumed (a), to confirm.
+19. **The first date on the chart's x-axis (T669).** A date label that would sit closer to the plot's start
+    than half a step is left out (it was cut to „10.…“), so the month shows 3 dates + „היום“. (a) As built. (b) Shift
+    every label instead (moves the plot; Vico's shiftExtremeLabels broke the tap geometry). — status: assumed (a), to
+    confirm.
+20. **„איך נקבע היעד“ twice until T675 (T670, A-15/A-36).** The full view (calories, section TARGET) has the target
+    cards, and Progress's Target tab still shows them until T675 replaces the tabs; Progress › More gets the row that
+    opens the full view at that section. (a) As built. (b) Hide the Target tab now. — status: assumed (a), to confirm.
+21. **„הכי נמוך“ counts a fasted day (T670).** FASTED is a real 0 for calories, so the lowest tile can read „0 קק״ל“.
+    (a) As built (the summary counts LOGGED + FASTED). (b) The lowest of the eaten days only. — status: assumed (a),
+    to confirm.
+22. **The Weight area's own ⤢ (T670).** The full view opens from Progress's weight chart and „איך נקבע היעד“; the
+    Weight area's chart keeps no ⤢ until T676 rebuilds that area. (a) As built. (b) Wire it now. — status: assumed
+    (a), to confirm.

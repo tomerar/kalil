@@ -1,0 +1,138 @@
+package app.kalil.ui.progress
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kalil.core.chart.ChartTopic
+import app.kalil.core.chart.DayInput
+import app.kalil.core.chart.DayMacros
+import app.kalil.data.KalilDatabase
+import app.kalil.data.dao.TargetHistoryDao
+import app.kalil.data.repo.DayClock
+import app.kalil.data.repo.FoodRepository
+import app.kalil.data.repo.ProfileRepository
+import app.kalil.data.repo.WaterRepository
+import app.kalil.data.repo.WeightRepository
+import app.kalil.domain.CurrentTarget
+import app.kalil.ui.today.SelectedDay
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+/**
+ * 014 T670 (FR-G07): the day inputs of one bar topic — what the full view's chart, tiles and table all read, so the
+ * table is the plot (SC-G2). Weight and the targets come from [ProgressViewModel].
+ */
+@Immutable
+data class ChartFullData(
+    val loading: Boolean = true,
+    val today: LocalDate? = null,
+    val days: Map<LocalDate, DayInput> = emptyMap(),
+    /** Calories: each day's confirmed macro grams (the „חלוקה ממוצעת“ bar). */
+    val macros: Map<LocalDate, DayMacros> = emptyMap(),
+    /** The goal line: water and steps goals, the protein target; calories use each day's own target. */
+    val goal: Double? = null,
+)
+
+/** 014 T670 (plan §3.4): reads only; a row tap moves the app's [SelectedDay] as History does (T416). */
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class ChartFullViewModel
+    @Inject
+    constructor(
+        private val clock: DayClock,
+        private val food: FoodRepository,
+        private val water: WaterRepository,
+        private val weights: WeightRepository,
+        private val profiles: ProfileRepository,
+        private val targetHistory: TargetHistoryDao,
+        private val db: KalilDatabase,
+        private val selectedDay: SelectedDay,
+    ) : ViewModel() {
+        private val topic = MutableStateFlow<ChartTopic?>(null)
+
+        val state: StateFlow<ChartFullData> = topic.filterNotNull().flatMapLatest { t ->
+            val today = LocalDate.parse(clock.today())
+            val since = today.minusDays(HISTORY_DAYS).toString()
+            load(t, today, since).map { it.copy(loading = false, today = today) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
+
+        fun show(t: ChartTopic) {
+            topic.value = t
+        }
+
+        /** A table row: Food and Water show [day] (today itself = back to today), as History's day list does. */
+        fun openDay(day: LocalDate) = viewModelScope.launch { selectedDay.jumpTo(day, LocalDate.parse(clock.today())) }
+
+        private fun load(t: ChartTopic, today: LocalDate, since: String): Flow<ChartFullData> = when (t) {
+            ChartTopic.CALORIES -> combine(
+                food.observeDayTotals(since),
+                profiles.observe(),
+                weights.observeLatest(),
+                targetHistory.observeAll(),
+                db.foodEntryDao().observeDayMacros(since),
+            ) { totals, profile, weight, history, macros ->
+                val target: (LocalDate) -> Double? = { day ->
+                    profile?.let { CurrentTarget.kcal(it, weight?.kg, day.toString(), history).toDouble() }
+                }
+                val byDay = totals.associateBy { it.day }
+                val days = (0..HISTORY_DAYS).map { today.minusDays(it) }.associateWith { day ->
+                    DayInput.calories(byDay[day], target(day), clock.nowMillis())
+                }
+                ChartFullData(
+                    days = days,
+                    macros = macros.mapNotNull { r ->
+                        parse(r.logicalDay)?.let { it to DayMacros(r.proteinG, r.carbsG, r.fatG) }
+                    }.toMap(),
+                )
+            }
+            ChartTopic.PROTEIN -> combine(db.foodEntryDao().observeDayMacros(since), profiles.observe()) { rows, p ->
+                val goal = p?.proteinTargetG?.takeIf { it > 0 }?.toDouble()
+                ChartFullData(
+                    days = rows.mapNotNull { r ->
+                        parse(r.logicalDay)?.let { it to DayInput.measured(r.proteinG, goal, r.missing > 0) }
+                    }.toMap(),
+                    goal = goal,
+                )
+            }
+            ChartTopic.WATER -> combine(water.observeDayTotals(since, today.toString()), profiles.observe()) { rows, p ->
+                val goal = p?.waterGoalMl?.toDouble()
+                ChartFullData(
+                    days = rows.mapNotNull { r ->
+                        parse(r.day)?.let { it to DayInput.measured(r.ml.toDouble(), goal) }
+                    }.toMap(),
+                    goal = goal,
+                )
+            }
+            ChartTopic.STEPS -> combine(db.stepDayDao().observeSince(since), profiles.observe()) { rows, p ->
+                val goal = (p?.stepGoal ?: app.kalil.movement.MovementRepository.DEFAULT_STEP_GOAL).toDouble()
+                ChartFullData(
+                    days = rows.mapNotNull { r ->
+                        parse(r.logicalDay)?.let { it to DayInput.measured(r.steps.toDouble(), goal) }
+                    }.toMap(),
+                    goal = goal,
+                )
+            }
+            ChartTopic.WEIGHT -> kotlinx.coroutines.flow.flowOf(ChartFullData())
+        }
+
+        private fun parse(day: String): LocalDate? = runCatching { LocalDate.parse(day) }.getOrNull()
+
+        private companion object {
+            const val STOP_TIMEOUT = 5_000L
+
+            /** Enough for the year range (the last 12 calendar months). */
+            const val HISTORY_DAYS = 400L
+        }
+    }

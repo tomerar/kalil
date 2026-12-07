@@ -723,9 +723,48 @@ fun KalilApp(
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
                                 onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
+                                onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
                             )
                             TodayFab(TopLevelDestination.PROGRESS, frameCapture, frameCraving, coachClaude)
                         }
+                    }
+                    // 014 T670 (plan §3.4): the full view enters from the end side, spatial default; reduce motion → fade.
+                    composable<app.kalil.ui.navigation.ChartFullDest>(
+                        enterTransition = {
+                            if (reduced) {
+                                androidx.compose.animation.fadeIn(app.kalil.ui.theme.KalilMotion.Tween.fade())
+                            } else {
+                                slideIntoContainer(
+                                    androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.Start,
+                                    app.kalil.ui.theme.KalilMotion.Spatial.default(),
+                                )
+                            }
+                        },
+                        popExitTransition = {
+                            if (reduced) {
+                                androidx.compose.animation.fadeOut(app.kalil.ui.theme.KalilMotion.Tween.fade())
+                            } else {
+                                slideOutOfContainer(
+                                    androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.End,
+                                    app.kalil.ui.theme.KalilMotion.Spatial.default(),
+                                )
+                            }
+                        },
+                    ) { entry ->
+                        val dest = entry.toRoute<app.kalil.ui.navigation.ChartFullDest>()
+                        app.kalil.ui.progress.ChartFullRoute(
+                            topic = app.kalil.core.chart.ChartTopic.entries.firstOrNull { it.name == dest.topic }
+                                ?: app.kalil.core.chart.ChartTopic.WEIGHT,
+                            initialRange = app.kalil.core.chart.ChartRange.entries.firstOrNull { it.name == dest.range }
+                                ?: app.kalil.core.chart.ChartRange.MONTH,
+                            section = dest.section,
+                            actions = app.kalil.ui.progress.ChartFullActions(
+                                onBack = { navController.popBackStack() },
+                                onOpenFood = { navController.openFood() },
+                                onOpenWater = { navController.navigate(app.kalil.ui.navigation.WaterDest) },
+                                onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
+                            ),
+                        )
                     }
                     composable<app.kalil.ui.navigation.StoryDest> { entry ->
                         app.kalil.ui.story.StoryRoute(

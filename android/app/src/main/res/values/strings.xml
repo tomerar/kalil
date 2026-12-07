@@ -1153,6 +1153,34 @@
     <string name="axis_goal">Target</string>
     <string name="chart_full_open">Open the chart full screen</string>
     <string name="chart_a11y">%1$s, %2$s. %3$s %4$s. Target %5$s. All the numbers are in the full view.</string>
+    <!-- 014 T670 (FR-G07): the chart full view (copy.md §Charts) -->
+    <string name="full_avg">Daily average</string>
+    <string name="full_min">Lowest</string>
+    <string name="full_max">Highest</string>
+    <string name="full_ok_cal">Days near the target</string>
+    <string name="full_ok_steps">Days at the goal</string>
+    <string name="full_ok_protein">Days at the protein goal</string>
+    <string name="full_ok_value">%1$d of %2$d</string>
+    <string name="full_trend_now">Trend now</string>
+    <string name="full_change">Change in period</string>
+    <string name="full_weighins">Weigh-ins</string>
+    <string name="full_lowest">Lowest weigh-in</string>
+    <string name="full_split">Average split</string>
+    <string name="full_split_of">of calories</string>
+    <string name="full_how_target">How the target is set</string>
+    <string name="full_table">All the data</string>
+    <plurals name="full_more_days">
+        <item quantity="one">1 more day</item>
+        <item quantity="other">%d more days</item>
+    </plurals>
+    <plurals name="full_more_weeks">
+        <item quantity="one">1 more week</item>
+        <item quantity="other">%d more weeks</item>
+    </plurals>
+    <plurals name="full_more_months">
+        <item quantity="one">1 more month</item>
+        <item quantity="other">%d more months</item>
+    </plurals>
     <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
     <string name="life_mode_title">Life mode</string>

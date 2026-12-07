@@ -63,6 +63,43 @@ class ChartsScreenshotTest {
         captureMatrix("chart_weight_month_large", big) { chart(ChartTopic.WEIGHT, ChartRange.MONTH) }
     }
 
+    /** 014 T670 (FR-G07, plan §3.4): the full view — chart, tiles, the macro split, how the target is set, the table. */
+    @Test
+    fun fullCalories() = captureMatrix("chart_full_calories", MATRIX) { full(ChartTopic.CALORIES) }
+
+    @Test
+    fun fullWeight() = captureMatrix("chart_full_weight", MATRIX) { full(ChartTopic.WEIGHT) }
+
+    @androidx.compose.runtime.Composable
+    private fun full(topic: ChartTopic) {
+        val days = (0 until 200).reversed()
+        val weight = app.kalil.ui.progress.ProgressUiState(
+            loading = false,
+            trend = days.map { 90.0 + it * 0.025 },
+            weighIns = days.withIndex().filter { it.value % 3 != 1 }
+                .map { it.index to 90.0 + it.value * 0.025 + ((it.value * 7) % 5 - 2) * 0.15 },
+            firstDay = today.minusDays(199),
+            today = today,
+            targets = listOf(app.kalil.ui.progress.TargetRow("t1", "2026-11-30", 1950, "weekly_ok", emptyMap())),
+        )
+        CompositionLocalProvider(LocalReduceMotion provides true) {
+            app.kalil.ui.progress.ChartFullScreen(
+                topic,
+                ChartRange.MONTH,
+                null,
+                app.kalil.ui.progress.ChartFullData(
+                    loading = false,
+                    today = today,
+                    days = calories,
+                    macros = calories.keys.associateWith { app.kalil.core.chart.DayMacros(110.0, 190.0, 62.0) },
+                ),
+                weight,
+                emptyList(),
+                app.kalil.ui.progress.ChartFullActions(),
+            )
+        }
+    }
+
     private fun bars(range: ChartRange) =
         captureMatrix("chart_calories_${range.name.lowercase()}", variants) { chart(ChartTopic.CALORIES, range) }
 

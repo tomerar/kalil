@@ -373,6 +373,18 @@ class T669KalilChartTest {
         assertThat(stagger(0f, 0, 7)).isEqualTo(0.0)
     }
 
+    /** BUG-140: a 0.25 kg step drew 90.25 as „90.2“ and 90.75 as „90.8“ — an axis label never rounds its tick. */
+    @Test
+    fun `BUG-140 axis labels show every tick exactly`() {
+        val ticks = listOf(90.0, 90.25, 90.5, 90.75)
+        assertThat(ticks.map { axisNumber(it, ticks, java.util.Locale.US) })
+            .containsExactly("90", "90.25", "90.5", "90.75").inOrder()
+        val tenths = listOf(91.0, 91.5, 92.0)
+        assertThat(tenths.map { axisNumber(it, tenths, java.util.Locale.US) }).containsExactly("91", "91.5", "92").inOrder()
+        val kcal = listOf(0.0, 1000.0, 2000.0, 3000.0)
+        assertThat(axisNumber(2000.0, kcal, java.util.Locale.US)).isEqualTo("2,000")
+    }
+
     private companion object {
         /** The plot's share of the host width (the value axis sits on the right). */
         const val PLOT_SHARE = 0.86f

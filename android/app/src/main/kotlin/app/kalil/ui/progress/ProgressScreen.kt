@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -57,6 +58,8 @@ fun ProgressRoute(
     onOpenWeighIns: (() -> Unit)? = null,
     /** 013 FR-I02: the targets' „איך זה מחושב?“ → „איך קליל מחשב“; null = not shown. */
     onHowCalculated: (() -> Unit)? = null,
+    /** 014 T670: ⤢ and „איך נקבע היעד“ open a chart's full view; null = not shown (previews, tests). */
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     storyViewModel: app.kalil.ui.story.StoryViewModel = hiltViewModel(),
     viewModel: ProgressViewModel = hiltViewModel(),
     movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
@@ -83,6 +86,7 @@ fun ProgressRoute(
         fastHistory = viewModel.fastHistory.collectAsStateWithLifecycle().value,
         consistency = viewModel.consistency.collectAsStateWithLifecycle().value,
         onHowCalculated = onHowCalculated,
+        onOpenChart = onOpenChart,
     )
     if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
@@ -118,6 +122,8 @@ fun ProgressScreen(
     consistency: List<app.kalil.core.day.WeekBar> = emptyList(),
     /** 013 FR-I02: under the target changes and their reasons; null = not shown (previews, tests). */
     onHowCalculated: (() -> Unit)? = null,
+    /** 014 T670: a chart's full view (⤢, A-36's „איך נקבע היעד“); null = not shown. */
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
 ) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTab) }
     var pastFasts by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -131,7 +137,11 @@ fun ProgressScreen(
             else -> false
         }
         val bubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.PROGRESS)
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.testTag(PROGRESS_LIST_TAG),
+        ) {
             item {
                 app.kalil.ui.components.ScreenHeader(
                     title = stringResource(R.string.nav_progress),
@@ -141,7 +151,7 @@ fun ProgressScreen(
             }
             item { ProgressTabs(tab) { tab = it } }
             when (tab) {
-                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns) { pastFasts = true }
+                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns, onOpenChart) { pastFasts = true }
                 ProgressTab.TARGET -> targetTab(state, onHowCalculated)
                 ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout, onEditWorkout)
                 ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory, consistency)
@@ -192,6 +202,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
     onLogWeight: () -> Unit,
     onMaintenance: () -> Unit,
     onWeighIns: () -> Unit,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)?,
     onPastFasts: () -> Unit,
 ) {
     if (!state.loading && state.trend.isEmpty()) {
@@ -203,7 +214,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
             )
         }
     } else if (state.trend.isNotEmpty()) {
-        item { Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state) } }
+        item { Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state, onOpenChart) } }
         item { Summary(state) }
     }
     item {
@@ -213,7 +224,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
     }
     // T479 (G-08, P1/P5): an "עוד" section of rows with a chevron instead of two centred text links. T463 (Goldfish
     // #15): Progress → "Past fasts" → the history = 2 taps, on the tab Progress opens on.
-    item { MoreSection(showWeighIns = state.trend.isNotEmpty(), onWeighIns, onPastFasts) }
+    item {
+        MoreSection(
+            showWeighIns = state.trend.isNotEmpty(),
+            onWeighIns,
+            onPastFasts,
+            // 014 A-36: „איך נקבע היעד“ → the Calories full view at that section (1 tap, as the Target tab was).
+            onHowTarget = onOpenChart?.let { open ->
+                {
+                    open(
+                        app.kalil.ui.navigation.ChartFullDest(
+                            app.kalil.core.chart.ChartTopic.CALORIES.name,
+                            ChartRange.MONTH.name,
+                            app.kalil.ui.navigation.ChartFullDest.TARGET,
+                        ),
+                    )
+                }
+            },
+        )
+    }
     if (state.unconfirmedDays.isNotEmpty()) {
         item {
             Text(
@@ -301,7 +330,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(
             )
         }
     }
-    // 013 FR-I02: one text button that explains every target change (the weekly learning section).
+    targetCards(state, onHowCalculated)
+}
+
+/**
+ * 013 FR-I02: one text button that explains every target change, then the weekly targets with their reasons — the
+ * Target tab's cards, also the Calories full view's „איך נקבע היעד“ (014 T670, A-15).
+ */
+internal fun androidx.compose.foundation.lazy.LazyListScope.targetCards(
+    state: ProgressUiState,
+    onHowCalculated: (() -> Unit)?,
+) {
     if (onHowCalculated != null) item(key = "calc_link") { app.kalil.ui.components.CalcLink(onHowCalculated) }
     if (state.targets.isNotEmpty()) {
         itemsIndexed(state.targets, key = { _, t -> t.id }) { i, t ->
@@ -332,8 +371,11 @@ internal fun ProgressUiState.weightPoints(range: ChartRange): List<app.kalil.cor
 }
 
 @Composable
-internal fun WeightChart(full: ProgressUiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { WeightChartContent(full) }
+internal fun WeightChart(
+    full: ProgressUiState,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { WeightChartContent(full, onOpenChart) }
 }
 
 /**
@@ -341,7 +383,10 @@ internal fun WeightChart(full: ProgressUiState) {
  * (R-02), the goal line when the goal is near, the readout with the trend and the change over the range.
  */
 @Composable
-private fun WeightChartContent(full: ProgressUiState) {
+private fun WeightChartContent(
+    full: ProgressUiState,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)?,
+) {
     var range by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(ChartRange.MONTH)
     }
@@ -353,6 +398,9 @@ private fun WeightChartContent(full: ProgressUiState) {
         points = points,
         goal = full.goalKg?.takeIf { goalNear(it, shown) },
         onRangeChange = { range = it },
+        onOpenFull = onOpenChart?.let { open ->
+            { open(app.kalil.ui.navigation.ChartFullDest(app.kalil.core.chart.ChartTopic.WEIGHT.name, range.name)) }
+        },
     )
     // Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data.
     val trend = points.mapNotNull { it.trend }
@@ -390,7 +438,12 @@ private const val STACK_FONT_SCALE = 1.5f
 
 /** T479: a heading and rows that read as buttons (role Button, ≥ 48 dp, a chevron that mirrors in RTL). */
 @Composable
-private fun MoreSection(showWeighIns: Boolean, onWeighIns: () -> Unit, onPastFasts: () -> Unit) {
+private fun MoreSection(
+    showWeighIns: Boolean,
+    onWeighIns: () -> Unit,
+    onPastFasts: () -> Unit,
+    onHowTarget: (() -> Unit)? = null,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.progress_more),
@@ -404,6 +457,10 @@ private fun MoreSection(showWeighIns: Boolean, onWeighIns: () -> Unit, onPastFas
                     androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 }
                 MoreRow(stringResource(R.string.progress_past_fasts), onPastFasts)
+                onHowTarget?.let {
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    MoreRow(stringResource(R.string.full_how_target), it)
+                }
             }
         }
     }
@@ -455,7 +512,7 @@ private fun MaintenanceCard(onMaintenance: () -> Unit) {
 }
 
 @Composable
-private fun TargetCard(row: TargetRow) {
+internal fun TargetCard(row: TargetRow) {
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -644,6 +701,9 @@ object ProgressSamples {
 }
 
 private const val GOAL_NEAR_KG = 5.0
+
+/** 014 T670: the Progress list (tests scroll it to the „עוד“ rows). */
+internal const val PROGRESS_LIST_TAG = "progress_list"
 
 /** The goal line fits the chart when it is within [GOAL_NEAR_KG] of the weights shown. */
 internal fun goalNear(goal: Double, data: List<Double>): Boolean =

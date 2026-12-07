@@ -106,6 +106,17 @@ object SettingsLinks {
  */
 @Serializable data class AboutDest(val page: String = "WHAT", val section: String? = null)
 
+/**
+ * 014 T670 (FR-G07, plan §3.4, A-15): a chart's full view — [topic] and [range] are `ChartTopic` / `ChartRange` names
+ * (kept as strings like the other routes, so process death restores them); [section] = `TARGET` scrolls to
+ * „איך נקבע היעד“ on first composition.
+ */
+@Serializable data class ChartFullDest(val topic: String, val range: String, val section: String? = null) {
+    companion object {
+        const val TARGET = "TARGET"
+    }
+}
+
 /** 013 FR-C03 (A-15, A-32): the safety check from Settings › „היעד שלי“ or the home card. No argument (SC-C4). */
 @Serializable data object SafetyCheckDest
 

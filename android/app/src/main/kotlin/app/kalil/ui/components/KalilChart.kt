@@ -703,19 +703,31 @@ fun shortDate(day: LocalDate): String = "${day.dayOfMonth}.${day.monthValue}"
 internal fun axisNumber(v: Double, ticks: List<Double>, locale: Locale): String {
     val step = if (ticks.size > 1) ticks[1] - ticks[0] else 1.0
     val f = java.text.NumberFormat.getNumberInstance(locale)
-    f.maximumFractionDigits = when {
-        step >= 1.0 -> 0
-        step >= TENTH -> 1
-        else -> 2
-    }
+    // BUG-140: as many decimals as the step needs (0.25 → 2), so no tick is shown rounded.
+    f.maximumFractionDigits = (0..2).firstOrNull { d ->
+        val scaled = step * TEN_POW[d]
+        kotlin.math.abs(scaled - kotlin.math.round(scaled)) < STEP_EPSILON
+    } ?: 2
     f.minimumFractionDigits = 0
     return f.format(v)
 }
 
+/**
+ * BUG-141: the weekday for `readout_day`. Hebrew's copy says „יום %1$s“, so it takes the day's letter („ב׳“); the
+ * short name already reads „יום ב׳“.
+ */
+private fun readoutWeekday(day: LocalDate, locale: Locale): String =
+    if (locale.language == "iw" || locale.language == "he") {
+        day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
+    } else {
+        weekday(day, locale)
+    }
+
 /** BUG-138: an x from Vico as a day index — NaN or infinite → null, never a crash (BUG-102 RR3). */
 internal fun Double.plotIndex(): Int? = if (isFinite()) kotlin.math.round(this).toInt() else null
 
-private const val TENTH = 0.1
+private val TEN_POW = doubleArrayOf(1.0, 10.0, 100.0)
+private const val STEP_EPSILON = 1e-6
 
 internal const val PLOT_TAG = "kalil_chart_plot"
 const val CHART_TAG = "kalil_chart"
@@ -837,7 +849,7 @@ fun readoutText(
     val label = if (bucket) {
         ltr("${shortDate(p.start)}–${shortDate(p.end)}")
     } else {
-        stringResource(R.string.readout_day, weekday(p.start, locale), ltr(shortDate(p.start)))
+        stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))
     }
     val detail = when {
         bucket -> stringResource(R.string.readout_bucket, p.loggedDays, p.totalDays)
@@ -872,7 +884,7 @@ private fun weightReadout(range: ChartRange, points: List<ChartPoint>, p: ChartP
             change?.let { stringResource(R.string.readout_trend_change, it, stringResource(inRangeRes(range))) },
         )
     }
-    val label = stringResource(R.string.readout_day, weekday(p.start, locale), ltr(shortDate(p.start)))
+    val label = stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))
     val detail = p.value?.let {
         stringResource(R.string.readout_weighin, isolate("${formatValue(it, ChartTopic.WEIGHT, locale)} $unit"))
     } ?: stringResource(R.string.readout_no_weighin)
