@@ -236,7 +236,8 @@
  {
   "release": "1.9.4",
   "task": "T668",
-  "status": "todo"
+  "status": "done",
+  "evidence": "ChartSeriesTest 28 + ChartRangeTest 4 green; :core:test 1073; 16 goldens (range chips)"
  },
  {
   "release": "1.9.4",

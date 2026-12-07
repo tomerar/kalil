@@ -108,7 +108,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The wide weight tile when fasting is off.
   - The water wave, paused off-screen and under reduce-motion.
   - `kalilShared` keys.
-- [ ] **T668 `:core` `ChartSeries`** (Amendments A-6, A-32) (FR-G03, G04; plan §3.1).
+- [x] **T668 `:core` `ChartSeries`** (Amendments A-6, A-32) (FR-G03, G04; plan §3.1).
   - Test-first, covering every SC-G1 case: the day-kind table, per-day targets, the water goal, the rolling week, and the ticks.
   - Replace `ProgressScreen.ChartRange` and `windowed`.
   - Build the 60-day and 400-day fixtures.

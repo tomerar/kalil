@@ -25,7 +25,15 @@ class ChartSeriesTest {
         entries: Int = 3,
         state: DayStateKind? = null,
         pending: Int = 0,
-    ) = DayTotals(day, kcal, meals = entries, entries = entries, markedComplete = false, state = state, pendingPhotos = pending)
+    ) = DayTotals(
+        day,
+        kcal,
+        meals = entries,
+        entries = entries,
+        markedComplete = false,
+        state = state,
+        pendingPhotos = pending,
+    )
 
     private fun cal(t: DayTotals?, target: Double = 1950.0) = DayInput.calories(t, target)
 

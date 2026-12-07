@@ -94,6 +94,7 @@ data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIn
  * totals, targets (`DayTarget.kcal`), water goal and trend come from their own owners; `today` is the logical day
  * (`LogicalDay` with the profile's day start).
  */
+@Suppress("TooManyFunctions") // one home for the chart rules: every chart, readout and table reads them
 object ChartSeries {
     /** FR-G07 (docs/nutrition-method.md §5): a calorie day "near the target" is within this share of its target. */
     const val NEAR_TARGET = 0.1
@@ -142,7 +143,7 @@ object ChartSeries {
     fun daily(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): List<ChartPoint> =
         days(range, today).map { day -> dayPoint(day, days[day], today) }
 
-    /** QUARTER: 13 rolling weeks ending today; YEAR: the calendar months. A bucket = the average of its counted days. */
+    /** QUARTER: 13 rolling weeks ending today; YEAR: the calendar months. A bucket = its counted days' average. */
     fun bucketed(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): List<ChartPoint> {
         val all = days(range, today)
         val groups = when (range) {
