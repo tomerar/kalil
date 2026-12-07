@@ -55,6 +55,7 @@ import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.data.entity.LibraryFoodEntity
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.checkTurn
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.showUndo
@@ -579,6 +580,8 @@ private fun PickRow(
             Icon(
                 if (times > 0) Icons.Rounded.Check else Icons.Rounded.Add,
                 stringResource(R.string.relog_quick_cd, name),
+                // 014 T671 (FR-V40): inside Add the row's ✓ is the save moment (no FAB here).
+                modifier = Modifier.checkTurn(times > 0),
                 tint = if (times >
                     0
                 ) {

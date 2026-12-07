@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
+import app.kalil.ui.components.countPulse
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.isolate
 import app.kalil.ui.today.slotName
@@ -100,7 +101,8 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 8.dp),
+                            // 014 T671 (FR-V40): the tray count pulses on each save (the save moment inside Add).
+                            modifier = Modifier.padding(start = 8.dp).countPulse(summary.count),
                         )
                     }
                     Button(onClick = actions.onDone, modifier = Modifier.heightIn(min = 48.dp)) {

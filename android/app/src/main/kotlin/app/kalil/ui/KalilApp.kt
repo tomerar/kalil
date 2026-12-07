@@ -404,8 +404,15 @@ fun KalilApp(
     val selectedTab = TopLevelDestination.entries.firstOrNull { destination?.hasRoute(it.route::class) == true }
     val moreUi by moreVm.ui.collectAsStateWithLifecycle()
     val bubbleClock = app.kalil.ui.components.rememberBubbleClock()
+    // 014 T671 (FR-V40, D-105): the save moment — fed by the journal's new changes (the bar's own source) and held
+    // while the add flow is on screen, so its hop plays once when „סיום“ returns.
+    val saveMoment = androidx.compose.runtime.remember { app.kalil.ui.components.SaveMomentController() }
+    androidx.compose.runtime.LaunchedEffect(changeBar, saveMoment) { changeBar.moments.collect(saveMoment::fire) }
+    val inAdd = destination?.hasRoute(AddFoodDest::class) == true
+    androidx.compose.runtime.LaunchedEffect(inAdd) { saveMoment.holdForAdd(inAdd) }
     app.kalil.ui.components.KalilScaffold(
         bubbleClock = bubbleClock,
+        saveMoment = saveMoment,
         selected = selectedTab,
         onSelect = { top ->
             navController.navigate(top.route) {

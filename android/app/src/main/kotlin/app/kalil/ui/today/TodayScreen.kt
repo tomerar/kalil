@@ -607,6 +607,16 @@ fun TodayScreen(
     }
     // 014 FR-V12 (D-104, A-1): the header's bubble — none while the medication module shows anything on Today, and none
     // while the calm hero has its own (one bubble per screen); else the time band with Today's companion, FOOD.
+    // 014 T671 (A-5, D-88): a fast started or ended from its own controls stays unjournaled — the save moment's hop only.
+    val moment = app.kalil.ui.components.LocalSaveMoment.current
+    val startFast: () -> Unit = {
+        onStartFast()
+        moment?.fast()
+    }
+    val endFast: () -> Unit = {
+        onEndFast()
+        moment?.fast()
+    }
     val medicationShown = medCard != null || LocalMedHero.current != null
     val headerBubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.FOOD)
         .takeIf { !medicationShown && calmBubble(state.lifeMode, medicationShown) == null }
@@ -653,7 +663,7 @@ fun TodayScreen(
                         plan.hero,
                         state,
                         onOpenProgress,
-                        FastActions(onStartFast, onEndFast, onEditFastStart, onEditFastEnd, fastEditRefused),
+                        FastActions(startFast, endFast, onEditFastStart, onEditFastEnd, fastEditRefused),
                         onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
                         // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
                         calmBubble = calmBubble(state.lifeMode, medicationShown),
@@ -731,7 +741,7 @@ fun TodayScreen(
                             onWorkout = { onCapture(CaptureMethod.WORKOUT, null) }.takeIf { state.dayOffset == 0 },
                             // 014 T667: the fasting tile; its place is Settings › My day until T691 (FastingDest).
                             onOpenFasting = { onOpenSection(app.kalil.ui.navigation.SettingsSection.MY_DAY) },
-                            fast = FastActions(onStartFast, onEndFast).takeIf { state.dayOffset == 0 },
+                            fast = FastActions(startFast, endFast).takeIf { state.dayOffset == 0 },
                         ),
                         columns = plan.columns,
                     )

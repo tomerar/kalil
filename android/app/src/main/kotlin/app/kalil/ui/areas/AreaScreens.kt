@@ -51,6 +51,7 @@ import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.ui.components.BubbleKind
 import app.kalil.ui.components.BubbleSize
 import app.kalil.ui.components.KalilBubble
+import app.kalil.ui.components.saveHop
 import app.kalil.ui.food.DayHeader
 import app.kalil.ui.movement.MovementViewModel
 import app.kalil.ui.movement.WorkoutDialog
@@ -97,7 +98,7 @@ fun AreaScaffold(
                     IconButton(onClick = onOpenChanges) {
                         Icon(Icons.Rounded.History, stringResource(R.string.changes_title))
                     }
-                    bubble?.let { KalilBubble(it, BubbleSize.HEADER, Modifier.padding(end = 12.dp)) }
+                    bubble?.let { KalilBubble(it, BubbleSize.HEADER, Modifier.padding(end = 12.dp).saveHop()) }
                 },
             )
         },

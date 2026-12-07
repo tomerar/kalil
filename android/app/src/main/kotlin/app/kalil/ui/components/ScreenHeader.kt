@@ -73,7 +73,7 @@ fun ScreenHeader(
     Column(modifier.fillMaxWidth().padding(contentPadding)) {
         if (large) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                bubble?.let { KalilBubble(it, BubbleSize.HEADER) }
+                bubble?.let { KalilBubble(it, BubbleSize.HEADER, Modifier.saveHop()) }
                 Spacer(Modifier.weight(1f))
                 actions()
             }
@@ -81,7 +81,7 @@ fun ScreenHeader(
             sub()
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                bubble?.let { KalilBubble(it, BubbleSize.HEADER) }
+                bubble?.let { KalilBubble(it, BubbleSize.HEADER, Modifier.saveHop()) }
                 Column(Modifier.weight(1f)) {
                     titleText(Modifier)
                     sub()
@@ -117,9 +117,13 @@ fun BubbleMood.kind(companion: BubbleKind): BubbleKind = when (this) {
     BubbleMood.THINKING -> BubbleKind.THINKING
 }
 
-/** A tab's header bubble now: the band of [LocalBubbleClock] (or [event]) with the tab's [companion]. */
+/**
+ * A tab's header bubble now: the band of [LocalBubbleClock] with the tab's [companion], or [event] — by default the
+ * save moment's one-shot (014 T671, FR-V40: NICE_JOB after a logging save, CLOSED after a closed day; none under
+ * reduce motion). The bubble never reads a value (SC-V5).
+ */
 @Composable
-fun tabBubble(companion: BubbleKind, event: BubbleEvent? = null): BubbleKind {
+fun tabBubble(companion: BubbleKind, event: BubbleEvent? = saveMomentBubble()): BubbleKind {
     val c = LocalBubbleClock.current
     return BubbleMoods.of(c.minuteOfDay, c.dayStartHour, c.closeDayMinute, event).kind(companion)
 }

@@ -122,6 +122,8 @@ fun KalilScaffold(
     snackbarHost: @Composable () -> Unit = {},
     /** 014 FR-V13: the header bubbles' clock (the app's real one); null keeps the default (12:30). */
     bubbleClock: BubbleClock? = null,
+    /** 014 T671 (FR-V40): the save moment's controller (the app's); null = no moment (a frame in a test). */
+    saveMoment: SaveMomentController? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     androidx.compose.animation.SharedTransitionLayout(modifier) {
@@ -129,7 +131,13 @@ fun KalilScaffold(
             app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
             LocalBubbleClock provides (bubbleClock ?: LocalBubbleClock.current),
         ) {
-            Frame(selected, onSelect, fabSlots, moreUnread, changeBar, snackbarHost, content)
+            if (saveMoment != null) {
+                ProvideSaveMoment(saveMoment) {
+                    Frame(selected, onSelect, fabSlots, moreUnread, changeBar, snackbarHost, content)
+                }
+            } else {
+                Frame(selected, onSelect, fabSlots, moreUnread, changeBar, snackbarHost, content)
+            }
         }
     }
 }
@@ -287,6 +295,8 @@ private fun FabButton(spec: FabSpec, modifier: Modifier) {
             onExpandedChange = { expanded = it },
             onPrimary = { spec.capture(CaptureMethod.CLAUDE, null) },
             items = app.kalil.ui.today.captureActions(spec.capture, pasteHint.highlighted),
+            // 014 T671 (FR-V40): „+“ → ✓ after a logging save (none under reduce motion).
+            confirmed = rememberSaveMoment()?.effects?.fab == true,
             modifier = modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review
         )
     }

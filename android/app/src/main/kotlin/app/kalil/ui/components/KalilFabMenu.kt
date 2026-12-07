@@ -15,4 +15,6 @@ fun KalilFabMenu(
     onPrimary: () -> Unit,
     items: List<CaptureAction>,
     modifier: Modifier = Modifier,
-) = CaptureFab(expanded, onExpandedChange, onPrimary, items, modifier)
+    /** 014 T671 (FR-V40): the save moment's ✓ in place of the „+“. */
+    confirmed: Boolean = false,
+) = CaptureFab(expanded, onExpandedChange, onPrimary, items, modifier, confirmed)
