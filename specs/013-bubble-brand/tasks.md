@@ -61,11 +61,12 @@
   - Write the SC-C1 golden first.
   - Then the tests: `planStart` null, old `planStart`, a new profile on day 27 (`EARLY_WEEKS`) and on day 28 (first update), a restore that keeps `createdAt`, and the activity default.
   - Wire `WeeklyTarget.kt`; add the activity hint line and the per-level examples.
-- [ ] **T647 Safety check** (FR-C03).
+- [x] **T647 Safety check** (FR-C03).
   - `:core` `SafetyCheck` test-first: every answer and combination, plus "stricter already set → no offer".
   - The onboarding step (before the target), Settings › יעדים › „בדיקת בטיחות“, and the one-time existing-user card (dismissal in DeviceLocalStore).
   - Offers are applied as one ChangeWriter group and are revertible.
   - SC-C4: after every path, grep Room, DataStore, the backup JSON and the crash log for the answers. Nothing may be found.
+  *Done: `:core` `SafetyCheck` (offers + apply, D-91 grid), `SafetyApplier` (existing writers, in-memory undo per A-2 — not a ChangeWriter group), onboarding step after the profile save (A-5), Settings › „היעד שלי“ button (A-15), home card after „מה זז“ (A-32); answers only in ViewModel memory; SC-C4 scans Room, DataStore, DeviceLocalStore, backup JSON, data-repo export, coach, logs, crash report and the saved-instance Bundle — nothing found; questions #19–#25.*
 
 ## Phase 4 — about
 - [ ] **T648 „על קליל“** (FR-I01, FR-I02).

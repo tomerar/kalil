@@ -72,6 +72,12 @@ class F01OnboardingFlowTest {
 
     private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = WAIT_MS)
 
+    /** 013 A-5: the safety step after the goal — the default „None of these“, then Continue (nothing stored). */
+    private fun passSafetyCheck() {
+        waitFor("Does any of these apply to you?")
+        tap("Continue")
+    }
+
     /**
      * BUG-111: a step can still grow after it appears (Your day loads its meal list from the database), pushing the
      * button back under the fold after it was scrolled into view; the click then landed on a clipped 0×0 node and the
@@ -159,6 +165,7 @@ class F01OnboardingFlowTest {
         val target = fmt(expectedTarget())
         compose.onNodeWithText(target).performScrollTo().assertIsDisplayed() // live preview
         tap("Start using Kalil")
+        passSafetyCheck() // 013 A-5: the safety step sits between the goal and „Your day“
         waitFor("Your day") // A8: wake-up, sleep (→ quiet hours) and meal times
         tap("Continue")
         waitFor("Reminders that actually arrive")
@@ -269,6 +276,7 @@ class F01OnboardingFlowTest {
         compose.onNodeWithText("1,850").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Kept at a safe level", substring = true).assertIsDisplayed()
         tap("Start using Kalil")
+        passSafetyCheck() // 013 A-5: the safety step sits between the goal and „Your day“
         waitFor("Your day")
         tap("Continue")
         waitFor("Reminders that actually arrive")
@@ -289,6 +297,7 @@ class F01OnboardingFlowTest {
         waitFor("Your goal")
         type("Goal weight (kg)", "80")
         tap("Start using Kalil")
+        passSafetyCheck() // 013 A-5: the safety step sits between the goal and „Your day“
         waitFor("Your day")
         tap("Continue")
         waitFor("Reminders that actually arrive")
@@ -363,6 +372,8 @@ class F01OnboardingFlowTest {
         waitFor(str(app.kalil.R.string.setup_goal_title))
         typeChars(str(app.kalil.R.string.setup_goal_weight), "80")
         tap(str(app.kalil.R.string.setup_finish))
+        waitFor(str(app.kalil.R.string.safety_q)) // 013 A-5: the safety step, default „none“
+        tap(str(app.kalil.R.string.safety_continue))
         waitFor(str(app.kalil.R.string.onb_day_title))
         tap(str(app.kalil.R.string.action_continue))
         waitFor(str(app.kalil.R.string.onb_reminders_title))

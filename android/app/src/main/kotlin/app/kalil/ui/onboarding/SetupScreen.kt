@@ -67,6 +67,10 @@ fun SetupRoute(
     viewModel: SetupViewModel = hiltViewModel(
         viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
     ),
+    /** 013 A-15: Settings › „היעד שלי“ only — „בדיקת בטיחות“ under the target preview. */
+    onSafetyCheck: (() -> Unit)? = null,
+    /** 013 A-15: „איך זה מחושב?“ — wired by T648 (the about pages); null = not shown yet. */
+    onHowCalculated: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // SM-F-02: a one-shot event — coming Back to this step later doesn't move on again by itself.
@@ -78,7 +82,7 @@ fun SetupRoute(
     }
     // F01 R1: system Back on the goal step goes back to the profile step (values kept).
     androidx.activity.compose.BackHandler(enabled = state.step == 1) { viewModel.onEvent(SetupEvent.Back) }
-    SetupScreen(state) { event ->
+    SetupScreen(state, GoalLinks(onHowCalculated, onSafetyCheck)) { event ->
         viewModel.onEvent(
             when (event) {
                 is SetupEvent.Finish -> SetupEvent.Finish(language)
@@ -89,15 +93,18 @@ fun SetupRoute(
     }
 }
 
+/** 013 A-15: the goal step's text buttons in Settings › „היעד שלי“ (editing mode only); null = not shown. */
+class GoalLinks(val onHowCalculated: (() -> Unit)? = null, val onSafetyCheck: (() -> Unit)? = null)
+
 /** Onboarding steps 3 (about you) and 4 (goal), ux-flows §9. */
 @Composable
-fun SetupScreen(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+fun SetupScreen(state: SetupUiState, links: GoalLinks = GoalLinks(), onEvent: (SetupEvent) -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (state.step == 0) ProfileStep(state, onEvent) else GoalStep(state, onEvent)
+            if (state.step == 0) ProfileStep(state, onEvent) else GoalStep(state, links, onEvent)
         }
     }
 }
@@ -169,7 +176,7 @@ private fun ProfileStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
 }
 
 @Composable
-private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
+private fun GoalStep(state: SetupUiState, links: GoalLinks, onEvent: (SetupEvent) -> Unit) {
     Title(stringResource(R.string.setup_goal_title), stringResource(R.string.setup_goal_body))
     NumberField(
         SetupViewModel.GOAL,
@@ -213,6 +220,7 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         )
     }
     TargetPreview(state)
+    if (state.editing) GoalLinkRow(links) // 013 A-15: under the target preview, Settings › My goal only
     if (state.editing) FloorRow(state, onEvent) // 010 FR-L20: Settings › My goal only
     if (state.lowGoalAsk) LowGoalDialog(onEvent)
     LabeledSwitch(stringResource(R.string.setup_manual_target), state.manualTargetOn, {
@@ -240,6 +248,23 @@ private fun GoalStep(state: SetupUiState, onEvent: (SetupEvent) -> Unit) {
         enabled = !state.saving,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text(stringResource(if (state.editing) R.string.action_save else R.string.setup_finish)) }
+}
+
+@Composable
+private fun GoalLinkRow(links: GoalLinks) {
+    if (links.onHowCalculated == null && links.onSafetyCheck == null) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        links.onHowCalculated?.let { open ->
+            TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.calc_link))
+            }
+        }
+        links.onSafetyCheck?.let { open ->
+            TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp).testTag("goal_safety_check")) {
+                Text(stringResource(R.string.safety_settings_row))
+            }
+        }
+    }
 }
 
 @Composable

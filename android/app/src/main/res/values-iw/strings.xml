@@ -2238,4 +2238,29 @@
     <string name="tray_scan_more">סרוק עוד</string>
     <!-- 012 T634 (R-11): יום ושעה, בסדר של השפה -->
     <string name="day_and_time">%1$s %2$s</string>
+    <!-- 013 T647 FR-C03 (copy.md §4; A-2 בלי safety_journal; safety_title → safety_check_title; A-11 safety_back_to_loss): התשובות לא נשמרות -->
+    <string name="safety_check_title">בדיקה קצרה לפני שממשיכים</string>
+    <string name="safety_q">האם משהו מאלה נכון לגבייך?</string>
+    <string name="safety_private">התשובות לא נשמרות בשום מקום.</string>
+    <string name="safety_pregnant">בהריון או מנסה להיכנס להריון</string>
+    <string name="safety_breastfeeding">מניקה</string>
+    <string name="safety_ed">הפרעת אכילה, עכשיו או בעבר</string>
+    <string name="safety_insulin">אינסולין או תרופה שעלולה לגרום לסוכר נמוך</string>
+    <string name="safety_kidney">מחלת כליות</string>
+    <string name="safety_none">אף אחד מאלה</string>
+    <string name="safety_pregnant_body">בזמן הריון לא מומלץ לרדת במשקל. אפשר להשתמש בקליל לשמירה — לרשום, לראות, בלי גרעון.</string>
+    <string name="safety_pregnant_offer">עבור/י לשמירה</string>
+    <string name="safety_bf_body">בהנקה עדיף לרדת לאט: עד חצי ק״ג בשבוע, ולא פחות מכ-1,800 קלוריות ביום.</string>
+    <string name="safety_bf_offer">התאם/י קצב ורצפה</string>
+    <string name="safety_ed_body">ספירת קלוריות יכולה להיות קשה כשיש או הייתה הפרעת אכילה. כדאי ללוות את זה עם איש/אשת מקצוע. אפשר להמשיך — ובכל רגע לעצור.</string>
+    <string name="safety_insulin_body">לפני גרעון קלורי — כדאי לדבר עם הרופא/ה; ייתכן שצריך להתאים מינונים.</string>
+    <string name="safety_kidney_body">במחלת כליות בדרך כלל ממליצים על פחות חלבון: כ-0.8 גרם לק״ג. היוועצ/י ברופא/ה.</string>
+    <string name="safety_kidney_offer">שנה/י את יעד החלבון ל-%1$s גרם</string>
+    <string name="safety_continue">המשך</string>
+    <string name="safety_decline">לא עכשיו</string>
+    <string name="safety_card">בדיקה קצרה לפני שממשיכים (30 שניות)</string>
+    <string name="safety_settings_row">בדיקת בטיחות</string>
+    <string name="safety_back_to_loss">חזרה לירידה במשקל</string>
+    <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
+    <string name="calc_link">איך זה מחושב?</string>
 </resources>

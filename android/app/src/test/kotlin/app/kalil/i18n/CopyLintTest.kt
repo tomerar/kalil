@@ -337,4 +337,41 @@ class CopyLintTest {
             assertWithMessage("en $key").that(en[key]).isEqualTo(english)
         }
     }
+
+    /**
+     * 013 T647 FR-C03 (copy.md §4, A-2, A-11, A-15): the safety check is copy.md word for word in both languages.
+     * `safety_title` lives as `safety_check_title` (the backup copies own `safety_title`); `safety_journal` is gone
+     * (A-2: nothing is journaled); `safety_back_to_loss` is A-11's text; `calc_link` is copy.md §2.
+     */
+    @Test
+    fun `T647 FR-C03 A-2 A-11 the safety check copy is copy_md word for word, calm, no journal label`() {
+        val name = Regex("""name="([^"]+)"""")
+
+        fun strings(dir: String) = values(dir).associate { (attrs, text) ->
+            name.find(attrs)?.groupValues?.get(1).orEmpty() to text.replace("\\'", "'")
+        }
+        val row = Regex("""^\| (\w+) \| (.+?) \| (.+?) \|$""")
+        val copy = File("../../specs/013-bubble-brand/copy.md").readLines().mapNotNull { row.find(it) }
+            .associate { it.groupValues[1] to (it.groupValues[2] to it.groupValues[3]) }
+        val en = strings("values")
+        val he = strings("values-iw")
+        val keys = copy.keys.filter { it.startsWith("safety_") && it != "safety_journal" }
+        assertThat(keys).hasSize(21)
+        (keys.map { (if (it == "safety_title") "safety_check_title" else it) to it } + ("calc_link" to "calc_link"))
+            .forEach { (key, source) ->
+                val (hebrew, english) = copy.getValue(source)
+                assertWithMessage("he $key").that(he[key]).isEqualTo(hebrew.replace("{protein}", "%1\$s"))
+                assertWithMessage("en $key").that(en[key]).isEqualTo(english.replace("{protein}", "%1\$s"))
+            }
+        assertThat(he["safety_back_to_loss"]).isEqualTo("חזרה לירידה במשקל")
+        assertThat(en["safety_back_to_loss"]).isEqualTo("Back to losing weight")
+        assertThat(he).doesNotContainKey("safety_journal")
+        assertThat(en).doesNotContainKey("safety_journal")
+        val safety = (he + en.mapKeys { "en_" + it.key }).filterKeys { it.contains("safety_") && it != "safety_title" }
+        safety.forEach { (key, text) ->
+            listOf("אופס", "טעות", "בטעות", "שים לב", "must", "should", "wrong", "oops").forEach {
+                assertWithMessage("$key: $it").that(text.contains(it, ignoreCase = true)).isFalse()
+            }
+        }
+    }
 }

@@ -3752,3 +3752,27 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   BUG-111 (test harness: F01 clicked a clipped „המשך“ while „היום שלי“ was still growing) red 3/6 → green 8/8.
   Goldens re-recorded only for `onboarding_setup_profile` ×8 (looked at). Gate: ktlint, detekt, `:core:test` 996/996,
   `:app:testDebugUnitTest` 2403 (1 skipped, 0 failed), lintDebug, verifyRoborazziDebug — green.
+- T647 safety check (FR-C03, A-2/A-5/A-11/A-12/A-15/A-32/A-36, F75): `:core` `SafetyCheck` (five answers → offers:
+  pregnant → maintenance, breastfeeding → pace ≤ 0.5 + floor ≥ 1,800 (loss only, never if stricter), eating disorder →
+  professional support, low-sugar medicine → talk to a doctor, kidney → protein 0.8 g/kg of the latest weigh-in; „חזרה
+  לירידה במשקל“ only with none in maintenance and goal < trend; `apply` only tightens, maintenance wins) test-first.
+  `SafetyApplier` uses the existing writers (`ProfileRepository.save`, `WeeklyTarget.startMaintenance`) in one
+  transaction with an in-memory before-snapshot for „בטל“ (A-2: not journaled, R61 green). Answers live only in
+  `SafetyCheckViewModel` memory (no SavedStateHandle/rememberSaveable; forgotten on finish and onCleared); only
+  `safetyCheckDone` in DeviceLocalStore. Onboarding step after the profile save in the profile frame (no new stored
+  step), Settings › „היעד שלי“ button (editing only), home card after „מה זז“ with ✕. `SetupViewModel` editing follows
+  stored pace/floor changes so a later Save keeps an accepted offer. Tests: `SafetyCheckTest` 18 (G1–G5, M1 every
+  combination, E1 stricter, A-11 trend, apply, D-91 grid 2,048 cases, A-12 toString) red (compile) → green;
+  `T647SafetyCheckTest` 14 (G1 + undo tombstone, R1 restore, G2–G5, M1, decline, none, E1, A-11, Back, I1 process
+  death, toString, Settings sync) red → green; `T647SafetyPrivacyTest` 6 (SC-C4: onboarding accept, decline, Settings,
+  card, process death — Room all tables + change_journal 0, DataStore, DeviceLocalStore, backup JSON format 4,
+  data-repo export, coach context/prompt, logs, crash report; plus a planted-answer control that must be found);
+  `T647SafetyAppTest` 2 (Hilt app: saved-instance Bundle has no answer, viewModelStore.clear + recreate → clean; A-32 ✕);
+  `T647SafetyUiTest` 8 (TalkBack checkboxes, before → after, 48 dp at 100/200 %, RTL bidi, card, A-15, source scan);
+  `CopyLintTest` +1; `T645BubblePlacementTest` +4 (A-36). Expectation changes justified by A-5 (the safety step comes
+  right after the profile save): `F01OnboardingFlowTest`/`F01OnboardingResumeTest` pass the step after „Start using
+  Kalil“, and SM-F-02 Back from „היום שלי“ lands on the safety step first, then the goal. Goldens new: safety_question,
+  safety_offers, safety_applied, home_safety_card, settings_goal_safety (×8 each, looked at); none re-recorded. Gate:
+  ktlint, detekt, `:core:test` 1014/1014, `:app:testDebugUnitTest` 2443 (1 skipped, 0 failed; one run timed out
+  `F23F24DataTest` F23_B1 under parallel lint — 6/6 alone and green in the verify run), lintDebug, verifyRoborazziDebug
+  — green. Questions #19–#25.

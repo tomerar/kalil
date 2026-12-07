@@ -80,6 +80,9 @@ object SettingsLinks {
 
 @Serializable data object OnboardingSetupRoute
 
+/** 013 FR-C03 (A-5): the safety check, right after the profile is saved and before „היום שלי“. No argument. */
+@Serializable data object OnboardingSafetyRoute
+
 /** Notifications + battery (T065/T066), last onboarding step. */
 @Serializable data object OnboardingDayRoute
 
@@ -96,6 +99,9 @@ object SettingsLinks {
 
 /** 002 T235: one stored Weekly Story. */
 @Serializable data class StoryDest(val id: String)
+
+/** 013 FR-C03 (A-15, A-32): the safety check from Settings › „היעד שלי“ or the home card. No argument (SC-C4). */
+@Serializable data object SafetyCheckDest
 
 /** DR-04: meals, water, weights and workouts deleted in the last 30 days, with Restore. */
 @Serializable data object RecentlyDeletedDest

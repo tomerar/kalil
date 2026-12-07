@@ -1820,3 +1820,27 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
     profile (92 kg, 178 cm, 38) starts at the floor (1,850) instead of 1,990; the weekly learning corrects it from day 28.
     (a) As built. (b) Keep the old short label above each example line. —
     status: assumed (a), to confirm.
+19. **The safety check's first screen (T647, FR-C03).** „אף אחד מאלה“ is ticked by default ("default none"); ticking an
+    answer unticks it and the reverse. Every offer on the next screen starts unticked (D-102: offers, never defaults).
+    (a) As built. (b) Nothing ticked at first, „המשך“ disabled until he picks. — status: assumed (a), to confirm.
+20. **How offers are accepted (T647, A-2).** Each answer gets a card (its words, and its offer as a checkbox); one
+    „המשך“ applies everything ticked at once after a before → after list (existing strings: pace, daily minimum, protein),
+    „לא עכשיו“ changes nothing. The saved screen shows „נשמר ✓“ with „בטל“ (back to the offers, all restored) and
+    „המשך“. (a) As built. (b) One screen per answer. — status: assumed (a), to confirm.
+21. **Breastfeeding while in maintenance, or together with pregnancy (T647, D-91, health → safer).** In „שמירה“ there is no
+    deficit, and a floor of 1,800 would lift the target above maintenance, so no pace/floor offer; when both
+    „עבור/י לשמירה“ and „התאם/י קצב ורצפה“ are ticked, maintenance wins (the pace/floor part is not applied).
+    (a) As built. (b) Apply the floor in maintenance too. — status: assumed (a), to confirm.
+22. **Which weight the offers use (T647).** Kidney protein = 0.8 × the latest weigh-in, rounded to 5 g (no weigh-in → the
+    words only, no offer); „חזרה לירידה במשקל“ appears only while the goal is below the weight trend (A-11).
+    (a) As built. (b) The trend for both. — status: assumed (a), to confirm.
+23. **The existing-user card (T647, A-32).** Shown on home when a profile exists and the check was never finished or put
+    away on this phone, but only after the „מה זז“ card is done (one card at a time). A restored phone (the restore path
+    skips the profile step) sees it too. (a) As built. (b) Only after an in-place update. — status: assumed (a), to confirm.
+24. **The onboarding step's place in "step X of Y" (T647, A-5).** No stored step of its own (no new enum value): it shows
+    in the profile step's frame. A swipe-away during the check resumes on the goal step (profile already saved);
+    „מתחילים עם קליל“ then brings the check again, empty. (a) As built. (b) Count it as its own step (a new stored
+    value). — status: assumed (a), to confirm.
+25. **„איך זה מחושב?“ in Settings › „היעד שלי“ (T647, A-15).** The button is wired by T648 (its page does not exist yet);
+    until then only „בדיקת בטיחות“ shows there. `safety_title` is `safety_check_title` in the app (the backup's safety
+    copies already own `safety_title`). (a) As built. — status: assumed (a), to confirm.

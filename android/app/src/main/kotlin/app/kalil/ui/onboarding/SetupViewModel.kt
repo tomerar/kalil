@@ -193,6 +193,9 @@ class SetupViewModel
             if (editing) return@launch
             val p = profiles.get() ?: return@launch
             editing = true
+            stored = p
+            // 013 T647 (A-2): a safety offer accepted from this screen changes the stored pace / floor — show them.
+            viewModelScope.launch { profiles.observe().collect { it?.let(::storedChanged) } }
             if (handle.get<String>(DRAFT) != null && _state.value.heightCm.isNotEmpty()) return@launch
             val kg = weights.observeLatest().first()?.kg
             loadedWeight = kg
@@ -216,6 +219,24 @@ class SetupViewModel
         }
 
         private var editing = false
+
+        /** The profile as last read while editing (the pace and floor on screen came from it). */
+        private var stored: ProfileEntity? = null
+
+        private fun storedChanged(now: ProfileEntity) {
+            val was = stored ?: return
+            val pace = now.paceKgPerWeek != was.paceKgPerWeek
+            val floor = now.calorieFloorKcal != was.calorieFloorKcal
+            stored = now
+            if (!pace && !floor) return
+            _state.update {
+                it.copy(
+                    paceKgPerWeek = if (pace) now.paceKgPerWeek else it.paceKgPerWeek,
+                    floorKcal = if (floor) now.calorieFloorKcal else it.floorKcal,
+                )
+            }
+            recompute()
+        }
 
         /**
          * SM-F-01: onboarding resumed at this step after a swipe-away. The typed values are gone with the process;

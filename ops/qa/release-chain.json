@@ -140,8 +140,8 @@
  {
   "release": "1.9.3",
   "task": "T647 safety check",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "SafetyCheckTest 18, T647 Check 14/Privacy 6/App 2/Ui 8 green; SC-C4 scans clean incl. Bundle + process death; gate core 1014, app 2443 (1 skipped), lint, roborazzi green"
  },
  {
   "release": "1.9.3",

@@ -121,6 +121,8 @@ fun TodayRoute(
     onOpenMovement: () -> Unit = {},
     /** 005 T473 (A-10 rule 7): the craving sheet opened by his tap (the chip, + › בא לי לנשנש) — a loop stat. */
     onCravingOpen: () -> Unit = {},
+    /** 013 FR-C03 (A-32): the one-time safety card opens the check. */
+    onOpenSafetyCheck: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var calendarSheet by rememberSaveable { mutableStateOf(false) }
@@ -262,6 +264,13 @@ fun TodayRoute(
     // 011 T613 (FR-H60): „מסך „היום“ התחדש“, once, when the data is from before 1.9.
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
+    // 013 FR-C03 (A-32): the one-time safety card for existing users — re-read on every return to home.
+    val safetyVm = hiltViewModel<app.kalil.ui.safety.SafetyCardViewModel>()
+    val safetyShown by safetyVm.show.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        safetyVm.refresh()
+        onPauseOrDispose {}
+    }
     val sleepVm = hiltViewModel<SleepLineViewModel>()
     val sleepMinutes by sleepVm.minutes.collectAsStateWithLifecycle()
     androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides medHero) {
@@ -341,6 +350,12 @@ fun TodayRoute(
             onMealMove = viewModel::answerMealMove,
             medCard = medCard,
             whatMoved = if (moved) ({ WhatMovedCard(onDone = movedVm::done) }) else null,
+            // One card at a time: the safety card waits until „מה זז“ is done.
+            safetyCard = if (safetyShown && !moved) {
+                { app.kalil.ui.safety.SafetyCard(onOpen = onOpenSafetyCheck, onDismiss = safetyVm::dismiss) }
+            } else {
+                null
+            },
             sleepLine = sleepMinutes?.let { m -> { SleepLineCard(m, onDismiss = sleepVm::dismiss) } },
         )
     }
@@ -513,6 +528,8 @@ fun TodayScreen(
     whatMoved: (@Composable () -> Unit)? = null,
     /** 012 T628 (FR-W34): the short-night line under the header (below the backup banner); null = none. */
     sleepLine: (@Composable () -> Unit)? = null,
+    /** 013 FR-C03 (A-32): the one-time „בדיקה קצרה לפני שממשיכים“ card; null = none. */
+    safetyCard: (@Composable () -> Unit)? = null,
 ) {
     // 003 review H2 / re-audit R-01: on an earlier day nothing may quietly land on today. Food goes to the day on
     // screen (manual entry for that day); water, weight and workouts are "now" things — Today comes back first.
@@ -618,6 +635,7 @@ fun TodayScreen(
                     item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
                 if (whatMoved != null && state.dayOffset == 0) item(key = "what_moved") { whatMoved() }
+                if (safetyCard != null && state.dayOffset == 0) item(key = "safety_card") { safetyCard() }
                 item(key = "hero") {
                     Column {
                         HeroSlot(

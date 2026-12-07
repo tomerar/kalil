@@ -59,7 +59,7 @@ import org.robolectric.annotation.Config
  * 013 T645 SC-B3 (P16, D-100, placement-map.md, A-3, A-4, A-13, A-16…A-21, A-36): walks every placement of the map
  * at 100 % and 200 % text. Each screen shows exactly the bubble the map gives it (or none), and no calorie, weight,
  * protein or BMI text sits in the bubble's row or within 48 dp of it. Medication screens and celebrations show none.
- * (About and the safety check come with T648 / T647, which add their own rows here.)
+ * (About comes with T648, which adds its own rows here; T647 added the safety check, A-36.)
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -473,6 +473,40 @@ class T645BubblePlacementTest(private val fontScale: Float) {
             hasEntries = true,
             windowSlots = setOf(app.kalil.core.model.MealSlot.LUNCH),
         )
+    }
+
+    // --- 013 T647 A-36: the safety check and its home card are plain health screens ---
+
+    @Test fun `T647 A-36 the safety check - none on the question, the offers, the saved screen or the way back`() {
+        val samples = listOf(
+            app.kalil.ui.safety.SafetySamples.question,
+            app.kalil.ui.safety.SafetySamples.result,
+            app.kalil.ui.safety.SafetySamples.applied,
+            app.kalil.ui.safety.SafetySamples.backToLoss,
+        )
+        val state = androidx.compose.runtime.mutableStateOf(samples.first())
+        show { app.kalil.ui.safety.SafetyCheckScreen(state.value, app.kalil.ui.safety.SafetyActions()) }
+        samples.forEach {
+            state.value = it
+            compose.waitForIdle()
+            assertPlaced(null)
+        }
+    }
+
+    @Test fun `T647 A-36 the safety card on home - none`() {
+        show {
+            app.kalil.ui.today.TodayScreen(
+                app.kalil.ui.today.TodaySamples.lunchtime,
+                {},
+                safetyCard = { app.kalil.ui.safety.SafetyCard(onOpen = {}, onDismiss = {}) },
+            )
+        }
+        compose.onNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.safety.SAFETY_CARD_TAG)).assertExists()
+        val card = compose.onNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.safety.SAFETY_CARD_TAG))
+            .fetchSemanticsNode().boundsInRoot
+        bubbles.forEach { b ->
+            assertWithMessage("a bubble on the safety card").that(b.boundsInRoot.overlaps(card)).isFalse()
+        }
     }
 
     companion object {

@@ -517,6 +517,11 @@ fun KalilApp(
                                             }
                                         },
                                         onOpenMyFoods = { home.ifFront { navController.navigate(MyFoodsDest()) } },
+                                        onOpenSafetyCheck = {
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.SafetyCheckDest)
+                                            }
+                                        },
                                         onOpenSection = { s ->
                                             home.ifFront { navController.navigate(SettingsRoute(s.name)) }
                                         },
@@ -766,6 +771,13 @@ fun KalilApp(
                             },
                             onOpenMyFoods = { navController.navigate(MyFoodsDest()) },
                             onOpenChanges = { openChanges(null, null) },
+                            onOpenSafetyCheck = { navController.navigate(app.kalil.ui.navigation.SafetyCheckDest) },
+                        )
+                    }
+                    composable<app.kalil.ui.navigation.SafetyCheckDest> {
+                        app.kalil.ui.safety.SafetyCheckRoute(
+                            onDone = { navController.popBackStack() },
+                            onBack = { navController.popBackStack() },
                         )
                     }
                     composable<app.kalil.ui.navigation.RecentlyDeletedDest> {
@@ -811,7 +823,17 @@ fun KalilApp(
                     composable<OnboardingSetupRoute> {
                         Reached(OnboardingStep.PROFILE)
                         app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PROFILE, path) {
-                            SetupRoute(onDone = { navController.navigate(OnboardingDayRoute) })
+                            SetupRoute(onDone = {
+                                navController.navigate(app.kalil.ui.navigation.OnboardingSafetyRoute)
+                            })
+                        }
+                    }
+                    // 013 FR-C03 (A-5): the safety step, in the profile step's frame (no stored step of its own).
+                    composable<app.kalil.ui.navigation.OnboardingSafetyRoute> {
+                        app.kalil.ui.onboarding.OnboardingFrame(OnboardingStep.PROFILE, path) {
+                            app.kalil.ui.safety.SafetyCheckRoute(onDone = {
+                                navController.navigate(OnboardingDayRoute)
+                            })
                         }
                     }
                     composable<OnboardingDayRoute> {
@@ -985,6 +1007,7 @@ private val ONBOARDING_ROUTES = listOf(
     OnboardingRestoreRoute::class,
     OnboardingFolderRoute::class,
     OnboardingSetupRoute::class,
+    app.kalil.ui.navigation.OnboardingSafetyRoute::class,
     OnboardingDayRoute::class,
     OnboardingRemindersRoute::class,
     app.kalil.ui.navigation.OnboardingPhotoRoute::class,

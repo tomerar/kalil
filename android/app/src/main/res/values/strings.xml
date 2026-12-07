@@ -2190,4 +2190,29 @@
     <string name="tray_scan_more">Scan another</string>
     <!-- 012 T634 (R-11): a day and a time, in the order the language puts them -->
     <string name="day_and_time">%1$s %2$s</string>
+    <!-- 013 T647 FR-C03 (copy.md §4; A-2 drops safety_journal; safety_title → safety_check_title, the backup copies own safety_title; A-11 safety_back_to_loss): answers are never stored -->
+    <string name="safety_check_title">A quick check before we go on</string>
+    <string name="safety_q">Does any of these apply to you?</string>
+    <string name="safety_private">Your answers aren\'t saved anywhere.</string>
+    <string name="safety_pregnant">Pregnant or trying</string>
+    <string name="safety_breastfeeding">Breastfeeding</string>
+    <string name="safety_ed">An eating disorder, now or in the past</string>
+    <string name="safety_insulin">Insulin or a medicine that can cause low sugar</string>
+    <string name="safety_kidney">Kidney disease</string>
+    <string name="safety_none">None of these</string>
+    <string name="safety_pregnant_body">Losing weight isn\'t advised during pregnancy. You can use Kalil to maintain — log and see, without a deficit.</string>
+    <string name="safety_pregnant_offer">Switch to maintain</string>
+    <string name="safety_bf_body">While breastfeeding, slower is better: up to half a kilo a week, and not under about 1,800 calories a day.</string>
+    <string name="safety_bf_offer">Adjust pace and floor</string>
+    <string name="safety_ed_body">Counting calories can be hard with an eating disorder, now or past. It\'s worth doing this with a professional. You can go on — and stop at any time.</string>
+    <string name="safety_insulin_body">Before a calorie deficit, talk to your doctor; doses may need adjusting.</string>
+    <string name="safety_kidney_body">With kidney disease, less protein is usually advised: about 0.8 g per kg. Talk to your doctor.</string>
+    <string name="safety_kidney_offer">Change protein target to %1$s g</string>
+    <string name="safety_continue">Continue</string>
+    <string name="safety_decline">Not now</string>
+    <string name="safety_card">A quick check before we go on (30 seconds)</string>
+    <string name="safety_settings_row">Safety check</string>
+    <string name="safety_back_to_loss">Back to losing weight</string>
+    <!-- 013 A-15 (copy.md §2): the Settings › My goal link; T648 opens the about page -->
+    <string name="calc_link">How is this calculated?</string>
 </resources>
