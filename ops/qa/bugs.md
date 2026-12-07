@@ -366,13 +366,22 @@ Fix: `AlarmCoordinator.recompute` tells the planners whose channels' access chan
 the lock, never on the process's first recompute); `FastingAlarms` updates the ongoing notification at once.
 Regression test F19FastingLiveTest „F19_R1 notifications back on mid-fast …“ (BUG-090).
 
-### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: deferred to 1.9.2 (D11-10)
+### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: reopened (T660, 2026-12-07; open for 1.9.4)
 Flow: T609 add flow, ux §13.1, mockup 5 (shapes: good)  ·  Build: 1.9.1 finish (Phase 5 review P5-08)
 Steps: Food → „+ הוסף“ (Add food).
 Expected (ux §13.1, mockup 5): a „צלם לאחר כך“ chip at the top of Add food.
 Actual: no chip here (Food's meals, home and the launcher shortcut have it); with it the barcode-in-field and
 „סרוק עוד“ details of D11-10 are not built either.
 Fix: none in 1.9.1 — deferred with D11-10 to 1.9.2 (owner); `ops/questions.md` › v1.9.1 finish #7.
+Re-check (T660, 1.9.3 code at `5b493ff`): **still open.** 1.9.2 built D11-10 as FR-W60…W63 (tray item editor, the scan
+icon in the search field, „סרוק עוד“, the 2 s tint) — the chip was not among them, and no 1.9.2/1.9.3 task or test
+covers it. Evidence: `add/AddFoodScreen.kt` ~:308–319 draws the Claude split row (`CaptureMethod.CLAUDE` / `PASTE`) and
+the manual link only; `R.string.snap_later` / `snap_later_cd` are used only by `food/FoodMeals.kt` ~:370 (Food's meal
+cards); `CaptureMethod` has no snap-later member; no test under `android/app/src/test` looks for „Snap for later“ in
+Add (only `T608FoodAreaTest` and `F42SnapNowTest`, both on Food / the shortcut). 014 Amendment A-9 makes Add's „צלם“
+tile the Claude camera, so 1.9.4 does not close it as planned; the fix waits on `ops/questions.md` › v1.9.4 #5 (then a
+failing test first (Add food shows „צלם לאחר כך“ before typing,
+one tap writes the pending photo for the flow's meal)).
 
 ### BUG-088 „טעות הקלדה“ in the weigh-in warning and its notification — S4 — status: verified
 Flow: F04 weigh-in (unusual value), Constitution IV copy (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review

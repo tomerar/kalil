@@ -1904,3 +1904,39 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
 - #31 (R-8) accepted safety offers stay visible to Claude and the data repo as ordinary targets: keep as is (a).
 - #21 (D12-01) the card → area shared-element transition (D11-13 / FR-H73): **in 1.9.4** (owner's choice; the 014
   redesign rebuilds home and the areas) — to be added to `specs/014-pro-redesign/` at its STEP 0.
+
+## 2026-12-07 — v1.9.4 (014): assumed, to confirm
+Logged by T660 (STEP 0). #1–#3 are the spec's open assumptions (spec › Clarifications › Assumed #3–#5); #4 comes from
+Amendment A-3. #5–#7 are the places where the T660 function table (`specs/014-pro-redesign/screen-map.md` §3, SC-V8)
+still finds a 1.9.3 item whose tap count would grow, or that has no named place, after Amendments A-1…A-33; per SC-V8
+none is accepted as growth, so (a) is the option that keeps the count and is what the build takes. (The table's other
+such rows — the ⚙ gear, the rings legend, the life-mode chip, Progress's first topic and its „עוד“ rows, More › צום,
+and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 and are not questions.)
+
+1. **Progress topics (spec #3, D-107).** (a) Four topics: קלוריות · משקל · צעדים · חלבון. (b) Five, adding שתייה
+   (the water chart also lives in the Water area). — status: assumed (a), to confirm.
+2. **"Near target" for calories (spec #4, FR-G07 „ימים ביעד“).** (a) Within ±10 % of that day's own target. (b) At or
+   under the day's target (a one-sided band, like steps' "at or above"). — status: assumed (a), to confirm.
+3. **The year range (spec #5, FR-G04).** (a) The last 12 calendar months, ending with this month; older days live in the
+   full view's table, Food's 📅 list and „כל השקילות“ (the 1.9.3 "All" range is gone). (b) Keep an „הכל“ range beside
+   „שנה“ (monthly points since the first entry). — status: assumed (a), to confirm.
+4. **Carbs/fat targets (A-3).** Assumed none — Today's ring cluster is calories + protein only; carbs/fat appear as
+   grams in the Calories full view, with no target. (a) As built. (b) Add carbs/fat targets later (would need stored
+   targets). — status: assumed (a), to confirm.
+5. **„צלם לאחר כך“ in Food (F9).** 1.9.3 Food meals have the chip „צלם לאחר כך“ (photo now, details later, D-71; 1 tap).
+   FR-V21's "now" meal has „צלם“, „כרגיל · N“ and „+ הוסף“ and does not say what „צלם“ does (A-9 makes Add's „צלם“
+   tile the Claude camera). (a) „צלם“ on the now card
+   **is** „צלם לאחר כך“ (same capture, `snap_later_cd` as its label; Claude stays on the FAB long-press and in Add), and
+   logged / later meals keep the chip in their card menu row. (b) „צלם“ = the Claude camera, and „צלם לאחר כך“ moves
+   to the FAB sheet (+1). — status: assumed (a), to confirm. (Related: BUG-089 is reopened — Add food has no
+   „צלם לאחר כך“; A-9 does not add it, so closing it needs this answer or a later task.)
+6. **„עוד N“ on a meal with more than four items (F15).** 1.9.3 Food shows every item row; an item opens its editor in
+    1 tap. FR-V21 folds items 5+ behind „עוד N“: 2 taps for them. (a) Food keeps every item visible (no fold; the per-meal
+    line on Today stays the short summary). (b) Fold, and remember the open state per meal for the session (still 2 the
+    first time). — status: assumed (a), to confirm.
+7. **„איך נקבע היעד“ from the Progress tab (P10, P11).** 1.9.3: Progress › Target tab = 1 tap (its „איך זה מחושב?“ =
+   2). 1.9.4 (D-110, A-7): the targets live in the Calories full view; from the Progress tab that is topic קלוריות +
+   „⤢“ = 2 (and 3 to „איך זה מחושב?“), because A-7's „עוד“ rows list only „כל השקילות“, „צומות קודמים“ and „אימונים“.
+   (From Today the ring opens it in 1, A-15.) (a) Add a fourth „עוד“ row, „איך נקבע היעד“ → `ChartFullDest(CALORIES,
+   section = TARGET)` (A-15), on every topic: 1 tap (2 to „איך זה מחושב?“). (b) Accept 2 from the Progress tab (1 from
+   Today). — status: assumed (a), to confirm.

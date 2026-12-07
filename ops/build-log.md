@@ -3912,3 +3912,24 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   page and the safety check), the device passes, PR/merge by the release owner, then Actions › release (D-92).
 - **v1.9.3 closed** (branch `013-bubble-brand`; beta 1.9.3-beta.117; next run number 118).
 
+
+## v1.9.4 (014)
+Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-pro-redesign/` (T660–T692).
+
+**Baseline (T660)**, on the start tree (`d53659b`: 1.9.3 code + the 014 docs and Amendments), 2026-12-07:
+- **Tap tests (SC-H3 / SC-H4):** `:app:testDebugUnitTest --tests` F65HomeBudgetTest (16), T608FoodAreaTest (20),
+  T610WaterAreaTest (3), F60NoSwipeDeleteTest (8), T416HistoryTest (10), T609AddFlowTest (7) — **64 tests, 0 failed,
+  0 skipped** (5 m 16 s). These six classes are every test tagged SC-H3 / SC-H4; their counts are the ones 1.9.4 must keep.
+- **Roborazzi goldens:** **916** PNGs in `android/app/src/test/screenshots` (the `roborazzi.outputDir`).
+  `:app:verifyRoborazziDebug` **green** (BUILD SUCCESSFUL in 11 m 43 s; it runs the whole unit suite: 454 classes,
+  2523 tests, 0 failed, 1 skipped — BackupFixtureTest's opt-in writer — and no golden diff).
+- **Macrobenchmark:** not run — it needs a device and this machine has none (no adb / emulator). The module is
+  `:benchmark` (`android/benchmark/src/main/kotlin/app/kalil/benchmark/KalilBenchmarks.kt`): `TodayBenchmark.startupToToday`
+  (StartupTimingMetric, cold), `TodayBenchmark.scrollToday` (FrameTimingMetric, fling down/up) and
+  `BaselineProfileGenerator.generate`; no Food scroll yet (T685 adds it). No earlier numbers exist in this log
+  (`ops/manual-tests.md` holds only the targets: startup median < 1.5 s, scroll jank < 1 %; SC-V4 < 5 % janky, no frozen
+  frames). The 1.9.3 baseline for SC-V4 is therefore an owner step on the device, before the 1.9.4 beta is installed.
+- **Release-size baseline:** the 1.9.3 beta, `kalil-beta-1.9.3.117.apk` = **21,758,204 bytes**.
+- **T660 docs:** `specs/014-pro-redesign/screen-map.md` (32 routes, 29 sheet/dialog groups, the SC-V8 function table:
+  111 rows, 4 still ⚠ → `ops/questions.md` v1.9.4 #5–#7), plan.md's 20 file:line references re-checked (none drifted),
+  questions v1.9.4 #1–#7, BUG-089 reopened (the chip is still not in Add food).
