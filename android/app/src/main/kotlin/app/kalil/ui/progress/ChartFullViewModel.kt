@@ -43,7 +43,8 @@ data class ChartFullData(
     val macros: Map<LocalDate, DayMacros> = emptyMap(),
     /** The goal line: water and steps goals, the protein target; calories use each day's own target. */
     val goal: Double? = null,
-    /** 014 T675: whose days these are (null = any: previews, tests); Progress never draws one topic's days as another's. */
+    /** 014 T675: whose days these are (null = any: previews, tests); Progress never draws one topic's days as
+     * another's. */
     val topic: ChartTopic? = null,
 )
 

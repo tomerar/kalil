@@ -147,7 +147,7 @@ class T675ProgressTest {
     }
 
     @Test
-    fun `F84_G3 P13 P14 P15 P16 D-110 consistency and patterns under every topic, the week and its Story under Calories`() {
+    fun `F84_G3 P13 P14 P15 P16 D-110 consistency and patterns on every topic, the Story under Calories`() {
         show()
         listOf("Weight", "Steps", "Protein", "Calories").forEach { name ->
             compose.onNodeWithTag(PROGRESS_LIST_TAG).performScrollToNode(hasText(name))

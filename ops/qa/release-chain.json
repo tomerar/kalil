@@ -278,7 +278,8 @@
  {
   "release": "1.9.4",
   "task": "T675",
-  "status": "todo"
+  "status": "done",
+  "evidence": "T675ProgressTest 13 green; ProgressTabsTest, T645, T648 on purpose (D-107/D-110); 20 progress goldens; BUG-143; gate 2716 (3 load flakes green alone)"
  },
  {
   "release": "1.9.4",

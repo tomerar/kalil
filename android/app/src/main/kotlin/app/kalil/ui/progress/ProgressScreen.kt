@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -192,7 +191,9 @@ fun ProgressScreen(
                 }
             } else if (topic != ChartTopic.WEIGHT || state.trend.isNotEmpty()) {
                 item(key = "chart") {
-                    TopicChartCard(topic, range, points, state, data, onRange = { ranges = withRange(ranges, topic, it) }) {
+                    TopicChartCard(topic, range, points, state, data, onRange = {
+                        ranges = withRange(ranges, topic, it)
+                    }) {
                         onOpenChart?.let { open -> { open(ChartFullDest(topic.name, range.name)) } }
                     }
                 }
@@ -208,7 +209,8 @@ fun ProgressScreen(
                     onWeighIns,
                     onPastFasts = { pastFasts = true },
                     onWorkouts = onOpenWorkouts,
-                    // 014 A-36: „איך נקבע היעד“ → the Calories full view at that section (1 tap, as the Target tab was).
+                    // 014 A-36: „איך נקבע היעד“ → the Calories full view at that section (1 tap, as the
+                    // Target tab was).
                     onHowTarget = onOpenChart?.let { open ->
                         { open(ChartFullDest(ChartTopic.CALORIES.name, ChartRange.MONTH.name, ChartFullDest.TARGET)) }
                     },
@@ -787,7 +789,8 @@ object ProgressSamples {
         today = LocalDate.of(2026, 11, 7),
     )
 
-    /** 30 days of calories ending on [sample]'s today: logged days around the target, one fast, today so far. */
+    /** 30 days of calories ending on [sample]'s today: logged days around the target, a few unlogged, today so far. */
+    @Suppress("MagicNumber")
     val calories: ChartFullData = LocalDate.of(2026, 11, 7).let { today ->
         ChartFullData(
             loading = false,

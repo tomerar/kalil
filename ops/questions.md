@@ -2029,3 +2029,12 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     (b) Two lines, count and sum. — status: assumed (a), to confirm.
 32. **„צלם לאחר כך“ in Add only on today's flow (T674, A-37).** Another day's Add (from Food's 📅) has no chip: the D-71
     capture always lands on today. (a) As built. (b) Show it and snap for today anyway. — status: assumed (a), to confirm.
+33. **The Weight topic keeps the three 1.9.3 summary tiles (T675, D-110).** Trend, 7 days and 30 days stay under the
+    weight chart (T479 F32_E1 reads them), beside the chart's own readout. (a) As built. (b) Drop them; the readout and
+    the Weight full view's tiles carry them. — status: assumed (a), to confirm.
+34. **No „חלבון בממוצע“ tile on Progress (T675, plan §4.1).** The mockup's protein-average tile is not in the D-110
+    card list; the protein topic's chart readout shows the average. (a) As built. (b) Add the tile under every topic.
+    — status: assumed (a), to confirm.
+35. **Each Progress topic keeps its own range in memory (T675, A-7).** Weight opens on a month (as 1.9.3 and T669),
+    the bar topics on a week; the header's dates follow the topic on screen. Nothing is stored. (a) As built. (b) One
+    range for all topics. — status: assumed (a), to confirm.

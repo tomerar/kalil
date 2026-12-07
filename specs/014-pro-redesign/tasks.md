@@ -147,7 +147,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - the `+`/✓ rows, each one saving at once (D-90);
   - the floating tray with „סיום“ (already the 1.9.3 word), its last-change line with „בטל“ and „סרוק עוד“; amends §P MealTray;
   - the D-94 question at capture.
-- [ ] **T675 Progress** (Amendments A-7, A-13) (FR-V22; ux-flows §4; D-107, D-110).
+- [x] **T675 Progress** (Amendments A-7, A-13) (FR-V22; ux-flows §4; D-107, D-110).
   - The topics and `KalilChart`.
   - **Every card in its D-110 place:** consistency, the weekly summary + Story, patterns, maintenance/regain/outlier notes under Weight.
   - **What moves:** Target → the Calories full view; Workouts → Movement; „עוד“ weigh-ins → Weight; past fasts → Fasting, with a link kept in „עוד“.
