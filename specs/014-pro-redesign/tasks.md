@@ -60,7 +60,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - **Motion scheme:** swap to `MotionScheme.expressive()`. Data marks reuse `KalilMotion.value()` (damping 1.0, stiffness 380) as `dataSpatial`, and a test proves no data mark overshoots.
   - **Tokens:** keep `ringFill` and `stagger`; add `countUp`.
   - **Reduce-motion:** the existing `rememberReduceMotion()` stays the one gate (app setting + system animator scale); add a frame-clock test helper for SC-V3.
-- [ ] **T663 Haptics** (FR-V04): `SEGMENT_FREQUENT_TICK` and `CONFIRM` call sites, behind the existing haptics setting. `ConfirmMorphButton` already plays CONFIRM: the save moment never plays a second one (test: one CONFIRM per save).
+- [x] **T663 Haptics** (FR-V04): `SEGMENT_FREQUENT_TICK` and `CONFIRM` call sites, behind the existing haptics setting. `ConfirmMorphButton` already plays CONFIRM: the save moment never plays a second one (test: one CONFIRM per save).
 
 ## Phase 2 — components and `:core`
 - [ ] **T690 `:core` small rules** (Amendments A-17, A-26, A-27) (test-first; plan §3.5).

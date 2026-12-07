@@ -200,7 +200,8 @@
  {
   "release": "1.9.4",
   "task": "T663",
-  "status": "todo"
+  "status": "done",
+  "evidence": "close-day CONFIRM once; one CONFIRM per save (T663HapticsTest 4); scrub SEGMENT_FREQUENT_TICK kept"
  },
  {
   "release": "1.9.4",

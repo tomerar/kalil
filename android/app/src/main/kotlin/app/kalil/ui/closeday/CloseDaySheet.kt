@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,11 +63,14 @@ import app.kalil.day.OpenMeal
 import app.kalil.day.PendingItem
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.isolate
+import app.kalil.ui.haptics.KalilHaptic
+import app.kalil.ui.haptics.rememberKalilHaptics
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.today.showUndo
 import app.kalil.ui.today.slotName
 import app.kalil.ui.today.talkBackOn
 import coil3.compose.rememberAsyncImagePainter
+import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -113,7 +117,7 @@ fun CloseDayRoute(
     val context = LocalContext.current
     val resources = LocalResources.current
     val undoLabel = stringResource(R.string.action_undo)
-    LaunchedEffect(viewModel) { viewModel.closed.collect { onDismiss() } }
+    CloseDayClosedHaptic(viewModel.closed, onDismiss)
     LaunchedEffect(viewModel) {
         viewModel.undo.collect { u ->
             if (snackbar.showUndo(sheetUndoText(resources, u), undoLabel, talkBackOn(context))) viewModel.undo(u.event)
@@ -142,6 +146,19 @@ fun CloseDayRoute(
         header,
         bubble,
     )
+}
+
+/** 014 FR-V04: closing the day (complete, partial or fasted) plays CONFIRM once, then the sheet goes. */
+@Composable
+internal fun CloseDayClosedHaptic(closed: Flow<Unit>, onDismiss: () -> Unit) {
+    val haptics = rememberKalilHaptics()
+    val dismiss by rememberUpdatedState(onDismiss)
+    LaunchedEffect(closed) {
+        closed.collect {
+            haptics.perform(KalilHaptic.CONFIRM)
+            dismiss()
+        }
+    }
 }
 
 private fun sheetUndoText(res: android.content.res.Resources, u: SheetUndo): String {
