@@ -1,6 +1,7 @@
 package app.kalil.ui.areas
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +50,6 @@ import app.kalil.core.model.WorkoutType
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.ui.components.BubbleKind
 import app.kalil.ui.components.BubbleSize
-import app.kalil.ui.components.BubbleTitle
 import app.kalil.ui.components.KalilBubble
 import app.kalil.ui.food.DayHeader
 import app.kalil.ui.movement.MovementViewModel
@@ -77,14 +77,17 @@ fun AreaScaffold(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
-    /** 013 A-3: the area's companion, SMALL, at the title's start (Water and Movement only; decorative). */
+    /**
+     * 014 FR-V12 (D-104): the area's own kind, HEADER (56 dp), at the end of the header (decorative); null on
+     * medication and while the screen shows another bubble (one per screen).
+     */
     bubble: BubbleKind? = null,
     content: LazyListScope.() -> Unit,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { BubbleTitle(stringResource(title), bubble) },
+                title = { Text(stringResource(title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
@@ -94,6 +97,7 @@ fun AreaScaffold(
                     IconButton(onClick = onOpenChanges) {
                         Icon(Icons.Rounded.History, stringResource(R.string.changes_title))
                     }
+                    bubble?.let { KalilBubble(it, BubbleSize.HEADER, Modifier.padding(end = 12.dp)) }
                 },
             )
         },
@@ -177,10 +181,13 @@ fun WeightAreaScreen(
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val editing = editingId?.let { id -> rows.firstOrNull { it.id == id } }
     var weighing by rememberSaveable { mutableStateOf(false) }
-    AreaScaffold(R.string.area_weight, onBack, onOpenChanges) {
-        if (state.trend.isNotEmpty()) item { WeightChart(state) }
+    val empty = state.trend.isEmpty() && rows.isEmpty()
+    // 014 FR-V12 (D-104): WEIGHT in the header, except while the empty place shows its own (one bubble per screen).
+    AreaScaffold(R.string.area_weight, onBack, onOpenChanges, bubble = BubbleKind.WEIGHT.takeIf { !empty }) {
+        // FR-V12: 24 dp between the header and the readout, so the bubble stays ≥ 48 dp from the kg (SC-B3).
+        if (state.trend.isNotEmpty()) item { Box(Modifier.padding(top = 24.dp)) { WeightChart(state) } }
         // 013 A-3 (E6): no weigh-ins yet — the WEIGHT bubble fills the empty place above „שקילה“ (no header bubble).
-        if (state.trend.isEmpty() && rows.isEmpty()) {
+        if (empty) {
             item(key = "empty_bubble") {
                 // DS-5: the bubble says what the area will show (title + one line), like Progress's empty state.
                 Column(

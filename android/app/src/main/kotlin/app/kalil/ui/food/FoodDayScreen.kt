@@ -42,9 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -226,7 +224,9 @@ fun FoodDayScreen(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "top") { FoodTopBar(onOpenChanges, onOpenCalendar) }
+                // 014 FR-V12 (D-104): one bubble per screen — the empty day's own bubble wins over the header's.
+                val empty = state.meals.all { it.entries.isEmpty() }
+                item(key = "top") { FoodTopBar(onOpenChanges, onOpenCalendar, bubble = !empty) }
                 item(key = "day") { DayHeader(state, onPreviousDay, onNextDay) }
                 if (locked) item(key = "locked") { DayLockedLine(onReopenDay) }
                 val rows = MealRows(
@@ -270,7 +270,7 @@ fun FoodDayScreen(
                 }
                 // 013 A-3 (E7): a day with nothing logged — FOOD after the meals,
                 // 48 dp clear of the kcal above and below.
-                if (state.meals.all { it.entries.isEmpty() }) {
+                if (empty) {
                     item(key = "empty_bubble") {
                         Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
                             app.kalil.ui.components.KalilBubble(
@@ -362,17 +362,18 @@ private fun copyIdsToToday(state: TodayUiState, ids: List<String>, slot: MealSlo
     if (today != null && ids.isNotEmpty()) actions.onMoveCopy(ids, true, listOf(today), slot)
 }
 
+/**
+ * 014 T665 (FR-V12, D-104): Food's `ScreenHeader` — the HEADER bubble (the band, companion FOOD), „אוכל“, 🕒 and 📅.
+ * FR-V12 asks 24 dp before the day summary; at 24 the bubble sat 40 dp from its kcal, so the gap is 36 (24 here + the
+ * list's 12) and the bubble stays ≥ 48 dp from the day's kcal (SC-B3 wins).
+ */
 @Composable
-private fun FoodTopBar(onOpenChanges: () -> Unit, onOpenCalendar: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun FoodTopBar(onOpenChanges: () -> Unit, onOpenCalendar: () -> Unit, bubble: Boolean) {
+    app.kalil.ui.components.ScreenHeader(
+        title = stringResource(R.string.food_title),
+        bubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.FOOD).takeIf { bubble },
+        modifier = Modifier.padding(bottom = 24.dp),
     ) {
-        Text(
-            stringResource(R.string.food_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
         IconButton(onClick = onOpenChanges) {
             Icon(Icons.Rounded.History, contentDescription = stringResource(R.string.food_changes))
         }

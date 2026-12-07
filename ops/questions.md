@@ -1944,3 +1944,15 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    leaves Food on yesterday and opens Progress or More, the „+“ there captures for **today** (A-18), and Food's
    „+“ still captures for the day it shows. (a) As built: Progress and More always mean today (a closed today asks
    first, D-94). (b) Follow the day Food shows. — status: assumed (a), to confirm.
+9. **Today's header layout (T665, A-4).** The bubble, the greeting and ⋮ on the title row; beside the bubble, under the
+   greeting, one wrapping row: ‹ date › 📅, the visible ⚙ (1 tap), the rings' legend button, the planned-day words,
+   the life-mode chip and the week chip — every 1.9.3 tap count kept and the header about as tall as 1.9.3's (home's
+   cards stay where the tap tests find them). FR-V12 lists 📅 as action 1; it sits by the date (as 1.9.3). The week
+   chip and the legend button go into the hero card with the ring cluster in T666. (a) As built. (b) 📅 and ⚙ as
+   header actions (the greeting then wraps on a 360 dp phone). — status: assumed (a), to confirm.
+10. **Today's title on another day (T665).** The greeting is today's only (`Greeting.forHour`), so on another day the
+    header's title is the date and the subtitle row has ‹ › and the planned words. (a) As built. (b) Title „היום“ /
+    the tab name with the date in the subtitle. — status: assumed (a), to confirm.
+11. **Food's header gap (T665, FR-V12).** FR-V12 asks 24 dp between Food's header and the day summary; at 24 the
+    bubble sat 40 dp from the day's kcal, under the 48 dp rule. (a) 36 dp (the rule wins, the bubble stays). (b) 24 dp
+    and no Food header bubble. — status: assumed (a), to confirm.

@@ -90,9 +90,13 @@ enum class BubbleKind(
     SETTINGS(R.drawable.bubble_settings),
 }
 
-/** FR-B04 / design-system §Q: SMALL in area headers, MEDIUM in sheets and cards, LARGE in empty states. */
+/**
+ * FR-B04 / design-system §Q: SMALL beside Settings place titles, HEADER in the screen headers (014 FR-V12, D-104),
+ * MEDIUM in sheets and cards, LARGE in empty states.
+ */
 enum class BubbleSize(val size: Dp) {
     SMALL(40.dp),
+    HEADER(56.dp),
     MEDIUM(72.dp),
     LARGE(160.dp),
 }

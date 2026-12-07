@@ -140,12 +140,20 @@ fun ProgressScreen(
     var pastFasts by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (pastFasts) app.kalil.ui.today.FastHistorySheet(fastHistory, onDismiss = { pastFasts = false })
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // 014 FR-V12 (D-104): one bubble per screen — an empty state's own PROGRESS bubble wins over the header's.
+        val emptyBubble = when (tab) {
+            ProgressTab.WEIGHT -> !state.loading && state.trend.isEmpty()
+            ProgressTab.INSIGHTS ->
+                listOf(patterns, weekly, latestStory).all { it == null } && consistency.none { it.logged > 0 }
+            else -> false
+        }
+        val bubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.PROGRESS)
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text(
-                    stringResource(R.string.nav_progress),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
+                app.kalil.ui.components.ScreenHeader(
+                    title = stringResource(R.string.nav_progress),
+                    bubble = bubble.takeIf { !emptyBubble },
+                    contentPadding = PaddingValues(0.dp),
                 )
             }
             item { ProgressTabs(tab) { tab = it } }

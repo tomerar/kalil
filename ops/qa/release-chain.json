@@ -218,7 +218,8 @@
  {
   "release": "1.9.4",
   "task": "T665",
-  "status": "todo"
+  "status": "done",
+  "evidence": "ScreenHeader on the four tabs + AreaScaffold, BubbleSize.HEADER 56, :core BubbleMood test-first (8), T665ScreenHeaderTest 30, T645 rows 10/14/16/19 amended (D-104) + A-1 row; 208 goldens; full suite 2592/0 failed/1 skipped"
  },
  {
   "release": "1.9.4",

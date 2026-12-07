@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -27,6 +26,7 @@ import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.SelfImprovement
@@ -612,6 +612,11 @@ fun TodayScreen(
             )
         }
     }
+    // 014 FR-V12 (D-104, A-1): the header's bubble — none while the medication module shows anything on Today, and none
+    // while the calm hero has its own (one bubble per screen); else the time band with Today's companion, FOOD.
+    val medicationShown = medCard != null || LocalMedHero.current != null
+    val headerBubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.FOOD)
+        .takeIf { !medicationShown && calmBubble(state.lifeMode, medicationShown) == null }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             LazyColumn(
@@ -631,6 +636,7 @@ fun TodayScreen(
                         onOpenMyFoods,
                         onOpenCalendar,
                         onRingsHintSeen,
+                        bubble = headerBubble,
                     )
                 }
                 // P6: a broken backup stays an inline banner (data safety), never in the sheet — at the top, where 1.8
@@ -657,7 +663,7 @@ fun TodayScreen(
                             FastActions(onStartFast, onEndFast, onEditFastStart, onEditFastEnd, fastEditRefused),
                             onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
                             // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
-                            calmBubble = calmBubble(state.lifeMode, medCard != null || LocalMedHero.current != null),
+                            calmBubble = calmBubble(state.lifeMode, medicationShown),
                         )
                         // 009 FR-RX21: under the ring, outside its click (each chip is its own TalkBack stop).
                         LocalMedHero.current?.let { h ->
@@ -823,6 +829,7 @@ private fun Header(
     onOpenMyFoods: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
     onRingsHintSeen: () -> Unit = {},
+    bubble: app.kalil.ui.components.BubbleKind? = null,
 ) {
     // U-D-11: the three rings explain themselves on tap (a legend with words and numbers).
     var legend by rememberSaveable { mutableStateOf(false) } // F1-36a
@@ -841,6 +848,7 @@ private fun Header(
             onOpenRecentlyDeleted,
             onOpenMyFoods,
             onOpenCalendar,
+            bubble,
             openLegend,
         )
         // T478 (A-6, P1): one time, after the first-Today tour — the rings have words behind a tap.
@@ -863,6 +871,13 @@ private fun Header(
     if (legend) RingsLegend(state, onDismiss = { legend = false })
 }
 
+/**
+ * 014 T665 (FR-V12, A-4): Today's `ScreenHeader` — the greeting (or the date on another day) with the HEADER bubble
+ * and ⋮ (`cd_avatar_menu`: the avatar menu, each item at its 1.9.3 tap count); beside the bubble, under the title,
+ * ‹ date › 📅, the visible ⚙ (1 tap, R-17 / A-09), the rings' legend, the planned-day words, the life-mode chip and the
+ * week chip.
+ * No taller than the 1.9.3 header, so home's cards stay where the tap budgets found them (SC-H3/SC-H4).
+ */
 @Composable
 private fun HeaderRow(
     state: TodayUiState,
@@ -874,157 +889,114 @@ private fun HeaderRow(
     onOpenRecentlyDeleted: () -> Unit,
     onOpenMyFoods: () -> Unit,
     onOpenCalendar: () -> Unit,
+    bubble: app.kalil.ui.components.BubbleKind?,
     onOpenLegend: () -> Unit,
 ) {
-    // P5-01 (BUG-079): at 200 % text the greeting and the chips get the full width (rows of their own) — beside the
-    // arrows, rings, gear and avatar „Good afternoon“ broke mid-word and „This week: 3 of 3“ took three lines.
-    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= app.kalil.ui.components.STACK_FONT_SCALE
     val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
-    val chips: @Composable () -> Unit = { HeaderChips(state) }
-    if (large && greeting != null) {
-        Text(
-            greeting,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
-            ),
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
-        )
-    }
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal; the calendar by the date jumps (T416).
-        IconButton(
-            onClick = onPreviousDay,
-            enabled = state.dayOffset < TodayViewModel.MAX_DAYS_BACK,
-        ) {
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.cd_previous_day),
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            // DR-32: a time-of-day greeting (headlineSmall, §H), the date under it, and the logging streak.
-            if (greeting != null && !large) {
-                Text(greeting, style = MaterialTheme.typography.headlineSmall)
-            }
-            // A FlowRow: at 200 % text the calendar moves under the date instead of squeezing it.
+    val date = formatDay(state.day)
+    app.kalil.ui.components.ScreenHeader(
+        title = greeting ?: date,
+        bubble = bubble,
+        subtitle = {
+            // One FlowRow beside the bubble (P5-01: at 200 % or on a narrow phone the parts wrap, never squeezed).
             androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(),
                 itemVerticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    formatDay(state.day),
-                    style = if (greeting != null) {
-                        MaterialTheme.typography.bodyMedium
-                    } else {
-                        MaterialTheme.typography.headlineSmall
-                    },
-                    color = if (greeting != null) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-                // T416 (L9, P8): the calendar to any past day, next to the date it changes (the Diary tab is the other
-                // way). In the FlowRow: at 200 % it moves under the date instead of squeezing it.
+                // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal.
+                IconButton(onClick = onPreviousDay, enabled = state.dayOffset < TodayViewModel.MAX_DAYS_BACK) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.cd_previous_day),
+                    )
+                }
+                if (greeting != null) Text(date, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
+                    IconButton(onClick = onNextDay) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.cd_next_day),
+                        )
+                    }
+                }
+                // T416 (L9, P8): the calendar to any past day, next to the date it changes.
                 IconButton(onClick = onOpenCalendar) {
                     Icon(
                         Icons.Rounded.CalendarMonth,
                         contentDescription = stringResource(R.string.history_open_calendar),
                     )
                 }
-                if (!large) chips()
+                // R-17 / A-09: Settings has its own visible gear (P5, 1 tap); the menu keeps life mode and Claude.
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
+                }
+                // U-D-11: the rings explain themselves on tap (1 tap, as 1.9.3); T666 makes this the ring cluster's.
+                Box(
+                    Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(onClickLabel = stringResource(R.string.rings_legend_open), onClick = onOpenLegend),
+                    contentAlignment = Alignment.Center,
+                ) { TripleRings(state.logRing, state.waterRing, state.moveRing) }
+                // The day's words: „Tomorrow · planned“, the life-mode chip (1 tap), the week chip (T666 → the hero).
+                PlannedWords(state, Modifier.padding(end = 8.dp))
+                LifeModeChip(state, onOpenLifeMode, Modifier.padding(end = 8.dp))
+                WeekChip(state)
             }
-            if (!large) LifeModeChip(state, onOpenLifeMode)
+        },
+        actions = {
+            AvatarMenu(onOpenSettings, onOpenLifeMode, onOpenCoach, onOpenRecentlyDeleted, onOpenMyFoods)
+        },
+    )
+}
+
+/** ⋮ (A-10: `cd_avatar_menu`): the 1.9.3 avatar menu — Settings, life mode, Claude, recently deleted, my foods. */
+@Composable
+private fun AvatarMenu(
+    onOpenSettings: () -> Unit,
+    onOpenLifeMode: () -> Unit,
+    onOpenCoach: () -> Unit,
+    onOpenRecentlyDeleted: () -> Unit,
+    onOpenMyFoods: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menu = true }) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.cd_avatar_menu))
         }
-        if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
-            IconButton(onClick = onNextDay) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.cd_next_day),
-                )
-            }
-        }
-        Box(
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clickable(onClickLabel = stringResource(R.string.rings_legend_open), onClick = onOpenLegend),
-            contentAlignment = Alignment.Center,
-        ) { TripleRings(state.logRing, state.waterRing, state.moveRing) }
-        // R-17 / A-09: Settings has its own visible gear (P5); the menu keeps life mode and Claude.
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
-        }
-        // Avatar → Settings & Life mode (002 US-D3 #1).
-        var menu by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_avatar_menu))
-            }
-            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            listOf(
+                R.string.settings_title to onOpenSettings,
+                R.string.life_mode_menu to onOpenLifeMode,
+                R.string.coach_menu to onOpenCoach, // Re-audit E-04: never hidden behind the Claude tab
+                R.string.recently_deleted_title to onOpenRecentlyDeleted, // DR-04: 30 days
+                R.string.my_foods_title to onOpenMyFoods, // P8 (owner): My foods from Today too
+            ).forEach { (label, open) ->
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.settings_title)) },
+                    text = { Text(stringResource(label)) },
                     onClick = {
                         menu = false
-                        onOpenSettings()
-                    },
-                )
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.life_mode_menu)) },
-                    onClick = {
-                        menu = false
-                        onOpenLifeMode()
-                    },
-                )
-                // Re-audit E-04: the coach needs only the Google key — never hidden behind the Claude tab.
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.coach_menu)) },
-                    onClick = {
-                        menu = false
-                        onOpenCoach()
-                    },
-                )
-                // DR-04: deleted meals, water, weights and workouts come back from here (30 days).
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.recently_deleted_title)) },
-                    onClick = {
-                        menu = false
-                        onOpenRecentlyDeleted()
-                    },
-                )
-                // P8 (owner): My foods from Today too, not only from the add sheet and Settings.
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.my_foods_title)) },
-                    onClick = {
-                        menu = false
-                        onOpenMyFoods()
+                        open()
                     },
                 )
             }
         }
-    }
-    if (large) {
-        androidx.compose.foundation.layout.FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) { chips() }
-        LifeModeChip(state, onOpenLifeMode, Modifier.padding(horizontal = 16.dp))
     }
 }
 
-/** The header's day words: „Tomorrow · planned“ and the week's consistency chip (beside the date, or under it). */
+/** FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today. */
 @Composable
-private fun HeaderChips(state: TodayUiState) {
-    // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
-    if (state.dayOffset < 0) {
-        Text(
-            stringResource(
-                if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-    }
-    // 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count.
+private fun PlannedWords(state: TodayUiState, modifier: Modifier = Modifier) {
+    if (state.dayOffset >= 0) return
+    Text(
+        stringResource(if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.tertiary,
+        modifier = modifier,
+    )
+}
+
+/** 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count. */
+@Composable
+private fun WeekChip(state: TodayUiState) {
     val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
     // BUG-032: the open state lives outside the chip's condition, so it survives a process death.
     var consistencySheet by rememberSaveable { mutableStateOf(false) }

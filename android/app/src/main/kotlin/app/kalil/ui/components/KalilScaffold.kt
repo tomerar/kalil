@@ -120,10 +120,15 @@ fun KalilScaffold(
     moreUnread: Boolean = false,
     changeBar: (@Composable () -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
+    /** 014 FR-V13: the header bubbles' clock (the app's real one); null keeps the default (12:30). */
+    bubbleClock: BubbleClock? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     androidx.compose.animation.SharedTransitionLayout(modifier) {
-        CompositionLocalProvider(app.kalil.ui.navigation.LocalSharedTransitionScope provides this) {
+        CompositionLocalProvider(
+            app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
+            LocalBubbleClock provides (bubbleClock ?: LocalBubbleClock.current),
+        ) {
             Frame(selected, onSelect, fabSlots, moreUnread, changeBar, snackbarHost, content)
         }
     }

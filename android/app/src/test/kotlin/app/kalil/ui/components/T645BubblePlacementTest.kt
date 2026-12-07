@@ -153,8 +153,19 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(null)
     }
 
-    @Test fun `F72_G1 row 10 Today normal and in Travel - none`() {
+    // D-104 (014 FR-V12, amends 013 #7 / A-3): Today's header has the bubble — at 12:30 the companion band, FOOD.
+    @Test fun `F72_G1 row 10 D-104 Today in Travel - FOOD in the header`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.TRAVEL), {}) }
+        assertPlaced(BubbleKind.FOOD)
+    }
+
+    @Test fun `F72_G1 row 10 D-104 Today normal - FOOD in the header`() {
+        show { TodayScreen(TodaySamples.lunchtime, {}) }
+        assertPlaced(BubbleKind.FOOD)
+    }
+
+    @Test fun `F72_G1 row 10 A-1 Today normal with the dose card - no header bubble`() {
+        show { TodayScreen(TodaySamples.lunchtime, {}, medCard = {}) }
         assertPlaced(null)
     }
 
@@ -180,9 +191,10 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.MOVEMENT)
     }
 
-    @Test fun `F72_G1 row 16 Weight with weigh-ins - none (kg)`() {
+    // D-104 (014 FR-V12): the area's own kind in the header, 24 dp above the readout — ≥ 48 dp from the kg.
+    @Test fun `F72_G1 row 16 D-104 Weight with weigh-ins - WEIGHT in the header, clear of the kg`() {
         show { WeightAreaScreen(ProgressSamples.sample, emptyList(), {}, {}, {}, { _, _ -> }, {}) }
-        assertPlaced(null)
+        assertPlaced(BubbleKind.WEIGHT)
     }
 
     @Test fun `E6 Weight with no weigh-ins - WEIGHT above the button`() {
@@ -201,9 +213,10 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.PROGRESS)
     }
 
-    @Test fun `F72_G1 row 19 Progress with a trend - none`() {
+    // D-104 (014 FR-V12): Progress's header has the bubble — the companion band, PROGRESS.
+    @Test fun `F72_G1 row 19 D-104 Progress with a trend - PROGRESS in the header`() {
         show { ProgressScreen(ProgressSamples.sample, {}, {}) }
-        assertPlaced(null)
+        assertPlaced(BubbleKind.PROGRESS)
     }
 
     // --- Food (A-3 E7, row 14) ---
@@ -213,9 +226,22 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.FOOD)
     }
 
-    @Test fun `F72_G1 row 14 a Food day with entries - none`() {
+    // D-104 (014 FR-V12): Food's header has the bubble, 24 dp above the day summary — ≥ 48 dp from its kcal.
+    @Test fun `F72_G1 row 14 D-104 a Food day with entries - FOOD in the header, clear of the kcal`() {
         show { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) }
-        assertPlaced(null)
+        assertPlaced(BubbleKind.FOOD)
+    }
+
+    // --- More (014 FR-V12, D-104, A-1) ---
+
+    @Test fun `D-104 More - SETTINGS in the header`() {
+        show { app.kalil.ui.more.MoreScreen(app.kalil.ui.more.MoreUi()) {} }
+        assertPlaced(BubbleKind.SETTINGS)
+    }
+
+    @Test fun `D-104 A-1 More with the medication tile - SETTINGS (a neutral link, no dose data)`() {
+        show { app.kalil.ui.more.MoreScreen(app.kalil.ui.more.MoreUi(med = true)) {} }
+        assertPlaced(BubbleKind.SETTINGS)
     }
 
     // --- Settings places (A-3, A-20) ---

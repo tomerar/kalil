@@ -79,7 +79,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - **Bottom padding:** content padding = the measured height of the bottom stack, including the change bar's two-line form at 200 %.
   - Replace `ShortNavigationBar`.
   - **Tests:** the tap tests stay unchanged and green (SC-V1). `T612NavigationTest` D01 ("no FAB on Today") changes on purpose to "the FAB on all four tabs", with D-109 in the commit body. Amend design-system §P C5 in the same commit.
-- [ ] **T665 `ScreenHeader` + `BubbleSize.HEADER` + `BubbleMood`** (Amendments A-1, A-4, A-16) (FR-V12, V13; D-104).
+- [x] **T665 `ScreenHeader` + `BubbleSize.HEADER` + `BubbleMood`** (Amendments A-1, A-4, A-16) (FR-V12, V13; D-104).
   - **`ScreenHeader`** on the 1.9.3 `AreaScaffold` + `BubbleTitle`; Today's header keeps ‹ ›, 📅 and ⋮ (avatar menu, settings, rings legend), and the week chip moves into the hero (FR-V12).
   - **`BubbleMood` in `:core`, test-first:**
     - the time bands from `dayStartHour` (default 4, and a test with 6), including SLEEPY from the close-day time;

@@ -403,7 +403,9 @@ fun KalilApp(
     // the shared-transition scope, so the FAB → Review transform reaches the „+“ in the frame.
     val selectedTab = TopLevelDestination.entries.firstOrNull { destination?.hasRoute(it.route::class) == true }
     val moreUi by moreVm.ui.collectAsStateWithLifecycle()
+    val bubbleClock = app.kalil.ui.components.rememberBubbleClock()
     app.kalil.ui.components.KalilScaffold(
+        bubbleClock = bubbleClock,
         selected = selectedTab,
         onSelect = { top ->
             navController.navigate(top.route) {

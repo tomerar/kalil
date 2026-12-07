@@ -1,6 +1,7 @@
 package app.kalil.ui.more
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -107,7 +107,18 @@ private fun MoreItem.icon(): ImageVector = when (this) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreScreen(ui: MoreUi, onOpen: (MoreItem) -> Unit) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.more_title)) }) }) { padding ->
+    // 014 FR-V12 (D-104, A-1): the header bubble — the band with More's companion, SETTINGS. „התרופה שלי“ is a neutral
+    // link (no dose data), so More keeps it with the medication module on.
+    val bubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.SETTINGS)
+    Scaffold(
+        topBar = {
+            app.kalil.ui.components.ScreenHeader(
+                stringResource(R.string.more_title),
+                bubble,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            )
+        },
+    ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("more_list")) {
             items(moreItems(ui), key = { it.name }) { item ->
                 MoreRow(item, unread = item == MoreItem.CLAUDE && ui.claudeUnread) { onOpen(item) }
