@@ -381,7 +381,6 @@
     <string name="progress_trend">ממוצע ללא תנודות</string>
     <string name="progress_change_7">7 ימים</string>
     <string name="progress_change_30">30 ימים</string>
-    <string name="progress_chart_cd">גרף משקל. מגמה %1$s, שינוי ב-7 ימים %2$s.</string>
     <string name="progress_target_kcal">%1$s קק״ל</string>
     <string name="progress_week_of">שבוע %1$s</string>
     <string name="progress_maintenance_title">הגעת ליעד 🎉</string>

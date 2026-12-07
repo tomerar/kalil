@@ -390,7 +390,6 @@
     <string name="progress_trend">Average, no daily swings</string>
     <string name="progress_change_7">7 days</string>
     <string name="progress_change_30">30 days</string>
-    <string name="progress_chart_cd">Weight chart. Trend %1$s, change over 7 days %2$s.</string>
     <string name="progress_target_kcal">%1$s kcal</string>
     <string name="progress_week_of">Week of %1$s</string>
     <string name="progress_maintenance_title">You\'re at your goal 🎉</string>

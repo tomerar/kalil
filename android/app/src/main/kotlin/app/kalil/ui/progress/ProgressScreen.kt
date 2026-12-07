@@ -354,181 +354,36 @@ internal fun WeightChart(full: ProgressUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { WeightChartContent(full) }
 }
 
+/**
+ * 014 T669: the weight chart is a `KalilChart(WEIGHT)` — daily trend points from `ChartSeries`, today on the right
+ * (R-02), the goal line when the goal is near, the readout with the trend and the change over the range.
+ */
 @Composable
 private fun WeightChartContent(full: ProgressUiState) {
     var range by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(ChartRange.MONTH)
     }
     val points = remember(full, range) { full.weightPoints(range) }
-    // x = the day's index in the range; the trend on every day it has one, weigh-ins as dots (R-02: oldest left).
-    val trendXs = points.indices.filter { points[it].trend != null }
-    val state = full.copy(
-        trend = trendXs.map { points[it].trend!! },
-        weighIns = points.indices.filter { points[it].value != null }.map { it to points[it].value!! },
-        firstDay = points.firstOrNull()?.start,
+    val shown = points.mapNotNull { it.trend } + points.mapNotNull { it.value }
+    app.kalil.ui.components.KalilChart(
+        topic = app.kalil.core.chart.ChartTopic.WEIGHT,
+        range = range,
+        points = points,
+        goal = full.goalKg?.takeIf { goalNear(it, shown) },
+        onRangeChange = { range = it },
     )
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChartRange.entries.forEach { r ->
-            androidx.compose.material3.FilterChip(
-                selected = range == r,
-                onClick = { range = r },
-                label = { Text(stringResource(rangeLabel(r))) },
-            )
-        }
-    }
-    val trendColor = KalilTheme.data.weightTrend
-    val pointColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val model = remember(state.trend, state.weighIns, trendXs) {
-        CartesianChartModel(
-            LineCartesianLayerModel.build {
-                series(trendXs, state.trend)
-                if (state.weighIns.isNotEmpty()) {
-                    series(
-                        state.weighIns.map {
-                            it.first
-                        },
-                        state.weighIns.map { it.second },
-                    )
-                }
-            },
-        )
-    }
-    val trendLine = LineCartesianLayer.rememberLine(
-        fill = remember(trendColor) {
-            LineCartesianLayer.LineFill.single(Fill(trendColor))
-        },
-        // Trend band (US-D7 #2): a soft area under the trend, never mistaken for the data.
-        areaFill = remember(trendColor) {
-            LineCartesianLayer.AreaFill.single(Fill(trendColor.copy(alpha = BAND_ALPHA)))
-        },
-    )
-    // Weigh-ins: dots only (transparent line), so daily noise never looks like the trend.
-    val dots = LineCartesianLayer.rememberLine(
-        fill = remember { LineCartesianLayer.LineFill.single(Fill(Color.Transparent)) },
-        pointProvider = LineCartesianLayer.PointProvider.single(
-            LineCartesianLayer.Point(rememberShapeComponent(fill = Fill(pointColor), shape = CircleShape), size = 6.dp),
-        ),
-    )
-    val lines = if (state.weighIns.isEmpty()) listOf(trendLine) else listOf(trendLine, dots)
-    // A weight chart from 0 kg hides every change: fit the y-axis to the data and the goal (± 1 kg).
-    // A goal far below the data would flatten the line, so it is shown only when it is near (review).
-    val data = state.trend + state.weighIns.map { it.second }
-    val shownGoal = state.goalKg?.takeIf { goalNear(it, data) }
-    val all = data + listOfNotNull(shownGoal)
-    val yRange = remember(all) {
-        CartesianLayerRangeProvider.fixed(
-            minY = kotlin.math.floor(all.min() - 1),
-            maxY = kotlin.math.ceil(all.max() + 1),
-        )
-    }
-    val weekly = remember(range) {
-        HorizontalAxis.ItemPlacer.aligned(spacing = { if (range == ChartRange.WEEK) 1 else DAYS_PER_LABEL })
-    }
-    val locale = LocalConfiguration.current.locales[0]
-    val first = state.firstDay
-    val dates = remember(first, locale) {
-        val f = DateTimeFormatter.ofPattern("d/M", locale)
-        CartesianValueFormatter { _, x, _ -> first?.plusDays(x.toLong())?.format(f) ?: "" }
-    }
-    val description = stringResource(
-        R.string.progress_chart_cd,
-        state.latestTrendKg?.let { kg(it) } ?: "—",
-        state.change7Kg?.let { signedKg(it) } ?: "—",
-    )
-    // Goal line (US-D7 #2) with its label at the end, above the line (never on the data).
-    val goalLabel = stringResource(R.string.chart_goal)
-    val goalLine = shownGoal?.let { goal ->
-        val line = com.patrykandpatrick.vico.compose.common.component.rememberLineComponent(
-            fill = Fill(MaterialTheme.colorScheme.outline),
-            thickness = 1.dp,
-        )
-        val label = com.patrykandpatrick.vico.compose.common.component.rememberTextComponent(
-            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-        )
-        remember(goal, line, label, goalLabel) {
-            com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine(
-                y = { goal },
-                line = line,
-                labelComponent = label,
-                label = { goalLabel },
-            )
-        }
-    }
-    // Scrub (US-D7 #1): marker + value bubble; a frequent tick per day passed.
-    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
-    val marker = com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker(
-        label = com.patrykandpatrick.vico.compose.common.component.rememberTextComponent(
-            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        ),
-    )
-    val scrubTicks = remember(haptics) {
-        object : com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener {
-            private var lastX: Double? = null
-
-            /** One tick per weigh-in crossed, not per touch move (review). */
-            private fun tickOnNewPoint(
-                targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) {
-                val x = targets.firstOrNull()?.x ?: return
-                if (x != lastX) {
-                    lastX = x
-                    haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_FREQUENT_TICK)
-                }
-            }
-
-            override fun onShown(
-                marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker,
-                targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) = tickOnNewPoint(targets)
-
-            override fun onUpdated(
-                marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker,
-                targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) = tickOnNewPoint(targets)
-
-            override fun onHidden(marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker) {
-                lastX = null
-            }
-        }
-    }
-    // Re-audit R-02: time runs left → right in Hebrew too — a falling weight must never draw as a rising line.
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
-    ) {
-        CartesianChartHost(
-            chart = rememberCartesianChart(
-                rememberLineCartesianLayer(LineCartesianLayer.LineProvider.series(lines), rangeProvider = yRange),
-                startAxis = VerticalAxis.rememberStart(),
-                bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = dates, itemPlacer = weekly),
-                marker = marker,
-                markerVisibilityListener = scrubTicks,
-                decorations = listOfNotNull(goalLine),
-            ),
-            model = model,
-            // The chosen range at a glance: no scrolling, no zoom (the range chips change the window).
-            scrollState = rememberVicoScrollState(scrollEnabled = false),
-            zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).semantics { contentDescription = description },
-        )
-    }
     // Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data.
-    if (state.trend.size > 1 && state.trend.last() <= full.trend.min()) {
+    val trend = points.mapNotNull { it.trend }
+    if (trend.size > 1 && trend.last() <= full.trend.min()) {
         Text(
-            stringResource(R.string.chart_new_low, kg(state.trend.last())),
+            stringResource(R.string.chart_new_low, kg(trend.last())),
             style = MaterialTheme.typography.labelLarge,
             color = KalilTheme.data.weightTrend,
         )
     }
 }
 
-internal fun rangeLabel(r: ChartRange) = when (r) {
-    ChartRange.WEEK -> R.string.range_week
-    ChartRange.MONTH -> R.string.range_month
-    ChartRange.QUARTER -> R.string.range_quarter
-    ChartRange.YEAR -> R.string.range_year
-}
 
-private const val BAND_ALPHA = 0.12f
 
 @Composable
 private fun Summary(state: ProgressUiState) {
@@ -784,7 +639,6 @@ internal fun signedKg(value: Double) = app.kalil.ui.components.signedLtr(
     String.format(LocalConfiguration.current.locales[0], "%+.1f", value),
 ) + " " + stringResource(R.string.unit_kg)
 
-private const val DAYS_PER_LABEL = 7
 
 @KalilPreviews
 @Composable
