@@ -82,7 +82,7 @@
   - Regenerate the goldens once.
 
 ## Phase 5 — release
-- [ ] **T650 QA.** F71–F76 in seven shapes, registered in `android/scripts/qa_coverage.py`. The whole suite F01–F76 must be green.
+- [x] **T650 QA.** F71–F76 in seven shapes, registered in `android/scripts/qa_coverage.py`. The whole suite F01–F76 must be green.
 - [ ] **T651 Reviews.** `/ponytail-review`, an independent fresh-context reviewer, and `/egm:egm-drift-report`. Fix the accepted findings.
 - [ ] **T652 Release checkpoint 1.9.3.**
   - Version, CHANGELOG he/en, README (new icon and tagline).

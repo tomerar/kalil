@@ -213,7 +213,7 @@ class T647SafetyUiTest {
     }
 
     @Test
-    fun `SC-C4 A-12 no code path can save, log or send an answer`() {
+    fun `F75_E3 SC-C4 A-12 no code path can save, log or send an answer`() {
         val root = File("src/main/kotlin/app/kalil")
         val check =
             listOf(

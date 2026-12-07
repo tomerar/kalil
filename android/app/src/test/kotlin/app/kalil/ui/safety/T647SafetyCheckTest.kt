@@ -214,7 +214,7 @@ class T647SafetyCheckTest {
     }
 
     @Test
-    fun `F75 decline - an accepted box, then „לא עכשיו“ - nothing changes`() {
+    fun `F75_B1 decline - an accepted box, then „לא עכשיו“ - nothing changes`() {
         val before = profile()
         val vm = vm()
         vm.answer(SafetyAnswer.BREASTFEEDING, SafetyAnswer.KIDNEY)
@@ -227,7 +227,7 @@ class T647SafetyCheckTest {
     }
 
     @Test
-    fun `none of these - straight on, only the done flag`() {
+    fun `F75_E2 none of these - straight on, only the done flag`() {
         val before = profile()
         val vm = vm()
         assertThat(vm.state.value.answers).isEmpty() // the default: none

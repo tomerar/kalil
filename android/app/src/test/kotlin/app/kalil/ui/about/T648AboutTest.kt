@@ -160,7 +160,7 @@ class T648AboutTest {
     }
 
     @Test
-    fun `FR-I01 every section has Why with its source, 48 dp, at 200 percent`() {
+    fun `F76_E2 FR-I01 every section has Why with its source, 48 dp, at 200 percent`() {
         val ui = CalcExplain.example()
         show(scale = 2f) { AboutScreen(AboutPage.CALC, ui) }
         val list = compose.onNode(hasTestTag("about_calc"))
@@ -177,7 +177,7 @@ class T648AboutTest {
     }
 
     @Test
-    fun `FR-I02 a link lands on its section`() {
+    fun `F76_G2 FR-I02 a link lands on its section`() {
         show { AboutScreen(AboutPage.CALC, CalcExplain.example(), section = CalcSection.BMI) }
         compose.onNodeWithTag(calcSectionTag(CalcSection.BMI)).assertIsDisplayed()
         compose.onNodeWithText("Every number in the app comes from a known formula", true).assertDoesNotExist()
@@ -219,7 +219,7 @@ class T648AboutTest {
     // --- FR-I02: the three links ---
 
     @Test
-    fun `FR-I02 Today - the link under the calorie line, none while targets rest`() {
+    fun `F76_G2 FR-I02 Today - the link under the calorie line, none while targets rest`() {
         var opened = 0
         val state = mutableStateOf(TodaySamples.lunchtime)
         show(scale = 2f) { TodayScreen(state.value, {}, onHowCalculated = { opened++ }) }
@@ -237,7 +237,7 @@ class T648AboutTest {
     }
 
     @Test
-    fun `FR-I02 Progress targets - the link`() {
+    fun `F76_G2 FR-I02 Progress targets - the link`() {
         var opened = 0
         show {
             ProgressScreen(ProgressSamples.sample, {
@@ -248,7 +248,7 @@ class T648AboutTest {
     }
 
     @Test
-    fun `FR-I02 A-15 Settings › My goal - „How is this calculated?“ in editing mode`() {
+    fun `F76_G2 FR-I02 A-15 Settings › My goal - „How is this calculated?“ in editing mode`() {
         var opened = 0
         val goal = SetupUiState(
             step = 1,

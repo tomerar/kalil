@@ -1859,3 +1859,13 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
 28. **Where the links sit (T648, FR-I02).** Today: one „איך זה מחושב?“ under the ring and protein line (not while Sick/
     Break rest the targets); Progress › targets: under the „יעדים“ title (opens the weekly learning); Settings › „היעד
     שלי“: beside „בדיקת בטיחות“ (opens daily calories). (a) As built. (b) Other places. — status: assumed (a), to confirm.
+29. **F72 B1 "a missing picture logs a masked warning" (T650, qa-flows F72 B1).** A bubble kind is a closed enum whose
+    picture is a compile-time `R.drawable` (T643), and T641 checks every density is exported, so an unknown kind or a
+    missing picture cannot build; there is no runtime path to log. (a) As built: the case reads "no kind → nothing
+    drawn; every kind loads at every density" (`F72BubbleQaTest` F72_B1). (b) Add a runtime guard and a warning anyway.
+    — status: assumed (a), to confirm.
+30. **QA catalog letters (T650).** The 013 catalog used F1 / S1 and one "G1–G5" line, which the coverage script does not
+    read. T650 renamed them (F74 F1 and F76 F1 → U1, F75 S1 → E3, G1…G5 one line each) and added ids for table cells
+    without a bullet (F71 G3 G4 B1 M1 E3 I2 R1 U1 · F72 M1 E3 I1 U1 · F73 M1 E2 I1 U1 · F74 B1 M1 E2 E3 E4 I1 R1 ·
+    F75 B1 E2 I1 U1 · F76 B1 M1 E2 I1 R1 R2). Nothing was renumbered. (a) As built. (b) Other ids. — status: assumed
+    (a), to confirm.

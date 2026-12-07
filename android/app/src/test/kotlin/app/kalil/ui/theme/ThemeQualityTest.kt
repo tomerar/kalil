@@ -24,7 +24,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `F14_G3 30 schemes - text pairs reach AA 4,5 to 1`() {
+    fun `F14_G3 F73_G1 30 schemes - text pairs reach AA 4,5 to 1`() {
         assertWithMessage("schemes").that(specs).hasSize(30)
         specs.forEach { spec ->
             val s = spec.colorScheme()
@@ -45,7 +45,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `F14_G2 data colors stay distinct from the theme primary in every scheme`() {
+    fun `F14_G2 F73_E1 data colors stay distinct from the theme primary in every scheme`() {
         specs.forEach { spec ->
             val primary = spec.colorScheme().primary
             // weightTrend is the brand green on purpose (v1 §3.2); caloriesOver is a shade of calories.
@@ -56,7 +56,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `data graphics reach 3 to 1 on the card surface, AA-safe text tones reach 4,5 to 1`() {
+    fun `F73_E1 data graphics reach 3 to 1 on the card surface, AA-safe text tones reach 4,5 to 1`() {
         listOf(false, true).forEach { dark ->
             val spec = KalilThemeSpec(dark = dark)
             val surface = spec.colorScheme().surfaceContainerLow
@@ -73,7 +73,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `data colors are distinct from each other - spec pairs below 12 are tracked, never get worse`() {
+    fun `F73_E1 data colors are distinct from each other - spec pairs below 12 are tracked, never get worse`() {
         listOf(KalilDataColorsLight, KalilDataColorsDark).forEach { data ->
             val all = data.all().filterNot { it.first in SHADES }
             all.forEachIndexed { i, (a, ca) ->
@@ -87,7 +87,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `F73 FR-B06 the default Kalil theme wears the brand - ink on cream by day, mint on night`() {
+    fun `F73_G1 FR-B06 the default Kalil theme wears the brand - ink on cream by day, mint on night`() {
         KalilContrast.entries.forEach { c ->
             val light = KalilThemeSpec(KalilThemeName.KALIL, dark = false, contrast = c).colorScheme()
             val dark = KalilThemeSpec(KalilThemeName.KALIL, dark = true, contrast = c).colorScheme()
@@ -109,7 +109,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `F73 FR-B06 mint is never text on cream - no Kalil light text role is mint, each reaches AA`() {
+    fun `F73_E2 FR-B06 mint is never text on cream - no Kalil light text role is mint, each reaches AA`() {
         // Why the rule exists: mint on cream is far below AA.
         assertWithMessage("mint on cream").that(contrast(BrandMint, BrandCream)).isLessThan(GRAPHICS)
         KalilContrast.entries.forEach { c ->
@@ -130,7 +130,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `F73 FR-B06 the Kalil theme's medium and high contrast never read weaker than standard`() {
+    fun `F73_E2 FR-B06 the Kalil theme's medium and high contrast never read weaker than standard`() {
         listOf(false, true).forEach { dark ->
             val levels = KalilContrast.entries.map { KalilThemeSpec(KalilThemeName.KALIL, dark, it).colorScheme() }
             levels.zipWithNext().forEach { (lower, higher) ->

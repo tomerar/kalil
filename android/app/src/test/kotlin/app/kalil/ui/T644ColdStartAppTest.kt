@@ -53,7 +53,7 @@ class T644ColdStartAppTest {
     private val overlay = hasTestTag(ColdStartBlink.TAG_OPEN) or hasTestTag(ColdStartBlink.TAG_CLOSED)
 
     @Test
-    fun `A-14 a launcher cold start blinks once over Today, then the overlay is gone`() {
+    fun `F71_G4 A-14 a launcher cold start blinks once over Today, then the overlay is gone`() {
         compose.waitUntilAtLeastOneExists(overlay, WAIT_MS)
         compose.waitUntilDoesNotExist(overlay, WAIT_MS)
         compose.waitUntilAtLeastOneExists(hasContentDescription("Previous day"), WAIT_MS) // Today

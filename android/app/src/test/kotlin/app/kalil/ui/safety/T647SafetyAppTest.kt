@@ -132,7 +132,7 @@ class T647SafetyAppTest {
     }
 
     @Test
-    fun `SCC4_bundle F75_I1 the home card, answers in the Bundle never, a process death restarts the check clean`() {
+    fun `F75_E3 SCC4_bundle F75_I1 the home card, no answer in the Bundle, a process death restarts the check clean`() {
         val before = runBlocking { db.profileDao().get() }
         waitFor("A quick check before we go on (30 seconds)")
         compose.onNode(hasTestTag(SAFETY_CARD_TAG)).performClick()

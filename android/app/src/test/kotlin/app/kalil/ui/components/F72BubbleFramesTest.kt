@@ -47,13 +47,13 @@ class F72BubbleFramesTest {
     }
 
     @Test
-    fun `F72 SC-B2 reduce-motion means no frames`() {
+    fun `F72_E2 SC-B2 reduce-motion means no frames`() {
         show(reduce = true) { KalilBubble(BubbleKind.WATER, BubbleSize.SMALL) }
         assertThat(advance(1_000)).isEqualTo(0)
     }
 
     @Test
-    fun `F72 SC-B2 off-screen means no frames`() {
+    fun `F72_E2 SC-B2 off-screen means no frames`() {
         show {
             Column(Modifier.height(100.dp).verticalScroll(rememberScrollState())) {
                 Spacer(Modifier.height(1_000.dp))
@@ -64,7 +64,7 @@ class F72BubbleFramesTest {
     }
 
     @Test
-    fun `F72 SC-B2 the app in the background means no frames`() {
+    fun `F72_E2 SC-B2 the app in the background means no frames`() {
         owner.registry.currentState = Lifecycle.State.CREATED
         show { KalilBubble(BubbleKind.WATER, BubbleSize.SMALL) }
         assertThat(advance(1_000)).isEqualTo(0)

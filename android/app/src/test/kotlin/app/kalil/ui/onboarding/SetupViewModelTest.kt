@@ -145,7 +145,7 @@ class SetupViewModelTest {
 
     /** 013 T646 FR-C02: a new profile starts at SEDENTARY and is saved with it when untouched. */
     @Test
-    fun `FR-C02 a new profile preselects SEDENTARY and saves it`() = runTest {
+    fun `F74_U1 FR-C02 a new profile preselects SEDENTARY and saves it`() = runTest {
         val vm = vm("s3.preferences_pb", backgroundScope)
         assertThat(vm.state.value.activity).isEqualTo(Onboarding.DEFAULT_ACTIVITY)
         assertThat(vm.state.value.activity).isEqualTo(ActivityLevel.SEDENTARY)

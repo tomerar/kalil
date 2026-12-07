@@ -65,7 +65,7 @@ class T641BubbleAssetsTest {
     }
 
     @Test
-    fun `T641 every density is exported, the alpha has its own background, and the art stays within the budget`() {
+    fun `F71_B1 F71_E1 T641 every density is exported, the alpha has its own background, the art is within budget`() {
         val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
         densities.forEach { d ->
             // T644 (FR-B03): the blink frame of the cold-start overlay sits beside the foreground, at its scale.

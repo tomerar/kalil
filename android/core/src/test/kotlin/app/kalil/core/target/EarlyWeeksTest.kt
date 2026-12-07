@@ -41,7 +41,7 @@ class EarlyWeeksTest {
     )
 
     @Test
-    fun `SC-C2 A-34 a new plan - day 27 is EARLY_WEEKS, day 28 is the first update`() {
+    fun `F74_G2 SC-C2 A-34 a new plan - day 27 is EARLY_WEEKS, day 28 is the first update`() {
         val d27 = AdaptiveTdee.weekly(input(day(27), start))
         assertThat(d27).isInstanceOf(AdaptiveResult.NotEnoughData::class.java)
         assertThat((d27 as AdaptiveResult.NotEnoughData).reason).isEqualTo(NotEnoughReason.EARLY_WEEKS)
@@ -93,7 +93,7 @@ class EarlyWeeksTest {
     }
 
     @Test
-    fun `SC-C1 planStart null and an old planStart give the same result on every day`() {
+    fun `F74_G1 SC-C1 planStart null and an old planStart give the same result on every day`() {
         for (i in 14..80) {
             val none = AdaptiveTdee.weekly(input(day(i), null))
             assertThat(AdaptiveTdee.weekly(input(day(i), day(-400)))).isEqualTo(none)
@@ -117,7 +117,7 @@ class EarlyWeeksTest {
     }
 
     @Test
-    fun `A-1 Merge restore - a fresh profile day with 60 days of weights learns as if planStart were null`() {
+    fun `F74_E4 A-1 Merge restore - a fresh profile day with 60 days of weights learns as if planStart were null`() {
         // Reinstall on day 60: onboarding writes createdAt = today, the Merge restore brings the old weights back.
         val plan = AdaptiveTdee.planStart(day(60), day(0), null)
         assertThat(plan).isEqualTo(day(0))
@@ -125,7 +125,7 @@ class EarlyWeeksTest {
     }
 
     @Test
-    fun `SC-C1 a plan that started before 1_9_3 is an existing plan - no early weeks for it`() {
+    fun `F74_M1 SC-C1 a plan that started before 1_9_3 is an existing plan - no early weeks for it`() {
         val before = AdaptiveTdee.EARLY_WEEKS_FROM.minusDays(1)
         assertThat(AdaptiveTdee.planStart(before, null, null)).isNull()
         assertThat(AdaptiveTdee.planStart(day(30), before, null)).isNull() // Merge restore of an old plan
@@ -135,7 +135,7 @@ class EarlyWeeksTest {
     }
 
     @Test
-    fun `FR-C02 new profiles start at SEDENTARY - the one default`() {
+    fun `F74_U1 FR-C02 new profiles start at SEDENTARY - the one default`() {
         assertThat(Onboarding.DEFAULT_ACTIVITY).isEqualTo(ActivityLevel.SEDENTARY)
     }
 }

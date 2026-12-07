@@ -65,7 +65,7 @@ class MethodConstantsTest {
     }
 
     @Test
-    fun `SC-C3 every constant in docs nutrition-method equals the core constant`() {
+    fun `F76_E1 SC-C3 every constant in docs nutrition-method equals the core constant`() {
         val rows = rows(doc.readText())
         assertThat(rows).isNotEmpty()
         rows.forEach { (name, values, where) ->
@@ -84,7 +84,7 @@ class MethodConstantsTest {
     }
 
     @Test
-    fun `SC-C3 the parser catches drift`() {
+    fun `F76_E1 SC-C3 the parser catches drift`() {
         val drifted = """
             ## Constants
             | name | value | where |

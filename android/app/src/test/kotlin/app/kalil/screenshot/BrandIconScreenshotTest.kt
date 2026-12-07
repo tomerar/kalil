@@ -103,7 +103,7 @@ class BrandIconScreenshotTest {
     }
 
     @Test
-    fun `FR-B02 both glyphs rendered at 24 px hold only white and alpha, and the plain one has no face holes`() {
+    fun `F71_E1 FR-B02 both glyphs rendered at 24 px hold only white and alpha, and the plain one has no face holes`() {
         val kalil = render(R.drawable.ic_stat_kalil)
         val plain = render(R.drawable.ic_stat_plain)
         for ((name, bmp) in listOf("ic_stat_kalil" to kalil, "ic_stat_plain" to plain)) {

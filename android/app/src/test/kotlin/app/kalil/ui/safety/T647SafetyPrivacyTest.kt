@@ -230,7 +230,7 @@ class T647SafetyPrivacyTest {
     }
 
     @Test
-    fun `SCC4_onboarding_accept every answer, every offer accepted and applied`() = runTest {
+    fun `F75_E3 SCC4_onboarding_accept every answer, every offer accepted and applied`() = runTest {
         seed()
         val vm = vm()
         vm.answerAll()
@@ -244,7 +244,7 @@ class T647SafetyPrivacyTest {
     }
 
     @Test
-    fun `SCC4_decline every answer, every offer ticked, then „לא עכשיו“`() = runTest {
+    fun `F75_E3 SCC4_decline every answer, every offer ticked, then „לא עכשיו“`() = runTest {
         seed()
         val vm = vm()
         vm.answerAll()
@@ -254,7 +254,7 @@ class T647SafetyPrivacyTest {
     }
 
     @Test
-    fun `SCC4_settings the way back, then kidney and breastfeeding applied and undone`() = runTest {
+    fun `F75_E3 SCC4_settings the way back, then kidney and breastfeeding applied and undone`() = runTest {
         seed()
         profiles.save(t.db.profileDao().get()!!.copy(mode = Mode.MAINTENANCE))
         val back = vm()
@@ -281,7 +281,7 @@ class T647SafetyPrivacyTest {
     }
 
     @Test
-    fun `SCC4_card ✕ writes the flag only, the card stays away`() = runTest {
+    fun `F75_E3 SCC4_card ✕ writes the flag only, the card stays away`() = runTest {
         seed()
         val card = SafetyCardViewModel(profiles, local).also { made += it }
         card.refresh()
@@ -299,7 +299,7 @@ class T647SafetyPrivacyTest {
     }
 
     @Test
-    fun `SCC4_process_death answers chosen, offers ticked, the process ends - nothing was written`() = runTest {
+    fun `F75_E3 SCC4_process_death answers chosen, offers ticked, the process ends - nothing was written`() = runTest {
         seed()
         val before = t.db.profileDao().get()
         val vm = vm()
@@ -312,7 +312,7 @@ class T647SafetyPrivacyTest {
     }
 
     @Test
-    fun `SCC4 the search finds a planted answer - in Room and in the device-local files`() = runTest {
+    fun `F75_E3 SCC4 the search finds a planted answer - in Room and in the device-local files`() = runTest {
         seed()
         local.markSafetyCheckDone()
         val note = t.db.foodEntryDao().all().first().copy(note = "Kidney disease")

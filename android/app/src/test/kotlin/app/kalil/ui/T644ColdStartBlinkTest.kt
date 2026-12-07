@@ -44,7 +44,7 @@ class T644ColdStartBlinkTest {
     }
 
     @Test
-    fun `A-14 once per process, never in onboarding, never under reduce-motion`() {
+    fun `F71_I1 A-14 once per process, never in onboarding, never under reduce-motion`() {
         ColdStartBlink.resetForTest()
         assertThat(ColdStartBlink.claim()).isTrue()
         assertThat(ColdStartBlink.claim()).isFalse() // a second launcher start while the process lives: warm
@@ -55,7 +55,7 @@ class T644ColdStartBlinkTest {
     }
 
     @Test
-    fun `FR-B03 frame 1, 120 ms closed eyes, frame 1, then gone within 500 ms - touches reach the app all along`() {
+    fun `F71_G4 FR-B03 frame 1, 120 ms closed eyes, frame 1, gone within 500 ms - touches reach the app`() {
         compose.mainClock.autoAdvance = false
         var taps = 0
         var done = false
@@ -93,7 +93,7 @@ class T644ColdStartBlinkTest {
     }
 
     @Test
-    fun `A-14 the Android 12+ splash takes the brand ink and needs no splash library`() {
+    fun `F71_G3 A-14 the Android 12+ splash takes the brand ink and needs no splash library`() {
         val v31 = File("src/main/res/values-v31/themes.xml").readText()
         assertThat(v31).contains("""<item name="android:windowSplashScreenBackground">@color/kalil_splash_background""")
         assertThat(v31).doesNotContain("windowSplashScreenAnimatedIcon") // the adaptive bubble icon is the splash icon

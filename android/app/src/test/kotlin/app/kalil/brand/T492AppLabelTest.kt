@@ -19,13 +19,13 @@ class T492AppLabelTest {
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
-    fun `T492 the alpha's home-screen name is Kalil (alpha), not the daily app's`() {
+    fun `F71_M1 T492 the alpha's home-screen name is Kalil (alpha), not the daily app's`() {
         assertThat(ctx.applicationInfo.labelRes).isEqualTo(R.string.app_name_alpha)
         assertThat(ctx.applicationInfo.loadLabel(ctx.packageManager).toString()).isEqualTo("Kalil (alpha)")
     }
 
     @Test
-    fun `T492 the alpha's icon sits on slate, the daily app's on the ink gradient`() {
+    fun `F71_M1 T492 the alpha's icon sits on slate, the daily app's on the ink gradient`() {
         // 013 FR-B01 (D-99): the colour layer became per-density WebP gradients (T641); the alpha keeps the slate.
         val pkg = ctx.packageName
         val bg = ctx.resources.getIdentifier("ic_launcher_background", "mipmap", pkg)
@@ -36,7 +36,7 @@ class T492AppLabelTest {
     }
 
     @Test
-    fun `T492 the beta and release builds use the plain app name, and the themed icon has its own monochrome layer`() {
+    fun `F71_B1 T492 beta and release use the plain app name, the themed icon has its own monochrome layer`() {
         val gradle = File("build.gradle.kts").readText()
         assertThat(gradle).contains("""manifestPlaceholders["appLabel"] = "@string/app_name"""")
         // Only test builds (debug, benchmark) override it — never release (the beta is a release build).

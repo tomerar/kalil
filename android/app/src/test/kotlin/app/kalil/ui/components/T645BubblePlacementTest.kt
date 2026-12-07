@@ -106,22 +106,22 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- onboarding (A-4) ---
 
-    @Test fun `row 3 Welcome - WELCOME`() {
+    @Test fun `F72_G1 row 3 Welcome - WELCOME`() {
         show { RestoreScreen(RestoreUiState(), {}, {}, {}) }
         assertPlaced(BubbleKind.WELCOME)
     }
 
-    @Test fun `row 7 Your day in onboarding - MORNING`() {
+    @Test fun `F72_G1 row 7 Your day in onboarding - MORNING`() {
         show { DaySetupScreen(DaySetupUiState(), {}, {}, { _, _, _ -> }, {}, {}, {}, bubble = true) }
         assertPlaced(BubbleKind.MORNING)
     }
 
-    @Test fun `row 9 the last onboarding step - NICE_JOB`() {
+    @Test fun `F72_G1 row 9 the last onboarding step - NICE_JOB`() {
         show { app.kalil.ui.claudemeal.ClaudeFoodStepContent({}, {}) }
         assertPlaced(BubbleKind.NICE_JOB)
     }
 
-    @Test fun `row 5 setup and goal steps - none`() {
+    @Test fun `F72_G1 row 5 setup and goal steps - none`() {
         show {
             app.kalil.ui.onboarding.SetupScreen(
                 app.kalil.ui.onboarding.SetupUiState(
@@ -138,34 +138,34 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- Today (A-21, A-13, P16) ---
 
-    @Test fun `row 11 Today in Sick - SICK_DAY replaces the calm hero's icon`() {
+    @Test fun `F72_G1 row 11 Today in Sick - SICK_DAY replaces the calm hero's icon`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.SICK), {}) }
         assertPlaced(BubbleKind.SICK_DAY)
     }
 
-    @Test fun `row 11 Today in Break - BREAK`() {
+    @Test fun `F72_G1 row 11 Today in Break - BREAK`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.BREAK), {}) }
         assertPlaced(BubbleKind.BREAK)
     }
 
-    @Test fun `row 11 Today in Sick with the medication card - none (P13)`() {
+    @Test fun `F72_G1 row 11 Today in Sick with the medication card - none (P13)`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.SICK), {}, medCard = {}) }
         assertPlaced(null)
     }
 
-    @Test fun `row 10 Today normal and in Travel - none`() {
+    @Test fun `F72_G1 row 10 Today normal and in Travel - none`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.TRAVEL), {}) }
         assertPlaced(null)
     }
 
-    @Test fun `row 13 A-13 celebrations - none`() {
+    @Test fun `F72_G1 row 13 A-13 celebrations - none`() {
         show { Celebration(app.kalil.core.celebrate.Milestone.NEW_LOW, reduceMotion = true, onDone = {}) }
         assertPlaced(null)
     }
 
     // --- areas (A-3) ---
 
-    @Test fun `row 15 Water - WATER in the header, the ml is not a banned number`() {
+    @Test fun `F72_G1 row 15 Water - WATER in the header, the ml is not a banned number`() {
         show {
             AreaScaffold(R.string.area_water, {}, {}, bubble = BubbleKind.WATER) {
                 item { DayHeader(TodaySamples.drinks, {}, {}, withKcal = false) }
@@ -175,12 +175,12 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.WATER)
     }
 
-    @Test fun `row 17 Movement - MOVEMENT in the header`() {
+    @Test fun `F72_G1 row 17 Movement - MOVEMENT in the header`() {
         show { MovementAreaScreen(MovementSamples.week, {}, {}, {}) { _, _, _, _ -> } }
         assertPlaced(BubbleKind.MOVEMENT)
     }
 
-    @Test fun `row 16 Weight with weigh-ins - none (kg)`() {
+    @Test fun `F72_G1 row 16 Weight with weigh-ins - none (kg)`() {
         show { WeightAreaScreen(ProgressSamples.sample, emptyList(), {}, {}, {}, { _, _ -> }, {}) }
         assertPlaced(null)
     }
@@ -191,7 +191,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.WEIGHT)
     }
 
-    @Test fun `row 19 E2 Progress - none with a trend, PROGRESS when empty`() {
+    @Test fun `F72_G1 row 19 E2 Progress - none with a trend, PROGRESS when empty`() {
         show { ProgressScreen(ProgressSamples.sample.copy(trend = emptyList(), loading = false), {}, {}) }
         assertPlaced(BubbleKind.PROGRESS)
     }
@@ -201,7 +201,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.PROGRESS)
     }
 
-    @Test fun `row 19 Progress with a trend - none`() {
+    @Test fun `F72_G1 row 19 Progress with a trend - none`() {
         show { ProgressScreen(ProgressSamples.sample, {}, {}) }
         assertPlaced(null)
     }
@@ -213,14 +213,14 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.FOOD)
     }
 
-    @Test fun `row 14 a Food day with entries - none`() {
+    @Test fun `F72_G1 row 14 a Food day with entries - none`() {
         show { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) }
         assertPlaced(null)
     }
 
     // --- Settings places (A-3, A-20) ---
 
-    @Test fun `row 25 Settings backup - BACKUP on the place title`() {
+    @Test fun `F72_G1 row 25 Settings backup - BACKUP on the place title`() {
         show {
             Scaffold(topBar = { SettingsTopBar("Backup", {}, placeBubble(SettingsPlace.BACKUP)) }) { p ->
                 Column(Modifier.padding(p)) {
@@ -237,7 +237,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.BACKUP)
     }
 
-    @Test fun `row 28 Settings workouts - WATCH on the place title, steps are not banned`() {
+    @Test fun `F72_G1 row 28 Settings workouts - WATCH on the place title, steps are not banned`() {
         show {
             Scaffold(topBar = { SettingsTopBar("Workouts", {}, placeBubble(SettingsPlace.WORKOUTS)) }) { p ->
                 Column(Modifier.padding(p).verticalScroll(rememberScrollState())) {
@@ -253,7 +253,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.WATCH)
     }
 
-    @Test fun `row 27 Settings my day - FASTING on the title, the day screen keeps its icon`() {
+    @Test fun `F72_G1 row 27 Settings my day - FASTING on the title, the day screen keeps its icon`() {
         show {
             Scaffold(topBar = { SettingsTopBar("My day", {}, placeBubble(SettingsPlace.MY_DAY)) }) { p ->
                 Column(Modifier.padding(p)) {
@@ -264,7 +264,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.FASTING)
     }
 
-    @Test fun `rows 24 26 29 30 every other Settings place - none`() {
+    @Test fun `F72_G1 rows 24 26 29 30 every other Settings place - none`() {
         val placed = SettingsPlace.entries.associateWith { placeBubble(it) }.filterValues { it != null }
         assertThat(placed).containsExactly(
             SettingsPlace.BACKUP,
@@ -278,7 +278,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- sheets and recovery ---
 
-    @Test fun `row 36 the Claude import's problem screen - OOPS`() {
+    @Test fun `F72_G1 row 36 the Claude import's problem screen - OOPS`() {
         show {
             ClaudeMealScreen(
                 ClaudeMealUiState(loading = false, problem = ClaudeMealProblem.NO_BLOCK),
@@ -288,18 +288,18 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.OOPS)
     }
 
-    @Test fun `row 35 the Claude meal with kcal - none`() {
+    @Test fun `F72_G1 row 35 the Claude meal with kcal - none`() {
         val review = app.kalil.ui.add.ReviewSamples.proposed.let { it.copy(items = it.items.take(1)) }
         show { ClaudeMealScreen(ClaudeMealUiState(loading = false, review = review), ClaudeMealActions()) }
         assertPlaced(null)
     }
 
-    @Test fun `row 43 A-16 close-day sheet, all logged - CLOSED`() {
+    @Test fun `F72_G1 row 43 A-16 close-day sheet, all logged - CLOSED`() {
         show { CloseDayContent(closeDay(open = false), confirmFasted = false, actions = CloseDayActions()) }
         assertPlaced(BubbleKind.CLOSED)
     }
 
-    @Test fun `row 43 A-16 close-day sheet with open meals (kcal chips) or the medication module - none`() {
+    @Test fun `F72_G1 row 43 A-16 close-day sheet with open meals (kcal chips) or the medication module - none`() {
         show {
             Column {
                 CloseDayContent(closeDay(open = true), confirmFasted = false, actions = CloseDayActions())
@@ -314,17 +314,17 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(null)
     }
 
-    @Test fun `row 44 the photo source sheet - PHOTO`() {
+    @Test fun `F72_G1 row 44 the photo source sheet - PHOTO`() {
         show { SnapSourceList(copyFirst = false, onCamera = {}, onGallery = {}, onCopy = {}) }
         assertPlaced(BubbleKind.PHOTO)
     }
 
-    @Test fun `row 46 A-17 craving wait with the coach row - CRAVING beside the countdown`() {
+    @Test fun `F72_G1 row 46 A-17 craving wait with the coach row - CRAVING beside the countdown`() {
         show { snack(waiting = true, coach = true) }
         assertPlaced(BubbleKind.CRAVING)
     }
 
-    @Test fun `row 46 A-17 craving wait without the coach row, and before the wait - none`() {
+    @Test fun `F72_G1 row 46 A-17 craving wait without the coach row, and before the wait - none`() {
         show {
             Column {
                 snack(waiting = true, coach = false)
@@ -334,12 +334,12 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(null)
     }
 
-    @Test fun `row 48 corrupt data - SAFE`() {
+    @Test fun `F72_G1 row 48 corrupt data - SAFE`() {
         show { app.kalil.ui.corrupt.CorruptDataScreen(app.kalil.ui.corrupt.CorruptUiState(canRestore = true), {}) }
         assertPlaced(BubbleKind.SAFE)
     }
 
-    @Test fun `row 48 corrupt data after a failed restore - OOPS`() {
+    @Test fun `F72_G1 row 48 corrupt data after a failed restore - OOPS`() {
         show {
             app.kalil.ui.corrupt.CorruptDataScreen(
                 app.kalil.ui.corrupt.CorruptUiState(canRestore = true, restoreFailed = true),
@@ -349,7 +349,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.OOPS)
     }
 
-    @Test fun `row 49 newer data - SAFE`() {
+    @Test fun `F72_G1 row 49 newer data - SAFE`() {
         show { app.kalil.ui.NewerDataScreen() }
         assertPlaced(BubbleKind.SAFE)
     }
@@ -390,14 +390,14 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         }
     }
 
-    @Test fun `row 47 the life-mode sheet - none (the bubble lives in the calm hero)`() {
+    @Test fun `F72_G1 row 47 the life-mode sheet - none (the bubble lives in the calm hero)`() {
         show { app.kalil.ui.lifemode.LifeModeContent(LifeMode.SICK, onChoose = { _, _ -> }) }
         assertPlaced(null)
     }
 
     // --- medication (P13): never a bubble ---
 
-    @Test fun `rows 18 30 31 E16 medication screens, card, tasks and intro - none`() {
+    @Test fun `F72_E1 rows 18 30 31 E16 medication screens, card, tasks and intro - none`() {
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 app.kalil.ui.med.MedicationScreen(
@@ -415,7 +415,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- the walker itself ---
 
-    @Test fun `SC-B3 the walker catches a bubble next to a calorie number`() {
+    @Test fun `F72_E1 SC-B3 the walker catches a bubble next to a calorie number`() {
         show {
             androidx.compose.foundation.layout.Row {
                 KalilBubble(BubbleKind.FOOD, BubbleSize.MEDIUM)
@@ -477,7 +477,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- 013 T648 About (placement-map rows 21–23, A-6, A-22) ---
 
-    @Test fun `row 21 About - What Kalil is - WELCOME, and the About content below it has none`() {
+    @Test fun `F72_G1 row 21 About - What Kalil is - WELCOME, and the About content below it has none`() {
         show {
             app.kalil.ui.about.AboutScreen(app.kalil.ui.about.AboutPage.WHAT, null) {
                 app.kalil.ui.settings.DataCredits()
@@ -486,14 +486,14 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.WELCOME)
     }
 
-    @Test fun `row 22 About - How Kalil calculates - none (his numbers)`() {
+    @Test fun `F72_G1 row 22 About - How Kalil calculates - none (his numbers)`() {
         val calc = app.kalil.ui.about.CalcExplain.example()
         show { app.kalil.ui.about.AboutScreen(app.kalil.ui.about.AboutPage.CALC, calc) }
         assertPlaced(null)
         assertThat(bannedTexts()).isNotEmpty() // the page is full of kcal — exactly why it has no bubble
     }
 
-    @Test fun `row 23 A-22 About - the brand - the eight moods in one static row, no number on the page`() {
+    @Test fun `F72_G1 row 23 A-22 About - the brand - the eight moods in one static row, no number on the page`() {
         show { app.kalil.ui.about.AboutScreen(app.kalil.ui.about.AboutPage.BRAND, null) }
         assertWithMessage("the one exception: the eight moods").that(bubbles.map { it.kind() })
             .containsExactlyElementsIn(app.kalil.ui.about.BRAND_MOODS).inOrder()

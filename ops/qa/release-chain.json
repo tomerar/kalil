@@ -158,8 +158,8 @@
  {
   "release": "1.9.3",
   "task": "T650 QA F71-F76",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "qa_coverage 964/964; F71–F76 61 cases (53 A, 8 D); 18 new tests; report ops/qa/report-1.9.3.md; APK +500,524 B"
  },
  {
   "release": "1.9.3",

@@ -3806,3 +3806,15 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   §N/§Q/Part B §8 (A-35), decisions D-65 updated; no app resource of the old mark remains. Gate: ktlintCheck, detekt,
   `:core:test` 1016/1016, `:app:verifyRoborazziDebug` (full `testDebugUnitTest`) 2471 (0 failed, 1 skipped; F23_B1 green;
   no golden diff after the token fixes), `:app:lintDebug` 0 errors — BUILD SUCCESSFUL.
+- T650 QA F71–F76 (seven shapes, kalil-qa): `specs/013-bubble-brand/qa-flows.md` in `qa_coverage.py` › FLOWS;
+  `--check` 964/964 (61 new cases: 53 [A], 8 [D] → `ops/manual-tests.md` › "QA pass 1.9.3 — icon, colours, about").
+  Catalog (assumed #29/#30): F1 → U1, S1 → E3, G1–G5 one line each, ids added for every table cell without a bullet;
+  F72 B1 reworded (a kind is a compile-time enum: no runtime "missing picture" path). 18 new tests, red → green while
+  writing (setContent twice, the merged IconButton description, touch bounds, a page too short to scroll — test fixes,
+  no product change): `F72BubbleQaTest` 5 (B1 M1 E3 I1 U1), `F71WelcomeLargeTextTest` E3, `F73ThemeSwitchTest` M1 I1,
+  `:core` `F74EarlyWeeksQaTest` B1 E1, `F74EarlyWeeksAppTest` E2 (02:30 → logical day 0, first update day 28; 04:30 →
+  day 35) E3 (Jerusalem DST day 19, first update day 28) I1 (killed Sunday run → one row on day 29) R1 (old backup →
+  no early weeks), `F74SetupActivityTest` U1 ×2, `F76AboutStateTest` I1 R1. ~50 existing tests got their case ids in the
+  name (bodies unchanged; six names shortened for the 120-column limit). SC-B1…B5 / SC-C1…C4 → tests and the owner's
+  definition of done in `ops/qa/report-1.9.3.md`. APK (SC-B5): beta-channel release build 21,736,720 bytes =
+  +500,524 vs 1.9.2-beta.116 (≤ 1,500,000). No bug (BUG-112 stays free). Recommendation: ship to T651.

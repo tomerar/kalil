@@ -319,7 +319,7 @@ class CopyLintTest {
      * (013 copy.md columns: key | he | en); `reason_early_weeks` is the text of `calc_early`.
      */
     @Test
-    fun `T646 FR-C02 A-8 activity examples, hint and early-weeks reason are 013 copy_md word for word`() {
+    fun `F74_U1 T646 FR-C02 A-8 activity examples, hint and early-weeks reason are 013 copy_md word for word`() {
         val name = Regex("""name="([^"]+)"""")
 
         fun strings(dir: String) = values(dir).associate { (attrs, text) ->
@@ -344,7 +344,7 @@ class CopyLintTest {
      * (A-2: nothing is journaled); `safety_back_to_loss` is A-11's text; `calc_link` is copy.md §2.
      */
     @Test
-    fun `T647 FR-C03 A-2 A-11 the safety check copy is copy_md word for word, calm, no journal label`() {
+    fun `F75_U1 T647 FR-C03 A-2 A-11 the safety check copy is copy_md word for word, calm, no journal label`() {
         val name = Regex("""name="([^"]+)"""")
 
         fun strings(dir: String) = values(dir).associate { (attrs, text) ->

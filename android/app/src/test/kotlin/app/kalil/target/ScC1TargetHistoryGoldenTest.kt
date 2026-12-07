@@ -177,7 +177,7 @@ class ScC1TargetHistoryGoldenTest {
     private val golden = File("src/test/resources/sc-c1/target-history-golden.txt")
 
     @Test
-    fun `SC-C1 A-28 A-1 the target_history rows for the 60-day fixture are today's, for every existing profile`() =
+    fun `F74_M1 SC-C1 A-28 A-1 the target_history rows of the 60-day fixture are today's, every existing profile`() =
         runTest {
             val variants = listOf(
                 replay("A-created-400-days-ago", millis(end.minusDays(400))),

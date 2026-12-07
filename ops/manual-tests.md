@@ -933,3 +933,46 @@ re-recorded Welcome, Water, Movement, Claude problem, photo sheet, corrupt data 
 - [ ] Damaged database (QA pass 1.9.2 steps 1–3) [SAFE]; after a failed restore [OOPS]; newer data [SAFE].
 - [ ] Every medication screen, card, task and notification [never a bubble]. TalkBack over each placed screen [every bubble
   is skipped — all T645 bubbles are decorative].
+
+## QA pass 1.9.3 — icon, colours, about (F71–F76 [D], T650) · ~25 min
+Current 1.9.3 beta (`app.kalil.beta`), plus the alpha (debug, `app.kalil.dev`) for step F71 R1's side-by-side check. A
+test phone with no real data, or the owner's phone only where a step says so. Expected result in brackets. Everything
+else of F71–F76 is automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.3.md`).
+- **F71 G1 [D]** — The launcher icon.
+  1. Install the 1.9.3 beta. Go to the home screen; light wallpaper, then a dark one.
+  [the round bubble on the ink gradient, readable at the normal icon size, on both wallpapers]
+  2. On a Samsung (One UI) phone, or with a second launcher installed (e.g. a Pixel-style one), repeat step 1.
+  [the same icon, the mask may differ (circle / squircle); nothing cut off]
+- **F71 G2 [D]** — The themed icon (Android 13+).
+  1. Settings › Wallpaper & style › „Themed icons“ on. Go back to the home screen.
+  [Kalil's icon is the one-colour bubble tinted like the other themed icons; no ink square, no face holes missing]
+  2. Turn themed icons off. [the colour icon is back]
+- **F71 I2 [D]** — A cold start killed during the blink.
+  1. Swipe Kalil away from recents. Tap the launcher icon and, within half a second, swipe it away again.
+  2. Tap the icon again.
+  [the splash (ink), one blink, then Today — no frozen overlay, no second blink, no crash report]
+- **F71 R1 [D]** — Reinstall over 1.9.2 keeps the data (owner's phone allowed: install over, never uninstall).
+  1. With 1.9.2-beta.116 installed and today's food logged, install the 1.9.3 beta over it (no uninstall).
+  [the launcher icon changes to the bubble (some launchers need a minute or a restart); Today shows the same food,
+  weight and target as before the install]
+  2. Install the alpha next to it. [two icons: the alpha's on slate grey and named „Kalil (alpha)“, the daily one on ink]
+- **F71 U1 [D]** — A stranger finds the app.
+  1. Hand the phone after onboarding to someone who has not seen Kalil; ask "open the app you just set up".
+  [they find it by the bubble within a few seconds; note what they say it looks like]
+- **F73 U1 [D]** — A stranger reads every button.
+  1. Font size at the largest (200 %). Theme „קליל“, light. Ask a stranger to read aloud every button on Today, Food,
+     Settings › „היעד שלי“ and „על קליל“.
+  [every button text is read without squinting; no mint text on cream anywhere]
+  2. Dark mode on; repeat. [the same]
+- **F76 R2 [D]** — Back from a link keeps the place.
+  1. Today: scroll down a little so the ring is half visible; tap „איך זה מחושב?“.
+  [„איך קליל מחשב“ opens at the daily calories section]
+  2. Press Back. [Today, at the same scroll position]
+  3. Progress › „יעדים“: scroll to the bottom; tap „איך זה מחושב?“, then Back.
+  [the weekly learning section opened; Back returns to Progress at the bottom, not the top]
+- **F76 U1 [D]** — A stranger explains their target.
+  1. Give a stranger a test profile (90 kg, 180 cm, 35, light activity, goal 80, 0.5 kg a week). They open More ›
+     „על קליל“ › „איך קליל מחשב“ and read for two minutes.
+  2. Ask: "where does your daily number come from?"
+  [in one sentence they name what keeps the weight (from height, weight, age and activity) minus a safe amount for
+  0.5 kg a week, never below the floor; note any word they stumble on]

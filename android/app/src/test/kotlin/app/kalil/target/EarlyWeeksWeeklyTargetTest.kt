@@ -116,7 +116,7 @@ class EarlyWeeksWeeklyTargetTest {
     }
 
     @Test
-    fun `SC-C2 A-34 a new profile - EARLY_WEEKS rows keep the target, the first update is the run on day 28`() =
+    fun `F74_G2 SC-C2 A-34 a new profile - EARLY_WEEKS rows keep the target, the first update is the run on day 28`() =
         runTest {
             val rows = replay(created = start, data = 0..42, from = 0, to = 42)
             val first = rows.first { it.result is AdaptiveResult.Updated }
@@ -137,7 +137,7 @@ class EarlyWeeksWeeklyTargetTest {
         }
 
     @Test
-    fun `A-1 reinstall + Merge restore on day 60 - a fresh profile day never restarts the learning`() = runTest {
+    fun `F74_E4 A-1 reinstall + Merge restore on day 60 - a fresh profile day never restarts the learning`() = runTest {
         // Same 60 days of data; one profile row from day 0 (kept by a Replace restore), one re-created on day 60.
         val kept = replay(created = start, data = 0..59, from = 60, to = 60).single()
         val merged = replay(created = day(60), data = 0..59, from = 60, to = 60).single()

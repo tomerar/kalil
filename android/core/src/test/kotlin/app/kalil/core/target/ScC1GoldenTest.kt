@@ -116,7 +116,7 @@ class ScC1GoldenTest {
     private val golden = File("src/test/resources/sc-c1/adaptive-golden.txt")
 
     @Test
-    fun `SC-C1 A-28 the 60-day fixture gives today's AdaptiveResult list, byte for byte`() {
+    fun `F74_G1 SC-C1 A-28 the 60-day fixture gives today's AdaptiveResult list, byte for byte`() {
         val text = replay().joinToString("\n", postfix = "\n")
         if (System.getenv("UPDATE_GOLDEN") == "1" && !golden.exists()) golden.writeText(text) // first record only
         assertThat(text).isEqualTo(golden.readText())
@@ -127,7 +127,7 @@ class ScC1GoldenTest {
      * the reinstall + Merge restore case (profile re-created today, weights from day 0 → [AdaptiveTdee.planStart]).
      */
     @Test
-    fun `SC-C1 A-28 planStart null, 400 days ago and the Merge restore case all give the golden, byte for byte`() {
+    fun `F74_G1 SC-C1 A-28 planStart null, 400 days ago and the Merge restore case give the golden, byte for byte`() {
         val merge = AdaptiveTdee.planStart(end, first, null)
         listOf(null, end.minusDays(400), merge).forEach { plan ->
             val text = replay { it.copy(planStart = plan) }.joinToString("\n", postfix = "\n")
