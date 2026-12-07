@@ -17,6 +17,9 @@ data class KalilThemeSpec(
     fun colorScheme(): ColorScheme = KalilSchemes.get(theme, contrast, dark)
 
     fun dataColors(): KalilDataColors = if (dark) KalilDataColorsDark else KalilDataColorsLight
+
+    /** 014 FR-V01: the area roles — the same in every theme, light or dark only. */
+    fun areaColors(): KalilAreaColors = if (dark) KalilAreaColorsDark else KalilAreaColorsLight
 }
 
 /**

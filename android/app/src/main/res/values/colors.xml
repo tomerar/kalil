@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kalil_green">#2F8F6B</color>
-    <!-- Notification accents (002 T226): data colors, design-system v2 §B. -->
+    <!-- Notification accents (002 T226; 014 T661): the light area accents of KalilAreaColors (ThemeQualityTest). -->
     <color name="data_fasting">#4C5FD5</color>
-    <color name="data_water">#1F63A8</color>
+    <color name="data_water">#1D6FC2</color>
     <color name="data_claude">#C46A43</color>
     <color name="kalil_window_background">#F4EFE3</color>
     <!-- 013 FR-B03 (A-14, D-99): the splash background, brand ink in light and dark alike. -->

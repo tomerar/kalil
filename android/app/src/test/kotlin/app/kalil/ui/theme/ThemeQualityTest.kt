@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
+import java.io.File
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
@@ -17,6 +18,8 @@ import kotlin.math.sqrt
  * every data color distinct from the theme primary (CIEDE2000 ΔE ≥ 12).
  * 013 T642 (FR-B06, A-9, F73): the default Kalil theme carries the brand (ink, cream, mint, night) in all six schemes;
  * mint is never text on cream; its medium/high levels never read weaker than standard; data colours are unchanged.
+ * 014 T661 (FR-V01, SC-V2, A-33): every area role pair reaches its contrast in all 30 schemes, the notification
+ * resources carry the same light accents, and the old data fields delegate to the area roles.
  */
 class ThemeQualityTest {
     private val specs = KalilThemeName.entries.flatMap { t ->
@@ -152,6 +155,96 @@ class ThemeQualityTest {
         }
     }
 
+    @Test
+    fun `SC-V2 F77 every area role pair reaches its contrast in all five themes, light and dark`() {
+        specs.forEach { spec ->
+            val s = spec.colorScheme()
+            // The real surfaces: the screen, the cards (white / #12221D in Kalil) and the card containers.
+            val surfaces = listOf(
+                "surface" to s.surface,
+                "background" to s.background,
+                "card" to s.surfaceContainerLow,
+                "surfaceContainer" to s.surfaceContainer,
+            )
+            spec.areaColors().roles().forEach { (area, r) ->
+                val where = "$spec $area"
+                (surfaces + ("container" to r.container)).forEach { (name, bg) ->
+                    assertWithMessage("$where text on $name").that(contrast(r.text, bg)).isAtLeast(AA)
+                    assertWithMessage("$where accent on $name").that(contrast(r.accent, bg)).isAtLeast(GRAPHICS)
+                }
+                assertWithMessage("$where onContainer").that(contrast(r.onContainer, r.container)).isAtLeast(AA)
+                assertWithMessage("$where onButton").that(contrast(r.onButton, r.button)).isAtLeast(AA)
+                assertWithMessage("$where accent on track").that(contrast(r.accent, r.track)).isAtLeast(GRAPHICS)
+            }
+        }
+    }
+
+    @Test
+    fun `FR-V01 the area roles are the same in every theme and follow plan 1,1`() {
+        specs.forEach { spec ->
+            val expected = if (spec.dark) KalilAreaColorsDark else KalilAreaColorsLight
+            assertWithMessage("$spec").that(spec.areaColors()).isEqualTo(expected)
+        }
+        val light = KalilAreaColorsLight
+        assertWithMessage("food accent").that(light.food.accent).isEqualTo(Color(0xFFB5631C))
+        assertWithMessage("text tones").that(light.roles().map { it.second.text }).containsExactly(
+            Color(0xFF9A5214),
+            Color(0xFF1A63AD),
+            Color(0xFF1A6E51),
+            Color(0xFFB8323F),
+            Color(0xFF4354C4),
+        ).inOrder()
+        light.roles().forEach { (area, r) ->
+            assertWithMessage("$area light button = text").that(r.button).isEqualTo(r.text)
+            assertWithMessage("$area light onButton").that(r.onButton).isEqualTo(Color.White)
+        }
+        KalilAreaColorsDark.roles().forEach { (area, r) ->
+            assertWithMessage("$area dark text = accent").that(r.text).isEqualTo(r.accent)
+            assertWithMessage("$area dark button = accent").that(r.button).isEqualTo(r.accent)
+            assertWithMessage("$area dark onButton = ink").that(r.onButton).isEqualTo(BrandInk)
+        }
+    }
+
+    @Test
+    fun `A-33 the data colour area fields delegate to the area roles`() {
+        listOf(KalilDataColorsLight to KalilAreaColorsLight, KalilDataColorsDark to KalilAreaColorsDark)
+            .forEach { (data, area) ->
+                assertWithMessage("calories").that(data.calories).isEqualTo(area.food.accent)
+                assertWithMessage("water").that(data.water).isEqualTo(area.water.accent)
+                assertWithMessage("weightTrend").that(data.weightTrend).isEqualTo(area.weight.accent)
+                assertWithMessage("movement").that(data.movement).isEqualTo(area.movement.accent)
+                assertWithMessage("fasting").that(data.fasting).isEqualTo(area.fasting.accent)
+                assertWithMessage("waterStrong").that(data.waterStrong).isEqualTo(area.water.button)
+                assertWithMessage("movementStrong").that(data.movementStrong).isEqualTo(area.movement.text)
+            }
+        assertWithMessage("dark macros").that(
+            listOf(KalilDataColorsDark.protein, KalilDataColorsDark.carbs, KalilDataColorsDark.fat),
+        ).containsExactly(Color(0xFFA07CFF), Color(0xFF2FA8C8), Color(0xFFBE9220)).inOrder()
+    }
+
+    @Test
+    fun `SC-V2 the notification colours in colors xml equal the light area accents`() {
+        val xml = File("src/main/res/values/colors.xml").readText()
+
+        fun res(name: String): Color {
+            val hex = Regex("""<color name="$name">#([0-9A-Fa-f]{6})</color>""").find(xml)
+            assertWithMessage("colors.xml has $name").that(hex).isNotNull()
+            return Color(0xFF000000 or hex!!.groupValues[1].toLong(HEX))
+        }
+        assertWithMessage("data_water").that(res("data_water")).isEqualTo(KalilAreaColorsLight.water.accent)
+        assertWithMessage("data_fasting").that(res("data_fasting")).isEqualTo(KalilAreaColorsLight.fasting.accent)
+        // Claude is not an area: its notification accent equals the Compose Claude colour.
+        assertWithMessage("data_claude").that(res("data_claude")).isEqualTo(KalilDataColorsLight.claude)
+    }
+
+    private fun KalilAreaColors.roles() = listOf(
+        "food" to food,
+        "water" to water,
+        "weight" to weight,
+        "movement" to movement,
+        "fasting" to fasting,
+    )
+
     private fun KalilDataColors.all() = listOf(
         "calories" to calories,
         "protein" to protein,
@@ -231,6 +324,7 @@ class ThemeQualityTest {
         const val GRAPHICS = 3.0
         const val MIN_DELTA_E = 12.0
         const val EPSILON = 0.005
+        const val HEX = 16
 
         /** Shades of the same metric (over target, trend) are meant to be close. */
         val SHADES = setOf("caloriesOver", "weightTrend")

@@ -188,7 +188,8 @@
  {
   "release": "1.9.4",
   "task": "T661",
-  "status": "todo"
+  "status": "done",
+  "evidence": "KalilAreaColors + delegation + colors.xml; ThemeQualityTest SC-V2 30 schemes; 184 goldens re-recorded; 2529 app tests green"
  },
  {
   "release": "1.9.4",

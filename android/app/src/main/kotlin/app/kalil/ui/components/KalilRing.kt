@@ -33,8 +33,9 @@ import app.kalil.ui.theme.rememberReducedMotion
 
 /**
  * Circular progress with center value + unit + caption (design-system §8).
- * [progress] may exceed 1: the overflow continues in [overflowColor] (a darker shade of the
- * same hue — never red). Fills from the start side (clockwise in LTR, counter-clockwise in RTL).
+ * [progress] may exceed 1: the overflow continues in [overflowColor] — the same accent at 40 % (014 FR-V01,
+ * plan §1.1: over target is never another colour, never red). Fills from the start side (clockwise in LTR,
+ * counter-clockwise in RTL).
  */
 @Composable
 fun KalilRing(
@@ -45,7 +46,7 @@ fun KalilRing(
     contentDescription: String,
     modifier: Modifier = Modifier,
     color: Color = KalilTheme.data.calories,
-    overflowColor: Color = KalilTheme.data.caloriesOver,
+    overflowColor: Color = color.copy(alpha = OVER_LAP_ALPHA),
     size: Dp = 200.dp,
     strokeWidth: Dp = 16.dp,
     /** Today's hero ring: the number is displayMedium, not scaled by the ring size (DR-B08). */
@@ -149,6 +150,9 @@ private const val INSCRIBED_INSET = 0.16f
 private const val FULL_CIRCLE = 360f
 private const val TOP_ANGLE = -90f
 
+/** 014 FR-V01: the over-lap is the ring's own accent at 40 %. */
+internal const val OVER_LAP_ALPHA = 0.4f
+
 /** Draws track + progress (+ overflow lap). Shared by [KalilRing] and [TripleRings]. */
 internal fun DrawScope.drawProgressRing(
     progress: Float,
@@ -168,7 +172,11 @@ internal fun DrawScope.drawProgressRing(
     val first = progress.coerceAtMost(1f)
     if (first > 0f) drawArc(color, TOP_ANGLE, dir * FULL_CIRCLE * first, false, topLeft, arcSize, style = stroke)
     val over = (progress - 1f).coerceIn(0f, 1f)
-    if (over > 0f) drawArc(overflowColor, TOP_ANGLE, dir * FULL_CIRCLE * over, false, topLeft, arcSize, style = stroke)
+    if (over > 0f) {
+        // 014 FR-V01: the over-lap reads as a lighter lap of the same accent — drawn on the track, not on the arc.
+        drawArc(track, TOP_ANGLE, dir * FULL_CIRCLE * over, false, topLeft, arcSize, style = stroke)
+        drawArc(overflowColor, TOP_ANGLE, dir * FULL_CIRCLE * over, false, topLeft, arcSize, style = stroke)
+    }
 }
 
 @KalilPreviews

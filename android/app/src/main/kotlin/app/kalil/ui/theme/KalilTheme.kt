@@ -19,7 +19,10 @@ fun KalilTheme(
     content: @Composable () -> Unit,
 ) {
     val spec = KalilThemeSpec(theme, darkTheme, contrast)
-    CompositionLocalProvider(LocalKalilDataColors provides spec.dataColors()) {
+    CompositionLocalProvider(
+        LocalKalilDataColors provides spec.dataColors(),
+        LocalKalilAreaColors provides spec.areaColors(),
+    ) {
         // material3 1.5 (011 T600a, design-system §P): the expressive theme with the *standard* motion scheme —
         // calm screens don't bounce.
         MaterialExpressiveTheme(
@@ -37,4 +40,9 @@ object KalilTheme {
     val data: KalilDataColors
         @Composable @ReadOnlyComposable
         get() = LocalKalilDataColors.current
+
+    /** 014 FR-V01: the area colour roles — `KalilTheme.area.water.text`. */
+    val area: KalilAreaColors
+        @Composable @ReadOnlyComposable
+        get() = LocalKalilAreaColors.current
 }

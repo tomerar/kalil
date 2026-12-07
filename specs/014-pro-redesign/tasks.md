@@ -48,7 +48,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - **Baseline:** run the existing tap-budget, screenshot and benchmark suites on `main` and save the numbers in the build log.
 
 ## Phase 1 — foundations
-- [ ] **T661 Area colour roles** (Amendments A-33) (FR-V01, plan §1.1).
+- [x] **T661 Area colour roles** (Amendments A-33) (FR-V01, plan §1.1).
   - `KalilAreaColors.kt` in light and dark, with the roles of plan §1.1: accent, container, onContainer, track, **text, button, onButton**. Use the exact hex values of plan §1.1 (food accent `#B5631C`, the darker text tones `#9A5214`, `#1A63AD`, `#1A6E51`, `#4354C4`) and the dark macros.
   - The `KalilDataColors` area fields delegate to it; `KalilTheme.area` is the entry point.
   - Notifications and the fasting Live Update read `res/values/colors.xml` (`data_fasting`, `data_water`, `data_claude`), not Compose: update those resources to the same accents, with a unit test that the XML values equal `KalilAreaColors` light accents.
