@@ -1,0 +1,936 @@
+<title>קליל 1.9.4 מסך אחר מסך</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design handoff, screen by screen
+   IDEA a product team's handoff book: each page = one live phone + its spec
+   PICTURE the animated phone of each screen, beside its notes
+   COLOUR page cream/ink; inside phones one strong colour per area
+   TYPE Rubik
+   LAYOUT title + tokens; sticky chip nav; per screen: phone (start) + notes (end); phone stacks on top on mobile */
+:root{color-scheme:light dark;--pbg:light-dark(#F4EFE3,#0B1714);--pink:light-dark(#0F3B30,#E7F2EC);--pmut:light-dark(#4E5F57,#A9BDB3);--pcard:light-dark(#FBF8F0,#12221D);--pline:light-dark(#DCD5C2,#25403A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pbg);color:var(--pink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,48px);line-height:1.06;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 6px;font-weight:800}
+h3{font-size:17px;margin:18px 0 6px;font-weight:700}
+.lead{color:var(--pmut);margin:0;max-width:66ch}
+.nav0{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--pbg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--pline)}
+.nav0 .in0{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);scrollbar-width:none;align-items:center}
+.nav0 a{flex:none;white-space:nowrap;text-decoration:none;color:var(--pink);font-size:14px;font-weight:600;border:1px solid var(--pline);background:var(--pcard);border-radius:99px;padding:7px 13px}
+.seg{display:inline-flex;background:var(--pcard);border:1px solid var(--pline);border-radius:99px;padding:3px;gap:3px;flex:none;margin-inline-start:auto}
+.seg button{font:inherit;font-size:13px;border:0;border-radius:99px;padding:6px 11px;background:transparent;color:var(--pink);cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:#0F3B30;color:#F4EFE3}
+.tok{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.tk{background:var(--pcard);border:1px solid var(--pline);border-radius:20px;padding:14px 16px;font-size:14px}
+.tk b{display:block;font-size:15px;margin-bottom:6px}
+.sw{display:flex;align-items:center;gap:8px;margin:3px 0}.sw i{width:16px;height:16px;border-radius:5px;flex:none}
+.sec{border-top:1px solid var(--pline);scroll-margin-top:60px}
+.sgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:40px;align-items:start}
+.pw{position:sticky;top:70px;display:flex;flex-direction:column;gap:10px}
+.fr{width:100%;aspect-ratio:390/844;position:relative}
+.fr>.ph{position:absolute;top:0;right:0;transform-origin:top right;transform:scale(var(--k,.87))}
+.replay{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--pline);background:var(--pcard);color:var(--pink);border-radius:99px;padding:9px 14px;cursor:pointer;align-self:flex-start;min-height:44px}
+.try{font-size:14px;color:var(--pmut);margin:0}
+.notes p{margin:0 0 8px}.notes ul{margin:0 0 6px;padding-inline-start:20px}.notes li{margin-bottom:3px}
+.notes table{border-collapse:collapse;width:100%;font-size:14px}
+.notes th,.notes td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--pline);vertical-align:top}
+.notes th{font-weight:700;background:var(--pcard)}
+.tw{overflow-x:auto;border:1px solid var(--pline);border-radius:14px}
+.mine{background:var(--pcard);border:1px solid var(--pline);border-inline-start:0;border-radius:16px;padding:12px 16px;margin-top:14px}
+.mine b{color:#B5631C}
+code{direction:ltr;unicode-bidi:isolate;font-size:13px;background:var(--pcard);border:1px solid var(--pline);border-radius:6px;padding:0 5px}
+
+/* ---------- phone ---------- */
+.ph{--bg:#FAF7F0;--surf:#FFFFFF;--ink:#1D1C14;--mut:#5F5B4E;--line:#ECE6D8;--brand:#0F3B30;--mint:#9BE3C3;--cal:#B5631C;--caltx:#A85B17;--calbg:#FBE7D3;--calink:#7A4313;--pro:#7A5AF8;--carb:#2B86B3;--fat:#A87E00;--track:#EEE8DA;
+--wbg:#D9EAFB;--wink:#0D4A86;--wac:#1D6FC2;--sbg:#FBDDE1;--sink:#8A1F2B;--sac:#D9475A;--kbg:#D3EEE2;--kink:#0F3B30;--kac:#1E7A5A;--fbg:#E0E3FA;--fink:#2A3590;--fac:#4C5FD5;--next:#0F3B30;--onnext:#F4EFE3;--nb:#9BE3C3;--onnb:#0F3B30;--nav:#0F3B30}
+.ph.dark{--bg:#0B1714;--surf:#12221D;--ink:#E7F2EC;--mut:#A9BDB3;--line:#1F362E;--brand:#9BE3C3;--cal:#F0A35E;--caltx:#F0A35E;--calbg:#3A2413;--calink:#FBD7B5;--pro:#A07CFF;--carb:#2FA8C8;--fat:#BE9220;--track:#21382F;
+--wbg:#12304D;--wink:#CFE4FB;--wac:#5AA6F0;--sbg:#3E1A20;--sink:#FBD3D8;--sac:#F07C88;--kbg:#133A2E;--kink:#CDEFDF;--kac:#6FD3A6;--fbg:#1F2550;--fink:#D5DAFC;--fac:#8C9BFF;--next:#9BE3C3;--onnext:#0F3B30;--nb:#0F3B30;--onnb:#F4EFE3;--nav:#1B332B}
+.ph{width:390px;height:844px;border-radius:46px;border:9px solid #151816;background:var(--bg);color:var(--ink);overflow:hidden;direction:rtl;box-shadow:0 24px 50px -30px rgba(0,0,0,.55);font-size:14px;line-height:1.35;transition:background .4s}
+.ph *{box-sizing:border-box}
+.ph button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.in{position:relative;width:100%;height:100%;overflow:hidden}
+.scr{padding:8px 16px 110px;display:flex;flex-direction:column;gap:12px}
+.sb{height:28px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;padding:0 22px;margin-top:4px}
+.hd{display:flex;align-items:center;gap:12px}
+.bb{width:62px;height:62px;margin:-6px 0;flex:none;position:relative;animation:fl 3.2s ease-in-out infinite}
+.bb img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .08s,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.bb .b2,.bb .b3{opacity:0}.bb.blink .b2{opacity:1}.bb.blink .b1{opacity:0}
+.bb.happy .b1,.bb.happy .b2{opacity:0}.bb.happy .b3{opacity:1;transform:scale(1.12)}
+.bb.hop{animation:hop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes fl{50%{transform:translateY(-3px)}}
+@keyframes hop{30%{transform:translateY(-14px) scale(1.06)}60%{transform:translateY(0) scale(.97)}}
+.tt{flex:1;display:flex;flex-direction:column}
+.tt b{font-size:26px;font-weight:800;letter-spacing:-.3px;line-height:1.1}.tt span{font-size:13px;color:var(--mut)}
+.ib{width:44px;height:44px;border-radius:50%;background:var(--surf);display:grid;place-items:center;flex:none}
+.card{background:var(--surf);border-radius:28px;padding:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mut{color:var(--mut)}
+.chip{background:var(--surf);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.btn{height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;padding:0 18px;transition:transform .15s}
+.btn:active,.tile:active{transform:scale(.96)}
+.ring{position:relative;flex:none}.ring svg{display:block;transform:rotate(-90deg)}
+.ring circle{fill:none}.ring .tr{stroke:var(--track)}.ring .pr{stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.34,1.25,.64,1)}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.big{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+.tile{height:120px;border-radius:28px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;text-align:right;transition:transform .15s}
+.tile b{font-size:16px}.tile .v{font-size:22px;font-weight:800}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.navb{position:absolute;bottom:16px;inset-inline:14px;display:flex;gap:10px;align-items:center;z-index:5}
+.pill{flex:1;height:64px;border-radius:32px;background:var(--nav);display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.pill span{height:48px;padding:0 10px;display:flex;align-items:center;font-size:14px;color:#F4EFE3;border-radius:24px}
+.pill .on{background:#9BE3C3;color:#0F3B30;font-weight:700;padding:0 16px}
+.fab{width:64px;height:64px;border-radius:22px;background:#9BE3C3;display:grid;place-items:center;flex:none;position:relative;transition:border-radius .4s cubic-bezier(.34,1.56,.64,1),background .3s}
+.fab svg{position:absolute;transition:transform .45s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+.fab .ck{opacity:0;transform:scale(.3) rotate(-45deg)}
+.fab.done{border-radius:50%;background:#0F3B30}.fab.done .pl{opacity:0;transform:rotate(90deg) scale(.3)}.fab.done .ck{opacity:1;transform:none}
+.toast{position:absolute;bottom:92px;inset-inline:20px;background:#323127;color:#F6F0E3;border-radius:16px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px;z-index:9;opacity:0;transform:translateY(16px);transition:.35s cubic-bezier(.34,1.4,.64,1);pointer-events:none}
+.toast.show{opacity:1;transform:none;pointer-events:auto}
+.toast button{color:#9BE3C3!important;font-weight:700;min-height:40px}
+.meal{display:flex;gap:10px}
+.rail{width:40px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mut)}
+.rail i{display:block;border-radius:50%;transition:all .4s}
+.rail u{flex:1;width:2px;background:var(--line);text-decoration:none}
+.now{animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mint) 80%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.ph0{width:36px;height:36px;border-radius:12px;background:var(--calbg);color:var(--calink);display:grid;place-items:center;font-weight:700;flex:none}
+.dots{display:flex;gap:3px}.dots i{width:7px;height:7px;border-radius:50%}
+.dash{border:2px dashed var(--line);border-radius:22px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.seg2{display:flex;background:var(--surf);border-radius:24px;padding:4px;position:relative}
+.seg2 button{flex:1;height:40px;border-radius:20px;font-size:14px;position:relative;z-index:1;transition:color .3s}
+.seg2 .ind{position:absolute;top:4px;bottom:4px;border-radius:20px;background:var(--brand);transition:all .45s cubic-bezier(.34,1.3,.64,1)}
+.seg2 button.on{color:var(--bg);font-weight:700}
+.li{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line)}
+.lst .li:first-child{border-top:0}
+.sq{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none}
+.sheet{position:absolute;inset-inline:0;bottom:0;background:var(--bg);border-radius:32px 32px 0 0;padding:10px 16px 96px;display:flex;flex-direction:column;gap:12px;z-index:7;transition:transform .5s cubic-bezier(.32,1.2,.5,1)}
+.sheet.off{transform:translateY(105%)}
+.grab{align-self:center;width:40px;height:5px;border-radius:3px;background:var(--line)}
+.scrim{position:absolute;inset:0;background:rgba(10,20,16,.45);z-index:6;transition:opacity .3s}
+.scrim.off{opacity:0;pointer-events:none}
+/* generic entrance animations, replayed per screen */
+.st{opacity:0}
+.go .st{animation:rise .55s cubic-bezier(.34,1.3,.64,1) both;animation-delay:calc(var(--d,0)*60ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.bg{transform-origin:bottom;transform:scaleY(0)}
+.go .bg{animation:grow .7s cubic-bezier(.34,1.3,.64,1) both;animation-delay:calc(200ms + var(--d,0)*55ms)}
+@keyframes grow{to{transform:scaleY(1)}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.go .draw{animation:draw 1.2s cubic-bezier(.2,0,0,1) .2s both}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pop{transform:scale(0)}
+.go .pop{animation:pop .4s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(700ms + var(--d,0)*60ms)}
+@keyframes pop{to{transform:scale(1)}}
+.wv{position:absolute;inset-inline:-30%;bottom:0;background:var(--wac);border-radius:42% 58% 0 0/22px 30px 0 0;transition:height 1s cubic-bezier(.34,1.3,.64,1);animation:wave 4s ease-in-out infinite}
+@keyframes wave{50%{transform:translateX(8%)}}
+.ck2 path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .35s cubic-bezier(.2,0,0,1)}
+.ck2.on path{stroke-dashoffset:0}
+.typing i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mut);margin:0 2px;animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{30%{transform:translateY(-5px);opacity:1}0%,60%,100%{opacity:.4}}
+
+/* charts */
+.chh{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:72px}
+.ro{min-width:0}.ro .rk{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro .rv b{font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1.15}.ro .rv span{color:var(--mut);font-size:13px}
+.ro .rs{font-size:13px;color:var(--mut)}
+.rgs{display:flex;gap:2px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:20px;padding:3px;margin:8px 0 8px}
+.ph .rgs button{flex:1;height:36px;border-radius:18px;font-size:13px;color:var(--mut);transition:background .2s,color .2s}
+.ph .rgs button.on{background:var(--surf);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.cw{position:relative;touch-action:pan-y;cursor:crosshair;outline:none;user-select:none;-webkit-user-select:none}
+.cw:focus-visible{box-shadow:0 0 0 2px var(--brand);border-radius:8px}
+.chs{display:block;overflow:visible}.chs text{font-family:Rubik,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.chs .bar{transform-box:fill-box;transform-origin:50% 100%;transition:opacity .15s}
+.chs.anim .bar{animation:grow2 .55s cubic-bezier(.34,1.3,.64,1) both;animation-delay:var(--dl)}
+@keyframes grow2{from{transform:scaleY(0)}}
+.chs.anim .ln{stroke-dasharray:1;animation:draw2 1s cubic-bezier(.2,0,0,1) both}
+@keyframes draw2{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.chs.anim .dt{animation:fade2 .4s .5s both}@keyframes fade2{from{opacity:0}}
+.ph .chx{width:44px;height:44px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.det{position:absolute;inset:0;background:var(--bg);z-index:8;overflow-y:auto;scrollbar-width:none;transform:translateX(-100%);transition:transform .45s cubic-bezier(.32,1.15,.5,1)}
+.det::-webkit-scrollbar{display:none}.det.open{transform:none}
+.sts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sts div{background:var(--surf);border-radius:20px;padding:10px 14px}.sts b{display:block;font-size:22px;font-weight:800}.sts span{font-size:13px}
+.mixb{display:flex;height:28px;gap:2px;border-radius:8px;overflow:hidden}
+.mixb i{display:flex;align-items:center;padding:0 8px;color:#fff;font-style:normal;font-size:12.5px;font-weight:700;min-width:0}
+.mixb i.f{color:#1D1C14}.ph.dark .mixb i{color:#0B1714}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+.tb{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tb th{text-align:right;color:var(--mut);font-weight:500;padding:6px 4px;font-size:12.5px}.tb td{padding:9px 4px;border-top:1px solid var(--line)}
+.sample{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--pline);border-radius:99px;padding:2px 9px;color:var(--pmut);margin-inline-start:6px;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){.ph *,.ph{animation:none!important;transition:none!important}.st,.pop{opacity:1;transform:none}.bg{transform:none}.draw{stroke-dashoffset:0}}
+@media(max-width:900px){.sgrid{grid-template-columns:minmax(0,1fr)}.pw{position:static;max-width:340px;margin:0 auto;width:100%}.tok{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.tok{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div dir="rtl">
+<div class="band"><div class="wrap">
+ <h1>קליל 1.9.4, מסך אחר מסך</h1>
+ <p class="lead">לכל מסך: טלפון חי עם האנימציות, ולידו המפרט לבנאי. מה המסך עושה, מה יש בו מלמעלה למטה, מידות, צבעים, מצבים, תנועה, נגישות, והערות שלי. המידות ב-dp, והמספרים דוגמה. בגרפים יש שנה של נתוני דוגמה, כדי שאפשר יהיה לנסות טווחים.</p>
+ <div class="tok">
+  <div class="tk"><b>צבעים לפי תחום</b><div class="sw"><i style="background:#B5631C"></i>אוכל וקלוריות · רקע <code>#FBE7D3</code></div><div class="sw"><i style="background:#1D6FC2"></i>שתייה · <code>#D9EAFB</code></div><div class="sw"><i style="background:#1E7A5A"></i>משקל · <code>#D3EEE2</code></div><div class="sw"><i style="background:#D9475A"></i>תנועה · <code>#FBDDE1</code></div><div class="sw"><i style="background:#4C5FD5"></i>צום · <code>#E0E3FA</code></div><div class="sw"><i style="background:#7A5AF8"></i>חלבון · <i style="background:#2B86B3"></i>פחמ׳ · <i style="background:#A87E00"></i>שומן</div></div>
+  <div class="tk"><b>טיפוגרפיה (Rubik)</b>תצוגה 56/800 · מספר גיבור 40/800<br>כותרת מסך 26/800 · כותרת כרטיס 20/700<br>כותרת קטנה 16/700 · גוף 15/400<br>גוף קטן 14/400 · תווית 13/500 · מינימום 12<br>מספרים: ספרות ברוחב קבוע (tabular)</div>
+  <div class="tk"><b>צורה ומרווח</b>פינות: 12 · 16 · 22 · 28 (כרטיס) · 32 (גיליון) · גלולה<br>מרווח: 4 · 8 · 12 (בין כרטיסים) · 16 (שוליים) · 24<br>מטרת לחיצה: 48 לפחות, 64 בסרגל<br>ללא צללים, חוץ מסרגל צף וגיליון</div>
+  <div class="tk"><b>תנועה (MotionScheme.expressive)</b>קפיץ מהיר: 350ms, עם קפיצה קלה<br>קפיץ רגיל: 500ms · קפיץ איטי: 650ms<br>אפקטים (צבע, שקיפות): 150–300ms בלי קפיצה<br>כניסה מדורגת: 60ms בין פריטים<br>„פחות תנועה“: הכול מיידי, הבועה עומדת</div>
+ </div>
+</div></div>
+
+<nav class="nav0" aria-label="מסכים"><div class="in0">
+ <a href="#home">היום</a><a href="#food">אוכל</a><a href="#add">הוספה</a><a href="#progress">התקדמות</a><a href="#charts">גרפים</a><a href="#water">שתייה</a><a href="#weight">משקל</a><a href="#move">תנועה</a><a href="#fast">צום</a><a href="#more">עוד</a><a href="#close">סגירת יום</a><a href="#empty">יום ריק</a><a href="#claude">Claude</a>
+ <div class="seg" role="group" aria-label="מצב תצוגה"><button data-m="auto" aria-pressed="true">לפי הטלפון</button><button data-m="light" aria-pressed="false">בהיר</button><button data-m="dark" aria-pressed="false">כהה</button></div>
+</div></nav>
+
+<!-- ============ HOME ============ -->
+<section class="band sec" id="home" data-s="home"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>12:41</span><span>5G 82%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><div class="bb" id="hBub"><img class="b1" src="data:image/webp;base64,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" alt=""><img class="b2" src="data:image/webp;base64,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" alt=""><img class="b3" src="data:image/webp;base64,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" alt=""></div><div class="tt"><b>צהריים טובים</b><span>שבת · 7 בנובמבר</span></div><span class="chip">השבוע 3/3</span></div>
+   <div class="card st" style="--d:1;display:flex;flex-direction:column;gap:10px">
+    <div class="row" style="justify-content:flex-start;gap:16px">
+     <div class="ring" id="hCal" data-r="64" data-w="15" data-s="150" data-c="var(--cal)" data-p=".58"><div class="c"><div><div class="big" id="hLeft">820</div><div class="mut" style="font-size:13px" id="hLeftL">קק״ל נשארו</div></div></div></div>
+     <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+      <div class="row" style="justify-content:flex-start"><div class="ring" id="hP" data-r="17" data-w="6" data-s="42" data-c="var(--pro)" data-p=".61"></div><div><b>חלבון</b><div class="mut" id="hPt">85/140 ג׳</div></div></div>
+      <div class="row" style="justify-content:flex-start"><div class="ring" id="hC" data-r="17" data-w="6" data-s="42" data-c="var(--carb)" data-p=".6"></div><div><b>פחמימות</b><div class="mut" id="hCt">120/200 ג׳</div></div></div>
+      <div class="row" style="justify-content:flex-start"><div class="ring" id="hF" data-r="17" data-w="6" data-s="42" data-c="var(--fat)" data-p=".62"></div><div><b>שומן</b><div class="mut" id="hFt">40/65 ג׳</div></div></div>
+     </div>
+    </div>
+    <div class="row mut"><span>אכלת <b style="color:var(--ink)" id="hEat">1,130</b> מתוך 1,950<br><span style="font-size:13px">3 ארוחות נשארו</span></span><button class="btn" style="min-height:44px;padding:0 16px;border-radius:22px;background:var(--calbg);color:var(--calink)">+ הוסף</button></div>
+   </div>
+   <div class="st" id="hNext" style="--d:2;background:var(--next);color:var(--onnext);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:10px;transition:all .4s">
+    <span style="font-size:13px;opacity:.85" id="hNs">צהריים · 12:30–14:00</span><b style="font-size:20px" id="hNt">מה אכלת בצהריים?</b>
+    <div style="display:flex;gap:8px" id="hNb"><button class="btn" style="flex:1;background:var(--nb);color:var(--onnb)">צלם</button><button class="btn" id="hUsual" style="flex:1;border:2px solid currentColor">כרגיל · 560</button></div>
+   </div>
+   <div class="tiles">
+    <div class="tile st" style="--d:3;background:var(--wbg);color:var(--wink)"><div class="wv" id="hWave" style="height:52%;opacity:.22"></div><b style="position:relative">שתייה</b><span class="v" style="position:relative" id="hWv">1.3 ל׳</span><span style="position:relative" class="row">מתוך 2.5<button id="hW250" style="background:var(--wac);color:#fff;border-radius:18px;padding:8px 12px;font-weight:700;min-height:40px">+250</button></span></div>
+    <div class="tile st" style="--d:4;background:var(--sbg);color:var(--sink)"><b>תנועה</b><span class="v">6,240</span><span class="row" style="white-space:nowrap;gap:6px;font-size:13px">יעד 8,000<button style="position:relative;border-radius:18px;padding:8px 10px;font-weight:700;min-height:40px;background:var(--surf);color:inherit;white-space:nowrap">+ אימון</button></span></div>
+    <div class="tile st" style="--d:5;background:var(--kbg);color:var(--kink)"><b>משקל</b><svg width="100%" height="30" viewBox="0 0 150 30" preserveAspectRatio="none" aria-hidden="true"><path class="draw" pathLength="1" d="M0 5 C25 8,35 11,55 13 S90 19,110 22 S140 25,150 27" fill="none" stroke="var(--kac)" stroke-width="3.5" stroke-linecap="round"/></svg><span class="row" style="white-space:nowrap;gap:6px;font-size:13px">מגמה 92.6<button style="position:relative;border-radius:18px;padding:8px 10px;font-weight:700;min-height:40px;background:var(--surf);color:inherit;white-space:nowrap">שקילה</button></span></div>
+    <div class="tile st" style="--d:6;background:var(--fbg);color:var(--fink)"><b>צום</b><span class="v">עד 20:00</span><span class="row" style="white-space:nowrap;gap:6px;font-size:13px">חלון פתוח<button style="position:relative;border-radius:18px;padding:8px 10px;font-weight:700;min-height:40px;background:var(--surf);color:inherit;white-space:nowrap">התחל</button></span></div>
+   </div>
+  </div>
+  <div class="toast" id="hToast"><span id="hToastT">נשמר</span><button id="hUndo">בטל</button></div>
+  <div class="navb"><div class="pill"><span class="on">היום</span><span>אוכל</span><span>התקדמות</span><span>עוד</span></div><button class="fab" id="hFab" aria-label="הוסף אוכל"><i data-i="plus" class="pl"></i><i data-i="check" class="ck"></i></button></div>
+ </div></div></div>
+ <button class="replay" data-r="home">▶ הפעל שוב</button><p class="try">נסה: „כרגיל · 560“, „+250“, ואחר כך „בטל“.</p></div>
+ <div class="notes">
+  <h2>היום</h2>
+  <p>המסך הראשון בכל פתיחה. עונה בשתי שניות על שתי שאלות: כמה נשאר לי היום, ומה עושים עכשיו. המסך רק מסכם (P14): אין בו רשימות ואין בו מחיקה.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>כותרת (64):</b> בועה 62 בפינה הימנית, ברכה לפי השעה (26/800) ותאריך (13). בצד השמאלי צ׳יפ „השבוע 3/3“.</li>
+   <li><b>כרטיס גיבור (פינות 28, ריפוד 16):</b> טבעת קלוריות 150 (עובי 15, כתום). במרכז „820“ (40/800) ומתחת „קק״ל נשארו“. לידה שלוש טבעות מאקרו 42 (עובי 6), לכל אחת שם ו-„85/140 ג׳“. בתחתית „אכלת 1,130 מתוך 1,950“.</li>
+   <li><b>הצעד הבא (פינות 28):</b> ירוק כהה (במצב כהה: מנטה). שעה, שאלה (20/700), ושני כפתורים של 48: „צלם“ מלא ו„כרגיל · X“ עם מסגרת.</li>
+   <li><b>ארבעה אריחים (120, פינות 28, 2×2, מרווח 12):</b> כל אחד עם פעולה אחת: שתייה „+250“ עם גל, תנועה „+ אימון“, משקל „שקילה“ עם קו מגמה שיורד ימינה, צום „התחל“/„סיים“. בלי צום, המשקל רחב על שתי העמודות. בכרטיס העליון „+ הוסף“ פותח הוספה.</li>
+   <li><b>סרגל צף:</b> 16 מהתחתית. גלולה של 64 עם 4 לשוניות, וכפתור „+“ של 64 (פינות 22).</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>מעבר ליעד</td><td>„120 קק״ל מעבר ליעד“ בלי מינוס ובלי אדום. הטבעת מלאה וקו דק ממשיך אותה. הבועה לא משתנה.</td></tr>
+   <tr><td>אין ארוחה פתוחה</td><td>הצעד הבא מציע שתייה, שקילה או „לסגור את היום“ (מ-21:00).</td></tr>
+   <tr><td>יום סגור</td><td>הצעד הבא: „היום סגור ✓ · פתח מחדש“.</td></tr>
+   <tr><td>מצב חולה או הפסקה</td><td>הטבעות מוחלפות בבועה המתאימה ובמשפט אחד, בלי מספרים.</td></tr>
+   <tr><td>גופן 200%</td><td>הטבעות עוברות לשורה אחת מעל השמות. „820“ גדל עד 56 ולא יותר.</td></tr></table></div>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>כניסה</td><td>פתיחת המסך</td><td>כרטיסים עולים 14 ונכנסים מדורג, 60ms ביניהם, קפיץ רגיל</td></tr>
+   <tr><td>טבעות</td><td>פתיחה ושמירה</td><td>מתמלאות מאפס, 1,100ms עם קפיצה קטנה. המספר סופר באותו זמן.</td></tr>
+   <tr><td>הבועה</td><td>תמיד</td><td>מרחפת ±3 ב-3.2s, ממצמצת כל 2.6–5s (140ms)</td></tr>
+   <tr><td>רגע שמירה</td><td>אחרי שמירה</td><td>ה-„+“ מסתובב לווי והופך לעיגול כהה (קפיץ מהיר). הבועה קופצת ומחייכת 1.8s. הודעה עם „בטל“ ל-6s.</td></tr>
+   <tr><td>מים</td><td>„+250“</td><td>הגל עולה עם קפיץ, והמספר סופר. רטט קל.</td></tr></table></div>
+  <h3>נגישות</h3>
+  <ul><li>TalkBack קורא את הגיבור כמשפט אחד: „נשארו 820 קלוריות מתוך 1,950. חלבון 85 מתוך 140 גרם…“</li><li>סדר המיקוד: ברכה, גיבור, צעד הבא, אריחים, סרגל.</li><li>הבועה דקורטיבית ו-TalkBack לא קורא אותה.</li></ul>
+  <div class="mine"><b>הערות שלי:</b> הבועה כאן מגיבה רק לפעולה (שמרת) ולשעה ביום, אף פעם לא לטבעת. „כרגיל“ מראה את המנה הרגילה שלך בשעה הזו. אם עוד אין כזו, הכפתור נקרא „+ הוסף“.</div>
+ </div>
+</div></section>
+
+<!-- ============ FOOD ============ -->
+<section class="band sec" id="food" data-s="food"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>12:41</span><span>5G 82%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><div class="bb"><img class="b1" src="data:image/webp;base64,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" alt=""></div><div class="tt"><b>אוכל</b><span>שבת · 7.11</span></div><span class="ib"><i data-i="hist"></i></span><span class="ib"><i data-i="cal"></i></span></div>
+   <div class="card st" style="--d:1;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+    <div class="row"><span style="font-size:20px;font-weight:800;color:var(--caltx)"><span id="fK">1,130</span> <span style="font-size:13px;font-weight:500" class="mut">מתוך 1,950 קק״ל</span></span><span class="mut">‹ היום ›</span></div>
+    <div style="display:flex;height:8px;border-radius:8px;overflow:hidden;gap:2px"><i id="fBp" style="flex:85;background:var(--pro);transition:flex .8s"></i><i id="fBc" style="flex:120;background:var(--carb);transition:flex .8s"></i><i id="fBf" style="flex:40;background:var(--fat);transition:flex .8s"></i></div>
+   </div>
+   <div class="meal st" style="--d:2"><div class="rail">08:00<i style="width:14px;height:14px;background:var(--cal)"></i><u></u></div>
+    <div class="card" style="flex:1;padding:12px 14px"><div class="row"><b style="font-size:16px">ארוחת בוקר</b><b style="color:var(--caltx)">520</b></div>
+     <div class="item" style="margin-top:6px"><span class="ph0">ש</span><div style="flex:1"><b>שקשוקה</b><div class="mut">2 ביצים · 300</div></div><div class="dots"><i style="background:var(--pro)"></i><i style="background:var(--fat)"></i></div></div>
+     <div class="item"><span class="ph0">ל</span><div style="flex:1"><b>לחם מלא</b><div class="mut">2 פרוסות · 220</div></div><div class="dots"><i style="background:var(--carb)"></i></div></div></div></div>
+   <div class="meal st" style="--d:3"><div class="rail" style="color:var(--ink);font-weight:700">12:30<i id="fDot" class="now" style="width:16px;height:16px;background:var(--brand)"></i><u></u></div>
+    <div class="card" id="fLunch" style="flex:1;padding:12px 14px;border:2px solid var(--brand);display:flex;flex-direction:column;gap:10px;transition:all .45s cubic-bezier(.34,1.3,.64,1)"><div class="row"><b style="font-size:16px">ארוחת צהריים</b><span class="chip" id="fNow" style="background:var(--mint);color:#0F3B30">עכשיו</span></div>
+     <div style="display:flex;gap:6px" id="fBtns"><span class="btn" style="height:44px;background:var(--brand);color:var(--bg);padding:0 14px">צלם</span><button class="btn" id="fUsual" style="height:44px;background:var(--track);padding:0 14px">כרגיל · 560</button><span class="btn" style="height:44px;border:1.5px solid var(--mut);padding:0 12px">+ הוסף</span></div></div></div>
+   <div class="meal st" style="--d:4"><div class="rail">16:30<i style="width:12px;height:12px;border:2px solid var(--mut)"></i><u></u></div><div class="dash" style="flex:1"><b class="mut">נשנוש</b><span class="mut">בהמשך</span></div></div>
+   <div class="meal st" style="--d:5"><div class="rail">19:00<i style="width:12px;height:12px;border:2px solid var(--mut)"></i></div><div class="dash" style="flex:1"><b class="mut">ארוחת ערב</b><span class="mut">בהמשך</span></div></div>
+  </div>
+  <div class="navb"><div class="pill"><span>היום</span><span class="on">אוכל</span><span>התקדמות</span><span>עוד</span></div><span class="fab"><i data-i="plus"></i></span></div>
+ </div></div></div>
+ <button class="replay" data-r="food">▶ הפעל שוב</button><p class="try">נסה: „כרגיל · 560“ בכרטיס הצהריים.</p></div>
+ <div class="notes">
+  <h2>אוכל</h2>
+  <p>המקום היחיד לעריכת אוכל. היום מוצג כציר זמן: מה נאכל, מה עכשיו, ומה עוד יבוא. כך אין צורך לחשוב באיזו ארוחה אתה נמצא.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>כותרת:</b> בועת אוכל, „אוכל“, ותאריך. בצד: היסטוריית שינויים ולוח ימים (44). החלקה ימינה ושמאלה על השורה משנה יום.</li>
+   <li><b>סיכום היום:</b> „1,130“ (20/800, כתום) מתוך היעד, ופס מאקרו של 8 בשלושה צבעים לפי גרמים.</li>
+   <li><b>ציר הזמן (40):</b> שעה, נקודה וקו. ארוחה שנרשמה מקבלת נקודה מלאה בכתום, „עכשיו“ נקודה כהה שפועמת, ובהמשך נקודה ריקה.</li>
+   <li><b>ארוחה רשומה:</b> כרטיס עם שם וסה״כ. כל פריט בשורה: אות ראשונה בריבוע 36, שם, כמות וקלוריות, ונקודות מאקרו. לחיצה פותחת את העורך. ⋮ מציע „העבר“ ו„העתק להיום“.</li>
+   <li><b>ארוחה עכשיו:</b> מסגרת 2 בצבע המותג, צ׳יפ „עכשיו“, וכפתורים „צלם“, „כרגיל“ ו„+ הוסף“ (44).</li>
+   <li><b>ארוחה בהמשך:</b> קו מקווקו, שם ו„בהמשך“. לחיצה פותחת הוספה לארוחה הזו.</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>יום ריק</td><td>מסך „יום ריק“ (ראה למטה)</td></tr>
+   <tr><td>יום סגור</td><td>שורה „היום סגור ✓ · פתח מחדש“ במקום הכפתורים. ⋮ מציע רק „פתח מחדש“ ו„העתק להיום“ (D-94).</td></tr>
+   <tr><td>תמונה מחכה ל-Claude</td><td>בכרטיס: תמונה קטנה ו„Claude קורא…“, עם בועה חושבת קטנה.</td></tr>
+   <tr><td>הרבה פריטים</td><td>אחרי 4 פריטים: „עוד 3“ שנפתח במקום.</td></tr></table></div>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>ציר הזמן</td><td>פתיחה</td><td>הארוחות נכנסות מדורג, 60ms ביניהן</td></tr>
+   <tr><td>„עכשיו“</td><td>תמיד</td><td>טבעת מנטה מתרחבת מהנקודה ונעלמת, כל 2s</td></tr>
+   <tr><td>שמירה</td><td>„כרגיל“</td><td>הכפתורים נעלמים, והכרטיס מתכווץ לשורת פריט (קפיץ רגיל). הנקודה נצבעת כתום, והסכום והפס מתעדכנים בספירה.</td></tr>
+   <tr><td>החלפת יום</td><td>החלקה</td><td>התוכן זז 24 לכיוון ההחלקה ונכנס מהצד השני, 300ms</td></tr></table></div>
+  <h3>נגישות</h3>
+  <ul><li>כל ארוחה היא כותרת, כך שאפשר לדלג ביניהן עם TalkBack.</li><li>החלפת יום גם בכפתורים ‹ ›, לא רק בהחלקה (P5).</li></ul>
+  <div class="mine"><b>הערות שלי:</b> אין מחיקה בהחלקה. מוחקים מהעורך, ואז מופיע „בטל“. נקודות המאקרו קטנות בכוונה: הן רמז, לא נתון, והנתון המלא נמצא בעורך.</div>
+ </div>
+</div></section>
+
+<!-- ============ ADD ============ -->
+<section class="band sec" id="add" data-s="add"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div style="padding:60px 20px;opacity:.5"><b style="font-size:26px">אוכל</b></div>
+  <div class="scrim"></div>
+  <div class="sheet" style="top:70px" id="aSheet">
+   <span class="grab"></span>
+   <div class="row"><b style="font-size:26px;font-weight:800">מה אכלת?</b><span class="chip" style="background:var(--surf)">צהריים ▾</span></div>
+   <div style="height:56px;border-radius:28px;border:2px solid var(--brand);background:var(--surf);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:16px"><i data-i="search"></i><span id="aQ"></span><span style="display:inline-block;width:2px;height:20px;background:var(--brand);animation:tp 1s infinite"></span></div>
+   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px" class="st" id="aWays"><span class="btn" style="height:64px;border-radius:22px;background:#0F3B30;color:#F4EFE3;flex-direction:column;gap:2px;font-size:13px"><i data-i="cam"></i>צלם</span><span class="btn" style="height:64px;border-radius:22px;background:var(--surf);flex-direction:column;gap:2px;font-size:13px"><i data-i="bar"></i>ברקוד</span><span class="btn" style="height:64px;border-radius:22px;background:var(--surf);flex-direction:column;gap:2px;font-size:13px"><i data-i="spark"></i>Claude</span></div>
+   <b id="aHead" style="font-size:14px" class="mut">בדרך כלל בצהריים</b>
+   <div class="card lst" style="padding:2px 14px" id="aList"></div>
+  </div>
+  <div class="navb" id="aTray" style="z-index:8;height:64px;border-radius:32px;background:#0F3B30;color:#F4EFE3;justify-content:space-between;padding:0 8px;padding-inline-start:20px;transform:translateY(140%);transition:transform .45s cubic-bezier(.34,1.4,.64,1)"><div><b id="aTn">פריט אחד נשמר</b><div style="font-size:13px;color:#9BE3C3" id="aTk">240 קק״ל · צהריים</div></div><span class="btn" style="background:#9BE3C3;color:#0F3B30">סיום</span></div>
+ </div></div></div>
+ <button class="replay" data-r="add">▶ הפעל שוב</button><p class="try">נסה: לחץ על „+“ ליד פריט. הוא נכנס למגש.</p></div>
+ <div class="notes">
+  <h2>הוספה</h2>
+  <p>גיליון אחד לכל דרך הוספה (P11). נפתח מ-„+“ בכל מסך ומ„+ הוסף“ בארוחה. הארוחה כבר נבחרת לפי השעה.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>ידית וכותרת:</b> „מה אכלת?“ (26/800), ובצד צ׳יפ הארוחה „צהריים ▾“ לשינוי.</li>
+   <li><b>חיפוש (56, גלולה, מסגרת 2):</b> המקלדת נפתחת מיד. כל אות מסננת את התוצאות, והחלק שהקלדת מסומן בקו תחתון כתום.</li>
+   <li><b>שלוש דרכים (64):</b> צלם (ראשי, כהה), ברקוד ו-Claude.</li>
+   <li><b>רשימה:</b> לפני הקלדה, „בדרך כלל בצהריים“. אחרי הקלדה, תוצאות: קודם שלך, אחר כך מהמאגר. כל שורה: אות, שם, כמות, קלוריות ומקור, ו-„+“ של 44.</li>
+   <li><b>מגש (64):</b> עולה מלמטה אחרי הפריט הראשון. כל „+“ שומר את הפריט מיד, כמו היום (D-90), ולכן המגש רק מראה מה נשמר: מספר, סכום ו„סיום“, שרק סוגר.</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>אין תוצאות</td><td>„לא מצאנו את ‚X‘“ ושני כפתורים: „הוסף ידנית“ ו„רק קלוריות“</td></tr>
+   <tr><td>פריט נשמר</td><td>ה-„+“ הופך לווי כתום והפריט כבר שמור. ביטול דרך פס השינויים, כמו היום</td></tr>
+   <tr><td>יום סגור</td><td>„שבת סגור. לפתוח אותו ולהוסיף?“ לפני השמירה</td></tr></table></div>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>גיליון</td><td>פתיחה</td><td>עולה מלמטה עם קפיץ (500ms), והרקע מתכהה ל-45%</td></tr>
+   <tr><td>תוצאות</td><td>כל אות</td><td>השורות מתחלפות בדעיכה ועלייה, 150ms, מדורג</td></tr>
+   <tr><td>הוספה למגש</td><td>„+“</td><td>ה-„+“ מסתובב לווי, המגש קופץ למעלה, והמספר בו פועם</td></tr>
+   <tr><td>שמירה</td><td>„שמור“</td><td>נקודה חדשה מופיעה בצד של היום, הקו מתעדכן, והמספר סופר לערך החדש. אותו דבר בעלייה ובירידה.</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> כבר היום הגיליון הוא דרך אחת לכל המקורות. ההבדל ב-1.9.4 הוא ההיררכיה: „צלם“ גדול וכהה, והמגש צף כמו הסרגל, כך שהשמירה תמיד במקום של האגודל.</div>
+ </div>
+</div></section>
+
+<!-- ============ PROGRESS ============ -->
+<section class="band sec" id="progress" data-s="progress"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>12:41</span><span>5G 82%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><div class="bb"><img class="b1" src="data:image/webp;base64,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" alt=""></div><div class="tt"><b>התקדמות</b><span>השבוע · 1–7 בנובמבר</span></div></div>
+   <div class="seg2 st" style="--d:1" id="pSeg"><span class="ind" id="pInd"></span><button class="on" data-t="0">קלוריות</button><button data-t="1">משקל</button><button data-t="2">צעדים</button><button data-t="3">חלבון</button></div>
+   <div class="card st" style="--d:2;padding:14px 14px 8px" id="pCard"></div>
+   <div class="tiles">
+    <div class="card st" style="--d:3"><div class="mut">ימים עם רישום</div><span style="font-size:24px;font-weight:800">6 מתוך 7</span><div class="mut" style="font-size:12.5px">השבוע</div></div>
+    <div class="card st" style="--d:4"><div class="mut">חלבון בממוצע</div><span style="font-size:24px;font-weight:800;color:var(--pro)">128 ג׳</span><div class="mut" style="font-size:12.5px">מתוך 140</div></div>
+   </div>
+   <div class="card st" style="--d:5;background:var(--kbg);color:var(--kink)"><b>תובנה</b><div style="margin-top:4px">בימים שרשמת ארוחת בוקר עד 9:00, הערב היה רגוע יותר.</div></div>
+  </div>
+  <div class="navb"><div class="pill"><span>היום</span><span>אוכל</span><span class="on">התקדמות</span><span>עוד</span></div><span class="fab"><i data-i="plus"></i></span></div>
+ </div></div></div>
+ <button class="replay" data-r="progress">▶ הפעל שוב</button><p class="try">נסה: לחץ על עמודה, גרור לרוחב, החלף טווח, ולחץ ⤢.</p></div>
+ <div class="notes">
+  <h2>התקדמות</h2>
+  <p>המקום לראות מגמות. ארבעה נושאים: קלוריות, משקל, צעדים וחלבון. לכל אחד גרף אמיתי עם ציר, קו יעד וטווח זמן, ואפשר ללחוץ על כל יום. „⤢“ פותח את הגרף במסך מלא עם כל המספרים. איך הגרפים עובדים מוסבר במסך הבא, „גרפים“.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>בורר נושא (48, גלולה):</b> קלוריות · משקל · צעדים · חלבון. מחוון כהה זז לנושא שנבחר, והגרף מתחלף בלי לצאת מהמסך.</li>
+   <li><b>שורת קריאה (72):</b> כשלא בחרת יום, היא מסכמת את הטווח: „ממוצע יומי · השבוע“, „1,880“ (30/800), ותאריכים ויעד. כשבחרת יום: „יום ו׳ · 6.11“, הערך, ופירוט (יעד וחלבון). בצד: „⤢“ (44).</li>
+   <li><b>בורר טווח (36 בתוך שטח לחיצה של 48):</b> שבוע · חודש · 3 חודשים · שנה.</li>
+   <li><b>הגרף (170, ועוד 22 לתוויות):</b> ציר בצד ימין, קו יעד, ועמודות או קו. הזמן רץ משמאל לימין, והיום בצד ימין (כמו היום באפליקציה, R-02: משקל יורד נראה כקו יורד).</li>
+   <li><b>שני אריחים ותובנה:</b> כמו קודם.</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>שבוע ראשון</td><td>הגרף מופיע עם הימים שיש. בשבוע הראשון אין ממוצע, אלא „אחרי שבוע אראה ממוצע“.</td></tr>
+   <tr><td>יום שלא נרשם</td><td>נקודה אפורה קטנה בבסיס, ולא עמודה של אפס. הממוצע מתעלם מהיום הזה.</td></tr>
+   <tr><td>היום</td><td>העמודה בשקיפות 45%, כי היום עוד לא נגמר. הממוצע לא כולל אותו.</td></tr></table></div>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>עמודות</td><td>כניסה, החלפת נושא או טווח</td><td>גדלות מהבסיס, 550ms עם קפיצה קטנה, מימין לשמאל (עד 300ms סה״כ)</td></tr>
+   <tr><td>קו</td><td>כניסה או טווח</td><td>נמתח מימין לשמאל, 1,000ms, והנקודות מופיעות אחריו</td></tr>
+   <tr><td>המספר</td><td>החלפה</td><td>סופר מהערך הקודם לחדש, 600ms</td></tr>
+   <tr><td>בחירה</td><td>לחיצה או גרירה</td><td>שאר העמודות מתעמעמות ל-30% (150ms), ורטט קל בכל יום שעוברים</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> הערך של היום הנבחר מופיע בשורה מעל הגרף ולא בבועה צפה, כי האצבע מסתירה את מה שמתחתיה. כך עובדים Google Fit ו-Apple Health. מעל היעד זו פשוט עוד עמודה באותו צבע: בלי אדום ובלי „חריגה“.</div>
+ </div>
+</div></section>
+
+<!-- ============ CHARTS ============ -->
+<section class="band sec" id="charts" data-s="charts"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in" id="gIn"></div></div></div>
+ <button class="replay" data-r="charts">▶ הפעל שוב</button><p class="try">נסה: גרור על הגרף, החלף טווח, וגלול לטבלה.</p></div>
+ <div class="notes">
+  <h2>גרפים <span class="sample">נתוני דוגמה</span></h2>
+  <p>כלל אחד לכל הגרפים בקליל: בהתקדמות, במשקל, בתנועה, בשתייה ובצום. לכל גרף יש שלוש רמות: הכרטיס, יום שבחרת, והמסך המלא. בטלפון כאן רואים את המסך המלא של קלוריות לחודש.</p>
+  <h3>ממה בנוי גרף</h3>
+  <div class="tw"><table><tr><th>חלק</th><th>מפרט</th></tr>
+   <tr><td>שורת קריאה</td><td>תווית (13), ערך (30/800) ושורת פירוט (13). כשלא בחרת יום: סיכום הטווח. כשבחרת: התאריך, הערך והפירוט שלו.</td></tr>
+   <tr><td>טווח</td><td>שבוע · חודש · 3 חודשים · שנה. בשבוע ובחודש: עמודה לכל יום. ב-3 חודשים: ממוצע לכל שבוע. בשנה: ממוצע לכל חודש.</td></tr>
+   <tr><td>ציר הערכים</td><td>בצד ימין. 3–4 מספרים עגולים (0 · 1,000 · 2,000, או 0 · 4K · 8K לצעדים). קווי רשת דקים (1) ורציפים, בצבע הקו.</td></tr>
+   <tr><td>קו יעד</td><td>קו רציף (1.5) בצבע הטקסט ב-55%. המספר שלו מודגש על הציר, ומעליו „יעד“.</td></tr>
+   <tr><td>עמודות</td><td>רוחב עד 24, פינות 4 למעלה, ישרות בבסיס, וכולן באותו צבע. היום, שעוד לא נגמר, בשקיפות 45%.</td></tr>
+   <tr><td>יום שלא נרשם</td><td>נקודה אפורה בבסיס. אף פעם לא עמודה של אפס, כי אפס זה „לא אכלתי“.</td></tr>
+   <tr><td>קו (משקל)</td><td>קו מגמה 2.5. השקילות הן נקודות שקופות, ובנקודה של היום יש טבעת. בתצוגת שנה אין נקודות.</td></tr>
+   <tr><td>ציר הזמן</td><td>משמאל לימין, היום בצד ימין, בשתי השפות. שבוע: אותיות הימים. חודש: תאריך כל 7 ימים. 3 חודשים: כל 3 שבועות. שנה: כל חודשיים.</td></tr></table></div>
+  <h3>מה אפשר לעשות</h3>
+  <div class="tw"><table><tr><th>פעולה</th><th>מה קורה</th></tr>
+   <tr><td>לחיצה על יום</td><td>היום נבחר, השאר מתעמעמים, ושורת הקריאה מראה את המספרים שלו. בקו מופיע קו אנכי דק.</td></tr>
+   <tr><td>גרירה לרוחב</td><td>הבחירה עוברת אחרי האצבע מיום ליום, עם רטט קל בכל יום. גרירה למעלה ולמטה עדיין גוללת את המסך.</td></tr>
+   <tr><td>לחיצה שוב על אותו יום</td><td>מבטלת את הבחירה וחוזרת לסיכום.</td></tr>
+   <tr><td>„⤢“</td><td>פותח מסך מלא שנכנס משמאל. חזרה עם החלקה (predictive back).</td></tr>
+   <tr><td>שורה בטבלה</td><td>פותחת את היום הזה במסך האוכל.</td></tr>
+   <tr><td>TalkBack ומקלדת</td><td>הגרף מקריא סיכום. החצים זזים בין ימים, ו-Esc מבטל. הטבלה במסך המלא מכילה את כל המספרים, כך שלא צריך לראות את הגרף כדי לקרוא אותם.</td></tr></table></div>
+  <h3>המסך המלא</h3>
+  <ul>
+   <li><b>גרף גדול (220)</b> עם אותו טווח ואותה בחירה.</li>
+   <li><b>4 אריחי סיכום לטווח:</b> ממוצע, הכי נמוך, הכי גבוה, וימים ביעד. במשקל: מגמה, שינוי בתקופה, מספר שקילות והשקילה הנמוכה.</li>
+   <li><b>קלוריות:</b> פס חלוקה של חלבון, פחמימות ושומן באחוזים, והגרמים מתחתיו.</li>
+   <li><b>„כל הנתונים“:</b> טבלה, החדש למעלה. ב-3 חודשים ובשנה, שורה לכל שבוע או חודש עם מספר הימים שנרשמו.</li>
+  </ul>
+  <h3>בקוד</h3>
+  <p>Vico, שכבר בפרויקט: <code>ColumnCartesianLayer</code> ו-<code>LineCartesianLayer</code>, <code>HorizontalLine</code> לקו היעד, ו-<code>CartesianMarker</code> עם <code>MarkerVisibilityListener</code> שמעדכן את שורת הקריאה. אין זום ואין גלילה בתוך הגרף, כי הטווח מחליף אותם. החישובים (ממוצע, ימים ביעד, ממוצע שבועי וחודשי) נעשים ב-<code>:core</code> ונבדקים בבדיקות.</p>
+  <div class="mine"><b>הערות שלי:</b> הגרפים בדף מראים שנה של נתוני דוגמה, כדי שאפשר יהיה לנסות את כל הטווחים. אצלך יוצג רק מה שרשמת. בכל הגרפים אין אדום ואין „חריגה“: יום מעל היעד הוא עוד עמודה, באותו צבע.</div>
+ </div>
+</div></section>
+
+<!-- ============ WATER ============ -->
+<section class="band sec" id="water" data-s="water"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in" style="background:var(--wbg);color:var(--wink)">
+  <div class="sb"><span>12:41</span><span>5G 82%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><span class="ib" style="background:color-mix(in srgb,var(--surf) 50%,transparent)">→</span><div class="tt"><b>שתייה</b><span style="color:inherit;opacity:.8">יעד 2.5 ליטר</span></div><div class="bb"><img class="b1" src="data:image/webp;base64,UklGRvoQAABXRUJQVlA4WAoAAAAQAAAA2wAA2wAAQUxQSH0IAAABsIf9nyFJ0jcicm2M1rY9O2fbtta2bdu2bdvGrW1Mz3q3M+L3/f3+yOzqrKyuON9ExARgsv8n+3+yQ53zoQghBB9CEbxz/zA4HwKGHwrv8s/5gOq4Cb/aZI/DjzvxpGP22PinE+YKAFB4l3UuAJhqqbVOuu0dWqcycN/xay07BYDgss0HoFh974cGzcyYYjlkFDOzwft2H18AwWeZC8CYDe5VM41lEq2SFCpFUhlpxnvXHwUEl18BWGDf180kJgrJmg6FZCzF7JW9FwBCZgWHOfefZBYTq9qwMJVm7+0xO5zPqQC/7itmpZBCUrvIVJo981sgZJNzGH+bWSnCqnZbSrPLFkZweeSBrT+1KBRqSyXaW78GfA4FjLrQGClka5Sl2WFTIuRPgZWetFJIbZNqTHbtWITcCfj2gJUkVZXaYkppf18ERd4U+OWgRe1FctBeWRQhZwr8KUlUZQ8opbSXlkLIlwK/FonaI6os7fkF4HMl4FulRGqT0g7loN07A1yeBHz+Q03URtkSZWkXh+ByxGPu1yxqs2yNctD2RMgQF6a41kqyIWmNMul3EPIjYCcr2VSrRZ+b1bvc8JhQRhkJtLRDEDLD+Rkesag6EkiKX4HPi4DdraSqdEb2hEZ7eBrvcsJjwQ9EdLik9Aaj/Q4hL06zqA2wNzTqYzM4lw8e41OS4fUuo/0ZISfOs1JrKSOARr2rcC4XAsZHkSF0JGSy7yDkw/FWsm6ELO18+EzwGPe2Jh1RRT+YDz4PCqxnkR2x97S0NVDkgXPXW9IeZWPRLoXPAo/FP1b2CKUxsYlzwuVAwCZWapfZEElhU5rsJwg54HGRxsYoFUozrFVVNlLaflngMNurJs2RqipdItlEspudy4CA1Ul2hRRVaUKlGxR7ew64HPiLxa4IhVSyCQ6pjYrIBIQc2MfKZlgjFNY2Jw0x2p9zwOMcK7VRoaoqRVRVRZujNlTabhngEO611MyQ1CrbF+2ELJj5RZOudJPSpavh+p7HPO8au8TGVLuhye51yIBFP+5aF0lq88kemwqu/y1daotY4VDdTfbENDmwXGRrSLIibIPYE9PmwNKD2jpSlW2YwmXAop9YDwila8pPv4jQ/+af1BrWsSLdY7RHpveuzzmMea01WiGVJLX7ZLRt4fveVI+btEW1RltBMnHiXHD9DR5XWWqPKkXZFkbbBEWfCziqXUpVUluiF8D3vQ2tbFVbK8lugOt7X1bhyBT1ir7nMO4dk5GFQ5S2C0Kfg8N1VnJEqSUjP5wfvt8FbD2CsFojpdqa8Oj3HitGjggcWpUqZu+vAY/+74p7LfUeKZ1o4os7LYzCZUDANhZ7i6SyY2FpB6IaXN/zmGdAe5rNDr5+zfYTpgBCv4PHqRZ7g1SlSjNqZnLfJrPB9bvgvqipFyikkqp1UlEqSSEpcTCZvfwXONff4N0VltrHao3WUOtJUlmbBs32g+93WD1J61hV1YpqR7U1QqbSfo/Q3+BxmsWeoKqyMnyKsLbU273rd27eAWEviCobUopSSCZ7bjq4/oaArS32Qn0zqhziian7nvNT3W6pJ0RIDoOsIaXudtf34LHMJ8JWaR07I5VCqRNWo10Aj74fsL6VrWLnqipU1ouSqqRSyNKOQeh/LuB0K1slFaVWqMpOVUTrK5ui6H9wboYHLLZIKSSpqpQ6ISlCKqkdRPs+QgbAY6GXLbZIhRStUqiqSlFVUjsTLZeBzwEELPu2pRaRZM3wqZ3YK7PCZQECVptkqU2i3SaT3RFyAQGfn2gl26JkC6KdgoBcLLDiK1a2RkmyCySF0bZEkQ0osNB9ltg64bA4ZLLvIuQDAmY63SyS7eLwpE70owXhMwIeWPsDK1OrSEoHpFBYn+zJ6eByAs5juRvNItshpLLaUafRLoNHZhZw671qFtkt1tdop5SO9kPIDXiHuY762CxJVyhSURXqMEmhDLFGhgABWPzw980kSjOkpKhW13BN0i9kCVwAFtr1CTOTmETYmcQyqtng68MihyM2cW74HAF8AKb/3qkvmplpSjGmlFKMUWhmVt6zz9I/t0SyExlWsrsL5/IE8AHALN/c49qXPrOOZdJ9p667TAEs/ilJYQedV6Idj4B8dSEAwExLfnuNnQ8+/tRTTj5yj01+Pn4uDwCFn/FZSyTZjJIctM2yBoALhcPwQ+Gdc+5ai92J9q2Mcc6HUITgQwjedQbA+SnDoRYp0pzoR4vC54jzofDodOpZRo2dY+755ptv3rnnHDtq5mmndgDwN4sktbFkT04Dlx0uBFTDqKW++suN9jjinGvuePzF1996692BgYGBd99+47UXn37i3uvPP3m/c1WoXYh2ATwy0wcAUy3+sx3OeeitT63bJJVshCRL2xkhMwIw9venP/apVTXFsixjTNJhEpGUUkwxDkbWNkEhmeynueGw6FGvm5mmMqYkrGrnrOrQjQlJ0Y8WgMsKhz++b1aWSYTaUpIcgkMLSZZ2GRxy0mMZWikkhdo2ishQ1SRxPHxmrGJSEW1vhaoq7FhSabY2PPLSYTsxizFRleyA3RKqJKlPMcaoZs//GB656bDSaRPNTGIso7COwg7I4YikMibaMD+5a+NR8MhPD8y3xvnPi1UZ61NKkqQ+CSVVY4xJRK32jedff3fixHffeumJ2y7e9zdLeSAgR70HMPNKf97/iofeorXw05fvOnuvv44fN8uYueeZZ+45Z58OtcEhU13wqE41duWfrLPDYadcess9Dz396ptvvT3w3nuTBia++/pzf3/w9mvPP/7QHdf66RcXn9VjmM6H4JG1zofCo8NiimlnHT127FzzzjvP3HPNMWq6qadw6DQUwTvnvPfeOYdMds6HogjBo1HnQyhC8N455L0b2nvvhsRk/0/2/2T//5soAFZQOCBWCAAAUCwAnQEq3ADcAD5tNpdJJCKiISHReXiADYlnbuF1UQNeOwlW0Bp9L23S53b0T7xz6FfSbf3Hzsc0f/l/bn/jeko9UoCEQ619u7YAPqrxL6SPMn/q//B9R7Oa9Q+wR/M/7L/2OwF+4vsO/rwKSh7WN3rG71jd6xu9Y3esbvWN3rG7wqKZEb0ZXc0uZqJ25R4tPWab1vTYgEwfHFRHpJ9+Vn1hEkZ4D8omCIBOmcWeWypHrsDpDo7Fc1yxNMhrsRP33MMm4SAnTYVN6vm0FQgB2zcP3DL84W/JeL8FFGLxjgDTYKFju9Tz13zA1htEDo3oeHDLbkL/EKJgjai8n8H3QtoEF56hY3Xu4pxmwbjOdkNrhZMfnI3RFFSzo79kBosbrQ5AyEqdPziF77xxje1siJKcoZQ1hT59Pi2YYwEUm+QURAJ0/c5fA/IR5A0502Ab5Ja3ugwOO8HHeDjvBx3g47wcd4OO8HHeDjsgAP7/v5wAAAGF/4KP0VnbifDYe0NfWnUFyfJ/gvj+5mB1T5fcGU8Kh3y1FiLClOzUoSWl5g2T2rq3nz+vBJet9SDxMlNR2W+osm8txA2fNWVHGk+aJgwQDwKTSCS0WbDPl0VCCZ33Bad1iCc+3onuIEpmUqlPQ6GuwYvYHFx7W5thuF19GVMl1ackj9P2ntyEe+Ytm8z7ihBhRCgyHZSIO8sffh+ihO2UY9t3kDqQMmaaFxGgULN/xJCxsviMBJnRsTSsoP/7ifTFSFQiYFj/5Kaax4wglsUE/8Ovv1Hti41nNUm4vNmqKPzIE+kut1w5fF8nf+7mJ3SoQXMGc8F6QikPDGiFSIANRviP8nN/LK634/54hI8RGY4lQ7XT5bO5GE/2v/+VqvKi5JqYJCc2lc0GuHtUnhPDyOEceJQnMOrz/FxbjUTSawIyEYJjs16bp9jfqOlH8qjx8DKhJTw3XAl/wrjr5lkWGLBevLYRoFU22im8+dijPOY9LeMGOUDTRiUXJz9T9zb/hXdMCO0MAJ/C+WVgaCIDt6dOQjTLwTmE2XjgldaqnTDW5jIsW8c6PRkxJxljLTTeED+t0rJFmlXRE4Gn697isegnGeL2IZBEK7ARx/vKTIbpttZ+7gLxgeEmoUOdUROdyZFMZIRbQ85BhH8Qk3NOUvCmM2kbBvZXOz4C1KX57cpPFs7m+ogh0bqbuXPHOF0v6wsVtm4O4+Xr7ubYF7ylTredpPBIucEte/NIaQ15kA3vpOtupScTxbUihX6kqlRGrHAQAb0OpL4MbeYgH2sz5dXdTPpw2HHC5Dnu7dBO3gbB2jKimExg1Hc92di5y7XVFa+LrFnDADGdTEs7/eCje3i1tBbBFkxE66Jte90B2Kls7X44ddGuah7RLKY+TAji3eeH25YH6++qAI67UrWhm3J3+Swy/kPCNfj5mV7F8gP0bIu3CkNd73ZjO6b+IwBCIdeLOiGWq7GCb2zEra5V5K+/61smv4v4YP0DZnjK3lNpLmGdbpNifvngypbE3wuWrHLwu3mBXv3DHSHEJYT5n2endj3nbTf8c4eJoQcsFDeNgjQotq0VGm6mV+ZLobgf2k7g2WppjYlB+4qP0UaniM0shh3VzVDVCH3BeQWRWJHWOEDYl1RWOatGJny5gXYTknsiOVDnyE5biy+jDZliix46/hypFMsnHdUHWy3OvJz6r/t4R+l16olq4KQmpEzfXh3XkFnDmTnJD0b1GIHX9rLK6t1PIpjCTbMn0DfKgu/1BBz0a29ojJwb/VWPh3+mHBNbpmdIBMBln+P5W8/nE+gVZm7CS3ILAuNWb2G+/hrTpTjVQQiLv1np97iKCjYclB9OpoydjFcszQoDVP7o0u6IubfpLszaKR+zb5VUGXRm7ScXxeYPWoCib9Du0R2mwztOYVzQLLSX/srAE8+TnRD/rVkqlTjYg35maKRJGkw+YqSEQFaImkm4a4zdtLoG4RpkpCw31VDcnrvLBTRcjr2XncaWWCx16bUvBQqxPc842SqhG2nVrOdvup+Dug2bqkCCosTrSdutcWE5xIn/l+8VgZcEAXr7I0Wnp4sqBu7HzKm0k81buz1u0IeTHZYzZvm9sr070veigm6C2LV4Jthh2oIdXeZJJ/bq2jU0EEU8HJVkZhIFurdxM6NpudK6TsvJI/PCsLGJkChztKPrGvlATjkjByLyW43bdRHGyUV5WC2tskbY88nOAt2OyDq7c6Z+jHQx562NWD9AoKO/canKJl2lAnohIdvcbD/EQ5vo/Ki27qDosf/OMM99oIQ3aXo/0jSOy8s6HCuMcGFpkS00K5/thnBcX0wK4jsuwXCfOfMjMf/dDqotRe8AAANzCzfKlKwxo72m9cUuSBg/9/j4/tJDYC+rpXLnzfvzHBzx77GsYDGTL4s397Zcq+gl9vnOJQESbyEc3yMdcJWrcog4sjA5vd6ezifl0A117YGz3753IevLWhTFet8PFbcJSmrwp/ZLkCcn2JMuNS0cfOqhcl8sEGuDas9FxZRBHChxRHn1VrZPLhzEzXfyBwRWvwKGMDE3ViX5wBOdCtbW9gwmecqD7abEKNNt2S7t+m3tSr3kmEbq9rT1t0Wu0O8zYu9XwBmzPCg9CVJ0miqRXm/qigbTHlobFk4aAYo5xxM4BXyZxYKnWwqn+y3paYQ+u6Q5Oe8B1X5+14MQVr+u+bMyMgKRzSN6jESk9+5uMT4JQDhm0EIOgGo9ZZ1qPjNXr3emznxv/z2oKE2Lwl5T5YqGiyaf7l0VnFP+F7rH9Q73PuJGdiXq96lalfEDmdcXALtgfARuAAUo45m3uQnqu6UGLcQFPXCgMn+mtAAAAAAAAA==" alt=""></div></div>
+   <div class="st" style="--d:1;height:270px;border-radius:40px;background:var(--surf);position:relative;overflow:hidden;display:grid;place-items:center">
+    <div class="wv" id="wFill" style="height:52%;opacity:.85"></div>
+    <div style="position:relative;text-align:center;color:var(--ink)"><div class="big" style="font-size:60px" id="wV">1.3</div><div class="mut" style="font-size:15px">ליטר מתוך 2.5</div></div></div>
+   <div class="st" style="--d:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"><button class="btn" data-ml="150" style="background:var(--wac);color:#fff;height:56px;border-radius:28px">+150</button><button class="btn" data-ml="250" style="background:var(--wac);color:#fff;height:56px;border-radius:28px">+250</button><button class="btn" data-ml="500" style="background:var(--wac);color:#fff;height:56px;border-radius:28px">+500</button><button class="btn" style="background:transparent;color:var(--wink);border:2px solid var(--wac);height:56px;border-radius:28px" aria-label="כמות אחרת או משקה אחר">עוד</button></div>
+   <div class="card lst st" style="--d:3;padding:2px 14px;color:var(--ink)" id="wList">
+    <div class="li"><span class="sq" style="background:var(--wbg);color:var(--wac)"><i data-i="drop"></i></span><b style="flex:1">מים</b><span class="mut">12:05 · 550</span></div>
+    <div class="li"><span class="sq" style="background:var(--wbg);color:var(--wac)"><i data-i="cup"></i></span><b style="flex:1">קפה</b><span class="mut">10:30 · 250</span></div>
+    <div class="li"><span class="sq" style="background:var(--wbg);color:var(--wac)"><i data-i="drop"></i></span><b style="flex:1">מים</b><span class="mut">08:10 · 500</span></div>
+   </div>
+  </div>
+ </div></div></div>
+ <button class="replay" data-r="water">▶ הפעל שוב</button><p class="try">נסה: +150, +250, +500.</p></div>
+ <div class="notes">
+  <h2>שתייה</h2>
+  <p>נפתח מהאריח בבית: האריח גדל והופך למסך (shared element). כל המסך בצבע של התחום, כך שברור באיזה מקום אתה.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>כותרת:</b> חזרה (48), „שתייה“, יעד, ובועת מים.</li>
+   <li><b>כוס (270, פינות 40):</b> מים שמתמלאים לפי האחוז, ו-„1.3“ (60/800) במרכז.</li>
+   <li><b>שלוש כמויות (56):</b> 150, 250, 500. לחיצה ארוכה פותחת כמות אחרת או משקה עם קלוריות.</li>
+   <li><b>היום:</b> רשימה עם אייקון, שם, שעה וכמות. לחיצה פותחת עריכה.</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>הגעת ליעד</td><td>הכוס מלאה. הבועה קופצת כמו בכל שמירה, ולא מגיבה ליעד (D-104).</td></tr>
+   <tr><td>משקה עם קלוריות</td><td>נרשם גם באוכל. ביום סגור נשאל קודם (D-94).</td></tr></table></div>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>כניסה</td><td>לחיצה על האריח</td><td>האריח מתרחב למסך מלא, 500ms, והתוכן נכנס אחרי 250ms</td></tr>
+   <tr><td>גל</td><td>תמיד</td><td>הגל זז הלוך וחזור, 4s (כבוי ב„פחות תנועה“)</td></tr>
+   <tr><td>הוספה</td><td>כמות</td><td>המים עולים עם קפיץ 1s, המספר סופר, ושורה חדשה נכנסת לראש הרשימה</td></tr>
+   <tr><td>חזרה</td><td>חזרה או החלקה</td><td>מתכווץ חזרה לאריח, עם תצוגה מקדימה (predictive back)</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> הבועה כאן במצב שתייה, כי זה התחום, ולא בגלל הכמות. „עוד“ פותח כמות אחרת או משקה. כדאי לבנות את אותו מבנה (רקע מלא בצבע התחום וגיבור גדול) לכל התחומים, כך שכולם מרגישים משפחה אחת.</div>
+ </div>
+</div></section>
+
+<!-- ============ WEIGHT ============ -->
+<section class="band sec" id="weight" data-s="weight"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>07:42</span><span>5G 97%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><span class="ib">→</span><div class="tt"><b>משקל</b><span>מגמה, לא קפיצות</span></div><div class="bb"><img class="b1" src="data:image/webp;base64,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" alt=""></div></div>
+   <div class="card st" id="kChart" style="--d:1;padding:14px 14px 8px;background:var(--kbg);color:var(--kink);--cbg:var(--kbg);--line:color-mix(in srgb,var(--kink) 14%,transparent);--mut:color-mix(in srgb,var(--kink) 72%,transparent)"></div>
+   <div class="card st" style="--d:2;display:flex;flex-direction:column;gap:8px"><div class="row"><b>הדרך ליעד</b><span class="mut">98.0 ← 85.0</span></div><div style="height:10px;border-radius:10px;background:var(--track);overflow:hidden"><div class="bgx" style="width:42%;height:100%;background:var(--kac);border-radius:10px"></div></div><span class="mut">עברת 42% מהדרך</span></div>
+   <div class="card lst st" style="--d:3;padding:2px 14px"><div class="li"><b style="flex:1">יום ו׳ · 6.11</b><span>92.4</span><span class="mut">ק״ג</span></div><div class="li"><b style="flex:1">יום ד׳ · 4.11</b><span>93.1</span><span class="mut">ק״ג</span></div></div>
+  </div>
+  <div class="navb"><button class="btn" id="kOpen" style="flex:1;height:60px;border-radius:30px;background:var(--brand);color:var(--bg)">שקילה</button></div>
+  <div class="scrim off" id="kScrim"></div>
+  <div class="sheet off" id="kSheet" style="padding-bottom:24px;align-items:stretch">
+   <span class="grab"></span><b style="font-size:22px;font-weight:800">שקילה של הבוקר</b>
+   <div class="row" style="justify-content:center;gap:18px;padding:10px 0"><button class="ib" id="kMinus" style="width:56px;height:56px;font-size:26px;background:var(--surf)">−</button><div style="text-align:center"><span class="big" style="font-size:56px" id="kIn">92.3</span><div class="mut">ק״ג</div></div><button class="ib" id="kPlus" style="width:56px;height:56px;font-size:26px;background:var(--surf)">+</button></div>
+   <button class="btn" id="kSave" style="height:56px;border-radius:28px;background:var(--brand);color:var(--bg);font-size:17px">שמור</button>
+  </div>
+ </div></div></div>
+ <button class="replay" data-r="weight">▶ הפעל שוב</button><p class="try">נסה: לחץ על נקודה בגרף, החלף טווח, ואז „שקילה“ ← שמור.</p></div>
+ <div class="notes">
+  <h2>משקל</h2>
+  <p>המטרה: להסתכל על המגמה ולא על השקילה של היום. המספר הגדול הוא קו המגמה, והשקילות היומיות הן נקודות שקטות.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>גיבור = גרף (ירוק):</b> שורת הקריאה היא הגיבור: „מגמה היום“, „92.6“ (30/800) והשינוי בטווח. מתחת: בורר טווח, וגרף עם ציר בק״ג, קו מגמה ונקודות שקילה שקופות. לחיצה על יום מראה את השקילה ואת המגמה שלו. „⤢“ פותח מסך מלא עם טבלה.</li>
+   <li><b>הדרך ליעד:</b> פס של 10 ו„עברת 42%“. בלי תאריך יעד ובלי תחזית.</li>
+   <li><b>שקילות אחרונות:</b> תאריך ומשקל. לחיצה פותחת עריכה.</li>
+   <li><b>„שקילה“ (60, ברוחב מלא):</b> פותח גיליון עם המספר האחרון, ו-± של 0.1. לחיצה ארוכה ממשיכה לשנות.</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>אין שקילות</td><td>בועת משקל גדולה מעל „שקילה“, ו„השקילה הראשונה פותחת את הגרף“</td></tr>
+   <tr><td>שקילה חריגה (±2 ק״ג)</td><td>נשמרת, ומסומנת „מחוץ למגמה“ בלי להזיז את הקו</td></tr>
+   <tr><td>עלייה במגמה</td><td>צ׳יפ ניטרלי „+0.3 השבוע“, בלי אדום. הבועה לא משתנה.</td></tr></table></div>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>קו</td><td>כניסה</td><td>נמתח מימין לשמאל, 1,200ms. הנקודות קופצות אחריו, 60ms ביניהן.</td></tr>
+   <tr><td>גיליון</td><td>„שקילה“</td><td>עולה מלמטה, קפיץ 500ms</td></tr>
+   <tr><td>שמירה</td><td>„שמור“</td><td>המספר בגיבור סופר לערך החדש, והבועה קופצת פעם אחת. הקפיצה היא על הפעולה, לא על המשקל.</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> זה המסך הכי רגיש בקליל. לכן אין בו אדום, אין שבח על ירידה ואין בועה עצובה. הקפיצה אחרי שמירה זהה בעלייה ובירידה.</div>
+ </div>
+</div></section>
+
+<!-- ============ MOVEMENT ============ -->
+<section class="band sec" id="move" data-s="move"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>12:41</span><span>5G 82%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><span class="ib">→</span><div class="tt"><b>תנועה</b><span>צעדים ואימונים מהשעון</span></div><div class="bb"><img class="b1" src="data:image/webp;base64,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" alt=""></div></div>
+   <div class="card st" style="--d:1;background:var(--sbg);color:var(--sink);display:flex;align-items:center;gap:16px">
+    <div class="ring" id="mR" data-r="58" data-w="14" data-s="136" data-c="var(--sac)" data-p=".78"><div class="c"><div><div class="big" style="font-size:30px" id="mV">6,240</div><div style="font-size:12px;opacity:.8">צעדים</div></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">עוד 1,760 ליעד</b><span style="opacity:.85">הליכה של 15 דקות תסגור את זה</span></div>
+   </div>
+   <div class="card st" style="--d:2;padding:14px 14px 8px" id="mChart"></div>
+   <div class="card lst st" style="--d:3;padding:2px 14px">
+    <div class="li"><span class="sq" style="background:var(--sbg);color:var(--sac)"><i data-i="run"></i></span><div style="flex:1"><b>הליכה מהירה</b><div class="mut">07:20 · 32 דק׳ · מהשעון</div></div></div>
+    <div class="li"><span class="sq" style="background:var(--sbg);color:var(--sac)"><i data-i="bolt"></i></span><div style="flex:1"><b>סט קצר</b><div class="mut">11:05 · 4 דק׳</div></div></div>
+   </div>
+  </div>
+  <div class="navb"><span class="btn" style="flex:1;height:60px;border-radius:30px;background:var(--brand);color:var(--bg)">+ אימון</span></div>
+ </div></div></div>
+ <button class="replay" data-r="move">▶ הפעל שוב</button><p class="try">נסה: גרור על הגרף.</p></div>
+ <div class="notes">
+  <h2>תנועה</h2>
+  <p>צעדים ואימונים במקום אחד. מה שהשעון שולח דרך Health Connect נכנס לבד, ואפשר גם להוסיף ביד (P15: השעון ממלא, לא מחליט).</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>גיבור (ורוד):</b> טבעת צעדים 136, המספר במרכז, ולידה „עוד 1,760 ליעד“ והצעה אחת פשוטה.</li>
+   <li><b>גרף צעדים:</b> אותו רכיב גרף כמו בהתקדמות: טווח, ציר (0 · 4K · 8K · 12K), קו יעד 8,000, ולחיצה על כל יום. „⤢“ פותח מסך מלא.</li>
+   <li><b>אימונים:</b> שם, שעה, משך ומקור („מהשעון“). אף פעם לא „קלוריות שנשרפו“ (D-95).</li>
+   <li><b>„+ אימון“:</b> פותח בחירה של סוג ומשך.</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>שעון לא מחובר</td><td>כרטיס הגדרה „חבר את השעון (דקה)“ (P6)</td></tr>
+   <tr><td>אימון כפול</td><td>מוצג פעם אחת, וסופר פעם אחת (SC-W)</td></tr></table></div>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>טבעת</td><td>כניסה</td><td>מתמלאת 1,100ms, והמספר סופר</td></tr>
+   <tr><td>עמודות</td><td>כניסה</td><td>גדלות מדורג, 55ms ביניהן</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> הצבע הוורוד היה בהיר מדי לטקסט, אז הכהיתי אותו ל-<code>#D9475A</code>. ב„+ אימון“ השם תמיד מופיע לפני המספר.</div>
+ </div>
+</div></section>
+
+<!-- ============ FASTING ============ -->
+<section class="band sec" id="fast" data-s="fast"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span id="fClock">12:41</span><span>5G 82%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><span class="ib">→</span><div class="tt"><b>צום</b><span>16:8 · כל יום</span></div><div class="bb"><img class="b1" src="data:image/webp;base64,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" alt=""></div></div>
+   <div class="card st" style="--d:1;background:var(--fbg);color:var(--fink);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px">
+    <div class="ring" id="sR" data-r="92" data-w="18" data-s="210" data-c="var(--fac)" data-p=".09"><div class="c"><div><div style="font-size:14px;opacity:.85">חלון האכילה פתוח</div><div class="big" style="font-size:44px" id="sT">7:18:42</div><div style="font-size:13px;opacity:.85">עד שהוא נסגר</div></div></div></div>
+    <div class="row" style="width:100%"><div><div style="opacity:.8;font-size:12.5px">נפתח</div><b>12:00</b></div><div style="text-align:left"><div style="opacity:.8;font-size:12.5px">נסגר</div><b>20:00</b></div></div>
+   </div>
+   <div class="card st" style="--d:2"><b>השבוע</b><div style="display:flex;gap:8px;margin-top:10px"><span class="pop" style="--d:0;flex:1;height:36px;border-radius:12px;background:var(--fac)"></span><span class="pop" style="--d:1;flex:1;height:36px;border-radius:12px;background:var(--fac)"></span><span class="pop" style="--d:2;flex:1;height:36px;border-radius:12px;background:var(--fac)"></span><span class="pop" style="--d:3;flex:1;height:36px;border-radius:12px;background:var(--fac);opacity:.35"></span><span class="pop" style="--d:4;flex:1;height:36px;border-radius:12px;background:var(--fac)"></span><span class="pop" style="--d:5;flex:1;height:36px;border-radius:12px;background:var(--fac)"></span><span class="pop" style="--d:6;flex:1;height:36px;border-radius:12px;border:2px dashed var(--fac)"></span></div><div class="mut" style="margin-top:8px">5 צומות מלאים, אחד קצר יותר. זה בסדר.</div></div>
+   <div class="card st" style="--d:3;display:flex;gap:12px;align-items:center"><span class="sq" style="background:var(--fbg);color:var(--fac)"><i data-i="bell"></i></span><div style="flex:1"><b>במסך הנעילה</b><div class="mut">התקדמות הצום מופיעה בהתראה חיה</div></div></div>
+  </div>
+  <div class="navb"><span class="btn" style="flex:1;height:60px;border-radius:30px;background:var(--brand);color:var(--bg)">התחל צום עכשיו</span></div>
+ </div></div></div>
+ <button class="replay" data-r="fast">▶ הפעל שוב</button><p class="try">הטיימר רץ באמת.</p></div>
+ <div class="notes">
+  <h2>צום</h2>
+  <p>מסך אחד לחלון האכילה ולצום. הטבעת היא שעון: כמה עבר וכמה נשאר. אותו עיצוב מופיע בהתראה החיה במסך הנעילה (Android 16).</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>גיבור (סגול, פינות 28):</b> טבעת 210 (עובי 18). במרכז המצב („חלון האכילה פתוח“ או „בצום“), שעון רץ (44/800) ו„עד שהוא נסגר“. מתחת: שעת פתיחה ושעת סגירה.</li>
+   <li><b>השבוע:</b> 7 גלולות. צום מלא מלא, קצר יותר שקוף, והיום מקווקו.</li>
+   <li><b>מסך נעילה:</b> הסבר קצר והפעלה של ההתראה החיה.</li>
+   <li><b>כפתור (60):</b> „התחל צום עכשיו“ או „סיים צום“, לפי המצב.</li>
+  </ul>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>שעון</td><td>כל שנייה</td><td>הספרות מתחלפות בלי קפיצה, ברוחב קבוע</td></tr>
+   <tr><td>טבעת</td><td>כל דקה</td><td>מתקדמת ברכות, 600ms</td></tr>
+   <tr><td>מעבר מצב</td><td>התחלה או סיום</td><td>הטבעת מתרוקנת ומתמלאת בצבע החדש, והבועה מנמנמת או מתעוררת</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> „אחד קצר יותר. זה בסדר.“ הוא דוגמה לשפה: מראה את המציאות בלי ציון. הכפתור הראשי מתחלף לפי המצב, ולכן אף פעם אין שני כפתורים שמתחרים.</div>
+ </div>
+</div></section>
+
+<!-- ============ MORE ============ -->
+<section class="band sec" id="more" data-s="more"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>12:41</span><span>5G 82%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><div class="bb"><img class="b1" src="data:image/webp;base64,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" alt=""></div><div class="tt"><b>עוד</b><span>כל התחומים וההגדרות</span></div></div>
+   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+    <div class="card st" style="--d:1;background:var(--wbg);color:var(--wink);padding:12px;display:flex;flex-direction:column;gap:18px"><i data-i="drop"></i><b>שתייה</b></div>
+    <div class="card st" style="--d:2;background:var(--kbg);color:var(--kink);padding:12px;display:flex;flex-direction:column;gap:18px"><i data-i="scale"></i><b>משקל</b></div>
+    <div class="card st" style="--d:3;background:var(--sbg);color:var(--sink);padding:12px;display:flex;flex-direction:column;gap:18px"><i data-i="run"></i><b>תנועה</b></div>
+    <div class="card st" style="--d:4;background:var(--fbg);color:var(--fink);padding:12px;display:flex;flex-direction:column;gap:18px"><i data-i="clock"></i><b>צום</b></div>
+    <div class="card st" style="--d:5;background:var(--calbg);color:var(--calink);padding:12px;display:flex;flex-direction:column;gap:18px"><i data-i="book"></i><b>האוכל שלי</b></div>
+    <div class="card st" style="--d:6;padding:12px;display:flex;flex-direction:column;gap:18px"><i data-i="spark"></i><b>Claude</b></div>
+   </div>
+   <div class="card lst st" style="--d:7;padding:4px 16px">
+    <div class="li"><span class="sq" style="background:var(--track)"><i data-i="hist"></i></span><b style="flex:1">שינויים</b><span class="mut">‹</span></div>
+    <div class="li"><span class="sq" style="background:var(--track)"><i data-i="undo"></i></span><b style="flex:1">נמחקו לאחרונה</b><span class="mut">‹</span></div>
+    <div class="li"><span class="sq" style="background:var(--track)"><i data-i="gear"></i></span><b style="flex:1">הגדרות</b><span class="mut">‹</span></div>
+    <div class="li"><span class="sq" style="background:var(--track)"><i data-i="shield"></i></span><div style="flex:1"><b>גיבוי</b><div class="mut">גובה היום ב-03:10</div></div><span class="mut">‹</span></div>
+    <div class="li"><span class="sq" style="background:var(--mint);color:#0F3B30"><i data-i="info"></i></span><div style="flex:1"><b>על קליל</b><div class="mut">איך קליל מחשב, המותג</div></div><span class="mut">‹</span></div>
+   </div>
+  </div>
+  <div class="navb"><div class="pill"><span>היום</span><span>אוכל</span><span>התקדמות</span><span class="on">עוד</span></div><span class="fab"><i data-i="plus"></i></span></div>
+ </div></div></div>
+ <button class="replay" data-r="more">▶ הפעל שוב</button></div>
+ <div class="notes">
+  <h2>עוד</h2>
+  <p>כל מה שלא בשלוש הלשוניות. התחומים כאריחים בצבעים שלהם, כדי לזהות אותם מיד, וכל השאר ברשימה אחת.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>אריחים (3×2, מרווח 10, פינות 28):</b> אייקון 22 ושם (16/700), כל אחד בצבע התחום. „התרופה שלי“ מופיע כאריח רק אם המודול פעיל (P13), ובלי בועה.</li>
+   <li><b>רשימה:</b> שינויים, נמחקו לאחרונה, הגדרות, גיבוי (עם מתי גובה) ו„על קליל“ (מנטה).</li>
+  </ul>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>אריחים</td><td>כניסה</td><td>נכנסים מדורג, 60ms ביניהם</td></tr>
+   <tr><td>לחיצה</td><td>אריח</td><td>מתכווץ ל-96% ונפתח למסך התחום (shared element)</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> „גיבוי · גובה היום ב-03:10“ חשוב לשקט הנפשי (אין אובדן נתונים). אם הגיבוי לא רץ יומיים, השורה הופכת לכרטיס כתום עם „גבה עכשיו“.</div>
+ </div>
+</div></section>
+
+<!-- ============ CLOSE DAY ============ -->
+<section class="band sec" id="close" data-s="close"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div style="padding:60px 20px;opacity:.5"><b style="font-size:26px">אוכל</b></div>
+  <div class="scrim"></div>
+  <div class="sheet" style="padding-bottom:24px">
+   <span class="grab"></span>
+   <div class="row" style="justify-content:flex-start;gap:14px"><img class="pop" style="--d:-6;width:72px;height:72px;margin:0" src="data:image/webp;base64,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" alt=""><div><b style="font-size:24px;font-weight:800" id="cT">הכול רשום</b><div class="mut" style="font-size:15px" id="cS">אפשר לסגור את שבת ולנוח.</div></div></div>
+   <div class="card lst" style="padding:2px 14px" id="cList">
+    <div class="li"><b style="flex:1">ארוחת בוקר</b><svg class="ck2" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="var(--mint)"/><path d="M9 15l4 4 8-9" fill="none" stroke="#0F3B30" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="li"><b style="flex:1">ארוחת צהריים</b><svg class="ck2" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="var(--mint)"/><path d="M9 15l4 4 8-9" fill="none" stroke="#0F3B30" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="li"><b style="flex:1">נשנוש · כרגיל</b><svg class="ck2" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="var(--mint)"/><path d="M9 15l4 4 8-9" fill="none" stroke="#0F3B30" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="li"><b style="flex:1">ארוחת ערב</b><svg class="ck2" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="var(--mint)"/><path d="M9 15l4 4 8-9" fill="none" stroke="#0F3B30" stroke-width="3" stroke-linecap="round"/></svg></div>
+   </div>
+   <button class="btn" id="cBtn" style="height:56px;border-radius:28px;background:var(--brand);color:var(--bg);font-size:17px;transition:all .4s">לסגור את היום</button>
+   <span class="btn" style="color:var(--kac)">עוד לא</span>
+  </div>
+ </div></div></div>
+ <button class="replay" data-r="close">▶ הפעל שוב</button><p class="try">נסה: „לסגור את היום“.</p></div>
+ <div class="notes">
+  <h2>סגירת היום</h2>
+  <p>מ-21:00 (P12). לכל ארוחה פתוחה יש תשובה בלחיצה אחת: „כרגיל“, „קלה“ או „לא אכלתי“. כשהכול רשום, מגיע רגע שקט של סיום.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>כותרת:</b> בועת „היום נסגר“ (72) רק כשהכול רשום. „הכול רשום“ (24/800) ומשפט אחד.</li>
+   <li><b>רשימה:</b> הארוחות עם וי. ארוחה פתוחה מציגה שלושה צ׳יפים במקום וי.</li>
+   <li><b>„לסגור את היום“ (56)</b> ו„עוד לא“ כטקסט.</li>
+  </ul>
+  <h3>תנועה</h3>
+  <div class="tw"><table><tr><th>מה</th><th>מתי</th><th>איך</th></tr>
+   <tr><td>וי</td><td>פתיחה</td><td>כל וי מצויר בתורו, 120ms ביניהם</td></tr>
+   <tr><td>בועה</td><td>פתיחה</td><td>קופצת מ-0 עם קפיץ מהיר</td></tr>
+   <tr><td>סגירה</td><td>לחיצה</td><td>הכפתור הופך ל„היום נסגר ✓“ ומתכהה, והגיליון יורד אחרי 900ms</td></tr></table></div>
+  <div class="mine"><b>הערות שלי:</b> אין כאן סכום קלוריות, כדי שהבועה לא תהיה ליד מספר ושהסיום יהיה על המעשה ולא על התוצאה. הסכום כבר מופיע במסך האוכל.</div>
+ </div>
+</div></section>
+
+<!-- ============ EMPTY ============ -->
+<section class="band sec" id="empty" data-s="empty"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>08:12</span><span>5G 97%</span></div>
+  <div class="scr" style="height:100%">
+   <div class="hd"><div class="tt"><b>אוכל</b><span>ראשון · 8.11</span></div><span class="ib"><i data-i="cal"></i></span></div>
+   <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding-bottom:40px">
+    <div class="bb pop" style="--d:-8;width:160px;height:160px;margin:0"><img class="b1" src="data:image/webp;base64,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" alt=""></div>
+    <b class="st" style="--d:2;font-size:24px;font-weight:800">יום חדש, דף נקי</b>
+    <span class="mut st" style="--d:3;font-size:15px;max-width:260px">מה אכלת בבוקר? אפשר לצלם, לחפש, או לחזור על אתמול.</span>
+    <div class="st" style="--d:4;display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px"><span class="btn" style="background:var(--brand);color:var(--bg);height:52px">צלם ארוחה</span><span class="btn" style="background:var(--surf);height:52px">כמו אתמול בבוקר</span></div>
+   </div>
+  </div>
+  <div class="navb"><div class="pill"><span>היום</span><span class="on">אוכל</span><span>התקדמות</span><span>עוד</span></div><span class="fab"><i data-i="plus"></i></span></div>
+ </div></div></div>
+ <button class="replay" data-r="empty">▶ הפעל שוב</button></div>
+ <div class="notes">
+  <h2>יום ריק</h2>
+  <p>אף מסך לא נשאר לבן וריק. כשאין רשומות, הבועה בגדול (160) במצב שמתאים לשעה, משפט אחד, ושתי פעולות.</p>
+  <h3>לפי השעה</h3>
+  <div class="tw"><table><tr><th>שעה</th><th>בועה</th><th>טקסט</th></tr>
+   <tr><td>עד 11:00</td><td>בוקר (שמש)</td><td>„יום חדש, דף נקי“</td></tr>
+   <tr><td>11:00–17:00</td><td>אוכל (קערה)</td><td>„מה אכלת היום?“</td></tr>
+   <tr><td>מ-17:00</td><td>נינוחה</td><td>„עוד לא רשמת היום. אפשר בקירוב“ ו„הערכה גסה“ (P12)</td></tr></table></div>
+  <h3>תנועה</h3>
+  <p>הבועה קופצת פנימה (קפיץ מהיר) ואז מרחפת. הטקסט והכפתורים נכנסים מדורג.</p>
+  <div class="mine"><b>הערות שלי:</b> „כמו אתמול בבוקר“ חוסך את רוב ההקלדה, כי רוב הבקרים דומים. הוא מופיע רק אם אתמול היה משהו בבוקר.</div>
+ </div>
+</div></section>
+
+<!-- ============ CLAUDE ============ -->
+<section class="band sec" id="claude" data-s="claude"><div class="wrap sgrid">
+ <div class="pw"><div class="fr"><div class="ph"><div class="in">
+  <div class="sb"><span>21:40</span><span>5G 41%</span></div>
+  <div class="scr">
+   <div class="hd st" style="--d:0"><div class="bb"><img class="b1" src="data:image/webp;base64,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" alt=""></div><div class="tt"><b>Claude</b><span>מחובר · עודכן ב-21:30</span></div></div>
+   <div class="st" style="--d:1;display:flex;gap:6px"><span class="chip" style="background:var(--brand);color:var(--bg)">הכל</span><span class="chip">סיכומים</span><span class="chip">תיקונים</span><span class="chip">תובנות</span></div>
+   <div class="card" id="clTyping" style="display:flex;align-items:center;gap:10px"><span class="mut">Claude כותב</span><span class="typing"><i></i><i></i><i></i></span></div>
+   <div class="card" id="clMsg" hidden style="flex-direction:column;gap:10px"><div class="row"><b style="font-size:16px">סיכום היום</b><span class="mut">21:30</span></div><div>יום טוב ומסודר. חלבון קרוב ליעד, והערב היה רגוע.</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div style="background:var(--calbg);color:var(--calink);border-radius:16px;padding:8px"><div style="font-size:12px">קלוריות</div><b>1,860</b></div><div style="background:color-mix(in srgb,var(--pro) 16%,var(--surf));border-radius:16px;padding:8px"><div style="font-size:12px">חלבון</div><b style="color:var(--pro)">132 ג׳</b></div><div style="background:var(--wbg);color:var(--wink);border-radius:16px;padding:8px"><div style="font-size:12px">שתייה</div><b>2.4 ל׳</b></div></div></div>
+   <div class="card st" style="--d:3;display:flex;flex-direction:column;gap:8px"><div class="row"><b style="font-size:16px">הצעת תיקון</b><span class="mut">19:12</span></div><div>„פסטה ברוטב“ נראית כמו מנה גדולה. לעדכן ל-650?</div><div style="display:flex;gap:8px"><span class="btn" style="height:44px;background:var(--brand);color:var(--bg)">עדכן</span><span class="btn" style="height:44px;background:var(--track)">השאר</span></div></div>
+  </div>
+  <div class="navb"><div class="pill"><span>היום</span><span>אוכל</span><span>התקדמות</span><span class="on">עוד</span></div><span class="fab"><i data-i="plus"></i></span></div>
+ </div></div></div>
+ <button class="replay" data-r="claude">▶ הפעל שוב</button></div>
+ <div class="notes">
+  <h2>Claude</h2>
+  <p>ההודעות מ-Claude: סיכומים, הצעות תיקון ותובנות. כל הודעה היא כרטיס מסודר עם כותרת, משפט, נתונים בצבעים שלהם, ופעולה אחת לכל היותר.</p>
+  <h3>מלמעלה למטה</h3>
+  <ul>
+   <li><b>כותרת:</b> בועה חושבת, „Claude“ ומצב החיבור.</li>
+   <li><b>מסננים:</b> הכל, סיכומים, תיקונים, תובנות.</li>
+   <li><b>סיכום:</b> 3 תיבות נתונים קטנות בצבעי התחום.</li>
+   <li><b>הצעת תיקון:</b> „עדכן“ ו„השאר“. שום מספר לא נשמר בלי שאישרת (חוק).</li>
+  </ul>
+  <h3>מצבים</h3>
+  <div class="tw"><table><tr><th>מצב</th><th>מה רואים</th></tr>
+   <tr><td>לא מחובר</td><td>בועה חושבת גדולה ו„חבר את Claude (2 דקות)“</td></tr>
+   <tr><td>הודעה ישנה</td><td>„מבוסס על נתונים מ-…“ (basedOn)</td></tr></table></div>
+  <h3>תנועה</h3>
+  <p>הודעה חדשה: שלוש נקודות „כותב“ ואז הכרטיס נכנס עם קפיץ. כרטיסים קיימים לא זזים.</p>
+  <div class="mine"><b>הערות שלי:</b> כאן מותר מספרים ליד הבועה, כי היא בכותרת והמספרים בהודעה, לא בתגובה שלה. זה תואם לכלל: הבועה לא מגיבה למספרים.</div>
+ </div>
+</div></section>
+
+<div class="band" style="border-top:1px solid var(--pline)"><div class="wrap"><p class="lead" style="font-size:14px">אחרי שתאשר: ספק 014 עם הכלל החדש לבועה (לאישורך), טוקנים בקוד, ומשימה לכל מסך, בדיוק לפי הדף הזה. אין שינוי במסד הנתונים או בגיבוי.</p></div></div>
+</div>
+
+<script>
+{
+const I={plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M5 12l5 5 9-10"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',scale:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9a4 4 0 0 1 6 0l-2 3"/>',run:'<circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-3 4 1 3 4 3 1"/>',clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',cup:'<path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2"/>',bolt:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/>',bar:'<path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14"/>',expand:'<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>'};
+document.querySelectorAll('i[data-i]').forEach(e=>{const cls=e.className?` class="${e.className}"`:'';e.outerHTML=`<svg${cls} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[e.dataset.i]||''}</svg>`});
+document.querySelectorAll('.fab svg').forEach(s=>{s.setAttribute('stroke',s.classList.contains('ck')?'#9BE3C3':'#0F3B30');s.setAttribute('stroke-width','2.6');s.setAttribute('width','28');s.setAttribute('height','28')});
+const $=id=>document.getElementById(id);const fmt=n=>Math.round(n).toLocaleString('en-US');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function count(el,from,to,ms,f){if(!el)return;if(reduce){el.textContent=f(to);return}const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=f(from+(to-from)*e);if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st);}
+/* rings */
+document.querySelectorAll('.ring[data-r]').forEach(d=>{const r=+d.dataset.r,w=+d.dataset.w,s=+d.dataset.s,C=2*Math.PI*r;d.style.width=d.style.height=s+'px';d.insertAdjacentHTML('afterbegin',`<svg width="${s}" height="${s}" aria-hidden="true"><circle class="tr" cx="${s/2}" cy="${s/2}" r="${r}" stroke-width="${w}"/><circle class="pr" cx="${s/2}" cy="${s/2}" r="${r}" stroke-width="${w}" stroke="${d.dataset.c}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>`);});
+const setRing=(d,p)=>{const C=2*Math.PI*(+d.dataset.r);d.querySelector('.pr').style.strokeDashoffset=C*(1-Math.max(0,Math.min(1,p)))};
+const emptyRings=sec=>sec.querySelectorAll('.ring[data-r]').forEach(d=>setRing(d,0));
+const fillRings=sec=>sec.querySelectorAll('.ring[data-r]').forEach(d=>setRing(d,+d.dataset.p));
+/* blink for home bubble */
+const hb=$('hBub');(function b(){setTimeout(()=>{hb.classList.add('blink');setTimeout(()=>{hb.classList.remove('blink');b()},140)},2600+Math.random()*2400)})();
+/* ---- per-screen play ---- */
+const H={eat:1130,p:85,c:120,f:40,w:1300};let Hprev=null;const T={cal:1950,p:140,c:200,f:65};
+function hRender(o){setRing($('hCal'),H.eat/T.cal);setRing($('hP'),H.p/T.p);setRing($('hC'),H.c/T.c);setRing($('hF'),H.f/T.f);
+ count($('hLeft'),T.cal-o.eat,T.cal-H.eat,900,v=>fmt(Math.abs(v)));$('hLeftL').textContent=H.eat>T.cal?'קק״ל מעבר ליעד':'קק״ל נשארו';count($('hEat'),o.eat,H.eat,900,fmt);
+ $('hPt').textContent=H.p+'/140 ג׳';$('hCt').textContent=H.c+'/200 ג׳';$('hFt').textContent=H.f+'/65 ג׳';$('hWave').style.height=(18+70*H.w/2500)+'%';count($('hWv'),o.w/1000,H.w/1000,800,v=>v.toFixed(1)+' ל׳');}
+function cheer(){hb.classList.remove('hop');void hb.offsetWidth;hb.classList.add('hop','happy');setTimeout(()=>hb.classList.remove('happy'),1800);}
+function toast(t){$('hToastT').textContent=t;$('hToast').classList.add('show');clearTimeout(window.__ht);window.__ht=setTimeout(()=>$('hToast').classList.remove('show'),6000);}
+$('hUsual').onclick=()=>{Hprev={...H};const o={...H};H.eat+=560;H.p+=45;H.c+=60;H.f+=12;hRender(o);const f=$('hFab');f.classList.add('done');setTimeout(()=>f.classList.remove('done'),1600);cheer();toast('נשמר: חזה עוף ואורז');
+ $('hNs').textContent='נשנוש · 16:30–17:30';$('hNt').textContent='שתית מים בשעה האחרונה?';};
+$('hW250').onclick=e=>{e.stopPropagation();Hprev={...H};const o={...H};H.w+=250;hRender(o);cheer();toast('נוספו 250 מ״ל');};
+$('hUndo').onclick=()=>{if(!Hprev)return;const o={...H};Object.assign(H,Hprev);Hprev=null;hRender(o);$('hToast').classList.remove('show');$('hNs').textContent='צהריים · 12:30–14:00';$('hNt').textContent='מה אכלת בצהריים?';};
+const P={
+ home(){Object.assign(H,{eat:1130,p:85,c:120,f:40,w:1300});hRender({eat:0,p:0,c:0,f:0,w:0});$('hNs').textContent='צהריים · 12:30–14:00';$('hNt').textContent='מה אכלת בצהריים?';},
+ food(){$('fK').textContent='1,130';$('fBtns').hidden=false;$('fLunch').style.borderColor='var(--brand)';$('fNow').textContent='עכשיו';$('fDot').classList.add('now');$('fDot').style.background='var(--brand)';const x=$('fLunch').querySelector('.item');if(x)x.remove();$('fBp').style.flex=85;$('fBc').style.flex=120;$('fBf').style.flex=40;},
+ add(){const q='יוג';$('aQ').textContent='';aRender('');let i=0;const tick=()=>{if(i>q.length)return;$('aQ').textContent=q.slice(0,i);aRender(q.slice(0,i));i++;setTimeout(tick,450)};setTimeout(tick,600);aSel.clear();aTray();},
+ progress(){pTab(0);charts.p.st.sel=null;charts.p.render(true)},
+ water(){W=1300;$('wFill').style.height='0%';setTimeout(()=>{$('wFill').style.height='52%'},50);count($('wV'),0,1.3,900,v=>v.toFixed(1));},
+ weight(){charts.k.st.sel=null;charts.k.render(true)},
+ move(){count($('mV'),0,6240,1100,fmt);charts.m.st.sel=null;charts.m.render(true)},
+ fast(){},more(){},charts(){charts.g=openDetail($('gIn'),'cal',1,{instant:true,sel:26})},
+ close(){document.querySelectorAll('#cList .ck2').forEach((c,i)=>{c.classList.remove('on');setTimeout(()=>c.classList.add('on'),400+i*150)});const b=$('cBtn');b.textContent='לסגור את היום';b.style.opacity=1;$('cT').textContent='הכול רשום';},
+ empty(){},
+ claude(){$('clMsg').hidden=true;$('clTyping').hidden=false;setTimeout(()=>{$('clTyping').hidden=true;const m=$('clMsg');m.hidden=false;m.style.display='flex';m.animate([{opacity:0,transform:'translateY(14px) scale(.98)'},{opacity:1,transform:'none'}],{duration:500,easing:'cubic-bezier(.34,1.3,.64,1)'})},1800);}
+};
+function play(sec){const k=sec.dataset.s;sec.classList.remove('go');emptyRings(sec);void sec.offsetWidth;sec.classList.add('go');try{P[k]&&P[k]()}catch(e){}setTimeout(()=>{if(k!=='home')fillRings(sec)},250);}
+/* food */
+$('fUsual').onclick=()=>{const L=$('fLunch');$('fBtns').hidden=true;L.style.borderColor='transparent';$('fNow').textContent='560';$('fNow').style.background='transparent';$('fNow').style.color='var(--cal)';
+ L.insertAdjacentHTML('beforeend','<div class="item" style="animation:rise .5s cubic-bezier(.34,1.3,.64,1) both"><span class="ph0">ח</span><div style="flex:1"><b>חזה עוף ואורז</b><div class="mut">מנה · 560</div></div><div class="dots"><i style="background:var(--pro)"></i><i style="background:var(--carb)"></i></div></div>');
+ const d=$('fDot');d.classList.remove('now');d.style.background='var(--cal)';count($('fK'),1130,1690,800,fmt);$('fBp').style.flex=130;$('fBc').style.flex=180;$('fBf').style.flex=52;};
+/* add */
+const foods=[{n:'יוגורט 3% עם גרנולה',m:'גביע · 240 · שלך',k:240},{n:'יוגורט יווני 0%',m:'150 ג׳ · 90 · מאגר',k:90},{n:'יוגורט פירות',m:'גביע · 160 · מאגר',k:160},{n:'חזה עוף ואורז',m:'מנה · 560 · שלך',k:560},{n:'סלט טונה',m:'קערה · 380 · שלך',k:380}];
+const aSel=new Set();
+function aRender(q){$('aHead').textContent=q?'תוצאות':'בדרך כלל בצהריים';const list=foods.map((f,i)=>({...f,i})).filter(f=>!q||f.n.startsWith(q)).slice(0,3);
+ $('aList').innerHTML=list.map((f,j)=>{const nm=q?`<u style="text-decoration-color:var(--cal);text-decoration-thickness:2px">${f.n.slice(0,q.length)}</u>${f.n.slice(q.length)}`:f.n;const on=aSel.has(f.i);return `<div class="li" style="animation:rise .35s cubic-bezier(.34,1.3,.64,1) both;animation-delay:${j*50}ms"><span class="ph0">${f.n[0]}</span><div style="flex:1"><b>${nm}</b><div class="mut">${f.m}</div></div><button class="ib" data-a="${f.i}" aria-label="הוסף ${f.n}" style="background:${on?'var(--cal)':'var(--track)'};color:${on?'#fff':'inherit'};transition:all .3s">${on?'✓':'+'}</button></div>`}).join('');}
+$('aList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.a;aSel.has(i)?aSel.delete(i):aSel.add(i);aRender($('aQ').textContent);aTray();const t=$('aTn');t.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:350});});
+function aTray(){const k=[...aSel].reduce((a,i)=>a+foods[i].k,0);$('aTn').textContent=aSel.size===1?'פריט אחד נשמר':aSel.size+' פריטים נשמרו';$('aTk').textContent=fmt(k)+' קק״ל · צהריים';$('aTray').style.transform=aSel.size?'none':'translateY(140%)';}
+/* ===== charts (sample data) ===== */
+const DAY=86400000,TODAY=new Date(2026,10,7),N=365;
+const dAt=i=>new Date(TODAY.getTime()-(N-1-i)*DAY);
+const HM=['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
+const HD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const dm=d=>d.getDate()+'.'+(d.getMonth()+1);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const DATA={cal:[],pro:[],steps:[],w:[],tr:[]};
+for(let i=0;i<N;i++){const dow=dAt(i).getDay(),miss=rnd()<.06;
+ DATA.cal.push(miss?null:Math.round(1870+(rnd()-.5)*420+(dow>=5?110:0)));
+ DATA.pro.push(miss?null:Math.round(122+(rnd()-.5)*46));
+ DATA.steps.push(Math.round(7700+(rnd()-.5)*6600+(dow===6?-1600:0)));
+ const tr=98-5.4*Math.pow(i/(N-1),3.5);DATA.tr.push(Math.round(tr*100)/100);
+ DATA.w.push(rnd()<.25?null:Math.round((tr+(rnd()-.5)*1.1)*10)/10);}
+DATA.cal[N-1]=1130;DATA.pro[N-1]=85;DATA.steps[N-1]=6240;DATA.w[N-1]=null;DATA.w[N-2]=92.4;DATA.w[N-3]=null;DATA.w[N-4]=93.1;
+const RANGES=[{l:'שבוע',d:7},{l:'חודש',d:30},{l:'3 חודשים',d:91,agg:'w'},{l:'שנה',d:365,agg:'m'}];
+const RW=['השבוע','30 יום','3 חודשים','השנה'],RIN=['בשבוע','בחודש','ב-3 חודשים','בשנה'],RSUB=['השבוע','30 הימים האחרונים','3 החודשים האחרונים','השנה האחרונה'];
+const sgn=v=>`<bdi dir="ltr">${v<0?'−':'+'}${Math.abs(v).toFixed(1)}</bdi>`;
+const M={
+ cal:{t:'קלוריות',u:'קק״ל',kind:'bar',col:'var(--cal)',get:i=>DATA.cal[i],target:1950,partial:true,fv:v=>fmt(v),tick:v=>fmt(v),th2:'קק״ל',c2h:'חלבון',c2:p=>p.i!=null&&DATA.pro[p.i]!=null?DATA.pro[p.i]+' ג׳':'—',
+  sub:i=>`יעד 1,950 · חלבון ${DATA.pro[i]} ג׳`,ok:v=>Math.abs(v-1950)<=195,okL:'ימים בטווח היעד'},
+ pro:{t:'חלבון',u:'ג׳',kind:'bar',col:'var(--pro)',get:i=>DATA.pro[i],target:140,partial:true,fv:v=>fmt(v),tick:v=>fmt(v),th2:'ג׳',c2h:'קלוריות',c2:p=>p.i!=null&&DATA.cal[p.i]!=null?fmt(DATA.cal[p.i]):'—',
+  sub:i=>`יעד 140 ג׳ · ${fmt(DATA.cal[i])} קק״ל`,ok:v=>v>=126,okL:'ימים ביעד'},
+ steps:{t:'צעדים',u:'צעדים',kind:'bar',col:'var(--sac)',get:i=>DATA.steps[i],target:8000,partial:true,fv:v=>fmt(v),tick:v=>v?(v/1000)+'K':'0',th2:'צעדים',c2h:'יעד',c2:p=>p.v==null?'—':(p.v>=8000?'✓':''),
+  sub:i=>'יעד 8,000',ok:v=>v>=8000,okL:'ימים מעל היעד'},
+ weight:{t:'משקל',u:'ק״ג',kind:'line',col:'var(--kac)',get:i=>DATA.w[i],fv:v=>v.toFixed(1),th2:'שקילה',c2h:'מגמה',c2:p=>p.t.toFixed(1)}
+};
+function pts(m,r){const md=M[m],R=RANGES[r],out=[];
+ if(md.kind==='line'||!R.agg){for(let i=N-R.d;i<N;i++){const d=dAt(i),k=N-1-i;let lab='';
+   if(R.d===7)lab=k===0?'היום':HD[d.getDay()];else if(R.d===30)lab=k%7===0?(k===0?'היום':dm(d)):'';else if(R.d===91)lab=k%21===0?(k===0?'היום':dm(d)):'';else lab=d.getDate()===15&&(TODAY.getMonth()-d.getMonth()+12)%2===0?HM[d.getMonth()]:'';
+   const part=md.partial&&k===0;
+   out.push({i,v:md.get(i),t:md.kind==='line'?DATA.tr[i]:null,lab,partial:part,title:k===0?(part?'היום, עד עכשיו':'היום'):`יום ${HD[d.getDay()]} · ${dm(d)}`,sub:md.sub&&md.get(i)!=null?(part?'עד עכשיו · ':'')+md.sub(i):''});}
+  return out;}
+ if(R.agg==='w'){for(let g=0;g<13;g++){const s=N-91+7*g,vals=[];for(let i=s;i<s+7;i++){const v=md.get(i);if(v!=null&&!(md.partial&&i===N-1))vals.push(v)}
+   out.push({v:vals.length?Math.round(avg(vals)):null,cnt:vals.length+'/7',lab:(12-g)%3===0?dm(dAt(s)):'',title:`${dm(dAt(s))}–${dm(dAt(s+6))}`,sub:`ממוצע ליום · ${vals.length} מתוך 7 ימים רשומים`});}
+  return out;}
+ for(let mo=11;mo>=0;mo--){const D=new Date(TODAY.getFullYear(),TODAY.getMonth()-mo,1),vals=[];
+  for(let i=0;i<N;i++){const d=dAt(i);if(d.getMonth()===D.getMonth()&&d.getFullYear()===D.getFullYear()){const v=md.get(i);if(v!=null&&!(md.partial&&i===N-1))vals.push(v)}}
+  out.push({v:vals.length?Math.round(avg(vals)):null,cnt:vals.length+' ימים',lab:mo%2===0?HM[D.getMonth()]:'',title:mo===0?`${HM[D.getMonth()]} ${D.getFullYear()} · עד היום`:`${HM[D.getMonth()]} ${D.getFullYear()}`,sub:`ממוצע ליום · ${vals.length} ימים רשומים`});}
+ return out;}
+function summary(m,r){const md=M[m],R=RANGES[r];
+ if(md.kind==='line'){const dl=DATA.tr[N-1]-DATA.tr[N-R.d];return{k:'מגמה היום',v:DATA.tr[N-1],s:`${sgn(dl)} ק״ג ${RIN[r]}`}}
+ const vals=[];for(let i=N-R.d;i<N;i++){const v=md.get(i);if(v!=null&&!(md.partial&&i===N-1))vals.push(v)}
+ return{k:'ממוצע יומי · '+RW[r],v:Math.round(avg(vals)),s:`${dm(dAt(N-R.d))}–${dm(TODAY)} · יעד ${fmt(md.target)}`}}
+const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x))),f=x/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p};
+const svgI=n=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(4)}catch(e){}};
+function mkChart(host,o){
+ const st={m:o.m,r:o.r||0,sel:null};let shown=null,xs=[],P=[];
+ host.innerHTML=`<div class="chh"><div class="ro"><div class="rk"></div><div class="rv"><b></b> <span></span></div><div class="rs"></div></div>${o.big?'':`<button class="ib chx" aria-label="פתח את הגרף במסך מלא">${svgI('expand')}</button>`}</div><div class="rgs" role="group" aria-label="טווח זמן">${RANGES.map((R,j)=>`<button data-r="${j}">${R.l}</button>`).join('')}</div><div class="cw" tabindex="0"></div>`;
+ const cw=host.querySelector('.cw'),ro=host.querySelector('.ro');
+ host.querySelector('.rgs').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.r=+b.dataset.r;st.sel=null;render(true);o.onChange&&o.onChange(st)};
+ const chx=host.querySelector('.chx');if(chx)chx.onclick=()=>o.onOpen&&o.onOpen(st);
+ function render(anim,countUp){const md=M[st.m],R=RANGES[st.r];P=pts(st.m,st.r);const n=P.length;
+  host.querySelectorAll('.rgs button').forEach((b,j)=>{b.classList.toggle('on',j===st.r);b.setAttribute('aria-pressed',j===st.r)});
+  const W=cw.clientWidth||300,H=o.h||170,XB=22,PR=40,PL=4,TOP=10,pw=W-PL-PR,slot=pw/n;
+  xs=P.map((p,k)=>PL+k*slot+slot/2);
+  let lo,hi,step;
+  if(md.kind==='bar'){const vals=P.map(p=>p.v).filter(v=>v!=null);hi=Math.max(...vals,md.target)*1.06;step=nice(hi/3);hi=Math.ceil(hi/step)*step;lo=0}
+  else{const vals=P.flatMap(p=>[p.v,p.t]).filter(v=>v!=null);lo=Math.min(...vals);hi=Math.max(...vals);const sp=Math.max(hi-lo,.8);step=nice(sp/3);lo=Math.floor((lo-sp*.06)/step)*step;hi=Math.ceil((hi+sp*.06)/step)*step}
+  const y=v=>TOP+(H-TOP)*(1-(v-lo)/(hi-lo));const tk=md.tick||(v=>v.toFixed(step<1?1:0));
+  const sm=summary(st.m,st.r);
+  let s=`<svg class="chs${anim?' anim':''}" width="${W}" height="${H+XB}" viewBox="0 0 ${W} ${H+XB}" direction="ltr" role="img" aria-label="${md.t}, ${R.l}. ${sm.k} ${md.fv(sm.v)} ${md.u}. הנתונים המלאים בטבלה במסך המלא.">`;
+  const ty=md.target?y(md.target):-99;
+  for(let v=lo;v<=hi+1e-9;v+=step){const yy=y(v);s+=`<line x1="${PL}" x2="${W-PR+6}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`;
+   if(!(yy>ty-24&&yy<ty+14))s+=`<text x="${W-2}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mut)">${tk(v)}</text>`}
+  if(md.kind==='bar'){const bw=Math.max(2,Math.min(24,slot*.62));
+   P.forEach((p,k)=>{const dim=st.sel!=null&&st.sel!==k;
+    if(p.v==null){s+=`<circle cx="${xs[k]}" cy="${y(0)-3.5}" r="2.5" fill="var(--mut)" opacity="${dim?.3:.6}"/>`;return}
+    const x=xs[k]-bw/2,yy=y(p.v),h=y(0)-yy,r=Math.min(4,bw/2,h);
+    s+=`<path class="bar" style="--dl:${Math.round(k*Math.min(40,300/n))}ms" d="M${x} ${y(0)}V${yy+r}Q${x} ${yy} ${x+r} ${yy}H${x+bw-r}Q${x+bw} ${yy} ${x+bw} ${yy+r}V${y(0)}Z" fill="${md.col}" opacity="${dim?.3:(p.partial?.45:1)}"/>`});
+   s+=`<line x1="${PL}" x2="${W-PR+6}" y1="${ty}" y2="${ty}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5"/><text x="${W-2}" y="${ty-10}" text-anchor="end" font-size="12" fill="var(--mut)">יעד</text><text x="${W-2}" y="${ty+4}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink)">${tk(md.target)}</text>`;}
+  else{if(R.d<=91)P.forEach((p,k)=>{if(p.v!=null)s+=`<circle class="dt" cx="${xs[k]}" cy="${y(p.v)}" r="${n>40?2.4:3.2}" fill="${md.col}" opacity="${st.sel===k?1:.35}"/>`});
+   s+=`<path class="ln" pathLength="1" d="${P.map((p,k)=>(k?'L':'M')+xs[k].toFixed(1)+' '+y(p.t).toFixed(1)).join('')}" fill="none" stroke="${md.col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+   const L=n-1;s+=`<circle class="dt" cx="${xs[L]}" cy="${y(P[L].t)}" r="5" fill="${md.col}" stroke="var(--cbg,var(--surf))" stroke-width="2"/>`;
+   if(st.sel!=null){const p=P[st.sel],x=xs[st.sel];s+=`<line x1="${x}" x2="${x}" y1="${TOP-4}" y2="${H}" stroke="var(--ink)" stroke-opacity=".4"/>`;if(p.v!=null)s+=`<circle cx="${x}" cy="${y(p.v)}" r="4" fill="${md.col}" stroke="var(--cbg,var(--surf))" stroke-width="2"/>`;s+=`<circle cx="${x}" cy="${y(p.t)}" r="6" fill="var(--cbg,var(--surf))" stroke="${md.col}" stroke-width="3"/>`}}
+  P.forEach((p,k)=>{if(!p.lab)return;const edge=xs[k]<16,redge=xs[k]>W-PR-14;s+=`<text x="${edge?PL:redge?W-PR+4:xs[k]}" y="${H+16}" text-anchor="${edge?'start':redge?'end':'middle'}" font-size="12" font-weight="${p.lab==='היום'?700:400}" fill="${st.sel===k||p.lab==='היום'?'var(--ink)':'var(--mut)'}">${p.lab}</text>`});
+  s+='</svg>';cw.innerHTML=s;
+  let rk,val,rs;
+  if(st.sel==null){rk=sm.k;val=sm.v;rs=sm.s}else{const p=P[st.sel];rk=p.title;
+   if(md.kind==='line'){val=p.t;rs=p.v!=null?`שקילה ${p.v.toFixed(1)} · מגמה ביום הזה`:'לא נשקלת ביום הזה · זו המגמה'}
+   else{val=p.v;rs=p.v==null?'לא נרשם · הממוצע מתעלם מהיום הזה':p.sub}}
+  ro.querySelector('.rk').textContent=rk;ro.querySelector('.rs').innerHTML=rs;ro.querySelector('.rv span').textContent=val==null?'':md.u;
+  const b=ro.querySelector('.rv b');if(val==null){b.textContent='—'}else if((countUp||st.sel==null)&&shown!=null&&shown!==val&&!anim){count(b,shown,val,600,md.fv)}else if(anim&&md.kind==='bar'){count(b,0,val,700,md.fv)}else b.textContent=md.fv(val);
+  shown=val;}
+ let down=false,moved=false,startSel=null,sx=0;
+ const pick=e=>{const r=cw.getBoundingClientRect(),x=(e.clientX-r.left)*cw.clientWidth/r.width;let b=0,bd=1e9;xs.forEach((v,k)=>{const d=Math.abs(v-x);if(d<bd){bd=d;b=k}});return b};
+ cw.addEventListener('pointerdown',e=>{down=true;moved=false;sx=e.clientX;startSel=st.sel;try{cw.setPointerCapture(e.pointerId)}catch(_){}const k=pick(e);if(k!==st.sel){st.sel=k;buzz();render(false)}});
+ cw.addEventListener('pointermove',e=>{if(!down)return;if(Math.abs(e.clientX-sx)>4)moved=true;const k=pick(e);if(k!==st.sel){st.sel=k;buzz();render(false)}});
+ cw.addEventListener('pointerup',()=>{if(!down)return;down=false;if(!moved&&startSel!=null&&startSel===st.sel){st.sel=null;render(false)}});
+ cw.addEventListener('pointercancel',()=>{down=false});
+ cw.addEventListener('keydown',e=>{const n=P.length;let k=st.sel==null?n-1:st.sel;
+  if(e.key==='ArrowLeft')k=Math.max(0,k-1);else if(e.key==='ArrowRight')k=Math.min(n-1,k+1);else if(e.key==='Home')k=0;else if(e.key==='End')k=n-1;
+  else if(e.key==='Escape'){st.sel=null;render(false);return}else return;e.preventDefault();st.sel=k;render(false)});
+ const api={st,render,set(m){st.m=m;st.sel=null;shown=null;render(true)}};return api;}
+function extras(d,st){const md=M[st.m],R=RANGES[st.r];d.querySelector('.dsub').textContent=RSUB[st.r];
+ const idx=[];for(let i=N-R.d;i<N;i++)idx.push(i);let tiles;
+ if(md.kind==='bar'){const vals=idx.filter(i=>md.get(i)!=null&&!(md.partial&&i===N-1)).map(md.get);const ok=vals.filter(md.ok).length;
+  tiles=[['ממוצע ליום',fmt(avg(vals))],['הכי נמוך',fmt(Math.min(...vals))],['הכי גבוה',fmt(Math.max(...vals))],[md.okL,`${ok} מתוך ${vals.length}`]]}
+ else{const ws=idx.map(i=>DATA.w[i]).filter(v=>v!=null);tiles=[['מגמה עכשיו',DATA.tr[N-1].toFixed(1)],['שינוי בתקופה',sgn(DATA.tr[N-1]-DATA.tr[N-R.d])],['שקילות',ws.length],['השקילה הנמוכה',Math.min(...ws).toFixed(1)]]}
+ d.querySelector('.sts').innerHTML=tiles.map(([l,v])=>`<div><span class="mut">${l}</span><b>${v}</b></div>`).join('');
+ const mix=d.querySelector('.mix');
+ if(st.m==='cal'){let p=0,c=0,f=0,n=0;idx.forEach(i=>{const v=DATA.cal[i],pr=DATA.pro[i];if(v==null||i===N-1)return;const rest=v-pr*4;p+=pr;c+=rest*.55/4;f+=rest*.45/9;n++});p/=n;c/=n;f/=n;const tot=p*4+c*4+f*9,pp=Math.round(p*400/tot),cp=Math.round(c*400/tot),fp=100-pp-cp;
+  mix.innerHTML=`<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row"><b>חלוקה ממוצעת</b><span class="mut">מתוך הקלוריות</span></div><div class="mixb" role="img" aria-label="חלבון ${pp}%, פחמימות ${cp}%, שומן ${fp}%"><i style="flex:${pp};background:var(--pro)">${pp}%</i><i style="flex:${cp};background:var(--carb)">${cp}%</i><i class="f" style="flex:${fp};background:var(--fat)">${fp}%</i></div><div class="lg"><span><i style="background:var(--pro)"></i>חלבון ${Math.round(p)} ג׳</span><span><i style="background:var(--carb)"></i>פחמימות ${Math.round(c)} ג׳</span><span><i style="background:var(--fat)"></i>שומן ${Math.round(f)} ג׳</span></div></div>`}
+ else mix.innerHTML='';
+ const rows=pts(st.m,st.r).slice().reverse(),cap=31,shownRows=rows.slice(0,cap);const ag=R.agg&&md.kind!=='line';
+ d.querySelector('.tb').innerHTML=`<thead><tr><th>${ag?'תקופה':'יום'}</th><th>${md.th2}</th><th>${ag?'ימים רשומים':md.c2h}</th></tr></thead><tbody>${shownRows.map(p=>`<tr><td>${p.title}</td><td><b>${p.v==null?'—':md.fv(p.v)}</b></td><td class="mut">${ag?p.cnt:md.c2(p)}</td></tr>`).join('')}${rows.length>cap?`<tr><td colspan="3" class="mut">ועוד ${rows.length-cap} ימים</td></tr>`:''}</tbody>`;}
+function openDetail(inEl,m,r,o={}){let d=inEl.querySelector(':scope>.det');if(!d){d=document.createElement('div');d.className='det';inEl.appendChild(d)}
+ d.innerHTML=`<div class="sb"><span>12:41</span><span>5G 82%</span></div><div class="scr" style="padding-bottom:28px"><div class="hd"><button class="ib dback" aria-label="חזרה">→</button><div class="tt"><b>${M[m].t}</b><span class="dsub"></span></div></div><div class="card dch" style="padding:14px 14px 8px"></div><div class="sts"></div><div class="mix"></div><div class="card" style="padding:6px 14px 8px"><b style="display:block;padding:8px 4px 2px;font-size:16px">כל הנתונים</b><table class="tb"></table></div></div>`;
+ d.scrollTop=0;
+ if(o.instant){d.style.transition='none';d.classList.add('open');requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transition=''}))}else{d.style.transition='';requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('open')))}
+ const c=mkChart(d.querySelector('.dch'),{m,r,h:220,big:true,onChange:s=>extras(d,s)});if(o.sel!=null)c.st.sel=o.sel;c.render(true);extras(d,c.st);
+ d.querySelector('.dback').onclick=()=>{d.classList.remove('open');if(o.instant)setTimeout(()=>d.classList.add('open'),1000)};
+ return c;}
+const charts={};
+charts.p=mkChart($('pCard'),{m:'cal',r:0,onOpen:s=>openDetail($('progress').querySelector('.in'),s.m,s.r)});
+charts.k=mkChart($('kChart'),{m:'weight',r:1,onOpen:s=>openDetail($('weight').querySelector('.in'),'weight',s.r)});
+charts.m=mkChart($('mChart'),{m:'steps',r:0,onOpen:s=>openDetail($('move').querySelector('.in'),'steps',s.r)});
+charts.p.render(false);charts.k.render(false);charts.m.render(false);
+charts.g=openDetail($('gIn'),'cal',1,{instant:true,sel:26});
+/* progress tabs */
+const PM=['cal','weight','steps','pro'];
+function pTab(t){const seg=$('pSeg'),bs=[...seg.querySelectorAll('button')],b=bs[t];bs.forEach(x=>x.classList.toggle('on',x===b));const ind=$('pInd'),k=seg.getBoundingClientRect().width/seg.offsetWidth||1;ind.style.right=(seg.getBoundingClientRect().right-b.getBoundingClientRect().right)/k+'px';ind.style.width=b.offsetWidth+'px';
+ if(charts.p.st.m!==PM[t]||!charts.p.__d){charts.p.__d=1;charts.p.set(PM[t])}}
+$('pSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pTab(+b.dataset.t)});
+
+/* water */
+let W=1300;document.querySelectorAll('#water [data-ml]').forEach(b=>b.onclick=()=>{const o=W;W=Math.min(2500,W+(+b.dataset.ml));$('wFill').style.height=Math.min(100,18+70*W/2500)+'%';count($('wV'),o/1000,W/1000,800,v=>v.toFixed(1));
+ const now=new Date(),t=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');$('wList').insertAdjacentHTML('afterbegin',`<div class="li" style="animation:rise .45s cubic-bezier(.34,1.3,.64,1) both"><span class="sq" style="background:var(--wbg);color:var(--wac)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${I.drop}</svg></span><b style="flex:1">מים</b><span class="mut">${t} · ${b.dataset.ml}</span></div>`);});
+/* weight */
+let K=92.3;const kOpen=v=>{$('kSheet').classList.toggle('off',!v);$('kScrim').classList.toggle('off',!v)};
+$('kOpen').onclick=()=>kOpen(true);$('kScrim').onclick=()=>kOpen(false);
+$('kMinus').onclick=()=>{K=Math.round((K-.1)*10)/10;$('kIn').textContent=K.toFixed(1)};$('kPlus').onclick=()=>{K=Math.round((K+.1)*10)/10;$('kIn').textContent=K.toFixed(1)};
+$('kSave').onclick=()=>{kOpen(false);DATA.w[N-1]=K;DATA.tr[N-1]=Math.round((DATA.tr[N-2]+.12*(K-DATA.tr[N-2]))*100)/100;setTimeout(()=>{charts.k.st.sel=null;charts.k.render(false,true)},420)};
+/* fasting live */
+let left=7*3600+18*60+42;setInterval(()=>{left=Math.max(0,left-1);const h=Math.floor(left/3600),m=Math.floor(left%3600/60),s=left%60;$('sT').textContent=`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;},1000);
+/* close day */
+$('cBtn').onclick=()=>{const b=$('cBtn');b.textContent='היום נסגר ✓';b.style.opacity=.85;$('cT').textContent='היום נסגר';$('cS').textContent='לילה טוב. נתראה מחר בבוקר.';};
+/* replay + autoplay on view */
+document.querySelectorAll('.replay').forEach(b=>b.onclick=()=>play($(b.dataset.r)));
+const seen=new WeakSet();const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!seen.has(e.target)){seen.add(e.target);play(e.target)}}),{threshold:.25});
+document.querySelectorAll('.sec').forEach(s=>io.observe(s));
+/* fit + theme */
+const phs=[...document.querySelectorAll('.ph')];
+const fit=()=>document.querySelectorAll('.fr').forEach(f=>f.firstElementChild.style.setProperty('--k',f.clientWidth/390));
+const ro=new ResizeObserver(fit);document.querySelectorAll('.fr').forEach(f=>ro.observe(f));fit();
+setTimeout(()=>pTab(0),100);
+const mq=matchMedia('(prefers-color-scheme: dark)');let mode='auto';
+const apply=()=>{const t=document.documentElement.dataset.theme;const d=mode==='dark'||(mode==='auto'&&(t?t==='dark':mq.matches));phs.forEach(p=>p.classList.toggle('dark',d));};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));apply();});
+mq.addEventListener('change',apply);new MutationObserver(apply).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});apply();
+}
+</script>
