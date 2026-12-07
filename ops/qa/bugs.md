@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-137 A home tile's caption broke inside a word beside its pill („8,0/00“, „Tren/d“) — S3 — status: verified
+Flow: F78 / FR-V20 (shape: edge — narrow tile)  ·  Build: 1.9.4 T667 (golden review, `components_tiles_*`)
+Steps: Today, the 2×2 tiles (Movement „of 8,000“ + „+ Workout“, Weight „Trend 92.6“ + „Weigh in“).
+Expected: the caption keeps whole words; the pill moves under it when both do not fit.
+Actual: the caption shared the row with a 48 dp pill and wrapped mid-word in the space left; a first FlowRow fix then
+clipped the wrapped pill, because a 2×2 row takes its height from intrinsics and FlowRow under-reported its height.
+Fix: `AreaTile`'s caption/pill row is one small layout (`CaptionPillPolicy`): one line while both fit whole, else the
+pill under the caption at the end, with intrinsics by the same rule. Evidence: `T667AreaTileTest` „BUG-137 … never
+breaks inside a word“ red on the 1st layout („of 8,000“ broke at 7) → green; „A-17 eating …“ checks the pill is whole
+inside its tile (red with FlowRow: the 48 dp pill drawn 36 dp high at the tile's edge) → green.
+
 ### BUG-136 At 200 % the hero ring showed „kcal“ — „left“ fell out of the ring — S2 — status: verified
 Flow: F78 / FR-V20 (shape: edge — 200 % font)  ·  Build: 1.9.4 T666 (golden review, `today_lunch_*_200pct`)
 Steps: font size 200 %, Today.  Expected: „820 / kcal left“ whole inside the ring (FR-V02: captions ≥ 12 sp).

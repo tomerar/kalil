@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -38,7 +47,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.AreaRoles
@@ -122,23 +133,94 @@ fun AreaTile(
                         pill()
                     }
                 } else if (bottomCaption != null || action != null) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(Modifier.weight(1f).clearAndSetSemantics {}) { bottomCaption?.let { Caption(it) } }
-                        pill()
-                    }
+                    // BUG-137: beside a pill a caption broke inside its words („8,0/00“). The caption keeps its own
+                    // width; when caption and pill do not fit on one line, the pill moves under it, at the end.
+                    Layout(
+                        content = {
+                            Box(Modifier.clearAndSetSemantics {}) { bottomCaption?.let { Caption(it) } }
+                            Box { pill() }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        measurePolicy = CaptionPillPolicy,
+                    )
                 }
             }
         }
     }
 }
 
+/**
+ * BUG-137: caption at the start and pill at the end on one line while both fit whole; else the caption takes the
+ * width and the pill goes under it, at the end. Intrinsics follow the same rule, so a 2×2 row (IntrinsicSize.Min)
+ * is as tall as its tallest tile and never clips a pill (FlowRow under-reports its height when it wraps).
+ */
+private object CaptionPillPolicy : MeasurePolicy {
+    private val gap = 8.dp
+
+    private fun IntrinsicMeasureScope.oneLine(caption: IntrinsicMeasurable, pillWidth: Int, width: Int): Boolean =
+        pillWidth == 0 || caption.maxIntrinsicWidth(Constraints.Infinity) + gap.roundToPx() + pillWidth <= width
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val (captionM, pillM) = measurables
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val pill = pillM.measure(loose)
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        return if (oneLine(captionM, pill.width, width)) {
+            val caption = captionM.measure(loose.copy(maxWidth = (width - pill.width - gapPx).coerceAtLeast(0)))
+            val height = maxOf(caption.height, pill.height)
+            layout(width, height) {
+                caption.placeRelative(0, (height - caption.height) / 2)
+                pill.placeRelative(width - pill.width, (height - pill.height) / 2)
+            }
+        } else {
+            val caption = captionM.measure(loose)
+            val top = if (caption.height > 0) caption.height + gapPx else 0
+            layout(width, top + pill.height) {
+                caption.placeRelative(0, 0)
+                pill.placeRelative(width - pill.width, top)
+            }
+        }
+    }
+
+    private fun IntrinsicMeasureScope.height(measurables: List<IntrinsicMeasurable>, width: Int): Int {
+        val (caption, pill) = measurables
+        val pillWidth = pill.maxIntrinsicWidth(Constraints.Infinity)
+        val pillHeight = pill.maxIntrinsicHeight(pillWidth)
+        return if (oneLine(caption, pillWidth, width)) {
+            maxOf(caption.maxIntrinsicHeight((width - pillWidth - gap.roundToPx()).coerceAtLeast(0)), pillHeight)
+        } else {
+            val captionHeight = caption.maxIntrinsicHeight(width)
+            (if (captionHeight > 0) captionHeight + gap.roundToPx() else 0) + pillHeight
+        }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) =
+        height(measurables, width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) =
+        height(measurables, width)
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
+        measurables.maxOf { it.minIntrinsicWidth(height) }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
+        measurables.sumOf { it.maxIntrinsicWidth(height) } + gap.roundToPx()
+}
+
+/** Test seam (BUG-137): every caption's text layout, so a test can see where its lines break. Never set in the app. */
+internal val LocalTileCaptionLayout = staticCompositionLocalOf<((String, TextLayoutResult) -> Unit)?> { null }
+
 @Composable
 private fun Caption(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, maxLines = Int.MAX_VALUE)
+    val seam = LocalTileCaptionLayout.current
+    Text(
+        text,
+        modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = Int.MAX_VALUE,
+        onTextLayout = { layout -> seam?.invoke(text, layout) },
+    )
 }
 
 @Composable
@@ -146,6 +228,7 @@ private fun TilePill(pill: AreaPill, roles: AreaRoles, filled: Boolean, stacked:
     Button(
         onClick = pill.onClick,
         shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (filled) roles.button else MaterialTheme.colorScheme.surface,
             contentColor = if (filled) roles.onButton else roles.text,

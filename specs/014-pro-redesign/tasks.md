@@ -102,7 +102,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The medication protein line and chips inside the card.
   - The TalkBack sentence (copy `hero_a11y` / `hero_over_a11y`).
   - The 200 % layout.
-- [ ] **T667 `AreaTile` + `AreaHero`** (Amendments A-10, A-17, A-20, A-21) (FR-V20, V23).
+- [x] **T667 `AreaTile` + `AreaHero`** (Amendments A-10, A-17, A-20, A-21) (FR-V20, V23).
   - Container colours.
   - Each tile's quick action: water = the last drink again („+N“, as the 1.9.3 pill; J16 and `F65HomeBudgetTest` stay green), שקילה, + אימון, התחל/סיים (the fasting tile is new).
   - The wide weight tile when fasting is off.

@@ -94,6 +94,98 @@ class ComponentsScreenshotTest {
         }
     }
 
+    /**
+     * 014 T667 (FR-V20, V23): the area tiles in their container colours with one action each — water's filled „+N“
+     * over the wave, a weight tile with its 7-day line, a tile with words only, a wide tile — and an area hero.
+     */
+    @Test
+    fun `T667 area tiles and the area hero`() = captureMatrix("components_tiles") {
+        Gallery {
+            val area = KalilTheme.area
+            app.kalil.ui.components.AreaTileGrid(
+                2,
+                listOf(
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.water,
+                            "Water",
+                            "1.3 of 2.5 L",
+                            {},
+                            app.kalil.ui.components.AreaPill(app.kalil.ui.components.ltr("+330"), {}),
+                            m,
+                            value = "1.3",
+                            caption = "L of 2.5",
+                            filledAction = true,
+                            backdrop = {
+                                app.kalil.ui.components.WaterWave(
+                                    0.52f,
+                                    area.water.accent.copy(alpha = 0.22f),
+                                    Modifier.matchParentSize(),
+                                )
+                            },
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.movement,
+                            "Movement",
+                            "6,240 of 8,000",
+                            {},
+                            app.kalil.ui.components.AreaPill("+ Workout", {}),
+                            m,
+                            value = "6,240",
+                            caption = "of 8,000",
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.weight,
+                            "Weight",
+                            "Trend 92.6",
+                            {},
+                            app.kalil.ui.components.AreaPill("Weigh in", {}),
+                            m,
+                            caption = "Trend 92.6",
+                            graphic = {
+                                app.kalil.ui.components.TileSparkline(
+                                    listOf(93.4, 93.1, null, 92.9, 92.8, 92.7, 92.6),
+                                    area.weight.accent,
+                                )
+                            },
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.fasting,
+                            "Fasting",
+                            "Until 20:00 · Eating window open",
+                            {},
+                            app.kalil.ui.components.AreaPill("Start", {}),
+                            m,
+                            value = "Until 20:00",
+                            caption = "Eating window open",
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.weight,
+                            "Weight",
+                            "Not weighed in today",
+                            {},
+                            null,
+                            m,
+                            caption = "Not weighed in today",
+                        )
+                    },
+                ),
+            )
+            app.kalil.ui.components.AreaHero(area.water) {
+                Text("1.3", style = KalilTheme.type.display)
+                Text("L of 2.5")
+            }
+        }
+    }
+
     /** 008 T552 (FR-E61, FR-E62): the chip both ways and the 8-week bars — one neutral colour, numbers, no red. */
     @Test
     fun `F44_G2 consistency chip and bars`() = captureMatrix("components_consistency") {

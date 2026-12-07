@@ -1966,3 +1966,21 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     cluster. At 200 % text no height is reserved (every variant grows anyway) and the protein ring sits beside the
     calorie ring while its words fit, else under it. (a) As built. (b) Each variant its own height (the cards move
     when a fast starts). — status: assumed (a), to confirm.
+14. **The fasting tile on a cut-off kitchen (T667, A-17).** A-17 lists Open → „התחל“ and KitchenClosed → „סיים“, but a
+    cut-off kitchen has no fast Kalil can start or end (1.9.3 `FastControls.button` and `FastLog.startEarly`: intermittent
+    plans only), so such a button would do nothing. (a) As built: the tile shows „עד 21:00“ and „המטבח פתוח / סגור“ with
+    no action; „התחל“ while eating and „סיים“ (with the 1.9.3 confirmation) while fasting, as the 1.9.3 card. (b) Give
+    the cut-off a start/end of its own (new behaviour, a later task). — status: assumed (a), to confirm.
+15. **Where the fasting tile goes before the Fasting area (T667 → T691).** T691 builds `FastingDest`; until then the
+    tile opens Settings › „היום שלי“ (where More › צום goes in 1.9.3). (a) As built, T691 points it at `FastingDest`.
+    (b) Open the past fasts sheet meanwhile. — status: assumed (a), to confirm.
+16. **The water and movement tiles' words (T667).** The water tile reads „1.3“ over „ליטר מתוך 2.5“ (copy's `water_of`;
+    `tile_water_of` alone, „מתוך 2.5“, leaves the litres unsaid); the movement tile shows today's steps „6,240“ over
+    „מתוך 8,000“ while steps are on, else the 1.9.3 walking line; TalkBack keeps the 1.9.3 sentences (steps added in
+    front when shown). (a) As built. (b) The mockup's „1.3 ל׳“ with a new unit string. — status: assumed (a), to confirm.
+17. **The fasting tile on another day (T667, A-21).** No action there; it shows that day's fast from the history
+    (length and the D-57 outcome words) or „—“ when none started that day. (a) As built. (b) Hide the tile on other
+    days (the weight tile would then change width). — status: assumed (a), to confirm.
+18. **The water „+N“ haptic (T667, ux §1 says CONFIRM).** One CONFIRM per save (T663); the 1.9.3 pill plays the light
+    `SEGMENT_TICK` and the change bar confirms the save. (a) As built: the tick stays. (b) CONFIRM on the tile.
+    — status: assumed (a), to confirm.
