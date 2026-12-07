@@ -83,7 +83,8 @@ class TodayRound3FixesTest {
         val state by vm.state.collectAsStateWithLifecycle()
         val selection by vm.selection.collectAsStateWithLifecycle()
         KalilTheme {
-            Box {
+            app.kalil.ui.FabFrame {
+                // 014 T664 (D-109): the frame's „+“
                 app.kalil.ui.food.FoodDayScreen(
                     state,
                     onToday = { vm.toToday() },
@@ -227,7 +228,7 @@ class TodayRound3FixesTest {
 
     @Test
     fun `FT3-05 a day ahead has no FAB - Back to today is never covered`() {
-        compose.setContent { FoodWired() } // 011 FR-H05: the FAB lives in Food
+        compose.setContent { FoodWired() } // 014 T664: Food's day rules for the frame's „+“ (D-109)
         compose.onNodeWithContentDescription("Log something").assertExists()
         compose.runOnIdle { rig.vm.nextDay() }
         until { rig.vm.state.value.dayOffset == -1 }

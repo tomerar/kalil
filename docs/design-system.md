@@ -370,7 +370,12 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   Food card's „+ הוסף“; there the next-step button and every card pill are `FilledTonalButton`.
   *Amended in 1.9.4 by D-109: the 64 dp „+“ FAB is part of the frame on all four tabs, Today included (tap = the
   „+“ sheet, long-press = the Claude camera). It belongs to the frame, not the screen; Today's own primary action stays
-  the next-step card, and screen padding keeps every card pill clear of the FAB.*
+  the next-step card, and screen padding keeps every card pill clear of the FAB. As built (T664): `KalilScaffold`
+  draws the „+“ beside the floating pill; each tab hands the frame its capture (`FrameFab`: Today and Food for the day on
+  screen with the FT3-05 / F-D94 / selection hide rules, Progress and More for today through the day-lock ask, A-18);
+  the bottom stack sits below the content (Scaffold measures it), so no screen keeps a FAB lane (Food's footer and
+  snackbar lost theirs). At font scale ≥ 1.5 the „+“ sits above the pill at the end side and the pill takes the whole
+  width, so the selected tab's name stays on one line (BUG-133).*
 - **Motion and theme (material3 ≥ 1.5, design-research).** `MaterialExpressiveTheme` with the Kalil color scheme
   (dynamic color stays off by default) and `MotionScheme.standard()`, never `expressive()`: calm screens don't
   bounce. Shape morphing and wavy indicators are not used for data; the hero ring stays a custom Canvas with

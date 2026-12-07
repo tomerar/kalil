@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-133 At 200 % the selected tab's name wrapped one letter per line — S2 — status: verified
+Flow: F77 E1 (shape: edge — 200 % font)  ·  Build: 1.9.4 T664 (golden review, `change_bar_docked_*_200pct`)
+Steps: font size 200 %, any tab.  Expected: the floating pill shows the selected tab's name on one line, whole; the
+others icon-only (§P).  Actual: the pill shared the row with the 64 dp „+“, the selected tab got about 60 dp and „אוכל“
+wrapped into four one-letter lines (the pill grew tall).
+Fix: at font scale ≥ 1.5 the „+“ sits above the pill (end side) and the pill takes the whole width; only the selected
+tab takes the spare width; tab names never wrap (`maxLines = 1`, `softWrap = false`). Evidence:
+`F77FrameTest` „F77_E1 BUG-133 … en / he“ (native graphics, every tab selected in turn) red on the T664 draft → green.
+
 ### BUG-132 Two privacy tests matched the wall clock and an object hash — S4 (test harness) — status: verified
 Flow: F68 SC-W3, F49 G2 (shape: edge — timing)  ·  Build: 1.9.3 T652 (gate after the version bump, step C)
 Steps: run `T627SleepPrivacyTest` at 05:10 UTC, and `F49ProteinLowIntakeTest` F49_G2 when the semantics config's hash

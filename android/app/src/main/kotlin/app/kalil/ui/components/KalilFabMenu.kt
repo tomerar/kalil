@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * 002 FR-D01 wrapper whose API mirrors material3 1.5's FloatingActionButtonMenu (expanded state + items):
- * camera on tap; long-press or the TalkBack action "More ways to log" opens Favorite · Barcode · Text ·
- * Water · Weight · Workout. Swaps to the material3 component when 1.5 is stable (T249).
+ * 002 FR-D01 wrapper whose API mirrors material3 1.5's FloatingActionButtonMenu (expanded state + items). Tap opens
+ * the „+“ sheet with every way to log ([items], the `captureActions` order); long-press or the TalkBack action
+ * "Snap a meal" runs [onPrimary] (Claude). 014 T664: drawn by the frame ([KalilScaffold]) on all four tabs (D-109).
  */
 @Composable
 fun KalilFabMenu(

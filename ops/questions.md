@@ -1940,3 +1940,7 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    (From Today the ring opens it in 1, A-15.) (a) Add a fourth „עוד“ row, „איך נקבע היעד“ → `ChartFullDest(CALORIES,
    section = TARGET)` (A-15), on every topic: 1 tap (2 to „איך זה מחושב?“). (b) Accept 2 from the Progress tab (1 from
    Today). — status: assumed (a), to confirm.
+8. **The „+“ on Progress and More while Food shows another day (T664, A-18).** The day is shared (`SelectedDay`): if he
+   leaves Food on yesterday and opens Progress or More, the „+“ there captures for **today** (A-18), and Food's
+   „+“ still captures for the day it shows. (a) As built: Progress and More always mean today (a closed today asks
+   first, D-94). (b) Follow the day Food shows. — status: assumed (a), to confirm.

@@ -212,7 +212,8 @@
  {
   "release": "1.9.4",
   "task": "T664",
-  "status": "todo"
+  "status": "done",
+  "evidence": "KalilScaffold frame: floating pill + 64dp FAB on all four tabs via FrameFab slots (D-109, A-18, A-22); F77FrameTest 10; BUG-133 fixed; 32 goldens; full verify 2556/0 failed/1 skipped"
  },
  {
   "release": "1.9.4",

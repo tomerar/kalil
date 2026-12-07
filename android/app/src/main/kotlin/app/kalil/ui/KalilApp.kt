@@ -2,17 +2,12 @@ package app.kalil.ui
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -123,7 +118,6 @@ fun KalilApp(
     val moreVm: app.kalil.ui.more.MoreViewModel = hiltViewModel()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
 
     val appSnackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     // D-52: food is recognised in the Claude app. The first time, the 3 steps; then Claude opens at once (T353).
@@ -399,59 +393,39 @@ fun KalilApp(
             day = changesDay,
         )
     }
-    Scaffold(
-        snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
-        bottomBar = {
-            androidx.compose.foundation.layout.Column {
-                // 011 T609: the add flow has its own tray (line 2 = its last change); the bar waits until it ends.
-                if (!inOnboarding && destination?.hasRoute(AddFoodDest::class) != true) {
-                    app.kalil.ui.changes.ChangeBarHost(
-                        changeBar,
-                        onOpenChanges = { openChanges(null, null) },
-                        onOpenRow = openChangedRow,
-                    )
-                }
-                if (showBottomBar) {
-                    // 011 T612 (FR-H10): Today · Food · Progress · More; Claude's unread mark sits on More.
-                    val moreUi by moreVm.ui.collectAsStateWithLifecycle()
-                    androidx.compose.material3.ShortNavigationBar {
-                        TopLevelDestination.entries.forEach { top ->
-                            val selected = destination?.hasRoute(top.route::class) == true
-                            val badge = top == TopLevelDestination.MORE && claudeVisible && moreUi.claudeUnread
-                            val unreadCd = stringResource(app.kalil.R.string.nav_more_unread_cd)
-                            androidx.compose.material3.ShortNavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(top.route) {
-                                        popUpToToday(save = true)
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = {
-                                    androidx.compose.material3.BadgedBox(
-                                        badge = { if (badge) androidx.compose.material3.Badge() },
-                                    ) {
-                                        Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null)
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(top.label),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                modifier = if (badge) {
-                                    Modifier.semantics { contentDescription = unreadCd }
-                                } else {
-                                    Modifier
-                                },
-                            )
-                        }
-                    }
-                }
+    // 014 T664 (A-18): on Progress and More the „+“ logs for today (the app's capture, no day).
+    val frameCapture: (CaptureMethod, MealSlot?) -> Unit = { method, slot ->
+        navController.capture(method, slot, openClaude, pasteFromClaude)
+    }
+    val frameCraving: () -> Unit = { claudeFood.record(app.kalil.core.claude.LoopEventType.CRAVING_OPEN) }
+    // 014 T664 (FR-V10, FR-V11, D-105, D-109): the frame — the floating pill and the „+“ on the four tabs, the change
+    // bar above them (and alone elsewhere, but not in the add flow, where the tray takes its place). The frame holds
+    // the shared-transition scope, so the FAB → Review transform reaches the „+“ in the frame.
+    val selectedTab = TopLevelDestination.entries.firstOrNull { destination?.hasRoute(it.route::class) == true }
+    val moreUi by moreVm.ui.collectAsStateWithLifecycle()
+    app.kalil.ui.components.KalilScaffold(
+        selected = selectedTab,
+        onSelect = { top ->
+            navController.navigate(top.route) {
+                popUpToToday(save = true)
+                launchSingleTop = true
+                restoreState = true
             }
+        },
+        moreUnread = claudeVisible && moreUi.claudeUnread,
+        snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
+        // 011 T609: the add flow has its own tray (line 2 = its last change); the bar waits until it ends.
+        changeBar = if (!inOnboarding && destination?.hasRoute(AddFoodDest::class) != true) {
+            {
+                app.kalil.ui.changes.ChangeBarHost(
+                    changeBar,
+                    onOpenChanges = { openChanges(null, null) },
+                    onOpenRow = openChangedRow,
+                    floating = selectedTab != null,
+                )
+            }
+        } else {
+            null
         },
     ) { padding ->
         val reduced = app.kalil.ui.theme.rememberReduceMotion()
@@ -467,9 +441,8 @@ fun KalilApp(
         fun Reached(step: OnboardingStep) = androidx.compose.runtime.LaunchedEffect(Unit) {
             progress.reached(path, step)
         }
-        androidx.compose.animation.SharedTransitionLayout {
+        run {
             androidx.compose.runtime.CompositionLocalProvider(
-                app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
                 app.kalil.ui.components.LocalPasteHint provides pasteHint,
                 app.kalil.ui.changes.LocalUndoAction provides undoAction,
@@ -740,6 +713,7 @@ fun KalilApp(
                         app.kalil.ui.more.MoreRoute(claudeVisible = claudeVisible, onOpen = { item ->
                             navController.openMoreItem(item) { openChanges(null, null) }
                         })
+                        TodayFab(TopLevelDestination.MORE, frameCapture, frameCraving, coachClaude)
                     }
                     composable<ProgressRoute> {
                         ProvideNavScope {
@@ -748,6 +722,7 @@ fun KalilApp(
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
                                 onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
                             )
+                            TodayFab(TopLevelDestination.PROGRESS, frameCapture, frameCraving, coachClaude)
                         }
                     }
                     composable<app.kalil.ui.navigation.StoryDest> { entry ->
@@ -900,6 +875,37 @@ fun KalilApp(
             }
         }
     }
+}
+
+/**
+ * 014 T664 (FR-V11, D-109, A-18): the „+“ of Progress and More — it captures for today, through today's state (an
+ * activity-scoped [app.kalil.ui.today.TodayViewModel]), so a closed today asks first (D-94); the craving sheet and the
+ * break-fast question are Food's ([app.kalil.ui.food.rememberFoodCapture]). Water, weight and a workout open their
+ * areas.
+ */
+@Composable
+private fun TodayFab(
+    tab: TopLevelDestination,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onCravingOpen: () -> Unit,
+    onOpenCoach: () -> Unit,
+) {
+    val vm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
+        viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
+        key = "frame_fab",
+    )
+    val state by vm.state.collectAsStateWithLifecycle()
+    val today = app.kalil.ui.food.todayState(state)
+    val food = app.kalil.ui.food.rememberFoodCapture(vm, onCapture, onCravingOpen, onOpenCoach)
+    val capture = app.kalil.ui.food.rememberDayCapture(
+        today,
+        food.capture,
+        { method, slot, _ -> food.capture(method, slot) },
+        { _, slot -> food.capture(CaptureMethod.MANUAL, slot) },
+        onToday = {},
+        onOpenWater = { onCapture(CaptureMethod.WATER, null) },
+    )
+    app.kalil.ui.components.FrameFab(tab, capture.takeIf { !state.loading })
 }
 
 /** A new answer always gets a fresh review: one already open is replaced (the newest block wins, T351). */

@@ -549,6 +549,13 @@ fun TodayScreen(
         onToday,
         onOpenWater,
     )
+    // 014 T664 (FR-V11, D-109, amends 011 FR-H05): the frame's „+“ captures for the day shown, with Food's hide rules —
+    // none on a day ahead (FT3-05) or a closed day (F-D94). It belongs to the frame; Today's own primary action stays
+    // the next-step card.
+    app.kalil.ui.components.FrameFab(
+        app.kalil.ui.navigation.TopLevelDestination.TODAY,
+        capture.takeIf { !ahead && !state.dayComplete },
+    )
     // FT3-03: an earlier day's tile logs onto that day (with Undo), as its "More drinks" does; a day ahead's goes to
     // today (its card says so).
     val addWater: (Int) -> Unit = when {
@@ -608,7 +615,7 @@ fun TodayScreen(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             LazyColumn(
-                // ux §2.1 item 8: room for the change bar and the bottom bar; home has no FAB (FR-H05).
+                // 014 FR-V10: the frame keeps its bottom stack (nav, „+“, change bar) below the list.
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(BENTO_GAP), // design-system v2 §E (DR-B07)
             ) {
@@ -1591,12 +1598,11 @@ internal fun DayFooter(
     state: TodayUiState,
     onCloseDay: () -> Unit,
     onReopen: () -> Unit,
-    /** 013 review DS-3 (BUG-128): Food's FAB sits at the bottom end — the footer keeps out of its lane. */
-    fabLane: Boolean = false,
 ) {
     // 008 FR-E04, FR-E09: the switch became a door — open → „לסגור את היום“ (the sheet); closed → its state + reopen.
     androidx.compose.foundation.layout.Column(
-        Modifier.padding(start = 16.dp, end = if (fabLane) FAB_LANE else 16.dp, top = 8.dp, bottom = 96.dp),
+        // 014 T664 (FR-V10): the frame keeps the bottom stack (nav, „+“, change bar) out of the list: no FAB lane.
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
     ) {
         val closed = state.dayState
         if (closed == null) {
@@ -1627,9 +1633,6 @@ internal fun DayFooter(
 }
 
 internal const val WATER_STEP_ML = 250
-
-/** DS-3: the capture FAB (64 dp) with its 16 dp margin on both sides — the footer's end padding beside it. */
-private val FAB_LANE = 96.dp
 
 /** FT2-04: from this font scale the meal-move answers stack. */
 private const val LARGE_FONT = 1.5f

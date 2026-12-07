@@ -1,21 +1,21 @@
 package app.kalil.ui.food
 
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.CaptureMethod
-import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.today.DeleteAllDialog
 import app.kalil.ui.today.MoveCopyDialog
 import app.kalil.ui.today.MoveCopyRequest
@@ -24,8 +24,8 @@ import app.kalil.ui.today.SelectionBottomBar
 import app.kalil.ui.today.SelectionTopBar
 import app.kalil.ui.today.TodayEntryActions
 import app.kalil.ui.today.TodayUiState
-import app.kalil.ui.today.captureActions
 import app.kalil.ui.today.targetDays
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /*
@@ -130,23 +130,77 @@ internal fun selectedItemCount(state: TodayUiState, selection: Set<String>): Int
         if (e.id in selection) e.itemCount else e.items.count { it.id in selection }
     }.coerceAtLeast(selection.size)
 
-/** The "+" FAB: tap = the add sheet, long-press = Claude (D-52, D-68); not on a day ahead (FT3-05). */
+/**
+ * 014 T664 (A-18): the „+“ of Progress and More is for today — today's state when the shared view model shows today
+ * (so a closed today asks first, D-94), else that state moved to today with no day state (the writer still asks).
+ */
+internal fun todayState(state: TodayUiState): TodayUiState =
+    if (state.dayOffset == 0) state else state.copy(dayOffset = 0, dayState = null)
+
+/** A tab's food capture: [capture] for the „+“ and the sheets, [openCraving] for „בא לי לנשנש“ from a chip. */
+class FoodCapture(val capture: (CaptureMethod, MealSlot?) -> Unit, val openCraving: () -> Unit)
+
+/**
+ * How Food (and, through the frame's „+“, Progress and More — 014 T664, A-18) turn a capture into its screen: the
+ * sheet's „בא לי לנשנש“ opens the craving flow (as on 1.8 Today); food inside a fast asks first (US4 #5); water,
+ * weight and a workout open their areas with no break-fast question. Draws the craving sheet and the question.
+ */
 @Composable
-fun BoxScope.CaptureFab(capture: (CaptureMethod, MealSlot?) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    // 007 FR-M17 (A-22): „הדבק“'s highlight is recomputed each time the sheet opens (window focused).
-    val pasteHint = app.kalil.ui.components.LocalPasteHint.current
-    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(expanded, focused) { if (expanded && focused) pasteHint.refresh() }
-    app.kalil.ui.components.KalilFabMenu(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        onPrimary = { capture(CaptureMethod.CLAUDE, null) },
-        items = captureActions(capture, pasteHint.highlighted),
-        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            .kalilShared(app.kalil.ui.navigation.SharedKeys.CAPTURE), // FAB → Review container transform
+fun rememberFoodCapture(
+    viewModel: app.kalil.ui.today.TodayViewModel,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onCravingOpen: () -> Unit,
+    onOpenCoach: () -> Unit,
+): FoodCapture {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var snackSheet by rememberSaveable { mutableStateOf(false) }
+    var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
+    LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
+    // F1-36a
+    var pendingCapture by rememberSaveable(stateSaver = app.kalil.ui.today.PendingCaptureSaver) {
+        mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
+    }
+    val scope = rememberCoroutineScope()
+    if (snackSheet) {
+        CravingSheet(
+            viewModel,
+            state.energy.remainingKcal,
+            snacks,
+            onClose = { snackSheet = false },
+            onLogOther = { onCapture(CaptureMethod.FAVORITE, MealSlot.SNACK) },
+            onAskCoach = onOpenCoach,
+        )
+    }
+    pendingCapture?.let { (method, slot) ->
+        app.kalil.ui.today.BreakFastDialog(
+            onConfirm = {
+                pendingCapture = null
+                onCapture(method, slot)
+            },
+            onDismiss = { pendingCapture = null },
+        )
+    }
+    val openCraving = {
+        onCravingOpen()
+        snackSheet = true
+    }
+    return FoodCapture(
+        capture = { method, slot ->
+            when (method) {
+                CaptureMethod.SNACK -> openCraving()
+                in AREA_CAPTURES -> onCapture(method, slot) // never a break-fast question
+                // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
+                else -> scope.launch {
+                    if (viewModel.shouldConfirmBreakFast()) pendingCapture = method to slot else onCapture(method, slot)
+                }
+            }
+        },
+        openCraving = openCraving,
     )
 }
+
+/** Captures that are not food: they open their area, with no break-fast question. */
+private val AREA_CAPTURES = setOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)
 
 /**
  * 003 review H2 / re-audit R-01 / T408: where a capture lands for the day on screen. On an earlier day food goes to

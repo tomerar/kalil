@@ -414,7 +414,8 @@ class TodayRig(dir: File) {
                 app.kalil.ui.changes.LocalUndoAction provides app.kalil.ui.changes.rememberUndoAction(bar),
             ) {
                 androidx.compose.foundation.layout.Column {
-                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    // 014 T664 (D-109): the „+“ is the frame's — hosted the way the app's frame hosts it.
+                    app.kalil.ui.FabFrame(androidx.compose.ui.Modifier.weight(1f)) {
                         app.kalil.ui.food.FoodDayScreen(
                             state,
                             onPreviousDay = { vm.previousDay() },

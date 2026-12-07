@@ -30,8 +30,10 @@ class OcclusionTest {
     private fun check(hebrew: Boolean, scale: Float) {
         RuntimeEnvironment.setQualifiers("+" + if (hebrew) "iw" else "en")
         RuntimeEnvironment.setFontScale(scale)
-        // 011 T611 (FR-H05): the FAB lives in Food only (home has none).
-        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
+        // 014 T664 (D-109): the FAB is the frame's — Food in the real frame (pill, „+“, measured padding).
+        compose.setContent {
+            KalilTheme { app.kalil.ui.InFrame { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
+        }
         compose.waitForIdle()
         val nodes = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().all()
         val root = nodes.first().boundsInRoot
@@ -68,7 +70,9 @@ class OcclusionTest {
      */
     private fun footerClearOfFab(hebrew: Boolean) {
         RuntimeEnvironment.setQualifiers("+" + if (hebrew) "iw" else "en")
-        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.emptyDay) } }
+        compose.setContent {
+            KalilTheme { app.kalil.ui.InFrame { app.kalil.ui.food.FoodDayScreen(TodaySamples.emptyDay) } }
+        }
         compose.waitForIdle()
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val fab = compose.onNode(

@@ -103,14 +103,15 @@ fun CaptureFab(
             }
         }
     }
+    // 014 FR-V11 (design-system §R): 64 dp, corner 22, `primaryContainer` (mint in „קליל“).
     Surface(
-        shape = app.kalil.ui.theme.KalilShapeScale.large,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = app.kalil.ui.theme.KalilShapeScale.fab,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shadowElevation = 3.dp,
         modifier = modifier
             .size(64.dp)
-            .clip(app.kalil.ui.theme.KalilShapeScale.large)
+            .clip(app.kalil.ui.theme.KalilShapeScale.fab)
             .semantics {
                 role = Role.Button
                 contentDescription = openLabel

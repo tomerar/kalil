@@ -30,7 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -114,14 +113,7 @@ fun FoodDayRoute(
     val snapNow = app.kalil.ui.closeday.rememberSnapNow(viewModel::snapNow)
     var calendarSheet by rememberSaveable { mutableStateOf(false) }
     var closeDaySheet by rememberSaveable { mutableStateOf<String?>(null) }
-    var snackSheet by rememberSaveable { mutableStateOf(false) }
-    var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
-    LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
-    // F1-36a
-    var pendingCapture by rememberSaveable(stateSaver = app.kalil.ui.today.PendingCaptureSaver) {
-        mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
-    }
-    val scope = rememberCoroutineScope()
+    val food = rememberFoodCapture(viewModel, onCapture, onCravingOpen, onOpenCoach)
     FoodDayScreen(
         state = state,
         onPreviousDay = viewModel::previousDay,
@@ -129,18 +121,7 @@ fun FoodDayRoute(
         onToday = viewModel::toToday,
         onOpenChanges = { onOpenChanges(state.day) },
         onOpenCalendar = { calendarSheet = true },
-        onCapture = { method, slot ->
-            if (method == CaptureMethod.SNACK) { // the sheet's „בא לי לנשנש“: the craving flow, as on 1.8 Today
-                onCravingOpen()
-                snackSheet = true
-                return@FoodDayScreen
-            }
-            if (method in AREA_CAPTURES) return@FoodDayScreen onCapture(method, slot) // never a break-fast question
-            // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
-            scope.launch {
-                if (viewModel.shouldConfirmBreakFast()) pendingCapture = method to slot else onCapture(method, slot)
-            }
-        },
+        onCapture = food.capture,
         onCaptureOnDay = onCaptureOnDay,
         onAddToDay = onAddToDay,
         onOpenEntry = { e -> if (e.needsReview) onOpenReview(e.id) else editor.open(e.id) },
@@ -148,10 +129,7 @@ fun FoodDayRoute(
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCloseDay = { closeDaySheet = state.day },
         onReopenDay = viewModel::reopenDay,
-        onCraving = {
-            onCravingOpen()
-            snackSheet = true
-        },
+        onCraving = food.openCraving,
         entryActions = remember(viewModel, snapNow) { viewModel.entryActions(snapNow::launch) },
         usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
         selection = selection,
@@ -162,25 +140,6 @@ fun FoodDayRoute(
         snackbar = snackbar,
     )
     if (calendarSheet) app.kalil.ui.diary.PastDaysRoute(onDismiss = { calendarSheet = false })
-    if (snackSheet) {
-        CravingSheet(
-            viewModel,
-            state.energy.remainingKcal,
-            snacks,
-            onClose = { snackSheet = false },
-            onLogOther = { onCapture(CaptureMethod.FAVORITE, MealSlot.SNACK) },
-            onAskCoach = onOpenCoach,
-        )
-    }
-    pendingCapture?.let { (method, slot) ->
-        app.kalil.ui.today.BreakFastDialog(
-            onConfirm = {
-                pendingCapture = null
-                onCapture(method, slot)
-            },
-            onDismiss = { pendingCapture = null },
-        )
-    }
     closeDaySheet?.let { day ->
         app.kalil.ui.closeday.CloseDayRoute(
             day,
@@ -324,10 +283,10 @@ fun FoodDayScreen(
                 item(key = "totals") { DayTotals(state) }
                 // D-94: a closed day says so once, on top (the locked line); the footer is for closing.
                 if (!ahead && !locked) {
-                    item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay, fabLane = !selecting) }
+                    item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay) }
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)) { data ->
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { data ->
                 if (data.visuals is QuickSnackVisuals) {
                     QuickSnackbar(
                         data,
@@ -336,13 +295,15 @@ fun FoodDayScreen(
                     androidx.compose.material3.Snackbar(data)
                 }
             }
-            if (selecting) {
-                SelectionBars(sel, state, selection, allSelected, entryActions)
-            } else if (!ahead && !locked) {
-                CaptureFab(capture) // FR-H05: the only FAB in the app; long-press = Claude (D-68, D-71)
-            }
+            if (selecting) SelectionBars(sel, state, selection, allSelected, entryActions)
         }
     }
+    // 014 T664 (FR-V11, D-109): the frame's „+“ captures for the day on screen; none on a day ahead (FT3-05), a closed
+    // day (F-D94) or while selecting. Long-press = Claude (D-68, D-71).
+    app.kalil.ui.components.FrameFab(
+        app.kalil.ui.navigation.TopLevelDestination.FOOD,
+        capture.takeIf { !selecting && !ahead && !locked },
+    )
 }
 
 /**
@@ -507,6 +468,3 @@ private fun DayTotals(state: TodayUiState) {
 private const val HEADER_ITEMS = 2
 private const val SWIPE_PX = 120f
 const val DAY_HEADER_TAG = "food_day_header"
-
-/** Captures that are not food: they open their area, with no break-fast question. */
-private val AREA_CAPTURES = setOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)

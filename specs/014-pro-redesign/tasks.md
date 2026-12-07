@@ -69,7 +69,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - Backup: **no new rule.** More reuses `BackupAge.stale` (24 h) and Today's `backupBroken` (spec FR-V24).
   - `FastWeek`: 7 pills from `FastHistory`: FULL, SHORT, ACTIVE, NONE.
   - The time bands live in `BubbleMood` (T665).
-- [ ] **T664 `KalilScaffold` + FAB** (Amendments A-10, A-18, A-22) (FR-V10, V11; D-109).
+- [x] **T664 `KalilScaffold` + FAB** (Amendments A-10, A-18, A-22) (FR-V10, V11; D-109).
   - **The nav:** the floating pill, in theme colours. It **never hides** on a tab; it is absent in the add flow (`AddFoodDest`). At font scale ≥ 1.5, unselected items show their icon only. The Claude dot sits on „עוד“ (`nav_more_unread_cd`).
   - **The FAB (64 dp, `primaryContainer`)** moves from Food (`FoodSelection.kt`) into the scaffold, on the four tabs:
     - tap = the restyled `KalilFabMenu` sheet, in the `captureActions` order (Snap in Claude/Paste, Add food, Barcode, Manual, Craving, Drinks, Weight, Workout);

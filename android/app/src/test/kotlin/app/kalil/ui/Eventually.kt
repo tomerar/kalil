@@ -42,8 +42,8 @@ fun eventuallyIdle(what: () -> Any? = { null }, timeoutMs: Long = 10_000, check:
 }
 
 /**
- * 011 T611 (FR-H05): the "+" FAB („Log something“) lives in Food only — an app test that logs through it opens the
- * Food tab first (the +1 tap SC-H4 allows for the tab).
+ * 011 T611: an app test that logs through the "+" FAB („Log something“) on Food opens the Food tab first (the +1 tap
+ * SC-H4 allows for the tab). 014 T664 (D-109): the FAB is the frame's on all four tabs; on Food it logs for Food's day.
  */
 fun ComposeTestRule.toFoodTab() {
     val tab = androidx.compose.ui.test.hasText("Food") and androidx.compose.ui.test.isSelectable()
