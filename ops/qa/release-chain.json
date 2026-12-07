@@ -165,7 +165,7 @@
   "release": "1.9.3",
   "task": "T651 reviews",
   "status": "done",
-  "evidence": "fresh review R-1…R-14 (10aa2a0), ponytail PT-1…PT-11 + design DS-1…DS-24 (6c9668d); BUG-112…131; questions #31–#38; double gate pending"
+  "evidence": "fresh review R-1…R-14 (10aa2a0), ponytail PT-1…PT-11 + design DS-1…DS-24 (6c9668d); BUG-112…131; questions #31–#38; double gate green twice: core 1020, app 2523 (1 skipped), buildSrc 25, 964/964"
  },
  {
   "release": "1.9.3",

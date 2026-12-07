@@ -3859,3 +3859,7 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   (outline), Food (footer lane, „בהמשך היום“ colour), About (copy, moods), safety (copy, rows), home card, Claude feed
   (empty state, isolated hours), Weight empty, setup profile he („3–5“), photo sheet (12 dp gap), new public splash;
   each group looked at. No schema/backup change; SC-C1 goldens untouched.
+- T651 double gate after part B (66fc990; `clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks`, buildSrc test, `:app:verifyRoborazziDebug :app:assembleDebug`, qa_coverage): run 1 and run 2 both
+  green — core 1020 / 0 failed, app 2523 / 0 failed (1 skipped, as before), buildSrc 25 / 0, Roborazzi verify clean
+  (run 2's verify reused run 1's identical inputs: up-to-date), APK built, QA coverage 964/964.
