@@ -1016,15 +1016,14 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.8.0</string>
+    <string name="whats_new_version" translatable="false">1.9.3</string>
     <string-array name="whats_new_items">
-        <item>Walking this week: minutes of brisk walking from your steps (and the walks and runs you log), with a weekly goal that grows step by step. In Progress › Workouts and in the Movement area.</item>
+        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
+        <item>Kalil has a new face, and now explains how it calculates.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <string-array name="whats_new_items_med">
-        <item>Medication support: a card on Today for your dose as prescribed, reminders that show nothing on the lock screen, and “How are you feeling?” in two taps.</item>
-        <item>Summary for your visit: 4 to 12 weeks of weight, eating, water, walking and side effects — as text or a PDF. Kalil sends nothing; you choose who to share it with.</item>
-    </string-array>
+    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <string-array name="whats_new_items_med" />
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
     <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>

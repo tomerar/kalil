@@ -291,14 +291,17 @@ class TodayRound2FixesTest {
 
     // ---- FT2-07 / FT2-10 / FT2-11 ---------------------------------------------------------------------------------
 
+    // 013 FR-B09 (T649): the notes now describe 1.9.3 — one line, no medication line; the gating and the scrolling list
+    // are unchanged (the 1.8.0 items these tests pinned are gone with the release they described).
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
-    fun `FT2-07 What's new lists the 1_8_0 items - the module's only while it is on - and its list scrolls`() {
-        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(1)
-        assertThat(res().getStringArray(R.array.whats_new_items_med)).hasLength(2)
+    fun `FT2-07 What's new lists the release's items - the module's only while it is on - and its list scrolls`() {
+        assertThat(res().getStringArray(R.array.whats_new_items))
+            .asList().containsExactly("לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב.")
+        assertThat(res().getStringArray(R.array.whats_new_items_med)).isEmpty()
         compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}, moduleOn = true) } }
         compose.onNode(androidx.compose.ui.test.hasScrollAction()).assertExists()
-        val last = res().getStringArray(R.array.whats_new_items_med).last()
+        val last = res().getStringArray(R.array.whats_new_items).last()
         compose.onNode(androidx.compose.ui.test.hasScrollAction())
             .performScrollToNode(hasText("• $last"))
         compose.onNodeWithText("• $last").assertIsDisplayed()
@@ -306,11 +309,12 @@ class TodayRound2FixesTest {
 
     @Test
     fun `FT2-07 English has the same items, and nothing about the module while it is off (P13)`() {
-        assertThat(res().getStringArray(R.array.whats_new_items)).hasLength(1)
-        assertThat(res().getStringArray(R.array.whats_new_items).first()).startsWith("Walking this week")
-        assertThat(res().getStringArray(R.array.whats_new_items_med)).hasLength(2)
+        assertThat(res().getStringArray(R.array.whats_new_items))
+            .asList().containsExactly("Kalil has a new face, and now explains how it calculates.")
+        assertThat(res().getStringArray(R.array.whats_new_items_med)).isEmpty()
+        assertThat(res().getString(R.string.whats_new_version)).isEqualTo("1.9.3")
         compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}) } }
-        compose.onNodeWithText("Walking this week", substring = true).assertExists()
+        compose.onNodeWithText("Kalil has a new face", substring = true).assertExists()
         compose.onNodeWithText("Medication", substring = true).assertDoesNotExist()
         compose.onNodeWithText("visit", substring = true).assertDoesNotExist()
     }

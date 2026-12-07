@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +82,7 @@ fun AreaCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Surface(shape = RoundedCornerShape(12.dp), color = tint.copy(alpha = ICON_TILE_ALPHA)) {
+                    Surface(shape = app.kalil.ui.theme.ChipShape, color = tint.copy(alpha = ICON_TILE_ALPHA)) {
                         Icon(icon, null, tint = tint, modifier = Modifier.padding(8.dp))
                     }
                 }

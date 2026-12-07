@@ -75,7 +75,7 @@
   - „איך קליל מחשב“ shows the user's own numbers through existing `:core` results, with a „למה?“ expander and a source per section.
   - Three „איך זה מחושב?“ links.
   - SC-C3: the constants test against `docs/nutrition-method.md`.
-- [ ] **T649 What's new + consistency pass** (FR-B09, B08).
+- [x] **T649 What's new + consistency pass** (FR-B09, B08).
   - One line in `WhatsNew`.
   - Audit every screen against the tokens; fix only differences.
   - Retire the D-65 files to `docs/brand/archive/`.

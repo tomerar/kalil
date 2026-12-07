@@ -246,7 +246,7 @@ logged". `CopyLintTest` bans the retired badges („ממתין לניתוח“, 
 The aperture mark (six rounded cream/mint blades, coral centre, brand-green background) is the only brand symbol:
 launcher icon, themed (monochrome) icon, every notification's small icon and the quick-settings tile. No text inside it,
 no gradients or shadows. Alpha/benchmark builds use the same mark on slate `#3E4C47` and the label "קליל (אלפא)".
-Spec, colours and the generator: `docs/brand/README.md`.
+Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.3, 013 T649).
 
 ### O. Optional modules and medication support (P13, 009)
 - **P13 Optional by default (D-78).** A module is off on a fresh install and after an update, and **invisible while
@@ -406,6 +406,8 @@ Spec, colours and the generator: `docs/brand/README.md`.
 - **Wordmark and tagline:** „קליל“ / "Kalil" in Rubik ExtraBold. The tagline „קליל. ושבע.“ appears only on the welcome, onboarding and About.
 - **`KalilBubble(kind, size)`:** sizes are SMALL 40 dp (area header, at the title's start), MEDIUM 72 dp (sheets, cards) and LARGE 160 dp (empty states, onboarding, recovery). The idle float is ±2 % over 3 s, with a soft pulse for GLOW. Nothing moves under reduce-motion, off-screen or in the background. It is decorative unless it carries a state.
 - **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; on Today's home cards; on medication screens or notifications; twice on one screen; with a sad or angry face.
+- **The one exception (A-22):** About › „על המותג“ shows the eight moods (WELCOME, MORNING, NICE_JOB, NUDGE, OOPS, CLOSED, GLOW, SLEEPY) in one static row — no float, no pulse, decorative, no number on that page.
+- **About (013 FR-I01):** „מה זה קליל“ carries WELCOME LARGE with the wordmark and tagline; „איך קליל מחשב“ has no bubble (his numbers). The „איך זה מחושב?“ links are 48 dp text buttons, never icons.
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
@@ -552,7 +554,7 @@ black) for comfortable night use; OLED "true black" is an optional toggle.
 | `TrendChart` | Weight daily points + trend line (Vico), range chips 2W/1M/3M/All. In code: `WeightChart` inside `ui/progress/ProgressScreen.kt` |
 | `StreakChip` | Flame + count + freeze indicator |
 | `CaptureFab` | Expressive FAB: tap = the labelled logging sheet, 8 rows since 1.6.0 (Snap in Claude \| Paste as one split row `ClaudeSplitRow`, Add food, Barcode, Manual entry, I want a snack, Water, Weight, Workout); long-press = Snap in Claude (D-52) |
-| `EmptyState` | Friendly illustration-free empty states with one clear action |
+| `EmptyState` | Friendly empty states with one clear action; since 1.9.3 an optional LARGE bubble (`bubble: BubbleKind?`, §Q, A-35) |
 
 ### 9. Voice & copy (English default, Hebrew)
 

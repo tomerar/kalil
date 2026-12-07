@@ -1,4 +1,7 @@
-# Kalil brand mark (D-65, 2026-11-12)
+# Kalil brand mark (D-65, 2026-11-12) — retired in 1.9.3
+
+**Archived (013 T649, D-99):** the Kalil bubble replaced this mark (`docs/brand/bubble/`, design-system §Q). These
+files are kept for history only; no app resource uses them.
 
 ![preview](kalil-mark-preview.png)
 

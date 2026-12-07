@@ -3797,3 +3797,12 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   (4+4); re-recorded `more*` (row label, 16) and `settings_goal_safety` (both A-15 buttons, 6) — all looked at.
   Note: the first runs failed with "Unable to load Robolectric native runtime" / corrupt test metadata — the disk was
   full (178 MB free); freed the Gradle build cache (11 GB), stale Robolectric extracts and build reports.
+- T649 What's new + consistency pass (FR-B08/B09, A-22, A-35): `whats_new_version` 1.9.3 with one line (en „Kalil has a
+  new face, and now explains how it calculates.“ / he „לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב.“), the
+  1.9 medication line array emptied. Expectations changed per FR-B09 (one line for 1.9.3): `TodayRound2FixesTest` FT2-07
+  ×2 and `F46FirstTimeTest` F46_U1. Token audit (no Color literals, no raw sp): `AreaCard` 12 dp → `ChipShape`,
+  `StoryScreen` 28 dp → `HeroShape`; the About footer no longer doubles the 16 dp screen margin (`AboutSection(modifier)`);
+  the rest matched. D-65 aperture files → `docs/brand/archive/` (`git mv`, „retired“ note), README header, design-system
+  §N/§Q/Part B §8 (A-35), decisions D-65 updated; no app resource of the old mark remains. Gate: ktlintCheck, detekt,
+  `:core:test` 1016/1016, `:app:verifyRoborazziDebug` (full `testDebugUnitTest`) 2471 (0 failed, 1 skipped; F23_B1 green;
+  no golden diff after the token fixes), `:app:lintDebug` 0 errors — BUILD SUCCESSFUL.

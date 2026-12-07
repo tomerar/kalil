@@ -152,8 +152,8 @@
  {
   "release": "1.9.3",
   "task": "T649 what's new + consistency",
-  "status": "todo",
-  "evidence": ""
+  "status": "done",
+  "evidence": "WhatsNew 1.9.3 one line; tokens ChipShape/HeroShape + About margin; D-65 archived; gate green core 1016 app 2471/0 failed, verify no diffs, lint 0 errors"
  },
  {
   "release": "1.9.3",

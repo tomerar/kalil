@@ -92,7 +92,9 @@ fun AboutRoute(
     val calc by viewModel.calc.collectAsStateWithLifecycle()
     // A-6: page 1 ends with the existing About content unchanged
     // (version, What's new, crash share, credits, diagnostics).
-    AboutScreen(page, calc, section, actions) { app.kalil.ui.settings.AboutSection() }
+    AboutScreen(page, calc, section, actions) {
+        app.kalil.ui.settings.AboutSection(Modifier.padding(vertical = 8.dp))
+    }
 }
 
 /**

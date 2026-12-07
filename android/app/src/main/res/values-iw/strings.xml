@@ -1025,13 +1025,12 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <item>הליכה השבוע: דקות של הליכה נמרצת מהצעדים שלך (ומההליכות והריצות שרשמת), עם יעד שבועי שעולה בהדרגה. בהתקדמות › אימונים ובאזור „תנועה“.</item>
+        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
+        <item>לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <string-array name="whats_new_items_med">
-        <item>ליווי טיפול תרופתי: כרטיס ב„היום“ למנה כפי שנרשמה, תזכורות שלא מראות כלום במסך הנעילה, ו„איך אתה מרגיש?“ בשתי הקשות.</item>
-        <item>סיכום לביקור: 4 עד 12 שבועות של משקל, אכילה, מים, הליכה ותופעות — כטקסט או PDF. קליל לא שולח כלום; אתה בוחר עם מי לשתף.</item>
-    </string-array>
+    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <string-array name="whats_new_items_med" />
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
     <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>

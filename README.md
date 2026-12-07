@@ -1,4 +1,4 @@
-# <img src="docs/brand/kalil-mark.svg" width="40" alt=""> Kalil
+# <img src="docs/brand/bubble/chatgpt/icon-foreground.png" width="40" alt=""> Kalil
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Download](https://img.shields.io/badge/download-latest%20release-2e7d5b)](https://github.com/tomerar/kalil/releases/latest)
