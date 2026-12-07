@@ -3818,3 +3818,7 @@ Branch `012-watch-and-finish` from main 6ade5b0. State: `ops/qa/release-chain.js
   name (bodies unchanged; six names shortened for the 120-column limit). SC-B1…B5 / SC-C1…C4 → tests and the owner's
   definition of done in `ops/qa/report-1.9.3.md`. APK (SC-B5): beta-channel release build 21,736,720 bytes =
   +500,524 vs 1.9.2-beta.116 (≤ 1,500,000). No bug (BUG-112 stays free). Recommendation: ship to T651.
+- T650 double gate (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`; buildSrc tests;
+  `:app:verifyRoborazziDebug :app:assembleDebug`; `qa_coverage.py --check`), two consecutive runs at ee90719, both fully
+  green: run 1 — `:core` 1018/0, app 2487 (0 failed, 1 skipped), buildSrc 25/0, lint clean, Roborazzi verified (no golden
+  diff), APK built, coverage 964/964; run 2 — identical counts, all green. No flaky test under load.
