@@ -39,8 +39,14 @@ class StringParityTest {
             rawTexts(dir).forEach { (key, text) ->
                 val holders = placeholders(text)
                 if (holders.isEmpty()) return@forEach
-                val args = holders.sortedBy { it.substringBefore('$').drop(1).toIntOrNull() ?: 0 }
-                    .map<String, Any> { if (it.last() == 'd') 1 else "x" }.toTypedArray()
+                // Positional: a Hebrew "two" form may skip %2$d („שני פריטים“, 014 A-13) — the app still passes it.
+                val byIndex = holders.associateBy { it.substringBefore('$').drop(1).toIntOrNull() ?: 0 }
+                val args = if (byIndex.keys.all { it > 0 }) {
+                    (1..byIndex.keys.max()).map<Int, Any> { i -> if (byIndex[i]?.last() == 'd') 1 else "x" }
+                } else {
+                    holders.sortedBy { it.substringBefore('$').drop(1).toIntOrNull() ?: 0 }
+                        .map<String, Any> { if (it.last() == 'd') 1 else "x" }
+                }.toTypedArray()
                 runCatching { String.format(java.util.Locale.ROOT, text.replace("\\'", "'"), *args) }
                     .onFailure { failures += "$dir/$key: ${it.message}" }
             }

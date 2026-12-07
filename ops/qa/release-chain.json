@@ -272,7 +272,8 @@
  {
   "release": "1.9.4",
   "task": "T674",
-  "status": "todo"
+  "status": "done",
+  "evidence": "Add as a sheet, way tiles, snap-later chip (BUG-089 closed), floating tray; T674AddSheetTest 7; 40 goldens; 2703 tests green after StringParity fix"
  },
  {
   "release": "1.9.4",
