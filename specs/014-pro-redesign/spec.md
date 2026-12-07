@@ -167,7 +167,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
   - on medication routes;
   - on any sheet or card showing the medication low-intake line (009 FR-RX23), including close-day;
   - when an empty state or an in-card bubble (Claude reading, a life mode) is on screen, because there is one bubble per screen.
-- **Supersedes 013 #7 / A-3 from 1.9.4** (no bubble on the Food, Weight and Progress headers; a MEDIUM empty Food day). D-104 is the owner's later, explicit choice for the redesign ("on every screen"). Asked once more in the 2026-12-07 round. T665 amends `T645BubblePlacementTest` rows 10, 14, 16 and 19 (and any other row a 1.9.4 header changes), with D-104 named in each.
+- **Supersedes 013 #7 / A-3 from 1.9.4** (no bubble on the Food, Weight and Progress headers; a MEDIUM empty Food day). D-104 is the owner's later, explicit choice for the redesign ("on every screen"). Confirmed by the owner 2026-12-07 (#6). T665 amends `T645BubblePlacementTest` rows 10, 14, 16 and 19 (and any other row a 1.9.4 header changes), with D-104 named in each.
 
 ### FR-V13 The bubble reacts to actions and time, never to values (D-104, amends D-100)
 - **On the four tabs, the time band picks the bubble.** It uses the logical day start (`dayStartHour`, default 4) and the close-day time:
@@ -389,7 +389,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
   1. the hero's „+ הוסף“: „כאן מוסיפים אוכל להיום“;
   2. the „אוכל“ item in the floating nav: „כאן עורכים, מוחקים ומזיזים“;
   3. a demo change bar above the pill: „כל שינוי אפשר לבטל מכאן“. **It writes nothing and adds no journal row.**
-- **When:** „מה זז“ keeps its 1.9.0 visibility (A-16: data from before 1.9). The walk is also offered once from What's new 1.9.4 („להראות לך איפה הכל?“), which is assumed, to confirm (owner round 2026-12-07).
+- **When:** „מה זז“ keeps its 1.9.0 visibility (A-16: data from before 1.9). The walk is also offered once from What's new 1.9.4 („להראות לך איפה הכל?“), confirmed by the owner 2026-12-07 (#8).
 - **Accessibility:** TalkBack reads each step and moves focus to its anchor; reduce motion = no movement, the cards just appear; „סיום“ or back ends the walk at any step.
 
 ---
@@ -569,7 +569,12 @@ The v4 mockup is binding for look and feel. In these points this text wins. The 
 
 ### 2026-12-07 (owner, after 1.9.3 merged)
 - **D12-01 / FR-H73:** the card → area shared element and the 011 §11 walk go into 1.9.4 → FR-V50 and the new FR-V51 (T692).
-- 013 #7 / A-3 were confirmed for 1.9.3 as built. For 1.9.4, D-104 (a bubble in every header) supersedes them; the builder still asks once (below, #6).
+- 013 #7 / A-3 were confirmed for 1.9.3 as built. For 1.9.4, D-104 (a bubble in every header) supersedes them; the owner confirmed that on 2026-12-07 (#6).
+
+### 2026-12-07 (owner, after the pre-build check; multiple choice, all the recommended option)
+- **#6 The header bubble:** on every header, Food, Weight and Progress included (D-104 over 013 #7 / A-3). Confirmed.
+- **#7 Today's header controls:** ‹ ›, 📅 and ⋮ stay in the header. Confirmed.
+- **#8 The walk:** offered once to everyone from What's new 1.9.4. Confirmed.
 
 ### Assumed, to confirm (T660 logs these in `ops/questions.md`; the builder asks at the end)
 1. ~~Chart direction~~: confirmed 2026-12-06 (above).
@@ -577,6 +582,6 @@ The v4 mockup is binding for look and feel. In these points this text wins. The 
 3. **Progress topics:** קלוריות · משקל · צעדים · חלבון (D-107).
 4. **The "near target" band** for calories is ±10 % of the day's target.
 5. **The year range** is the last 12 months. Older days live in the full view's table, Food's 📅 list and „כל השקילות“.
-6. **The header bubble on Food, Weight and Progress** (D-104) replaces 013 #7's "no bubble there", with the 24 dp gaps.
-7. **Today's header controls:** ‹ › in the subtitle row, 📅 and ⋮ (the avatar menu + settings + the rings legend).
-8. **The „הראה לי“ walk** is offered once from What's new 1.9.4 to everyone, not only to pre-1.9 data.
+6. ~~Header bubble~~: confirmed 2026-12-07 (above).
+7. ~~Today's header controls~~: confirmed 2026-12-07 (above).
+8. ~~The walk~~: confirmed 2026-12-07 (above).
