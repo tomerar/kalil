@@ -54,10 +54,6 @@ data class SizeRow(
 /** 008 FR-E60: one live entry's logical day and time. */
 data class DayTime(val logicalDay: String, val loggedAt: Long)
 
-/**
- * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
- * inputs), every live entry, and whether he marked the day complete.
- */
 /** 014 T670: one day's confirmed macro grams; [missing] = items with kcal and no macros (A-32). */
 data class DayMacrosRow(
     val logicalDay: String,
@@ -67,6 +63,10 @@ data class DayMacrosRow(
     val missing: Int,
 )
 
+/**
+ * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
+ * inputs), every live entry, and whether he marked the day complete.
+ */
 data class DayTotalsRow(
     val logicalDay: String,
     val kcal: Double,

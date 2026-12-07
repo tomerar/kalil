@@ -728,7 +728,8 @@ fun KalilApp(
                             TodayFab(TopLevelDestination.PROGRESS, frameCapture, frameCraving, coachClaude)
                         }
                     }
-                    // 014 T670 (plan §3.4): the full view enters from the end side, spatial default; reduce motion → fade.
+                    // 014 T670 (plan §3.4): the full view enters from the end side, spatial default;
+                    // reduce motion → fade.
                     composable<app.kalil.ui.navigation.ChartFullDest>(
                         enterTransition = {
                             if (reduced) {

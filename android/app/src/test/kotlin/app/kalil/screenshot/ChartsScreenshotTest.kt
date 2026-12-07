@@ -63,7 +63,7 @@ class ChartsScreenshotTest {
         captureMatrix("chart_weight_month_large", big) { chart(ChartTopic.WEIGHT, ChartRange.MONTH) }
     }
 
-    /** 014 T670 (FR-G07, plan §3.4): the full view — chart, tiles, the macro split, how the target is set, the table. */
+    /** 014 T670 (FR-G07, plan §3.4): the full view — chart, tiles, the macro split, the target, the table. */
     @Test
     fun fullCalories() = captureMatrix("chart_full_calories", MATRIX) { full(ChartTopic.CALORIES) }
 

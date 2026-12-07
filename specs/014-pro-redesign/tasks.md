@@ -118,7 +118,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - **Tests:**
     - screenshots: 4 ranges × bar/line × light/dark × he/en;
     - SC-G3: no 0 bar for an unlogged day; FASTED = 0; over-target in the same colour; a falling weight is a falling line (R-02).
-- [ ] **T670 Chart full view** (Amendments A-3, A-15, A-32) (FR-G07, plan §3.4).
+- [x] **T670 Chart full view** (Amendments A-3, A-15, A-32) (FR-G07, plan §3.4).
   - `ChartFullDest` (`@Serializable`).
   - The summary tiles, the macro split, and „איך נקבע היעד“ (moved from the Target tab).
   - The table, and each row's behaviour by topic.

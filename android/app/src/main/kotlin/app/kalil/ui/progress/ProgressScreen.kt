@@ -151,7 +151,10 @@ fun ProgressScreen(
             }
             item { ProgressTabs(tab) { tab = it } }
             when (tab) {
-                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns, onOpenChart) { pastFasts = true }
+                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns, onOpenChart) {
+                    pastFasts =
+                        true
+                }
                 ProgressTab.TARGET -> targetTab(state, onHowCalculated)
                 ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout, onEditWorkout)
                 ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory, consistency)
@@ -214,7 +217,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
             )
         }
     } else if (state.trend.isNotEmpty()) {
-        item { Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state, onOpenChart) } }
+        item {
+            Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state, onOpenChart) }
+        }
         item { Summary(state) }
     }
     item {

@@ -248,7 +248,8 @@
  {
   "release": "1.9.4",
   "task": "T670",
-  "status": "todo"
+  "status": "done",
+  "evidence": "ChartFullDest + ChartFullScreen; SC-G2 table = plot; MacroSplitTest 4, T670ChartFullTest 15, T670WeighInRowTest 1; full verify 2669/0 failed"
  },
  {
   "release": "1.9.4",

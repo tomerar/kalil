@@ -106,7 +106,10 @@ class ChartFullViewModel
                     goal = goal,
                 )
             }
-            ChartTopic.WATER -> combine(water.observeDayTotals(since, today.toString()), profiles.observe()) { rows, p ->
+            ChartTopic.WATER -> combine(water.observeDayTotals(since, today.toString()), profiles.observe()) {
+                rows,
+                p,
+                ->
                 val goal = p?.waterGoalMl?.toDouble()
                 ChartFullData(
                     days = rows.mapNotNull { r ->

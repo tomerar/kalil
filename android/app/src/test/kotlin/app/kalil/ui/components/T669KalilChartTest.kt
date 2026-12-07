@@ -380,7 +380,11 @@ class T669KalilChartTest {
         assertThat(ticks.map { axisNumber(it, ticks, java.util.Locale.US) })
             .containsExactly("90", "90.25", "90.5", "90.75").inOrder()
         val tenths = listOf(91.0, 91.5, 92.0)
-        assertThat(tenths.map { axisNumber(it, tenths, java.util.Locale.US) }).containsExactly("91", "91.5", "92").inOrder()
+        assertThat(
+            tenths.map {
+                axisNumber(it, tenths, java.util.Locale.US)
+            },
+        ).containsExactly("91", "91.5", "92").inOrder()
         val kcal = listOf(0.0, 1000.0, 2000.0, 3000.0)
         assertThat(axisNumber(2000.0, kcal, java.util.Locale.US)).isEqualTo("2,000")
     }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -152,9 +152,10 @@ fun ChartFullScreen(
     val list = rememberLazyListState()
     var scrolled by rememberSaveable { mutableStateOf(false) }
     val target = section == app.kalil.ui.navigation.ChartFullDest.TARGET && topic == ChartTopic.CALORIES
-    LaunchedEffect(target, data.loading, weight.loading) {
+    val ready = !data.loading && !weight.loading
+    LaunchedEffect(target, ready) {
         // A-15: open at „איך נקבע היעד“ once, when the list has its items (restored after process death).
-        if (target && !scrolled && !data.loading && !weight.loading) {
+        if (target && ready && !scrolled) {
             list.scrollToItem(HOW_TARGET_INDEX)
             scrolled = true
         }
@@ -173,7 +174,12 @@ fun ChartFullScreen(
     ) { padding ->
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = 32.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding(),
+                bottom = 32.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize().testTag(FULL_TAG),
         ) {
@@ -196,7 +202,12 @@ fun ChartFullScreen(
 }
 
 /** The points the chart plots — the table reads the very same list (SC-G2). */
-internal fun fullPoints(topic: ChartTopic, range: ChartRange, data: ChartFullData, weight: ProgressUiState): List<ChartPoint> =
+internal fun fullPoints(
+    topic: ChartTopic,
+    range: ChartRange,
+    data: ChartFullData,
+    weight: ProgressUiState,
+): List<ChartPoint> =
     when {
         topic == ChartTopic.WEIGHT -> weight.weightPoints(range)
         data.today == null -> emptyList()
@@ -209,7 +220,12 @@ internal fun bucketDays(bucket: ChartPoint, range: ChartRange, data: ChartFullDa
     return ChartSeries.daily(data.days, today, range).filter { it.start >= bucket.start && it.start <= bucket.end }
 }
 
-private fun fullGoal(topic: ChartTopic, points: List<ChartPoint>, data: ChartFullData, weight: ProgressUiState): Double? =
+private fun fullGoal(
+    topic: ChartTopic,
+    points: List<ChartPoint>,
+    data: ChartFullData,
+    weight: ProgressUiState,
+): Double? =
     when (topic) {
         ChartTopic.CALORIES -> points.lastOrNull { it.target != null }?.target
         ChartTopic.WEIGHT -> {
@@ -247,14 +263,16 @@ private fun rowTap(
 private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>) {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
-    fun v(x: Double?) = x?.let { ltrIn(locale, formatValue(it, topic, locale)) + (unit?.let { u -> " $u" } ?: "") } ?: "—"
+
+    fun v(x: Double?) =
+        x?.let { ltrIn(locale, formatValue(it, topic, locale)) + (unit?.let { u -> " $u" } ?: "") } ?: "—"
     val tiles = if (topic == ChartTopic.WEIGHT) {
         val s = ChartSeries.weightSummary(points)
         listOf(
             stringResource(R.string.full_trend_now) to v(s.trendNow),
             stringResource(R.string.full_change) to (
                 s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '−')) + " $unit" } ?: "—"
-                ),
+            ),
             stringResource(R.string.full_weighins) to ltr(s.weighIns.toString()),
             stringResource(R.string.full_lowest) to v(s.lowest),
         )
@@ -283,7 +301,11 @@ private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>) {
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     ) {
                         Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -317,7 +339,13 @@ private fun SplitCard(split: MacroSplit?) {
                         Modifier.weight(pct.toFloat()).fillMaxHeight().background(colors[i]),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(ltr("$pct%"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = onMacro(colors[i]), maxLines = 1)
+                        Text(
+                            ltr("$pct%"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = onMacro(colors[i]),
+                            maxLines = 1,
+                        )
                     }
                 }
             }
@@ -327,7 +355,9 @@ private fun SplitCard(split: MacroSplit?) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(colors[i]))
                 Text(
                     stringResource(name) + " · " +
-                        isolate(ltr(formatValue(grams, ChartTopic.PROTEIN, locale)) + " " + stringResource(R.string.unit_g)) +
+                        isolate(
+                            ltr(formatValue(grams, ChartTopic.PROTEIN, locale)) + " " + stringResource(R.string.unit_g),
+                        ) +
                         " · " + isolate("$pct%") + " " + stringResource(R.string.full_split_of),
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -336,9 +366,7 @@ private fun SplitCard(split: MacroSplit?) {
     }
 }
 
-private fun onMacro(fill: Color): Color = if (fill.luminance() > LIGHT_FILL) Color(0xFF1B1B1B) else Color.White
-
-private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+private fun onMacro(fill: Color): Color = if (fill.luminance() > LIGHT_FILL) ON_LIGHT_FILL else Color.White
 
 /** „איך נקבע היעד“ — the old Target tab: the link to „איך קליל מחשב“ and the weekly targets with their reasons. */
 private fun LazyListScope.howTarget(weight: ProgressUiState, onHowCalculated: (() -> Unit)?) {
@@ -479,4 +507,5 @@ internal const val HOW_TARGET_KEY = "how_target"
 private const val HOW_TARGET_INDEX = 3
 private const val TABLE_ROWS = 31
 private const val LIGHT_FILL = 0.6f
+private val ON_LIGHT_FILL = Color(0xFF1B1B1B)
 private val FULL_PLOT = 220.dp
