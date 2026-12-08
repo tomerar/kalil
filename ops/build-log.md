@@ -4138,3 +4138,4 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   replaced by T715MicroCardTest); WeekSparklineTest T461 "right→left in Hebrew" → T715 "today on the right";
   T677MovementAreaTest clicks the first ⤢ (the workouts card now has its own). Goldens re-recorded on purpose: the
   Movement area, the workouts card and the Hebrew sparklines.
+  T715 commit: c152da93.

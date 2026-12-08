@@ -1082,3 +1082,30 @@ automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
      confirmed by the change bar's words]
   3. Progress › Calories: focus the chart, use the "previous day" / "next day" actions. [each day's value and target
      are read; a day not counted says why]
+
+## QA pass 1.9.6 — data charts (F85–F90 [D], T716) · ~30 min
+- **F85 U1 [D]** — A stranger reads a day from the card.
+  1. On Progress › Calories (WEEK), ask: "How much did you eat on Tuesday?" [≤ 2 taps: a tap on Tuesday's bar shows
+     the readout with the value; it matches Food for that day; the crosshair and one tick]
+  2. Movement area: point at the quick-exercises chart and ask the same for yesterday. [the bar's readout, „פעמים“]
+- **F86 U1 [D]** — Zoom in landscape, no instructions.
+  1. Progress › Weight › ⤢, turn the phone sideways. Ask: "Show me only last week, then everything again." [a pinch
+     zooms in and „הכל“ appears; a double-tap or „הכל“ returns to the whole range; today stays on the right]
+- **F87 U1 [D]** — The date reads as an estimate.
+  1. Progress › Weight: read the date line aloud, then „איך חישבתי“. Ask the owner how sure the date is. [he says it is
+     an estimate that moves with his weigh-ins, not a promise; no red, no warning]
+- **F88 U1 [D]** — The energy tile in his own words.
+  1. Progress › Calories › ⤢: read the „מאזן משוער“ tile, then its „איך חישבתי“. Ask him to explain the tile back.
+     [eaten minus the estimated burn learned from his own weigh-ins, per day; never "burned" from the watch]
+- **F89 U1 [D]** — The week the weight went up.
+  1. Progress › Weight › ⤢, scroll to „קלוריות ומשקל יחד“ (QUARTER). Ask: "What did you eat the week your weight went
+     up?" [a tap on that week shows both values in one readout; both plots mark the same week]
+- **F90 U1 [D]** — A TalkBack-only run.
+  1. TalkBack on, screen curtain on. Progress › Weight: focus the chart. [the summary reads average, lowest, highest,
+     latest, then the pace and the date sentence]
+  2. Open the actions menu (three-finger tap or swipe up-then-right) › „פתח את הטבלה“. [the full view opens at the
+     table; rows are read day by day]
+- **Performance 1.9.6 (SC-D5, F90 E1; questions #9)** — device only, ~20 min. On the reference phone with a year of
+  weigh-ins in the benchmark build: `./gradlew :benchmark:connectedBenchmarkAndroidTest
+  -P android.testInstrumentationRunnerArguments.class=app.kalil.benchmark.ChartsBenchmark`. [`scrubWeightYear`:
+  janky frames < 5 %, no frozen frames; compare with `FoodBenchmark` from "Performance 1.9.4" on the same phone]

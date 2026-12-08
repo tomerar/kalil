@@ -29,11 +29,11 @@ class T715SparklineDirectionTest {
     private lateinit var density: androidx.compose.ui.unit.Density
 
     @Test
-    fun `T715 en - today on the right`() = todayRight()
+    fun `T715 F85 E4 en - today on the right`() = todayRight()
 
     @Test
     @Config(qualifiers = "iw-w360dp-h800dp-xxhdpi")
-    fun `T715 he - today on the right too`() = todayRight()
+    fun `T715 F85 E4 he - today on the right too`() = todayRight()
 
     private fun todayRight() {
         compose.setContent {

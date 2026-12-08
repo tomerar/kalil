@@ -24,3 +24,7 @@ scripts/food_bank/.cache/
 # Food bank maintenance script: downloaded source data (spec 006)
 scripts/food_bank/.cache/
 __pycache__/
+
+# JVM crash dumps (015 review R-1): they hold local paths
+hs_err_pid*.log
+replay_pid*.log

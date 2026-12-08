@@ -1,10 +1,14 @@
 package app.kalil.ui.progress
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.chart.ChartPoint
 import app.kalil.core.chart.ChartRange
@@ -116,6 +121,24 @@ class T670ChartFullTest {
     private fun expected(p: ChartPoint, topic: ChartTopic, unit: String): String {
         val v = if (topic == ChartTopic.WEIGHT) p.trend else p.value
         return v?.let { formatValue(it, topic, Locale.US).filterNot { c -> c in BIDI } + " $unit" } ?: "—"
+    }
+
+    @Test
+    fun `F85 G1 the full view plot is 300 dp plus the label band, on every topic`() {
+        var topic by mutableStateOf(ChartTopic.CALORIES)
+        compose.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                KalilTheme {
+                    ChartFullScreen(topic, ChartRange.MONTH, null, data, weight, emptyList(), ChartFullActions())
+                }
+            }
+        }
+        ChartTopic.entries.forEach { t ->
+            topic = t
+            compose.waitForIdle()
+            compose.onNodeWithTag(app.kalil.ui.components.PLOT_TAG)
+                .assertHeightIsEqualTo((FULL_PLOT_DP + LABEL_BAND_DP).dp)
+        }
     }
 
     @Test
@@ -292,6 +315,8 @@ class T670ChartFullTest {
     }
 
     private companion object {
+        const val FULL_PLOT_DP = 300
+        const val LABEL_BAND_DP = 24
         val BIDI = setOf('‎', '‏', '‪', '‫', '‬', '‭', '‮', '⁦', '⁧', '⁨', '⁩')
     }
 }

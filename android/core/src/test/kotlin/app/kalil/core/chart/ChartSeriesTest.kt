@@ -429,7 +429,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `F81_E1 ticks stay clean for spans of 0_1 to 100 kg and 0 to 40,000 steps`() {
+    fun `F81_E1 F85 E2 ticks stay clean for spans of 0_1 to 100 kg and 0 to 40,000 steps - 4 on the card, 5 full`() {
         val cases = listOf(
             Triple(92.0, 92.1, false),
             Triple(91.95, 92.05, false),
@@ -440,10 +440,12 @@ class ChartSeriesTest {
             Triple(50.0, 50.0, false),
         )
         val clean = listOf(1.0, 2.0, 2.5, 5.0)
-        cases.forEach { (min, max, zero) ->
-            val t = ChartSeries.ticks(min, max, zero)
+        // 015 FR-D02: the card allows 4 ticks, the full view 5.
+        cases.flatMap { c -> listOf(4, 5).map { c to it } }.forEach { (case, most) ->
+            val (min, max, zero) = case
+            val t = ChartSeries.ticks(min, max, zero, maxTicks = most)
             assertThat(t.size).isAtLeast(2)
-            assertThat(t.size).isAtMost(4)
+            assertThat(t.size).isAtMost(most)
             assertThat(t.first()).isAtMost(if (zero) 0.0 else min)
             assertThat(t.last()).isAtLeast(max)
             val step = t[1] - t[0]
