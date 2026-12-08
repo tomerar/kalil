@@ -201,7 +201,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - RTL and LTR; switch access on the chart.
   - Contrast (SC-V2).
   - The SC-B3/SC-V6 walk on every header, tile and sheet.
-- [ ] **T685 Performance** (SC-V4).
+- [x] **T685 Performance** (SC-V4).
   - Macrobenchmark scrolls: the existing `scrollToday` plus a new Food scroll, against the T660 baseline.
   - Infinite transitions pause off-screen.
   - Today renders in < 300 ms; log → UI in < 100 ms.

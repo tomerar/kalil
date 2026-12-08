@@ -343,7 +343,8 @@
  {
   "release": "1.9.4",
   "task": "T685",
-  "status": "todo"
+  "status": "done",
+  "evidence": "T685PerformanceTest 4 green; FoodBenchmark added (device); lazy keys; compose report 0 non-skippable; APK +305,440 B (+1.4 %); device steps in ops/manual-tests.md Performance 1.9.4"
  },
  {
   "release": "1.9.4",
