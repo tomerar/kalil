@@ -62,11 +62,11 @@ Flow: F08 / F66 (shape: edge — travel)  ·  Build: 1.9.4 (acceptance 2026-12-0
 Steps: A scale weigh-in recorded at +03:00, read at +02:00 near the day start.
 Expected: The day of the record's own zone.        Actual: The day of the current zone (acceptance #18, F4).
 Fix: `HealthConnectWeights.dayOf` files a weigh-in on the logical day of its own `WeightRecord.zoneOffset` (the profile's day start), else the device's zone as before. `FastWeek` left as is: a fast stores no offset (`FastLogEntity`), so there is no record zone to use without a schema change. The stored row's offset still comes from the import time (`WeightRepository.logDays`; the day is what matters). Evidence: BUG192WeighInZoneTest › BUG-192 a weigh-in at 03-30 in its own zone belongs to the day before, whatever the device zone red → green.
-### BUG-191 Rotating the phone ended the walk — S4 — status: open
+### BUG-191 Rotating the phone ended the walk — S4 — status: verified
 Flow: F78 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: „הראה לי“ → rotate.
 Expected: The walk continues.        Actual: The walk ends silently (acceptance #17, H-6).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: the frame's walk is `rememberSaveable` with `WalkState.Saver` (the step only, still memory/saved-state, nothing written); a walk started from „מה זז“ is remembered by Today in a saveable flag, so its end marks the card done after a rotation too (was the unsaved `onEnd` callback). Evidence: BUG191WalkRotationTest › BUG-191 the walk stays on step 2 after a rotation (StateRestorationTester), BUG191WalkRotationAppTest › BUG-191 a recreate on step 2 keeps the walk, and its end still marks What moved done red → green; T692WalkTest, T692WalkWritesNothingAppTest, T613WhatMovedTest green unchanged; goldens none.
 ### BUG-190 A Water full-view row pushed another Water screen — S4 — status: verified
 Flow: F82 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Water › ⤢ › a row → Back.

@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -124,6 +125,10 @@ class WalkState {
 
     companion object {
         const val STEPS = 3
+
+        /** BUG-191: a rotation keeps the step; the end callback is not saved (the caller re-attaches its own). */
+        val Saver: Saver<WalkState, Int> =
+            Saver(save = { it.step }, restore = { s -> WalkState().also { it.step = s } })
     }
 }
 

@@ -264,6 +264,14 @@ fun TodayRoute(
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
     val walk = LocalWalk.current // 014 T692: the frame's walk (null alone in a test)
+    // BUG-191: a walk from „מה זז“ marks it done when it ends — also after a rotation (the walk's callback is not saved).
+    var walkFromMoved by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(walk?.step, walkFromMoved) {
+        if (walkFromMoved && walk?.step == 0) {
+            walkFromMoved = false
+            movedVm.done()
+        }
+    }
     // 013 FR-C03 (A-32): the one-time safety card for existing users — re-read on every return to home.
     val safetyVm = hiltViewModel<app.kalil.ui.safety.SafetyCardViewModel>()
     val safetyShown by safetyVm.show.collectAsStateWithLifecycle()
@@ -352,7 +360,17 @@ fun TodayRoute(
             medCard = medCard,
             whatMoved = if (moved) {
                 // T692 (FR-V51): „הראה לי“ starts the walk; its end is the card's „הבנתי“ (the one "seen" mark).
-                { WhatMovedCard(onDone = movedVm::done, onShowMe = walk?.let { w -> { w.start(movedVm::done) } }) }
+                {
+                    WhatMovedCard(
+                        onDone = movedVm::done,
+                        onShowMe = walk?.let { w ->
+                            {
+                                walkFromMoved = true
+                                w.start()
+                            }
+                        },
+                    )
+                }
             } else {
                 null
             },

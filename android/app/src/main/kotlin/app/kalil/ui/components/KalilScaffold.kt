@@ -180,7 +180,9 @@ fun KalilScaffold(
     /** 014 T671 (FR-V40): the save moment's controller (the app's); null = no moment (a frame in a test). */
     saveMoment: SaveMomentController? = null,
     /** 014 T692 (FR-V51): the „הראה לי“ walk drawn over the whole frame (memory only, writes nothing). */
-    walk: app.kalil.ui.today.WalkState = remember { app.kalil.ui.today.WalkState() },
+    walk: app.kalil.ui.today.WalkState = androidx.compose.runtime.saveable.rememberSaveable(
+        saver = app.kalil.ui.today.WalkState.Saver,
+    ) { app.kalil.ui.today.WalkState() },
     content: @Composable (PaddingValues) -> Unit,
 ) {
     androidx.compose.animation.SharedTransitionLayout(modifier) {
