@@ -201,7 +201,7 @@ class AddFlow(
         if (!undoing.compareAndSet(false, true)) return@launch
         val undo: suspend () -> Unit = {
             val result = journal.revert(group)
-            if (result !is RevertResult.Reverted && change is TrayChange.Added) food.softDeleteMany(change.entryIds)
+            if (result is RevertResult.Changed && change is TrayChange.Added) food.softDeleteMany(change.entryIds)
             last.update { if (it == change) null else it }
         }
         try {

@@ -77,6 +77,7 @@ Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: The current week's bucket.
 Expected: M and N count the same days.        Actual: M includes today, N leaves it out (acceptance #15, H-2).
 Fix: `ChartSeries.bucketed` counts M (`totalDays`) over the bucket's days before today, as N (`loggedDays`) does (today is never counted). Evidence: ChartSeriesTest › BUG-189 a bucket's M counts the days N can - today is in neither red → green; goldens none.
+Review fix R2 (2026-12-08): a bucket with no counted day yet (YEAR on the 1st of a month) read „0 מתוך 0“ — `readoutText` now reads `readout_today_partial` when `totalDays == 0`. Evidence: ChartReadoutFixesTest › BUG-189 a bucket with no counted day yet reads Today so far, never 0 of 0.
 ### BUG-188 „1 ימים“ in a bucket readout — S4 — status: verified
 Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A bucket with one logged day.
@@ -127,11 +128,13 @@ Flow: F84 / P9 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Add an item → edit it from the tray → „בטל“.
 Expected: The item is undone, or a message says why not.        Actual: Nothing happens, no message (acceptance #5, W-1).
 Fix: `AddFlow.undoLast` reads the `RevertResult`: when an add's group can't revert (edited since), its entries are deleted instead (`food.softDeleteMany`, a journaled delete, itself revertible from the change bar), inside the same day-lock-aware undo. Evidence: F137DayLockPolishTest › BUG-179 the tray's Undo after a tray edit takes the item away - never a silent no-op red → green.
+Review fix R4 (2026-12-08): the delete fallback ran on any non-`Reverted` result, so a journal-missing revert (e.g. after a restore) soft-deleted a restored meal — it now runs only on `RevertResult.Changed`. Evidence: F137DayLockPolishTest › BUG-179 (the `Changed` path) stays green; no dedicated `Missing` test.
 ### BUG-178 The recovery screen's one-tap restore could pick another app's backup — S3 — status: verified
 Flow: F70 (shape: mixed — a shared folder)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A shared backup folder holds a newer `app.kalil.beta` file → recovery screen.
 Expected: This install's own newest file is preselected.        Actual: The other app's newer file (acceptance #4, BH-2).
 Fix: `RestoreList.Entry` carries the envelope `appId`/`installId`; `RestoreList.preselect` takes this app's id and installId and picks from this install's files, else this app's, else (none ours) all as before; `CorruptRecovery.latest()` passes them (Settings' list unchanged). Evidence: RestoreListTest › BUG-178 this app's own backup is pre-selected over another app's newer one, others only when none is ours red → green.
+Review fix R1 (2026-12-08): a fresh install whose only own file was a safety copy got its near-empty pre-restore copy preselected over the app's regular backup — `preselect` now applies the owner tiers inside REGULAR first, copies only when no regular backup exists. Evidence: RestoreListTest › BUG-178 a regular backup of this app beats this install's own safety copy.
 ### BUG-177 „התחל מחדש“ kept the GitHub link: the empty phone overwrote the snapshot — S3 — status: verified
 Flow: F70 (shape: recovery)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A damaged database → „התחל מחדש“ → onboarding → the next due push.

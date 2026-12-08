@@ -62,6 +62,12 @@ class ChartReadoutFixesTest {
         listOf(one, two, six).forEach { assertThat(it).doesNotContainMatch("\\b[12] ימים") }
     }
 
+    /** Review R2 (BUG-189): a bucket holding only today counts 0 days — today's words, never „0 of 0“. */
+    @Test
+    fun `BUG-189 a bucket with no counted day yet reads Today so far, never 0 of 0`() {
+        assertThat(bucketDetails(0 to 0).single()).isEqualTo("Today, so far")
+    }
+
     // ---- BUG-181: the last weigh-in older than the range -----------------------------------------------------------
 
     /** Weigh-ins from today-20 to today-10: the trend ends 10 days ago, before the week. */

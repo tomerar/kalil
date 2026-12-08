@@ -47,10 +47,14 @@ object RestoreList {
         installId: String? = null,
     ): String? {
         val ok = ordered.filterNot { it.newerFormat }.filter { atOrBefore == null || it.exportedAtMillis <= atOrBefore }
-        val ours = ok.filter { appId != null && it.appId == appId }
+        // A REGULAR backup of any owner beats a safety copy: the owner tiers apply inside REGULAR first (review R1).
+        return (owned(ok.filter { it.kind == Kind.REGULAR }, appId, installId) ?: owned(ok, appId, installId))?.key
+    }
+
+    private fun owned(pool: List<Entry>, appId: String?, installId: String?): Entry? {
+        val ours = pool.filter { appId != null && it.appId == appId }
         val mine = ours.filter { installId != null && it.installId == installId }
-        val pool = mine.ifEmpty { ours.ifEmpty { ok } }
-        return (pool.firstOrNull { it.kind == Kind.REGULAR } ?: pool.firstOrNull())?.key
+        return mine.firstOrNull() ?: ours.firstOrNull() ?: pool.firstOrNull()
     }
 
     /** `exportedAt` (ISO-8601 with an offset) as epoch millis; unreadable = oldest of all. */

@@ -906,6 +906,8 @@ fun readoutText(
         stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))
     }
     val detail = when {
+        // Review R2: a bucket holding only today (the 1st of a month on YEAR) counts no day yet — today's words.
+        bucket && p.totalDays == 0 -> stringResource(R.string.readout_today_partial)
         bucket -> pluralStringResource(R.plurals.readout_bucket, p.totalDays, p.loggedDays, p.totalDays)
         p.kind == ChartDayKind.TODAY -> stringResource(R.string.readout_today_partial)
         p.kind == ChartDayKind.EMPTY -> stringResource(R.string.readout_not_logged)
