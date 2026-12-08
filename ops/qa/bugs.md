@@ -122,11 +122,11 @@ Flow: F37 / R9, A-20 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Delete a Claude meal → share the same answer again → Recently deleted › restore.
 Expected: One live copy (the clash is caught).        Actual: Two live copies (acceptance #6, W-2).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-179 The tray's „בטל“ did nothing after a tray edit — S3 — status: open
+### BUG-179 The tray's „בטל“ did nothing after a tray edit — S3 — status: verified
 Flow: F84 / P9 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Add an item → edit it from the tray → „בטל“.
 Expected: The item is undone, or a message says why not.        Actual: Nothing happens, no message (acceptance #5, W-1).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `AddFlow.undoLast` reads the `RevertResult`: when an add's group can't revert (edited since), its entries are deleted instead (`food.softDeleteMany`, a journaled delete, itself revertible from the change bar), inside the same day-lock-aware undo. Evidence: F137DayLockPolishTest › BUG-179 the tray's Undo after a tray edit takes the item away - never a silent no-op red → green.
 ### BUG-178 The recovery screen's one-tap restore could pick another app's backup — S3 — status: verified
 Flow: F70 (shape: mixed — a shared folder)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A shared backup folder holds a newer `app.kalil.beta` file → recovery screen.
