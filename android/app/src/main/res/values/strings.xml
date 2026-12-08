@@ -2399,4 +2399,11 @@
     <string name="empty_rough">Rough guess</string>
     <string name="empty_snap">Snap a meal</string>
     <string name="empty_like_yesterday">Like yesterday morning</string>
+    <!-- 014 T681 (FR-V42, ux §13): the Claude screen -->
+    <string name="claude_connected">Connected · updated at %s</string>
+    <string name="claude_connect">Connect Claude (2 minutes)</string>
+    <string name="claude_writing">Claude is writing</string>
+    <string name="claude_update">Update</string>
+    <string name="claude_keep">Keep</string>
+    <string name="claude_stale">Based on data from %s</string>
 </resources>

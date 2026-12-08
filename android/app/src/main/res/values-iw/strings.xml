@@ -2453,4 +2453,11 @@
     <string name="empty_rough">הערכה גסה</string>
     <string name="empty_snap">צלם ארוחה</string>
     <string name="empty_like_yesterday">כמו אתמול בבוקר</string>
+    <!-- 014 T681 (FR-V42, ux §13): מסך Claude -->
+    <string name="claude_connected">מחובר · עודכן ב-%s</string>
+    <string name="claude_connect">חבר את Claude (2 דקות)</string>
+    <string name="claude_writing">Claude כותב</string>
+    <string name="claude_update">עדכן</string>
+    <string name="claude_keep">השאר</string>
+    <string name="claude_stale">מבוסס על נתונים מ-%s</string>
 </resources>

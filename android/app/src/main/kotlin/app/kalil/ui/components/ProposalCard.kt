@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.ui.theme.CardShape
@@ -39,14 +40,22 @@ fun ProposalCard(
     onEdit: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 014 FR-V42: the Claude feed says „עדכן“ / „השאר“; elsewhere Accept / Dismiss. */
+    acceptLabel: String = stringResource(R.string.action_accept),
+    dismissLabel: String = stringResource(R.string.action_dismiss),
+    /** 014 FR-V42: a line under the title — the stale line („מבוסס על נתונים מ-…“); null = none. */
+    note: String? = null,
 ) {
     Surface(
         shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold).byContent())
+            note?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             DiffTable(rows)
             Text(
                 reason,
@@ -55,13 +64,13 @@ fun ProposalCard(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onAccept, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_accept))
+                    Text(acceptLabel)
                 }
                 OutlinedButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.action_edit))
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_dismiss))
+                    Text(dismissLabel)
                 }
             }
         }
