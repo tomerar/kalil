@@ -17,11 +17,11 @@ Flow: — (process: the local gate)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: `:app:testDebugUnitTest` on the Windows PC.
 Expected: Green as on Linux.        Actual: Path separators, the FileProvider root, file locks, MigrationTest's DB name, bash, the host zone (acceptance #27).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-200 „היום“ touched „117“ in the O-2 golden — S4 — status: open
+### BUG-200 „היום“ touched „117“ in the O-2 golden — S4 — status: verified
 Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Golden `chart_weight_o2_*`.
 Expected: A gap between the x label and the axis labels.        Actual: They touch (acceptance #26).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `KalilChart`'s value-axis labels get a 4 dp start margin (`VALUE_LABEL_GAP`), so the x label at today („היום“ / "Today") keeps a visible gap from the lowest value label (was 2.3 dp); the chart is LTR in both languages (R-02), checked in en and he. Evidence: ChartReadoutFixesTest › BUG-200 he / en - a gap between today's x label and the lowest value label red (7 / 10 px) → green; goldens chart_*, area_weight_*, area_movement_*, progress_* (80 PNGs, the plot 4 dp narrower).
 ### BUG-199 The hero card's 244 dp minimum left empty space — S4 — status: open
 Flow: F77 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Today with two meals.

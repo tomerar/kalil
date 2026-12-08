@@ -2,6 +2,8 @@ package app.kalil.ui.components
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.chart.ChartDayKind
@@ -159,4 +161,49 @@ class ChartReadoutFixesTest {
         assertThat(lines.single { Regex("[−+][0-9]").containsMatchIn(it) }).contains(unit) // the change and its kg
         assertThat(lines.single { "91.0" in it }).contains(unit) // the last weigh-in and its kg
     }
+
+    // ---- BUG-200: the x label at today never touches the value label beside it -------------------------------------
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `BUG-200 he - a gap between today's x label and the lowest value label`() = labelGap()
+
+    @Test
+    fun `BUG-200 en - a gap between today's x label and the lowest value label`() = labelGap()
+
+    /**
+     * O-2's week (117–120 kg, „היום“ / "Today" under the last day). The lowest value label sits on the baseline; the
+     * rows above the baseline hold only it at the end side, the rows well under it only the x labels. The value label's
+     * first ink column must be at least [AXIS_GAP_DP] after the x labels' last one (was 2.3 dp: they read as touching).
+     */
+    private fun labelGap() {
+        val state = app.kalil.ui.progress.O2WeightChartTest.fixture()
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.theme.LocalReduceMotion provides true) {
+                app.kalil.ui.theme.KalilTheme {
+                    KalilChart(ChartTopic.WEIGHT, ChartRange.WEEK, state.weightPoints(ChartRange.WEEK), null, false, {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        val img = compose.onNode(androidx.compose.ui.test.hasTestTag(PLOT_TAG)).captureToImage().toPixelMap()
+        val dp = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .resources.displayMetrics.density
+        val bg = img[1, 1]
+        fun ink(x: Int, y: Int): Boolean {
+            val c = img[x, y]
+            return kotlin.math.abs(c.red - bg.red) + kotlin.math.abs(c.green - bg.green) +
+                kotlin.math.abs(c.blue - bg.blue) > 0.6f
+        }
+        // The baseline: the lowest row that is ink across the middle of the plot (the x-axis line).
+        val baseline = (img.height - 1 downTo 0).first { y -> (img.width / 4 until img.width / 2).all { ink(it, y) } }
+        val valueRows = (baseline - (6 * dp).toInt() until baseline - (2 * dp).toInt())
+        val xRows = (baseline + (9 * dp).toInt() until minOf(img.height, baseline + (20 * dp).toInt()))
+        val right = (img.width * 3 / 4 until img.width)
+        val valueStart = right.first { x -> valueRows.any { ink(x, it) } }
+        val xEnd = right.last { x -> xRows.any { ink(x, it) } }
+        assertThat(valueStart - xEnd).isAtLeast((AXIS_GAP_DP * dp).toInt())
+    }
 }
+
+private const val AXIS_GAP_DP = 4

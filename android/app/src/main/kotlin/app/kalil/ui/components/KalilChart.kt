@@ -351,9 +351,14 @@ private fun ChartPlot(
         CartesianValueFormatter { _, v, _ -> axisNumber(v, ticks, locale) }
     }
     val step = ticks[1] - ticks[0]
+    // BUG-200: the value labels keep a gap from the plot, so today's x label („היום“) never touches the lowest one.
+    val valueLabel = rememberTextComponent(
+        style = KalilTheme.type.axis.copy(color = muted),
+        margins = com.patrykandpatrick.vico.compose.common.Insets(start = VALUE_LABEL_GAP),
+    )
     val endAxis = VerticalAxis.rememberEnd(
         line = null,
-        label = axisLabel,
+        label = valueLabel,
         valueFormatter = valueFormatter,
         tick = null,
         guideline = grid,
@@ -764,6 +769,7 @@ private val LABEL_BAND = 24.dp
 
 /** T684: the least room between two time labels. */
 private val LABEL_GAP = 8.dp
+private val VALUE_LABEL_GAP = 4.dp
 private val MAX_BAR = 24.dp
 private const val BAR_SHARE = 0.62f
 private val CAP = 2.dp
