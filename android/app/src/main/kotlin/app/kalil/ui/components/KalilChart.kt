@@ -639,6 +639,9 @@ private fun canvasX(context: CartesianDrawingContext, index: Int): Float =
         ((index - context.ranges.minX) / context.ranges.xStep).toFloat() * context.layerDimensions.xSpacing -
         context.scroll
 
+/** 015 T703 (FR-D07): models built so far; a test proves a scrub, a selection or a pan builds none. */
+internal var modelBuilds = 0
+
 /** FR-G08: the model at [grow] (0 → 1); bars by column with a left → right stagger, the line drawn in. */
 private fun buildModel(
     points: List<ChartPoint>,
@@ -647,6 +650,7 @@ private fun buildModel(
     axisMin: Double,
     range: ChartRange,
 ): CartesianChartModel {
+    modelBuilds++
     val n = points.size
     return if (topic == ChartTopic.WEIGHT) {
         val shown = kotlin.math.ceil(grow * n).toInt().coerceIn(1, n)

@@ -366,6 +366,28 @@ class T669KalilChartTest {
     }
 
     @Test
+    fun `T703 FR-D07 a tap, a scrub and clearing the selection build no new model`() {
+        show()
+        frame()
+        val built = modelBuilds
+        tap(2)
+        val plot = compose.onNodeWithTag(PLOT_TAG)
+        plot.performTouchInput { down(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), 1), height / 2f)) }
+        frame()
+        for (i in 2..5) {
+            plot.performTouchInput {
+                moveTo(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), i), height / 2f))
+            }
+            frame()
+        }
+        plot.performTouchInput { up() }
+        frame()
+        tap(5) // clears it
+        readout("Daily average").assertExists()
+        assertThat(modelBuilds).isEqualTo(built)
+    }
+
+    @Test
     fun `F84_G1 G8 reduce motion - the plot is drawn whole on the first frame`() {
         compose.mainClock.autoAdvance = false
         show(reduce = true)

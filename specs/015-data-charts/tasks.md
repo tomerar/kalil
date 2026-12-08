@@ -33,7 +33,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
 - **Commits:** one task = one commit with its id, `[skip ci]`, the local gate (D-50).
 
 ## Phase 0
-- [ ] **T700 STEP 0**
+- [x] **T700 STEP 0**
   - **Goldfish:** an EGM review (fresh context) of spec, plan, gaps, ux-flows, copy, tasks, qa-flows and mockups.html. Accepted findings go to spec › Amendments (binding); the review goes to `docs/reviews/`.
   - **Re-check** every file:line in gaps.md and plan.md against `main` after 1.9.5, and mark each "re-checked T700". In particular, confirm:
     - 1.9.5 #2 (first week from stored days);
@@ -43,17 +43,17 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - **Assumptions:** log spec Assumed #1–#6 in `ops/questions.md`.
 
 ## Phase 1 — library and `:core`
-- [ ] **T701 Vico 3.4.0** (plan §1)
+- [x] **T701 Vico 3.4.0** (plan §1)
   - A version-only bump. The API check is done (spec A-25); look for the 3.4.0 number-formatting change wherever Kalil uses a Vico default formatter.
   - The chart suite is green; golden diffs are reviewed and listed.
   - The API changes are logged.
   - **Fallback:** stay on 3.3.1 and log it.
-- [ ] **T702 `summary` min/max over LOGGED days** (FR-D06, plan §2.3)
+- [x] **T702 `summary` min/max over LOGGED days** (FR-D06, plan §2.3)
   - Test-first: FASTED never sets min; FASTED only → null.
   - Update the intentionally changed `ChartSeriesTest` / T670 tile assertions.
-- [ ] **T702b `ChartTopic.MICRO` plumbing** (A-11)
+- [x] **T702b `ChartTopic.MICRO` plumbing** (A-11)
   - The topic, `DayInput` path, the read-only DAO query, the `load` branch, and every `when (topic)` including `SummaryTiles` and `fullGoal`. No UI yet (T715 places it).
-- [ ] **T703 The grow: measure first** (FR-D07, A-23, plan §2.4)
+- [x] **T703 The grow: measure first** (FR-D07, A-23, plan §2.4)
   - From the T700 grow baseline: under 5 % janky → keep the 1.9.4 grow; else the clip reveal (logged). Either way a `buildModel` counter test: no per-frame rebuild on scrub, selection or pan.
   - T669 reduce motion, BUG-162 and the stagger stay green.
 - [ ] **T704 `WeightPace`** (FR-D20, D23, plan §4.1)

@@ -4004,3 +4004,16 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   Assumed #1–#6 and the new #7–#9 logged in `ops/questions.md`. **Baseline (SC-D5):** not measured — the benchmark
   app has no data and a meaningful year-of-weight run needs a seeded device (question #9); the benchmarks are added in
   T716. T703 therefore keeps the 1.9.4 grow (A-23's default) with the rebuild-counter test.
+- **BUG-205 gate run 1** (01cd5059, full `:app`): 2975/2976 green; the one red was `T473LoopStatsAppTest` F33_E4, which
+  asserted the settings file exists — Hilt tests no longer write one (deterministic, not a flake). Changed on purpose
+  in 731d0667: it checks every key the in-memory store holds, as T692 does. The three runs restart on 731d0667.
+- **T701** (0071e4b7): Vico 3.3.1 → 3.4.0, version only. No Vico default formatter is used (every axis, goal and label
+  formatter is Kalil's own), so 3.4.0's number-formatting change does not reach the app; no API change needed. Chart
+  goldens byte-identical on 3.4.0 except the Calories full view (T702's lowest tile).
+- **T702** (e806d37c): `ChartSeries.summary` min/max over LOGGED days only. Tests `ChartSeriesTest` F85_B1, F85_M1; on
+  purpose F81_B1 (min = max = 2000). Goldens `chart_full_calories_*` re-recorded (lowest 0 → 1,622).
+- **T702b** (0af4f474): `ChartTopic.MICRO` + `ChartSeries.micro`, read-only `MicroWorkoutLogDao.observeSince` /
+  `observeFirstDay` (no schema change), every `when (topic)`. Tests `MicroSeriesTest`, `T702bMicroLoadTest`.
+- **T703** (next commit after 731d0667): no baseline (question #9) → the 1.9.4 grow stays (A-23). `modelBuilds`
+  counter + `T669KalilChartTest` "T703 FR-D07 a tap, a scrub and clearing the selection build no new model" (the pan
+  case joins in T707); T669 reduce motion, BUG-162 and the stagger green (22/22).
