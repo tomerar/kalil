@@ -589,11 +589,7 @@ fun KalilApp(
                         }
                         // 014 T674 (A-37, BUG-089): „צלם לאחר כך“ in Add — the D-71 capture through today's state
                         // (the activity-scoped view model the frame FAB uses); today's flow only.
-                        val todayVm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
-                            viewModelStoreOwner = androidx.activity.compose.LocalActivity.current
-                                as androidx.lifecycle.ViewModelStoreOwner,
-                            key = "frame_fab",
-                        )
+                        val todayVm = frameTodayViewModel()
                         val snapLater = app.kalil.ui.closeday.rememberSnapNow(todayVm::snapNow)
                         AddFoodRoute(
                             onSnapLater = if (day == null) {
@@ -766,11 +762,7 @@ fun KalilApp(
                     // 014 T691 (D-110, A-5): the fasting area; „הגדרות צום“ → Settings › My day.
                     composable<app.kalil.ui.navigation.FastingDest> { areaEntry ->
                         AreaNavScope(navController, areaEntry) {
-                            val todayVm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
-                                viewModelStoreOwner = androidx.activity.compose.LocalActivity.current
-                                    as androidx.lifecycle.ViewModelStoreOwner,
-                                key = "frame_fab",
-                            )
+                            val todayVm = frameTodayViewModel()
                             val today by todayVm.state.collectAsStateWithLifecycle()
                             app.kalil.ui.fasting.FastingAreaRoute(
                                 onBack = { navController.popBackStack() },
@@ -1011,10 +1003,7 @@ private fun TodayFab(
     onCravingOpen: () -> Unit,
     onOpenCoach: () -> Unit,
 ) {
-    val vm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
-        viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
-        key = "frame_fab",
-    )
+    val vm = frameTodayViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val today = app.kalil.ui.food.todayState(state)
     val food = app.kalil.ui.food.rememberFoodCapture(vm, onCapture, onCravingOpen, onOpenCoach)
@@ -1028,6 +1017,17 @@ private fun TodayFab(
     )
     app.kalil.ui.components.FrameFab(tab, capture.takeIf { !state.loading })
 }
+
+/**
+ * The frame's activity-scoped [app.kalil.ui.today.TodayViewModel] (the „+“ of Progress and More, Fasting, Add's
+ * snap-later): always today — BUG-175, never the day Today/Food shows ([app.kalil.ui.today.SelectedDay]).
+ */
+@Composable
+private fun frameTodayViewModel(): app.kalil.ui.today.TodayViewModel =
+    hiltViewModel<app.kalil.ui.today.TodayViewModel>(
+        viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
+        key = "frame_fab",
+    ).also { it.pinToToday() }
 
 /** A new answer always gets a fresh review: one already open is replaced (the newest block wins, T351). */
 private fun NavHostController.openClaudeMeal() = navigate(ClaudeMealDest) {

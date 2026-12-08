@@ -672,9 +672,19 @@ class TodayViewModel
             selectedDay.picks.drop(1).onEach { leaveSelection() }.launchIn(viewModelScope)
         }
 
-        private val viewed = combine(now, selectedDay.picks) { (day, minute), _ ->
+        /**
+         * BUG-175: the frame's „+“ (Progress, More, Fasting, Add's snap-later) reads today, never the day Today/Food
+         * shows — [SelectedDay] is one for the app.
+         */
+        fun pinToToday() {
+            pinned.value = true
+        }
+
+        private val pinned = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+        private val viewed = combine(now, selectedDay.picks, pinned) { (day, minute), _, pin ->
             val today = java.time.LocalDate.parse(day)
-            when (val shown = selectedDay.shown(today)) {
+            when (val shown = selectedDay.shown(today)?.takeUnless { pin }) {
                 null -> Triple(day, minute, 0)
                 // A day ahead (CR-07, negative offset) has not started: nothing in it is late yet.
                 else -> Triple(
