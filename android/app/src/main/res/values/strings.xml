@@ -2373,4 +2373,10 @@
     </plurals>
     <string name="fast_lock">On the lock screen</string>
     <string name="fast_settings">Fasting settings</string>
+    <!-- 014 T677 (ux §8): the Movement area -->
+    <string name="move_left">%1$s to the goal</string>
+    <plurals name="move_suggest">
+        <item quantity="one">A 1-minute walk</item>
+        <item quantity="other">A %1$d-minute walk</item>
+    </plurals>
 </resources>

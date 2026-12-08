@@ -731,6 +731,9 @@ fun KalilApp(
                         app.kalil.ui.areas.MovementAreaRoute(
                             onBack = { navController.popBackStack() },
                             onOpenChanges = { openChanges(app.kalil.core.journal.Area.MOVEMENT, null) },
+                            // 014 T677: the steps chart and its ⤢ full view.
+                            onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                            chartVm = hiltViewModel(),
                             onOpenSteps = {
                                 navController.navigate(
                                     SettingsRoute(app.kalil.ui.navigation.SettingsSection.STEPS.name),

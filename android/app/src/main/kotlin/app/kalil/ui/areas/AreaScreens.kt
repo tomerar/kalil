@@ -24,7 +24,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -471,16 +470,25 @@ private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState) {
 private const val RECENT_WEIGH_INS = 5
 internal const val ROAD_TAG = "weight_road"
 
-/** A-26: the Movement area — the workouts card (walking bar, micro „done“, the workouts with their editor), + אימון. */
+/**
+ * A-26: the Movement area — the workouts card (walking bar, micro „done“, the workouts with their editor), + אימון.
+ * 014 T677 (FR-V23, ux §8): the steps ring hero with the walk suggestion, the steps chart, „+ אימון“ as the 60 dp pill.
+ */
 @Composable
 fun MovementAreaRoute(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
     onOpenSteps: () -> Unit = {},
     viewModel: MovementViewModel = hiltViewModel(),
+    /** 014 T677: ⤢ opens the steps full view. */
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
+    /** The chart's days (400, for every range); null (a test rig) = the 7-day week from [viewModel]. */
+    chartVm: app.kalil.ui.progress.ChartFullViewModel? = null,
 ) {
     val m by viewModel.state.collectAsStateWithLifecycle()
     val watchLink by viewModel.watchLink.collectAsStateWithLifecycle()
+    LaunchedEffect(chartVm) { chartVm?.show(app.kalil.core.chart.ChartTopic.STEPS) }
+    val chart = chartVm?.state?.collectAsStateWithLifecycle()?.value
     // 012 FR-W03 (c): opening Movement brings the watch's workouts in.
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.importWatch() }
     val watchLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -500,6 +508,8 @@ fun MovementAreaRoute(
         } else {
             null
         },
+        chart = chart,
+        onOpenChart = onOpenChart,
     ) { type, min, distance, note ->
         viewModel.logWorkout(type, min, distance, note)
     }
@@ -508,6 +518,12 @@ fun MovementAreaRoute(
 /** 012 FR-W02: Movement's „לחבר את השעון“ with its ✕ (null = not shown). */
 class WatchLink(val onConnect: () -> Unit, val onHide: () -> Unit)
 
+/**
+ * 014 T677 (FR-V23, ux §8): the steps ring and one walk suggestion (`WalkMinutes.forRemaining`) in the movement
+ * container, `KalilChart(STEPS)` against his step goal, the workouts („מהשעון“ from the watch, counted once, typed
+ * wins — 012), the watch link, and „+ אימון“ as the 60 dp pill. Calories burned never appear (D-97).
+ */
+@Suppress("LongParameterList")
 @Composable
 fun MovementAreaScreen(
     m: app.kalil.ui.movement.MovementUi,
@@ -517,29 +533,74 @@ fun MovementAreaScreen(
     onOpenSteps: () -> Unit = {},
     onEditWorkout: app.kalil.ui.movement.WorkoutEdit = { _, _, _, _, _ -> },
     watchLink: WatchLink? = null,
+    chart: app.kalil.ui.progress.ChartFullData? = null,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
     var logging by rememberSaveable { mutableStateOf(false) }
-    AreaScaffold(R.string.area_movement, onBack, onOpenChanges, bubble = BubbleKind.MOVEMENT) {
-        // 011 T611 (function table): the 1.8 steps tile and its 7-day sheet live here — and, with steps off, the way
-        // to connect them (U-D-13).
-        item { app.kalil.ui.today.StepsWeekContent(m) }
-        if (!m.stepsOn) {
-            item {
+    var range by rememberSaveable { mutableStateOf(app.kalil.core.chart.ChartRange.WEEK) }
+    val roles = KalilTheme.area.movement
+    AreaScaffold(
+        R.string.area_movement,
+        onBack,
+        onOpenChanges,
+        bubble = BubbleKind.MOVEMENT,
+        action = AreaAction(stringResource(R.string.area_quick_workout), roles) { logging = true },
+    ) {
+        // 011 T611 (function table): with steps off, the way to connect them (U-D-13) instead of the ring and chart.
+        if (m.stepsOn) {
+            item(key = "hero") {
+                app.kalil.ui.components.AreaHero(
+                    roles,
+                    Modifier.padding(horizontal = 16.dp),
+                    sharedKey = app.kalil.ui.navigation.SharedKeys.AREA_MOVEMENT,
+                ) { StepsHero(m) }
+            }
+            item(key = "chart") {
+                val data = chart ?: stepsWeekOf(m)
+                val today = data.today
+                val points = if (today == null) {
+                    emptyList()
+                } else {
+                    app.kalil.core.chart.ChartSeries.series(data.days, today, range)
+                }
+                androidx.compose.material3.Surface(
+                    shape = app.kalil.ui.theme.CardShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                ) {
+                    app.kalil.ui.components.KalilChart(
+                        topic = app.kalil.core.chart.ChartTopic.STEPS,
+                        range = range,
+                        points = points,
+                        goal = m.stepGoal.takeIf { it > 0 }?.toDouble() ?: data.goal,
+                        onRangeChange = { range = it },
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp),
+                        onOpenFull = onOpenChart?.let { open ->
+                            {
+                                open(
+                                    app.kalil.ui.navigation.ChartFullDest(
+                                        app.kalil.core.chart.ChartTopic.STEPS.name,
+                                        range.name,
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+        } else {
+            item(key = "steps_off") {
                 androidx.compose.material3.TextButton(
                     onClick = onOpenSteps,
                     modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.tile_steps_enable)) }
             }
         }
-        item {
-            Button(
-                onClick = { logging = true },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.area_quick_workout)) }
+        item(key = "workouts") {
+            Box(Modifier.padding(horizontal = 16.dp)) { WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
         }
-        item { WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
-        if (watchLink != null) item { WatchLinkRow(watchLink) }
+        if (watchLink != null) item(key = "watch") { WatchLinkRow(watchLink) }
     }
     if (logging) {
         val planned = m.summary?.plannedToday
@@ -553,6 +614,82 @@ fun MovementAreaScreen(
         }
     }
 }
+
+/**
+ * ux §8: a 136/14 steps ring („6,240 צעדים“) and beside it „עוד 1,760 ליעד“ 17/700 and one suggestion, „הליכה של 18
+ * דקות“ (`:core` `WalkMinutes.forRemaining`: ⌈remaining ÷ 100⌉, at most 90). At the goal: the goal line only.
+ */
+@Composable
+private fun StepsHero(m: app.kalil.ui.movement.MovementUi) {
+    val roles = KalilTheme.area.movement
+    val steps = m.summary?.steps
+    val goal = m.stepGoal
+    val remaining = if (steps == null || goal <= 0) null else (goal - steps).coerceAtLeast(0)
+    val walk = remaining?.let { app.kalil.core.habits.WalkMinutes.forRemaining(it.toLong()) }
+    val value = steps?.let { app.kalil.ui.components.formatNumber(it) } ?: "—"
+    val unit = stringResource(R.string.tile_steps)
+    val goalText = stringResource(R.string.metric_of_goal, app.kalil.ui.components.formatNumber(goal))
+    Row(
+        Modifier.fillMaxWidth().testTag(STEPS_HERO_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        app.kalil.ui.components.KalilRing(
+            progress = if (steps == null || goal <= 0) 0f else (steps.toFloat() / goal).coerceIn(0f, 1f),
+            value = app.kalil.ui.components.isolate(value),
+            unit = "",
+            caption = unit,
+            contentDescription = listOf(value, unit, goalText).joinToString(", "),
+            color = roles.accent,
+            overflowColor = roles.accent,
+            size = STEPS_RING,
+            strokeWidth = STEPS_STROKE,
+            trackColor = roles.track,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (remaining != null && remaining > 0) {
+                Text(
+                    stringResource(
+                        R.string.move_left,
+                        app.kalil.ui.components.isolate(app.kalil.ui.components.formatNumber(remaining)),
+                    ),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    ),
+                    color = roles.text,
+                )
+            }
+            walk?.let {
+                Text(
+                    androidx.compose.ui.res.pluralStringResource(R.plurals.move_suggest, it, it),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = roles.onContainer,
+                    modifier = Modifier.testTag(WALK_SUGGEST_TAG),
+                )
+            }
+        }
+    }
+}
+
+/** Without the chart's own days (a rig, a preview): the 7-day steps week [m] already holds, ending on [m]'s day. */
+internal fun stepsWeekOf(m: app.kalil.ui.movement.MovementUi): app.kalil.ui.progress.ChartFullData {
+    val today = m.today ?: return app.kalil.ui.progress.ChartFullData(loading = false)
+    val goal = m.stepGoal.takeIf { it > 0 }?.toDouble()
+    val n = m.stepsWeek.size
+    return app.kalil.ui.progress.ChartFullData(
+        loading = false,
+        today = today,
+        days = m.stepsWeek.withIndex().associate { (i, s) ->
+            today.minusDays((n - 1 - i).toLong()) to app.kalil.core.chart.DayInput.measured(s?.toDouble(), goal)
+        },
+        goal = goal,
+    )
+}
+
+private val STEPS_RING = 136.dp
+private val STEPS_STROKE = 14.dp
+internal const val STEPS_HERO_TAG = "steps_hero"
+internal const val WALK_SUGGEST_TAG = "walk_suggest"
 
 /**
  * P13 / D-80: „התרופה שלי“ — the 009 medication place, only while the module is on. With it off this destination

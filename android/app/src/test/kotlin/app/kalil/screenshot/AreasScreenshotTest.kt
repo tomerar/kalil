@@ -22,7 +22,8 @@ class AreasScreenshotTest {
 
     @Test
     fun movementArea() = captureMatrix("area_movement", MATRIX.filter { it.fontScale == 1f }) {
-        MovementAreaScreen(MovementSamples.week, {}, {}, {}) { _, _, _, _ -> }
+        // 014 T677 (ux §8): the steps ring, the walk suggestion and the steps week against his goal (today on the right).
+        MovementAreaScreen(MovementSamples.area, {}, {}, {}) { _, _, _, _ -> }
     }
 
     /** 014 T691 (ux §9): the fasting area — the ring clock in the eating window, the week, the rows, the pill. */

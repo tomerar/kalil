@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.journal.Area
@@ -129,8 +128,7 @@ class T610AreasTest {
         }
         compose.onNodeWithContentDescription("Changes").performClick()
         assertThat(opened).isEqualTo(1)
-        // 014 FR-V23: the taller area header (back 48, 24 dp to the content) puts the button below the fold here.
-        compose.onNodeWithTag(AREA_LIST_TAG).performScrollToNode(hasText("+ Workout"))
+        // 014 T677 (FR-V23, A-22): „+ אימון“ is the area's 60 dp pill at the bottom — one tap, no scroll.
         compose.onNodeWithText("+ Workout").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Save"), 10_000)
     }

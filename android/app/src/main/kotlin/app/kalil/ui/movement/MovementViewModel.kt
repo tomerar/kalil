@@ -50,6 +50,8 @@ data class MovementUi(
     val walk: app.kalil.movement.WalkWeek? = null,
     /** 012 A-18: the zone a watch workout's start time is shown in (the DayClock's; fixed in screenshots). */
     val zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    /** 014 T677: the logical day [stepsWeek] ends on (null = not read yet; a chart then has no days). */
+    val today: LocalDate? = null,
 )
 
 /** 012 A-6: the workout editor's save — id, type, minutes, distance (m), note (T634 PT-13: a plain function type). */
@@ -133,6 +135,7 @@ class MovementViewModel
                 microWeek = WeekSeries.of(history.associate { it.day to it.microDone }, today).map { it ?: 0 },
                 walk = movement.walkWeek(keep = stepsOn),
                 zone = clock.zone(),
+                today = today,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), MovementUi())
 

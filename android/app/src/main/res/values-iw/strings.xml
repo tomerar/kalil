@@ -2425,4 +2425,11 @@
     </plurals>
     <string name="fast_lock">במסך הנעילה</string>
     <string name="fast_settings">הגדרות צום</string>
+    <!-- 014 T677 (ux §8): אזור התנועה -->
+    <string name="move_left">עוד %1$s ליעד</string>
+    <plurals name="move_suggest">
+        <item quantity="one">הליכה של דקה אחת</item>
+        <item quantity="two">הליכה של שתי דקות</item>
+        <item quantity="other">הליכה של %1$d דקות</item>
+    </plurals>
 </resources>
