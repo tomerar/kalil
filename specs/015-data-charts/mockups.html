@@ -39,6 +39,7 @@ svg text{font:12px Rubik,Arial,sans-serif;fill:var(--mute);font-variant-numeric:
 svg text.b{font-weight:700;fill:var(--ink)}
 .line{font-size:14px;color:var(--weightT);margin:6px 2px 4px}.line a{color:var(--weightT);font-weight:700;text-decoration:underline}
 .line.n{color:var(--mute)}
+.calc{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;margin:0 0 0 -12px;color:var(--weightT);font-weight:700;font-size:14px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
 .t{background:var(--tile);border-radius:20px;padding:12px 14px}.t .l{font-size:13px;color:var(--mute)}
 .t .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.t .d{font-size:12.5px;color:var(--mute)}
@@ -76,8 +77,7 @@ h3{font-size:17px;margin:14px 2px 8px}
 <section class="shot" id="s02"><div class="phone">
  <div class="bar">התקדמות</div>
  <div class="topics"><span>קלוריות</span><span class="on">משקל</span><span>צעדים</span><span>חלבון</span></div>
- <div class="card" data-chart="weight" data-range="30"></div>
- <div class="line">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־14 במרץ · <a>איך חישבתי</a></div>
+<div class="card" data-chart="weight" data-range="30" data-line="1"></div>
  <div class="tiles">
   <div class="t"><div class="l">מגמה</div><div class="v">81.0 ק״ג</div><div class="d">ממוצע ללא תנודות</div></div>
   <div class="t"><div class="l">7 ימים</div><div class="v"><span dir="ltr">−0.4</span> ק״ג</div></div>
@@ -86,7 +86,7 @@ h3{font-size:17px;margin:14px 2px 8px}
  </div>
 </div><div class="note"><h2>02 · התקדמות › משקל</h2><ul>
 <li>FR-D20/21: קוביית „קצב“ רביעית (שיפוע המגמה ב־21 יום). שום קובייה קיימת לא יורדת.</li>
-<li>FR-D22: שורת התאריך המשוער מתחת לגרף. התאריך מעוגל ליום ראשון, אז הוא לא קופץ כל יום.</li>
+<li>FR-D22 / A-30: שורת התאריך המשוער בתוך הכרטיס, מתחת לגרף, ו„איך חישבתי“ ככפתור טקסט בגובה 48dp. התאריך נספר מהשקילה האחרונה ומעוגל ליום ראשון (A-29).</li>
 <li>P18: „איך חישבתי“ פותח את החישוב עם המספרים שלו (מסך 06).</li><li>נקודות השקילה נשארות מלאות (O-2).</li></ul></div></section>
 
 <section class="shot" id="s03"><div class="phone">
@@ -99,12 +99,12 @@ h3{font-size:17px;margin:14px 2px 8px}
   <div class="t"><div class="l">הכי נמוך</div><div class="v">1,120 קק״ל</div><div class="d">היה 0 בגלל יום צום (G-06)</div></div>
   <div class="t"><div class="l">הכי גבוה</div><div class="v">2,351 קק״ל</div></div>
   <div class="t"><div class="l">ימים קרובים ליעד</div><div class="v">11 מתוך 23</div></div>
-  <div class="t new"><div class="tag">חדש</div><div class="l">פער משוער</div><div class="v"><span dir="ltr">~−570</span> ליום</div><div class="d">אכלת 1,780 · הוצאה <span dir="ltr">~2,350</span></div></div>
+  <div class="t new"><div class="tag">חדש</div><div class="l">מאזן משוער</div><div class="v"><span dir="ltr">−570</span> ליום</div><div class="d">אכלת 1,780 · הוצאה 2,350</div></div>
  </div>
  <h3>חלוקה ממוצעת</h3><div style="height:28px;border-radius:14px;overflow:hidden;display:flex;font-size:12px;font-weight:700;color:#fff;text-align:center;line-height:28px"><span style="flex:32;background:#A9780B">32%</span><span style="flex:43;background:#2A86B4">43%</span><span style="flex:25;background:#7A5AF0">25%</span></div>
 </div><div class="note"><h2>03 · המסך המלא של קלוריות</h2><ul>
 <li>FR-D01: הגרף 300dp. FR-D10: צביטה מגדילה, ואז גרירה מזיזה. הקשה כפולה או „הכל“ מחזירות.</li>
-<li>FR-D31: קו מקווקו „הוצאה משוערת“, מדרגה לכל שבוע שנלמד (מ־target_history), לא מהשעון (D-97).</li>
+<li>FR-D31: קו מקווקו „הוצאה משוערת“, מדרגה לכל שבוע שנלמד (מ־target_history), לא מהשעון (D-97). מסביבו הילה בצבע הרקע, כדי שיקרא גם כשהוא חוצה עמודה (A-26).</li><li>FR-D04 / A-24: הרצועה מצוירת מאחורי העמודות. A-28: שורת מקרא קבועה מתחת לגרף.</li><li>A-27 (הבעלים): „מאזן משוער“, בלי „~“.</li>
 <li>FR-D30: השוואה לתקופה הקודמת כמספר בקובייה, בלי צבע לכיוון.</li>
 <li>FR-D06: „הכי נמוך“ מחושב רק מימים רשומים.</li><li>אחרי החלוקה: „קלוריות ומשקל יחד“ (מסך 05), „איך נקבע היעד“, והטבלה.</li></ul></div></section>
 
@@ -127,7 +127,7 @@ h3{font-size:17px;margin:14px 2px 8px}
  <h3 style="margin-top:0">קלוריות ומשקל יחד</h3>
  <div data-chart="pair" data-range="30"></div>
 </div><div class="note"><h2>05 · קלוריות ומשקל יחד</h2><ul>
-<li>D-114 / FR-D33: שני גרפים אחד מעל השני, עם ציר זמן אחד וקו אנכי אחד. אף פעם לא שני צירי Y על אותו גרף.</li>
+<li>A-31: אין שורת טווחים נפרדת; הטווחים של המסך המלא מניעים את שני הגרפים. A-22: הגדלה וגרירה (יום אחרי יום) מזיזות את שניהם יחד.</li><li>D-114 / FR-D33: שני גרפים אחד מעל השני, עם ציר זמן אחד וקו אנכי אחד. אף פעם לא שני צירי Y על אותו גרף.</li>
 <li>לכל גרף ציר משלו מימין, עם היחידה שלו. התאריכים מופיעים רק מתחת לגרף התחתון.</li>
 <li>גרירה על כל אחד מהגרפים בוחרת את אותו יום בשניהם, ותיק אחד של רטט לכל יום.</li></ul></div></section>
 
@@ -143,13 +143,13 @@ h3{font-size:17px;margin:14px 2px 8px}
 <section class="shot" id="s07"><div class="phone">
  <div class="bar">שורת התאריך: כל המצבים</div>
  <div class="stack">
-  <div class="state"><b>OnDate</b><span class="line" style="margin:0">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־14 במרץ · <a>איך חישבתי</a></span></div>
+  <div class="state"><b>OnDate</b><span class="line" style="margin:0">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־14 במרץ</span><a class="calc">איך חישבתי</a><span></span></div>
   <div class="state"><b>NotEnough (שבועיים אחרי ההתחלה)</b><span class="line n">תאריך משוער יופיע אחרי עוד 3 שקילות</span></div>
   <div class="state"><b>NotDown (יציב או עולה)</b><span class="line n">המגמה לא יורדת כרגע, אז עוד אין תאריך משוער</span></div>
   <div class="state"><b>Far (יותר מ־104 שבועות)</b><span class="line n">בקצב הזה זה ייקח יותר משנתיים</span></div>
   <div class="state"><b>Reached</b><span class="line">הגעת ליעד</span></div>
   <div class="state"><b>Maintain / אין יעד</b><span class="line n">(אין שורה)</span></div>
-  <div class="state"><b>מהר מדי (שני חלונות מעל 1%)</b><span class="line" style="margin:0">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־1 בפברואר · <a>איך חישבתי</a></span><div class="line" style="margin:4px 0 0">אתה יורד יותר מ־1% בשבוע. מותר לאכול קצת יותר, וזה עוזר לשמור על התוצאה.</div></div>
+  <div class="state"><b>מהר מדי (שני חלונות מעל 1%)</b><span class="line" style="margin:0">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־1 בפברואר</span><a class="calc">איך חישבתי</a><span></span><div class="line" style="margin:4px 0 0">אתה יורד יותר מ־1% בשבוע. מותר לאכול קצת יותר, וזה עוזר לשמור על התוצאה.</div></div>
  </div>
 </div><div class="note"><h2>07 · GoalDate: כל התוצאות (FR-D22, D23)</h2><ul><li>הבעלים ביקש: תמיד, כתאריך. כשאי אפשר לחשב תאריך ביושר, שורה רגועה אומרת למה.</li><li>בלי אדום, בלי אייקון אזהרה, בלי התראה.</li></ul></div></section>
 
@@ -230,10 +230,11 @@ function plot(svg,kind,pts,o){svg.innerHTML='';const W=o.w,H=o.h,PL=6,PR=46,PT=2
  // energy dashed step line (learned weeks; first learned week = 24 days ago)
  if(o.energy){const est=i=>{const k=n-1-i;return k>24?null:k>17?2410:k>10?2380:k>3?2350:2340};let d='',on=false;
   pts.forEach((p,i)=>{const e=est(i);if(e==null){on=false;return}const xa=x(i)-slot/2,xb=x(i)+slot/2;d+=(on?'L':'M')+xa+','+y(e)+'L'+xb+','+y(e);on=true});
+  el('path',{d,fill:'none',stroke:css('--bg'),'stroke-width':5.5,'stroke-dasharray':'4 4'},svg);/* A-26 halo */
   el('path',{d,fill:'none',stroke:css('--foodT'),'stroke-width':1.5,'stroke-dasharray':'4 4'},svg);
-  const t=el('text',{x:x(n-25)-slot/2+2,y:y(2410)-6,class:'b',fill:css('--foodT')},svg);t.style.fill=css('--foodT');t.textContent='הוצאה משוערת ~2,350'}
+  const t=el('text',{x:x(n-25)-slot/2+2,y:y(2410)-6,class:'b',fill:css('--foodT')},svg);t.style.fill=css('--foodT');t.textContent='הוצאה משוערת 2,350'}
  // x labels
- if(!o.noX){const every=n<=7?1:n<=31?7:n<=100?21:60;for(let i=n-1;i>=0;i-=every){const t=el('text',{x:x(i),y:H-6,'text-anchor':'middle',class:i===n-1?'b':''},svg);
+ if(!o.noX){const every=n<=7?1:n<=14?3:n<=31?7:n<=100?21:60;for(let i=n-1;i>=0;i-=every){const t=el('text',{x:x(i),y:H-6,'text-anchor':'middle',class:i===n-1?'b':''},svg);
   const d=pts[i].d;t.textContent=i===n-1?'היום':n<=7?he[d.getDay()]:`${d.getDate()}.${d.getMonth()+1}`}}
  const cross=el('line',{x1:0,x2:0,y1:PT-4,y2:H-PB,stroke:'#1B1A17','stroke-opacity':.55,'stroke-width':1,visibility:'hidden'},svg);
  return {n,slot,PL,cross,marks,W,H,PB}}
@@ -256,12 +257,12 @@ document.querySelectorAll('[data-chart]').forEach(host=>{const kind=host.dataset
  const W=land?788:(host.classList.contains('card')?332:360);
  const rangeHTML=`<div class="ranges"><span class="${n===7?'on':''}">שבוע</span><span class="${n===30?'on':''}">חודש</span><span class="${n===90?'on':''}">3 חודשים</span><span>שנה</span>${host.dataset.zoom?'<span class="all">הכל</span>':''}</div>`;
  if(kind==='pair'){const cal=series('cal',n),wt=series('weight',n);
-  host.innerHTML=`<div class="ro" id="pr"></div>${rangeHTML}<svg class="plot"></svg><svg class="plot"></svg>`;
+  host.innerHTML=`<div class="ro" id="pr"></div><svg class="plot"></svg><svg class="plot"></svg>`;
   const [a,b]=host.querySelectorAll('svg');const ga=plot(a,'cal',cal,{w:W,h:200,goal:1900,noX:true}),gb=plot(b,'weight',wt,{w:W,h:184});
   const ro=host.querySelector('#pr');const base=`<div class="l">30 הימים האחרונים</div><div class="v" style="font-size:24px">ממוצע 1,780<small>קק״ל</small> · <span dir="ltr">−1.4</span><small>ק״ג</small></div><div class="d">קלוריות מעל, מגמת המשקל מתחת · אותם ימים</div>`;
   ro.innerHTML=base;const geo=[ga,gb];
-  wire([a,b],geo,i=>{select(geo,i);const p=cal[i],w=wt[i];ro.innerHTML=`<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v" style="font-size:24px">${p.v==null?'—':fmt(p.v)}<small>קק״ל</small> · ${w.tr.toFixed(1)}<small>ק״ג</small></div><div class="d">${w.v!=null?'שקילה '+w.v:'לא נשקלת ביום הזה'}</div>`});
-  select(geo,n-6);ro.innerHTML=(()=>{const p=cal[n-6],w=wt[n-6];return `<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v" style="font-size:24px">${fmt(p.v||0)}<small>קק״ל</small> · ${w.tr.toFixed(1)}<small>ק״ג</small></div><div class="d">${w.v!=null?'שקילה '+w.v:'לא נשקלת ביום הזה'}</div>`})();return}
+  wire([a,b],geo,i=>{select(geo,i);const p=cal[i],w=wt[i];ro.innerHTML=`<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v" style="font-size:24px">${p.v==null?'—':fmt(p.v)}<small>קק״ל</small> · ${w.tr.toFixed(1)}<small>ק״ג</small></div>`});
+  select(geo,n-6);ro.innerHTML=(()=>{const p=cal[n-6],w=wt[n-6];return `<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v" style="font-size:24px">${fmt(p.v||0)}<small>קק״ל</small> · ${w.tr.toFixed(1)}<small>ק״ג</small></div>`})();return}
  let pts=series(kind,n);if(host.dataset.zoom)pts=pts.slice(-12);
  const goal=kind==='weight'?(full?null:78):goalOf[kind];
  const o={goal,energy:!!host.dataset.energy,maxT:full?5:4};
@@ -270,6 +271,7 @@ document.querySelectorAll('[data-chart]').forEach(host=>{const kind=host.dataset
   :`<div class="rorow"><div class="ro"></div>${full?'':'<div class="full">⤢</div>'}</div>${rangeHTML}<svg class="plot"></svg>`;
  const svg=host.querySelector('svg'),ro=host.querySelector('.ro');const g=plot(svg,kind,pts,{...o,w:W,h:H});
  ro.innerHTML=readoutHTML(kind,pts,null,o);
+ if(host.dataset.line)host.insertAdjacentHTML('beforeend','<div class="line" style="margin-top:2px">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־14 במרץ</div><a class="calc">איך חישבתי</a>');/* A-30 */
  wire([svg],[g],i=>{select([g],i);ro.innerHTML=readoutHTML(kind,pts,i,o)});
  const pre={s01:24,s03:null,s09:null};const sec=host.closest('section').id;
  if(sec==='s01'){select([g],n-9);ro.innerHTML=readoutHTML(kind,pts,n-9,o)}
