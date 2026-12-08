@@ -86,7 +86,8 @@ class T677MovementAreaTest {
             }
         }
         scrollTo(hasContentDescription("Open the chart full screen"))
-        compose.onNode(hasContentDescription("Open the chart full screen")).performClick()
+        // 015 T715: the workouts card below has the micro-workouts chart's ⤢ too; the steps chart's is the first.
+        compose.onAllNodes(hasContentDescription("Open the chart full screen"))[0].performClick()
         assertThat(opened?.topic).isEqualTo("STEPS")
     }
 

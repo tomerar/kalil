@@ -199,8 +199,8 @@ fun ProgressScreen(
                 item(key = "chart") {
                     TopicChartCard(topic, range, points, state, data, onOpenMethod, onRange = {
                         ranges = withRange(ranges, topic, it)
-                    }) {
-                        onOpenChart?.let { open -> { open(ChartFullDest(topic.name, range.name)) } }
+                    }) { section ->
+                        onOpenChart?.let { open -> { open(ChartFullDest(topic.name, range.name, section)) } }
                     }
                 }
             }
@@ -315,7 +315,8 @@ private fun TopicChartCard(
     data: ChartFullData?,
     onOpenMethod: (() -> Unit)?,
     onRange: (ChartRange) -> Unit,
-    onOpenFull: () -> (() -> Unit)?,
+    /** The full view at [section] (null = the top, [ChartFullDest.TABLE] = the table); null = no ⤢. */
+    onOpenFull: (section: String?) -> (() -> Unit)?,
 ) {
     Surface(
         shape = CardShape,
@@ -332,7 +333,8 @@ private fun TopicChartCard(
                 goal = fullGoal(topic, points, data ?: ChartFullData(), state),
                 firstWeek = fullFirstWeek(topic, data ?: ChartFullData()),
                 onRangeChange = onRange,
-                onOpenFull = onOpenFull(),
+                onOpenFull = onOpenFull(null),
+                onOpenTable = onOpenFull(ChartFullDest.TABLE),
                 summary = if (topic == ChartTopic.WEIGHT) weightA11y(state, range, points) else null,
             )
             if (topic == ChartTopic.WEIGHT) {
@@ -506,6 +508,17 @@ private fun WeightChartContent(
         onRangeChange = { range = it },
         onOpenFull = onOpenChart?.let { open ->
             { open(app.kalil.ui.navigation.ChartFullDest(app.kalil.core.chart.ChartTopic.WEIGHT.name, range.name)) }
+        },
+        onOpenTable = onOpenChart?.let { open ->
+            {
+                open(
+                    app.kalil.ui.navigation.ChartFullDest(
+                        app.kalil.core.chart.ChartTopic.WEIGHT.name,
+                        range.name,
+                        app.kalil.ui.navigation.ChartFullDest.TABLE,
+                    ),
+                )
+            }
         },
         lastTrend = remember(full, range) { full.lastTrend(range) },
         summary = weightA11y(full, range, points),

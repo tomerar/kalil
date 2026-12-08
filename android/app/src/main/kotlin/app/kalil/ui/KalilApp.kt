@@ -752,6 +752,7 @@ fun KalilApp(
                                 // 014 T677: the steps chart and its ⤢ full view.
                                 onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
                                 chartVm = hiltViewModel(),
+                                microVm = hiltViewModel(key = "micro"),
                                 onOpenSteps = {
                                     navController.navigate(
                                         SettingsRoute(app.kalil.ui.navigation.SettingsSection.STEPS.name),

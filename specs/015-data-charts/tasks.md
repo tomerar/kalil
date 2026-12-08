@@ -119,7 +119,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - The second `ChartFullViewModel` (`key = "pair"`, A-10) and one `ChartWindow` for both plots (A-22); no chips of its own (A-31).
 
 ## Phase 6 — every other chart, and close
-- [ ] **T715 Movement and sparklines** (FR-D40, D41, D42)
+- [x] **T715 Movement and sparklines** (FR-D40, D41, D42)
   - `ChartTopic.MICRO`, with `KalilChart(MICRO)` in `WorkoutsCard`.
   - Delete `MovementCharts.kt` and its unused strings (grep first).
   - `WeekSparkline` today on the right (UI test he/en).

@@ -1057,15 +1057,8 @@
     <string name="restore_kind_earlier">עותק קודם — נשמר כשהתקנה אחרת התחילה לגבות לתיקייה</string>
     <string name="restore_kind_safety">עותק ביטחון — הנתונים שלך רגע לפני שחזור</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
-    <string name="progress_days_7">7 ימים</string>
-    <string name="progress_days_30">30 ימים</string>
-    <string name="progress_steps_title">צעדים ביום</string>
-    <string name="progress_steps_off">הצעדים יופיעו כאן אחרי שתפעיל „צעדים מ-Health Connect“ בהגדרות.</string>
-    <string name="progress_steps_none">עוד לא נספרו צעדים בימים האלה. הם יופיעו כאן ברגע שהטלפון יספור.</string>
-    <string name="progress_steps_cd">צעדים ביום, %1$s הימים האחרונים: בממוצע %2$s ביום. היעד שלך %3$s.</string>
     <string name="progress_micro_days_title">תרגילים קצרים ביום</string>
     <string name="progress_micro_days_none">עוד לא עשית תרגילים קצרים בימים האלה. כל תרגיל שתסיים יופיע כאן כעמודה.</string>
-    <string name="progress_micro_days_cd">תרגילים קצרים ביום, %1$s הימים האחרונים: %2$s בוצעו.</string>
     <string name="exercise_edit">עריכת תרגיל</string>
     <string name="coach_open">שאל את Claude</string>
     <string name="channel_weekly">סיכום שבועי</string>
@@ -1238,7 +1231,9 @@
     <string name="readout_first_week">אחרי שבוע אראה ממוצע</string>
     <string name="axis_goal">יעד</string>
     <string name="chart_full_open">פתח את הגרף במסך מלא</string>
-    <string name="chart_a11y">%1$s, %2$s. %3$s %4$s. יעד %5$s. הנתונים המלאים במסך המלא.</string>
+    <string name="chart_a11y_full">%1$s, %2$s. ממוצע %3$s, הכי נמוך %4$s, הכי גבוה %5$s, אחרון %6$s. יעד %7$s.</string>
+    <string name="chart_a11y_nogoal">%1$s, %2$s. ממוצע %3$s, הכי נמוך %4$s, הכי גבוה %5$s, אחרון %6$s.</string>
+    <string name="chart_open_table">פתח את הטבלה</string>
     <!-- 014 T670 (FR-G07): the chart full view (copy.md §Charts) -->
     <string name="full_avg">ממוצע ליום</string>
     <string name="full_min">הכי נמוך</string>
@@ -1270,7 +1265,6 @@
         <item quantity="two">ועוד חודשיים</item>
         <item quantity="other">ועוד %d חודשים</item>
     </plurals>
-    <string name="chart_goal">יעד</string>
     <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
     <string name="life_mode_title">מצב חיים</string>
     <string name="life_mode_intro">החיים קורים. בחר מה מתאים השבוע — קליל מתאים את עצמו ושום דבר לא הולך לאיבוד.</string>

@@ -4124,3 +4124,17 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   plot is `weightAt` over the same days (WeightAtTest). Found on the way: BUG-206 (a fake weigh-in dot on weight YEAR),
   fixed in the shared plot. Tests: WeightAtTest (3), T714PairTest (6). Goldens: chart_pair_week_* / chart_pair_quarter_*
   (new, he/en, light/dark, 100 / 200 %); chart_weight_year_* re-recorded on purpose (BUG-206).
+  T714 commit: 455a1f4a.
+- **T715 movement and sparklines** (FR-D40, D41, D42, D14; SC-D7): micro-workouts are `KalilChart(MICRO)` in
+  `WorkoutsCard` (done ones per day, no goal, the four ranges, ⤢ and the table; one line when none are done yet), fed
+  by a second `ChartFullViewModel` (`hiltViewModel(key = "micro")`, the T702b MICRO query) in `MovementAreaRoute`; a
+  rig without it draws `MovementUi.history`. `MovementCharts.kt` deleted (the 7/30-day steps and micro bars; steps
+  have the T677 chart) with its unused strings (`chart_goal`, `progress_days_7/30`, `progress_steps_*`,
+  `progress_micro_days_cd`; the micro title and empty line stay). `WeekSparkline`: today on the right in both
+  languages (the RTL flip removed, R-02). FR-D14: every card chart speaks `chart_a11y_full` (topic, range, average,
+  lowest, highest, latest, target; `chart_a11y_nogoal` for MICRO or no goal) and offers „פתח את הטבלה“ (Progress
+  cards, Weight, Water, Steps, Micro → `ChartFullDest.TABLE`). Tests: T715MicroCardTest (3) + Hebrew (2),
+  T715SparklineDirectionTest (he/en pixels). Changed on purpose: MovementHistoryCardTest removed (its bars are gone,
+  replaced by T715MicroCardTest); WeekSparklineTest T461 "right→left in Hebrew" → T715 "today on the right";
+  T677MovementAreaTest clicks the first ⤢ (the workouts card now has its own). Goldens re-recorded on purpose: the
+  Movement area, the workouts card and the Hebrew sparklines.

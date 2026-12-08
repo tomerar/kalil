@@ -270,6 +270,17 @@ fun WaterAreaScreen(
                                 )
                             }
                         },
+                        onOpenTable = onOpenChart?.let { open ->
+                            {
+                                open(
+                                    app.kalil.ui.navigation.ChartFullDest(
+                                        app.kalil.core.chart.ChartTopic.WATER.name,
+                                        range.name,
+                                        app.kalil.ui.navigation.ChartFullDest.TABLE,
+                                    ),
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -494,8 +505,12 @@ fun MovementAreaRoute(
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     /** The chart's days (400, for every range); null (a test rig) = the 7-day week from [viewModel]. */
     chartVm: app.kalil.ui.progress.ChartFullViewModel? = null,
+    /** 015 T715 (FR-D40): the micro-workouts chart's days; null (a test rig) = [MovementUi.history]. */
+    microVm: app.kalil.ui.progress.ChartFullViewModel? = null,
 ) {
     val m by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(microVm) { microVm?.show(app.kalil.core.chart.ChartTopic.MICRO) }
+    val micro = microVm?.state?.collectAsStateWithLifecycle()?.value
     val watchLink by viewModel.watchLink.collectAsStateWithLifecycle()
     LaunchedEffect(chartVm) { chartVm?.show(app.kalil.core.chart.ChartTopic.STEPS) }
     val chart = chartVm?.state?.collectAsStateWithLifecycle()?.value
@@ -519,6 +534,7 @@ fun MovementAreaRoute(
             null
         },
         chart = chart,
+        microChart = micro,
         onOpenChart = onOpenChart,
     ) { type, min, distance, note ->
         viewModel.logWorkout(type, min, distance, note)
@@ -544,6 +560,7 @@ fun MovementAreaScreen(
     onEditWorkout: app.kalil.ui.movement.WorkoutEdit = { _, _, _, _, _ -> },
     watchLink: WatchLink? = null,
     chart: app.kalil.ui.progress.ChartFullData? = null,
+    microChart: app.kalil.ui.progress.ChartFullData? = null,
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
@@ -597,6 +614,17 @@ fun MovementAreaScreen(
                                 )
                             }
                         },
+                        onOpenTable = onOpenChart?.let { open ->
+                            {
+                                open(
+                                    app.kalil.ui.navigation.ChartFullDest(
+                                        app.kalil.core.chart.ChartTopic.STEPS.name,
+                                        range.name,
+                                        app.kalil.ui.navigation.ChartFullDest.TABLE,
+                                    ),
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -609,7 +637,9 @@ fun MovementAreaScreen(
             }
         }
         item(key = "workouts") {
-            Box(Modifier.padding(horizontal = 16.dp)) { WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                WorkoutsCard(m, onDeleteWorkout, onEditWorkout, microChart, onOpenChart)
+            }
         }
         if (watchLink != null) item(key = "watch") { WatchLinkRow(watchLink) }
     }

@@ -207,6 +207,8 @@ fun KalilChart(
     summary: String? = null,
     /** 015 FR-D31: the estimated burn per point (aligned with [points]); null = no line. Calories full view only. */
     energy: List<Double?>? = null,
+    /** 015 FR-D14: the card's „פתח את הטבלה“ TalkBack action — the full view at „כל הנתונים“; null = none. */
+    onOpenTable: (() -> Unit)? = null,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -261,18 +263,12 @@ fun KalilChart(
             val readout = readoutText(topic, range, points, goal, null, firstWeek, lastTrend)
             val day = selected?.let { readoutText(topic, range, points, goal, it) }
             val locale = LocalConfiguration.current.locales[0]
-            val a11y = summary ?: stringResource(
-                R.string.chart_a11y,
-                stringResource(topicLabelRes(topic)),
-                stringResource(rangeTextRes(range)),
-                readout.number?.let { formatValue(it, topic, locale) } ?: "—",
-                readout.unit.orEmpty(),
-                goal?.let { formatValue(it, topic, locale) } ?: "—",
-            )
+            val a11y = summary ?: chartA11y(topic, range, points, goal, readout.number)
             val prev = stringResource(R.string.day_prev)
             val next = stringResource(R.string.day_next)
             val zoomWord = stringResource(R.string.chart_zoom_cd)
             val allWord = stringResource(R.string.chart_all)
+            val tableWord = stringResource(R.string.chart_open_table)
             val ring = MaterialTheme.colorScheme.primary
             val geometry = remember { PlotGeometry() }
             val zoomTarget = if (zoomable && onWindowChange != null) {
@@ -330,6 +326,7 @@ fun KalilChart(
                             onWindowChange?.takeIf { zoom != null }?.let { reset ->
                                 CustomAccessibilityAction(allWord) { reset(null).let { true } }
                             },
+                            onOpenTable?.let { open -> CustomAccessibilityAction(tableWord) { open().let { true } } },
                         )
                     }
                     .then(zoomTarget?.let { Modifier.chartZoom(it) } ?: Modifier)
@@ -355,6 +352,34 @@ fun KalilChart(
             }
             if (fullView && topic == ChartTopic.CALORIES && goal != null) ChartLegend()
         }
+    }
+}
+
+/**
+ * 015 FR-D14 (A-13): the spoken summary of a bar chart — topic, range, average, lowest, highest, the latest day's value
+ * and the target (MICRO and a chart with no goal: without the target). [average] is the readout's (none in the first
+ * week).
+ */
+@Composable
+private fun chartA11y(
+    topic: ChartTopic,
+    range: ChartRange,
+    points: List<ChartPoint>,
+    goal: Double?,
+    average: Double?,
+): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val unit = unitOf(topic)
+
+    fun v(x: Double?) = x?.let { formatValue(it, topic, locale) + (unit?.let { u -> " $u" } ?: "") } ?: "—"
+    val s = ChartSeries.summary(points, okRule(topic))
+    val latest = points.flatMap { it.days.ifEmpty { listOf(it) } }.lastOrNull { it.value != null }?.value
+    val name = stringResource(topicLabelRes(topic))
+    val span = stringResource(rangeTextRes(range))
+    return if (goal == null || topic == ChartTopic.MICRO) {
+        stringResource(R.string.chart_a11y_nogoal, name, span, v(average), v(s.min), v(s.max), v(latest))
+    } else {
+        stringResource(R.string.chart_a11y_full, name, span, v(average), v(s.min), v(s.max), v(latest), v(goal))
     }
 }
 

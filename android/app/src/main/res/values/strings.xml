@@ -608,15 +608,8 @@
     <string name="progress_workout_line">%1$s min</string>
     <string name="progress_micro_week">Quick exercises this week: %1$s</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
-    <string name="progress_days_7">7 days</string>
-    <string name="progress_days_30">30 days</string>
-    <string name="progress_steps_title">Steps per day</string>
-    <string name="progress_steps_off">Steps show here once you turn on “Steps from Health Connect” in Settings.</string>
-    <string name="progress_steps_none">No steps counted in these days yet. They show here as soon as your phone counts some.</string>
-    <string name="progress_steps_cd">Steps per day, last %1$s days: %2$s a day on average. Your goal is %3$s.</string>
     <string name="progress_micro_days_title">Quick exercises per day</string>
     <string name="progress_micro_days_none">No quick exercises done in these days yet. Each one you finish shows here as a bar.</string>
-    <string name="progress_micro_days_cd">Quick exercises per day, last %1$s days: %2$s done.</string>
     <string name="exercise_edit">Edit exercise</string>
     <string name="coach_open">Ask Claude</string>
     <string name="channel_weekly">Weekly review</string>
@@ -1227,7 +1220,9 @@
     <string name="readout_first_week">After a week I\'ll show an average</string>
     <string name="axis_goal">Target</string>
     <string name="chart_full_open">Open the chart full screen</string>
-    <string name="chart_a11y">%1$s, %2$s. %3$s %4$s. Target %5$s. All the numbers are in the full view.</string>
+    <string name="chart_a11y_full">%1$s, %2$s. Average %3$s, lowest %4$s, highest %5$s, latest %6$s. Target %7$s.</string>
+    <string name="chart_a11y_nogoal">%1$s, %2$s. Average %3$s, lowest %4$s, highest %5$s, latest %6$s.</string>
+    <string name="chart_open_table">Open the table</string>
     <!-- 014 T670 (FR-G07): the chart full view (copy.md §Charts) -->
     <string name="full_avg">Daily average</string>
     <string name="full_min">Lowest</string>
@@ -1256,7 +1251,6 @@
         <item quantity="one">1 more month</item>
         <item quantity="other">%d more months</item>
     </plurals>
-    <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
     <string name="life_mode_title">Life mode</string>
     <string name="life_mode_intro">Life happens. Pick what fits this week — Kalil adjusts and nothing is lost.</string>

@@ -13,19 +13,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.kalil.R
 
 /**
  * DR-31 / T461: the last 7 days as a small line (drinks, weight, steps, workouts, quick exercises), oldest first.
  * Colour is never the only meaning: TalkBack reads all 7 values ([spoken], a missing day = "none") through [cdRes]
- * (one `%1$s` for the list). A null day is skipped — the line joins the days around it. In Hebrew time runs
- * right→left (the newest day at the start side), like the rest of the RTL layout.
+ * (one `%1$s` for the list). A null day is skipped — the line joins the days around it. 015 FR-D41 (R-02): today on
+ * the right in both languages, like every Kalil chart.
  */
 @Composable
 fun WeekSparkline(
@@ -41,7 +39,6 @@ fun WeekSparkline(
 ) {
     val none = stringResource(R.string.week_none)
     val description = stringResource(cdRes, spoken.joinToString(", ") { it ?: none })
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
         Text(
             stringResource(R.string.drinks_week),
@@ -49,7 +46,7 @@ fun WeekSparkline(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Canvas(Modifier.fillMaxWidth().height(height).padding(vertical = 4.dp)) {
-            val points = sparkPoints(values, size, rtl, fromZero)
+            val points = sparkPoints(values, size, fromZero)
             val stroke = 3.dp.toPx()
             points.filterNotNull().zipWithNext { a, b -> drawLine(color, a, b, stroke, cap = StrokeCap.Round) }
             // Every measured day gets a dot (a single weigh-in still shows); the newest one is larger.
@@ -60,10 +57,10 @@ fun WeekSparkline(
 }
 
 /**
- * Where each day sits in a [size] box: index 0 (oldest) at the start side — the left in English, the right in Hebrew
- * ([rtl]). Null days have no point. [fromZero] = the bottom is 0, else the lowest value of the week.
+ * Where each day sits in a [size] box: index 0 (oldest) on the left, today on the right in both languages (R-02).
+ * Null days have no point. [fromZero] = the bottom is 0, else the lowest value of the week.
  */
-internal fun sparkPoints(values: List<Double?>, size: Size, rtl: Boolean, fromZero: Boolean = true): List<Offset?> {
+internal fun sparkPoints(values: List<Double?>, size: Size, fromZero: Boolean = true): List<Offset?> {
     val present = values.filterNotNull()
     if (present.isEmpty()) return values.map { null }
     val top = present.max()
@@ -79,7 +76,7 @@ internal fun sparkPoints(values: List<Double?>, size: Size, rtl: Boolean, fromZe
                 fromZero -> 0.0
                 else -> MIDDLE
             }
-            Offset(if (rtl) size.width - x else x, (size.height * (1 - level)).toFloat())
+            Offset(x, (size.height * (1 - level)).toFloat())
         }
     }
 }
