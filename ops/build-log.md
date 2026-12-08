@@ -4087,3 +4087,4 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   were already in place (T701/T702). Tests: WeightPaceTest FR-D24 trendStart; T711HowPaceTest (8). Goldens re-recorded
   on purpose: chart_full_weight_* (six/five tiles), chart_full_calories_*_200pct (tiles now stack), about_calc_weekly_*
   (the new section shows at the end), progress_pace_* (the „איך חישבתי“ button). No sheet golden (a dialog window).
+  T711 commit: d4062ee3.
