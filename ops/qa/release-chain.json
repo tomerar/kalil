@@ -326,7 +326,8 @@
  {
   "release": "1.9.4",
   "task": "T682",
-  "status": "todo"
+  "status": "done",
+  "evidence": "CardShape on safety/backup/movement cards, P-45 spelling; 36 goldens; verify 2792 (6 expected goldens + known flake T629 FR-W52 green alone); lint green"
  },
  {
   "release": "1.9.4",

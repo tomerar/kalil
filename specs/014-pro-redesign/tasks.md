@@ -184,7 +184,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The chips; cards keep their actions, quick replies and feedback.
   - Data chips from `cardJson` only.
   - The typing state and the stale line.
-- [ ] **T682 Token-only restyle of everything else** (from the T660 screen map): Settings, onboarding, medication, „שינויים“, „נמחקו לאחרונה“, about, recovery. Shapes, type and colours only.
+- [x] **T682 Token-only restyle of everything else** (from the T660 screen map): Settings, onboarding, medication, „שינויים“, „נמחקו לאחרונה“, about, recovery. Shapes, type and colours only.
 
 ## Phase 4 — motion
 - [ ] **T683 Transitions** (Amendments A-15) (FR-V50; ux-flows §14).
