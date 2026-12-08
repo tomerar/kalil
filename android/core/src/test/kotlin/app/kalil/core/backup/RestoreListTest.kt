@@ -127,12 +127,21 @@ class RestoreListTest {
     @Test
     fun `BUG-178 a regular backup of this app beats this install's own safety copy`() {
         val safety = Entry(
-            "safety", RestoreList.millis("2026-12-08T10:00:00Z"), false, "safety",
-            kind = RestoreList.Kind.SAFETY, appId = "app.kalil", installId = "i-me",
+            "safety",
+            RestoreList.millis("2026-12-08T10:00:00Z"),
+            false,
+            "safety",
+            kind = RestoreList.Kind.SAFETY,
+            appId = "app.kalil",
+            installId = "i-me",
         )
         val regular = Entry(
-            "regular", RestoreList.millis("2026-12-07T10:00:00Z"), false, "regular",
-            appId = "app.kalil", installId = "i-old",
+            "regular",
+            RestoreList.millis("2026-12-07T10:00:00Z"),
+            false,
+            "regular",
+            appId = "app.kalil",
+            installId = "i-old",
         )
         val list = RestoreList.order(listOf(safety, regular))
         assertThat(RestoreList.preselect(list, appId = "app.kalil", installId = "i-me")).isEqualTo("regular")

@@ -110,7 +110,10 @@ class F70CorruptDatabaseTest {
     private fun open(): KalilDatabase = KalilDatabaseFactory.create(ctx).also { opened += it }
 
     private fun folderBytes(folder: File): Map<String, List<Byte>> =
-        folder.walkTopDown().filter { it.isFile }.associate { it.relativeTo(folder).invariantSeparatorsPath to it.readBytes().toList() }
+        folder.walkTopDown().filter { it.isFile }.associate {
+            it.relativeTo(folder).invariantSeparatorsPath to
+                it.readBytes().toList()
+        }
 
     @Test
     fun `F70_G1 SC-W4 a garbled database is kept byte-identical, nothing writes, the latest backup restores it`() =

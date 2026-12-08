@@ -55,6 +55,7 @@ class BUG175FrameTodayTest {
     }
 
     @Test
+    @Suppress("MaxLineLength", "ktlint:standard:max-line-length") // the name is cited verbatim in ops/qa/bugs.md
     fun `BUG-175 F77_G3 the frame's view model shows today while Today shows yesterday - kcal, closed-day ask`() = runTest {
         val now = t.clock.millis()
         ProfileRepository(t.db.profileDao(), t.dayClock).save(
@@ -134,6 +135,7 @@ class BUG175FrameTodayTest {
             ),
         )
         val undo = app.kalil.food.UndoEvents()
+
         fun vm(selected: SelectedDay) =
             TodayViewModel(
                 t.dayClock,
@@ -164,6 +166,7 @@ class BUG175FrameTodayTest {
         val selected = SelectedDay(t.dayClock)
         val today = vm(selected)
         val frame = vm(selected).also { it.pinToToday() }
+
         suspend fun waitFor(vm: TodayViewModel, ok: (TodayUiState) -> Boolean) =
             withContext(Dispatchers.Default) {
                 withTimeout(10_000) { vm.state.first { !it.loading && ok(it) } }

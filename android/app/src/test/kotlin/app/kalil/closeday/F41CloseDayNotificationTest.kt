@@ -392,6 +392,7 @@ class F41CloseDayNotificationTest : FlowTest() {
     }
 
     @Test
+    @Suppress("MaxLineLength", "ktlint:standard:max-line-length") // the name is cited verbatim in ops/qa/bugs.md
     fun `F41_B4 BUG-182 FR-L52 a foreign or malformed close-day intent opens no sheet - only Kalil's own day is kept`() =
         runTest {
             eat(MealSlot.BREAKFAST)

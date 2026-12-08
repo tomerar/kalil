@@ -1,9 +1,9 @@
 package app.kalil.ui.components
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.chart.ChartDayKind
@@ -196,6 +196,7 @@ class ChartReadoutFixesTest {
         val dp = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
             .resources.displayMetrics.density
         val bg = img[1, 1]
+
         fun ink(x: Int, y: Int): Boolean {
             val c = img[x, y]
             return kotlin.math.abs(c.red - bg.red) + kotlin.math.abs(c.green - bg.green) +

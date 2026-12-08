@@ -489,7 +489,9 @@ class ChartSeriesTest {
         // A month of history, nothing on today-6 (the week's first day) nor today-2: still an average.
         val month = (1L..30L).filter { it != 6L && it != 2L }.associate { d(it) to cal(totals(d(it))) }
         assertThat(ChartSeries.firstWeek(month, today)).isFalse()
-        assertThat(ChartSeries.summary(ChartSeries.series(month, today, ChartRange.WEEK), ChartSeries::okCalories).average)
+        assertThat(
+            ChartSeries.summary(ChartSeries.series(month, today, ChartRange.WEEK), ChartSeries::okCalories).average,
+        )
             .isNotNull()
         // A 3-day-old install on the year range: no average yet.
         val three = (0L..2L).associate { d(it) to cal(totals(d(it))) }

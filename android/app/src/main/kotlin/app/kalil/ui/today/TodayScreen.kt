@@ -264,7 +264,8 @@ fun TodayRoute(
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
     val walk = LocalWalk.current // 014 T692: the frame's walk (null alone in a test)
-    // BUG-191: a walk from „מה זז“ marks it done when it ends — also after a rotation (the walk's callback is not saved).
+    // BUG-191: a walk from „מה זז“ marks it done when it ends — also after a rotation
+    // (the walk's callback is not saved).
     var walkFromMoved by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(walk?.step, walkFromMoved) {
         if (walkFromMoved && walk?.step == 0) {

@@ -15,7 +15,6 @@ import app.kalil.lifemode.LifeModeRepository
 import app.kalil.movement.HealthConnectSteps
 import app.kalil.movement.MovementRepository
 import app.kalil.ui.movement.MovementViewModel
-import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

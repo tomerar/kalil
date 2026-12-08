@@ -42,7 +42,9 @@ data class DeletedRow(
 
 data class RecentlyDeletedUiState(val loading: Boolean = true, val rows: List<DeletedRow> = emptyList())
 
-/** [ALREADY_ADDED] (BUG-180): another live meal holds the same Claude answer — nothing restored, never counted twice. */
+/**
+ * [ALREADY_ADDED] (BUG-180): another live meal holds the same Claude answer — nothing restored, never counted twice.
+ */
 enum class RestoreMessage { RESTORED, FAILED, ALREADY_ADDED }
 
 /**

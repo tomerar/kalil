@@ -33,7 +33,7 @@ class WindowsFileProviderPaths {
         val path = try {
             file.canonicalFile.invariantSeparatorsPath
         } catch (e: IOException) {
-            throw IllegalArgumentException("Failed to resolve canonical path for $file")
+            throw IllegalArgumentException("Failed to resolve canonical path for $file", e)
         }
         val root = original.getRoots().entries
             .filter { belongsToRoot(path, it.value.invariantSeparatorsPath) }
@@ -46,6 +46,7 @@ class WindowsFileProviderPaths {
     }
 
     @Implementation
+    @Suppress("ThrowsCount") // mirrors androidx FileProvider's own getFileForUri, throw for throw
     fun getFileForUri(uri: Uri): File {
         if (File.separatorChar == '/') return original.getFileForUri(uri)
         val encoded = uri.encodedPath!!
@@ -56,7 +57,7 @@ class WindowsFileProviderPaths {
         val file = try {
             File(root, path).canonicalFile
         } catch (e: IOException) {
-            throw IllegalArgumentException("Failed to resolve canonical path for ${File(root, path)}")
+            throw IllegalArgumentException("Failed to resolve canonical path for ${File(root, path)}", e)
         }
         if (!belongsToRoot(file.invariantSeparatorsPath, root.invariantSeparatorsPath)) {
             throw SecurityException("Resolved path jumped beyond configured root")
@@ -77,9 +78,11 @@ class WindowsFileProviderPaths {
 
         @Direct fun getFileForUri(uri: Uri): File
 
-        @Accessor("mAuthority") fun getAuthority(): String
+        @Accessor("mAuthority")
+        fun getAuthority(): String
 
-        @Accessor("mRoots") fun getRoots(): HashMap<String, File>
+        @Accessor("mRoots")
+        fun getRoots(): HashMap<String, File>
     }
 
     companion object {

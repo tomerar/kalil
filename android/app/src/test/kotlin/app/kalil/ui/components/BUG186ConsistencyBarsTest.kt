@@ -56,6 +56,7 @@ class BUG186ConsistencyBarsTest {
         show()
         val img = compose.onNodeWithTag(TAG).captureToImage().toPixelMap()
         val bg = img[1, img.height / 2]
+
         // Ink per half: taller bars hold more filled pixels.
         fun ink(xs: IntRange) = xs.sumOf { x ->
             (0 until img.height).count { y ->
