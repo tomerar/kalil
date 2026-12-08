@@ -26,7 +26,8 @@ import org.robolectric.annotation.Config
 
 /**
  * 014 T677 (FR-V23, ux §8, D-97, A-7, A-22): the Movement area — the steps ring with one walk suggestion from
- * `WalkMinutes.forRemaining`, the steps chart, the workouts with „מהשעון“, „+ אימון“ as the pill; never calories burned.
+ * `WalkMinutes.forRemaining`, the steps chart, the workouts with „מהשעון“, „+ אימון“ as the pill; never calories
+ * burned.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")

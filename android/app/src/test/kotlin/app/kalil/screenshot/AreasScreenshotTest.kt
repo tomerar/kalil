@@ -22,7 +22,7 @@ class AreasScreenshotTest {
 
     @Test
     fun movementArea() = captureMatrix("area_movement", MATRIX.filter { it.fontScale == 1f }) {
-        // 014 T677 (ux §8): the steps ring, the walk suggestion and the steps week against his goal (today on the right).
+        // 014 T677 (ux §8): the steps ring, the walk suggestion, the steps week against his goal (today on the right).
         MovementAreaScreen(MovementSamples.area, {}, {}, {}) { _, _, _, _ -> }
     }
 

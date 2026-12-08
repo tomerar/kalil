@@ -165,7 +165,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The fasting tile opens it.
   - Fasting off → no route; More › צום still opens Settings › MY_DAY.
   - Start, end and edit keep their 1.9.3 behaviour (not journaled, D-88; A-5).
-- [ ] **T677 Movement** (Amendments A-7, A-22) (FR-V23; ux-flows §8).
+- [x] **T677 Movement** (Amendments A-7, A-22) (FR-V23; ux-flows §8).
   - The steps ring and the walk suggestion from `WalkMinutes.forRemaining`.
   - The chart.
   - Workouts („מהשעון“) and „+ אימון“.

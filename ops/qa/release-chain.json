@@ -296,7 +296,8 @@
  {
   "release": "1.9.4",
   "task": "T677",
-  "status": "todo"
+  "status": "done",
+  "evidence": "Movement area; T677MovementAreaTest 9; 4 goldens re-recorded; full gate 2754/3 flaky"
  },
  {
   "release": "1.9.4",
