@@ -2129,3 +2129,12 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     and the next node is the anchor itself (a node over the Food part / the „אוכל“ item with its own name); input focus
     goes to „הבא“. Compose cannot move TalkBack's focus by code, so this is the nearest form. (a) As built. (b) Leave
     the frame readable under the walk. — status: assumed (a), to confirm.
+56. **The water glass's colours (T684, BUG-149, SC-V2).** The words over the water were 2:1 (dark) and 3.3:1 (light).
+    The glass's water is now the water `button` role (light: the darker `#1A63AD`, not the accent `#1D6FC2`; dark: the
+    accent, unchanged) and the words on it `onButton` (white / ink); above the water they stay `onSurface`, drawn as
+    two copies with the water's copy clipped to the wave. (a) As built. (b) Keep the accent water and put the words on a
+    small backing pill instead. — status: assumed (a), to confirm.
+57. **The chosen chart range (T684, BUG-150, WCAG 1.4.11).** The selected Week / Month / 3 months / Year button is now
+    ink (light) / mint (dark) with its label in `onPrimary`, like Progress's topic pill; it was a 1.1:1 mint tint.
+    (a) As built. (b) Keep the tint and bring back M3's check icon (the labels then shrink or wrap at 100 %).
+    — status: assumed (a), to confirm.

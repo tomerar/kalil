@@ -1268,6 +1268,11 @@ private fun Spotlight(
             ltr("+1"),
             onMicroDone,
             m,
+            actionDescription = stringResource(
+                R.string.a11y_pair,
+                stringResource(R.string.micro_title),
+                stringResource(R.string.micro_done),
+            ),
         )
         // DR-28 (ux-flows §2.6): the latest unread Claude card, collapsed, with "All messages".
         app.kalil.core.layout.Spotlight.ClaudeNote -> if (note != null) {

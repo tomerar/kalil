@@ -369,8 +369,9 @@ private fun ChartPlot(
             val aligned = HorizontalAxis.ItemPlacer.aligned(spacing = { spacing }, offset = { first })
             val skip = if (first < spacing / 2) first else -1
             object : HorizontalAxis.ItemPlacer by aligned {
-                // T684 (BUG-151): measure every label, not the aligned placer's sample — in Hebrew the sample („היום“,
-                // a short date) was narrower than „17.10“, so at 200 % the month labels ran into each other.
+                // T684 (BUG-151): Vico thins the labels only when the widest is wider than their spacing, so at 200 %
+                // a spacing just wider than „17.10“ drew the month's dates edge to edge („17.1024.10…“). Every label is
+                // measured, and the thinning keeps a gap between neighbours.
                 override fun getWidthMeasurementLabelValues(
                     context: com.patrykandpatrick.vico.compose.cartesian.CartesianMeasuringContext,
                     layerDimensions: com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerDimensions,
@@ -382,7 +383,12 @@ private fun ChartPlot(
                     visibleXRange: ClosedFloatingPointRange<Double>,
                     fullXRange: ClosedFloatingPointRange<Double>,
                     maxLabelWidth: Float,
-                ): List<Double> = aligned.getLabelValues(context, visibleXRange, fullXRange, maxLabelWidth)
+                ): List<Double> = aligned.getLabelValues(
+                    context,
+                    visibleXRange,
+                    fullXRange,
+                    maxLabelWidth + with(context.density) { LABEL_GAP.toPx() },
+                )
                     .filter { it.plotIndex() != skip }
             }
         },
@@ -741,6 +747,9 @@ internal const val PLOT_TAG = "kalil_chart_plot"
 const val CHART_TAG = "kalil_chart"
 private val PLOT_HEIGHT = 170.dp
 private val LABEL_BAND = 24.dp
+
+/** T684: the least room between two time labels. */
+private val LABEL_GAP = 8.dp
 private val MAX_BAR = 24.dp
 private const val BAR_SHARE = 0.62f
 private val CAP = 2.dp

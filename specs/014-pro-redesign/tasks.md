@@ -195,7 +195,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - SC-V3 frame-clock tests under reduce-motion.
 
 ## Phase 5 — quality
-- [ ] **T684 Accessibility pass.** (Amendments A-20, A-31)
+- [x] **T684 Accessibility pass.** (Amendments A-20, A-31)
   - TalkBack order per ux-flows; 48 dp everywhere.
   - 200 % font on Today, Food, Progress, the full view, Water and the nav.
   - RTL and LTR; switch access on the chart.

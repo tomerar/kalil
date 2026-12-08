@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kalil.ui.theme.HeroShape
 
@@ -36,6 +38,8 @@ fun SpotlightTile(
     bodyMaxLines: Int = Int.MAX_VALUE,
     /** 013 A-21: a bubble in place of [icon] (Today's CALM hero only; decorative). */
     bubble: BubbleKind? = null,
+    /** 014 T684 (BUG-152): what TalkBack says for a button whose label alone is not a name („+1“). */
+    actionDescription: String? = null,
 ) {
     Surface(
         shape = HeroShape,
@@ -64,16 +68,19 @@ fun SpotlightTile(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
-                if (actionLabel != null && !stacked) SpotlightButton(actionLabel, onAction, Modifier)
+                if (actionLabel != null && !stacked) SpotlightButton(actionLabel, onAction, Modifier, actionDescription)
             }
-            if (actionLabel != null && stacked) SpotlightButton(actionLabel, onAction, Modifier.fillMaxWidth())
+            if (actionLabel != null && stacked) {
+                SpotlightButton(actionLabel, onAction, Modifier.fillMaxWidth(), actionDescription)
+            }
         }
     }
 }
 
 @Composable
-private fun SpotlightButton(label: String, onClick: () -> Unit, modifier: Modifier) {
-    FilledTonalButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) { Text(label) }
+private fun SpotlightButton(label: String, onClick: () -> Unit, modifier: Modifier, description: String?) {
+    val named = description?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier
+    FilledTonalButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).then(named)) { Text(label) }
 }
 
 /** FT-11: from this font scale the spotlight's button sits under its text (as Today's one-column layout, §E). */

@@ -2,6 +2,60 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-152 The quick exercise's button read only „+1“ to TalkBack — S2 (a11y) — status: verified
+Flow: F78 / design-system §Accessibility (shape: edge — TalkBack)  ·  Build: 1.9.4 T684 (since 1.0)
+Steps: Today with the micro-workout spotlight → TalkBack on its button.
+Expected: a name that says what the button does (WCAG 4.1.2).        Actual: „+1, button“, away from its title.
+Fix: `SpotlightTile(actionDescription)`; the micro tile passes „תרגיל קצר, בוצע“ / "Quick exercise, Done" (existing
+`a11y_pair`, `micro_title`, `micro_done`; no new copy). Evidence: `T684AccessibilityTest` „BUG-152 …“ red → green.
+### BUG-151 Progress's month labels ran into each other in Hebrew at 200 % („17.1024.1031.10“) — S2 (a11y) — status: verified
+Flow: F79 / FR-G02 (shape: edge — 200 % text, Hebrew)  ·  Build: 1.9.4 T675 (found in T684, golden
+`progress_light_he_200pct`)
+Steps: Hebrew, font 200 % → Progress › Weight, month range.
+Expected: labels thin out so none overlap (English at 200 % shows „24.10 · Today“).        Actual: four dates in one run.
+Cause: Vico's aligned placer widens its label spacing by the widest label it measures, and it measures only a sample
+(the first and last values) — in Hebrew „היום“ and „9.10“ are narrower than „17.10“.
+Fix: `KalilChart`'s placer measures every label (`getWidthMeasurementLabelValues` = all days). Evidence: canvas text
+(no semantics), so the goldens: `progress_light_he_200pct` and the other 200 % chart goldens re-recorded; looked at.
+### BUG-150 The chart's selected range differed from the others by a 1.1:1 tint only — S2 (a11y) — status: verified
+Flow: F79 / FR-G03 (shape: edge — low vision)  ·  Build: 1.9.4 T669
+Steps: any chart (Progress, an area, the full view) → the Week / Month / 3 months / Year buttons, light.
+Expected: the chosen range stands out by 3:1 (WCAG 1.4.11), like Progress's topics (ink pill).
+Actual: `#D5E7DD` on the card — 1.2:1 — and the check icon removed (`icon = {}`); dark was 2:1 on the page.
+Fix: the selected segment uses `primary` / `onPrimary` (ink in light, mint in dark), as `TopicSelector`.
+Evidence: `T684AccessibilityTest` „BUG-150 … light“ red (1.23) → green; dark green; chart goldens re-recorded.
+### BUG-149 The water glass's words were 2:1 on the wave in dark, 3.3:1 in light — S2 (a11y) — status: verified
+Flow: F80 / FR-V01 SC-V2 (shape: edge — contrast)  ·  Build: 1.9.4 T676
+Steps: Water area, dark → „L of 2.5“ under the litres, over the wave.
+Expected: text ≥ 4.5:1, the 60 sp litres ≥ 3:1, on whatever is behind them.
+Actual: dark — `onSurface` on the light accent `#5AA6F0` = 2.0:1 (the litres' lower half too); light — ink on
+`#1D6FC2` = 3.3:1.
+Fix: the water is the area's `button` role and the words on it its `onButton` (FR-V01: a filled area with words on it);
+the words are drawn twice, the second copy clipped to the wave (`WaterWave(onWave)`), so above the water they stay
+`onSurface`. Evidence: `T684AccessibilityTest` „BUG-149 … dark“ red (2.00) and „… light“ red (3.34) → green; goldens
+`area_water_*` re-recorded.
+### BUG-148 More's „My medication“ tile broke the word at 200 % („medicatio / n“) — S2 (a11y) — status: verified
+Flow: F82 / P5 (shape: edge — 200 % text)  ·  Build: 1.9.4 T678
+Steps: English, font 200 % → More (two tiles per row).
+Expected: whole words.        Actual: „My / medicatio / n“.
+Fix: `WholeWordText` — a label that steps down (never below 12 sp) until no word breaks; More's tile labels use it.
+Two tiles per row stay (T678's 200 % test). Evidence: `A11ySweepTest.more` (new word-break check) red → green.
+### BUG-147 Small rings cut their numbers at 200 % („13:1(“, „820 k(“, „Steps“) and the fast's times broke („End / s“) — S2 (a11y) — status: verified
+Flow: F78 / F80 / P5 (shape: edge — 200 % text)  ·  Build: 1.9.4 (the split hero since 1.2; the steps ring T677)
+Steps: Today with a fast running, or the Movement area, font 200 %.
+Expected: every number whole inside its ring; „Started – / Ends –“ as words.
+Actual: a non-hero `KalilRing` drew its number with no shrink and a 44 sp fixed line height, and its unit with an
+uncapped 12 sp floor (24 sp at 200 %): the fasting timer showed „13:1(“, the kcal ring „820 k(“, the steps ring cut
+„Steps“; `FastingTimer`'s two times in a squeezed row broke „Ends“.
+Fix: the non-hero number autosizes (as the hero's) with an em line height and takes what the caption leaves; the unit's
+floor is 12 sp capped like the ring's other text; the two times are a `FlowRow` (whole items).
+Evidence: `A11ySweepTest.todayFasting` / `.movement` (new cut check, en + he) red → green; goldens re-recorded.
+### BUG-146 Settings › Movement cut „30 min“ at 200 % — S3 (a11y) — status: verified
+Flow: F09 / P5 (shape: edge — 200 % text)  ·  Build: since 1.0 (found by the T684 sweep)
+Steps: Settings › Workouts and quick exercises → a planned workout, font 200 %.
+Expected: „30 min“ readable beside − and +.        Actual: the time button, the text and three icon buttons share one
+row; the text got 22 dp and was cut („30 דק׳“ broke in Hebrew).
+Fix: from 150 % the time button takes its own line. Evidence: `A11ySweepTest.movementSettings` red → green.
 ### BUG-145 F20 F05_G1 fails when Food shows the empty-day page („Snap a meal“) — S4 (test vs T680) — status: open → T687
 Flow: F05 / F83 (shape: first-time)  ·  Build: 1.9.4 T680 (found in the T683 gate; fails the same on T682 `8e44f790`)
 Steps: `F20FirstRunAppTest.F05_G1` — a fresh app, the Food tab, „+“ (Log something).

@@ -94,8 +94,9 @@ fun KalilRing(
                 it.copy(fontSize = it.fontSize * factor, lineHeight = (it.lineHeight.value / it.fontSize.value).em)
             }
         }
-        // 014 FR-V02: the unit scales with the ring but never below 12 sp — as he sees it, capped like the ring's other
-        // text (T684, BUG-147: an uncapped 12 sp floor made „kcal“ 24 sp at 200 % and pushed „820“ out of a small ring).
+        // 014 FR-V02: the unit scales with the ring but never below 12 sp — as he sees it, capped like the ring's
+        // other text (T684, BUG-147: an uncapped 12 sp floor made „kcal“ 24 sp at 200 % and pushed „820“ out of a
+        // small ring).
         val unitFloor = MIN_TEXT_SP * cap
         val unitStyle = MaterialTheme.typography.labelSmall.let {
             val scaled = it.fontSize * factor
@@ -121,7 +122,8 @@ fun KalilRing(
         ) {
             // T684 (BUG-147): the number takes what the caption leaves (weighted, so measured after it) and shrinks to
             // fit — at 200 % „13:10“ and „6,240“ cut the caption or themselves in a small ring.
-            Row(verticalAlignment = Alignment.Bottom, modifier = if (hero) Modifier else Modifier.weight(1f, fill = false)) {
+            val valueRow = if (hero) Modifier else Modifier.weight(1f, fill = false)
+            Row(verticalAlignment = Alignment.Bottom, modifier = valueRow) {
                 if (hero) {
                     // Measured after the unit, shrinking (never clipping) a long "+1,234" at 1.3× text.
                     androidx.compose.foundation.text.BasicText(

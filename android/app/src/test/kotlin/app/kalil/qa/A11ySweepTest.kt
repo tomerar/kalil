@@ -34,7 +34,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * T091 a11y pass, extended by 014 T684 to every redesigned screen: on each one (LTR and RTL, at 100 % and 200 % text)
- * - each tappable thing has a name TalkBack can read and a touch target of at least 48 dp (design-system §Accessibility);
+ * - each tappable thing has a name TalkBack can read and a touch target of at least 48 dp (design-system
+ *   §Accessibility);
  * - the screen has a heading (TalkBack's heading navigation);
  * - at 200 % no visible text is cut (clipped without an ellipsis) and no word is broken across two lines (T684:
  *   „My medicatio / n“, „End / s“).
@@ -72,7 +73,10 @@ open class A11ySweepTest {
             assertWithMessage("$name: \"$label\" touch target ${touch.width}×${touch.height}px < 48dp")
                 .that(touch.width >= minPx && touch.height >= minPx).isTrue()
         }
-        val headings = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
+        val headings = compose.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+            useUnmergedTree = true,
+        )
             .fetchSemanticsNodes()
         assertWithMessage("$name: no heading for TalkBack's heading navigation").that(headings).isNotEmpty()
         if (fontScale > 1f) texts(name)
@@ -84,27 +88,28 @@ open class A11ySweepTest {
             SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
             useUnmergedTree = true,
         ).fetchSemanticsNodes()
-        for (node in nodes.filter { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }) {
-            val results = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-            val layout = results.firstOrNull() ?: continue
-            val text = layout.layoutInput.text.text
-            if (text.isBlank() || node.config.getOrNull(SemanticsProperties.EditableText) != null) continue
-            val ellipsized = (0 until layout.lineCount).any { layout.isLineEllipsized(it) }
-            val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
-            val cut = layout.multiParagraph.didExceedMaxLines ||
-                widest > layout.size.width + 1f ||
-                layout.multiParagraph.height > layout.size.height + 1f
-            assertWithMessage("$name: \"$text\" is cut at ${fontScale}× text (bounds ${node.boundsInRoot})")
-                .that(cut && !ellipsized).isFalse()
-            for (line in 0 until layout.lineCount - 1) {
-                val end = layout.getLineEnd(line)
-                if (end <= 0 || end >= text.length) continue
-                val broken = text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()
-                assertWithMessage("$name: \"$text\" breaks a word across lines at ${fontScale}× text")
-                    .that(broken).isFalse()
+        nodes.filter { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
+            .filter { it.config.getOrNull(SemanticsProperties.EditableText) == null }
+            .mapNotNull { node ->
+                val results = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                results.firstOrNull()?.let { node to it }
             }
-        }
+            .filter { (_, layout) -> layout.layoutInput.text.text.isNotBlank() }
+            .forEach { (node, layout) -> text(name, node, layout) }
+    }
+
+    private fun text(name: String, node: SemanticsNode, layout: TextLayoutResult) {
+        val text = layout.layoutInput.text.text
+        val ellipsized = (0 until layout.lineCount).any { layout.isLineEllipsized(it) }
+        val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
+        val cut = layout.multiParagraph.didExceedMaxLines ||
+            widest > layout.size.width + 1f ||
+            layout.multiParagraph.height > layout.size.height + 1f
+        assertWithMessage("$name: \"$text\" is cut at $fontScale× text (bounds ${node.boundsInRoot})")
+            .that(cut && !ellipsized).isFalse()
+        assertWithMessage("$name: \"$text\" breaks a word across lines at $fontScale× text")
+            .that(app.kalil.ui.components.breaksWord(layout)).isFalse()
     }
 
     /** What TalkBack reads: own description/text, or merged children's. */

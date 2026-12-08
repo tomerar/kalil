@@ -8,12 +8,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartSeries
@@ -35,11 +37,12 @@ import java.time.LocalDate
  * - BUG-149: the water glass's words over the wave — „L of 2.5“ was 2.0:1 in dark (white on the light accent) and
  *   3.3:1 in light (ink on the accent); text needs 4.5:1, the 60 sp litres 3:1.
  * - BUG-150: the chart's selected range („Month“) differed from the others by a 1.1:1 tint only; a state needs 3:1.
+ * And BUG-152: the quick exercise's button read only „+1“ to TalkBack (WCAG 4.1.2).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-class T684ContrastTest {
+class T684AccessibilityTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun `BUG-149 the water glass words read on the wave - light`() = glass(dark = false)
@@ -49,6 +52,20 @@ class T684ContrastTest {
     @Test fun `BUG-150 the selected range stands out from the others - light`() = range(dark = false)
 
     @Test fun `BUG-150 the selected range stands out from the others - dark`() = range(dark = true)
+
+    @Test fun `BUG-152 the quick exercise's +1 tells TalkBack what it does`() {
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.today.TodayScreen(
+                    app.kalil.ui.today.TodaySamples.lunchtime,
+                    {},
+                    movement = app.kalil.screenshot.MovementSamples.week,
+                )
+            }
+        }
+        compose.onNode(hasText("+1") and hasClickAction())
+            .assert(hasContentDescription("Quick exercise, Done"))
+    }
 
     private fun glass(dark: Boolean) {
         compose.setContent {
@@ -65,6 +82,7 @@ class T684ContrastTest {
         val glass = compose.onNodeWithTag(GLASS_TAG)
         val origin = glass.fetchSemanticsNode().boundsInRoot
         val pixels = glass.captureToImage().toPixelMap()
+
         fun region(text: String): Rect =
             // The words are drawn twice (the copy on the wave is clipped to it); both copies share these bounds.
             compose.onAllNodesWithText(text, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
@@ -104,6 +122,7 @@ class T684ContrastTest {
             }
         }
         compose.waitForIdle()
+
         fun fill(label: String): Color {
             val image = compose.onNode(hasText(label) and hasClickAction()).captureToImage().toPixelMap()
             // Inside the segment, clear of its outline (2 dp) and of the centred label.
