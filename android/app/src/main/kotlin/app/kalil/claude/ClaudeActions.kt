@@ -136,7 +136,7 @@ class ClaudeActions
 
         /**
          * 014 T681 (FR-V42, ux-flows §13): an open correction whose meal changed after Claude looked — the same rule as
-         * Accept ([changedSince]). Returns when Claude's data was from (`basedOn`, else the message's arrival), or null.
+         * Accept ([changedSince]). Returns when Claude's data was from (`basedOn`, else its arrival), or null.
          */
         suspend fun staleSince(m: ClaudeMessageEntity): Long? {
             val entryId = parseProposal(m.proposedChangeJson)?.entryIdOrNull ?: return null

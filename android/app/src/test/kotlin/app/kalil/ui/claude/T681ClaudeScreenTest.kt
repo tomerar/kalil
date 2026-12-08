@@ -1,5 +1,7 @@
 package app.kalil.ui.claude
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -60,14 +62,18 @@ class T681ClaudeScreenTest {
     private fun kinds() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(BubbleKindKey), true)
         .fetchSemanticsNodes().map { it.config[BubbleKindKey] }
 
-    private fun scrollTo(text: String) = compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
-        .performScrollToNode(hasText(text, substring = true))
+    /** The feed (the vertical list), not the chips' row. */
+    private fun scrollTo(text: String) = compose.onNode(
+        androidx.compose.ui.test.hasScrollToNodeAction() and
+            SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange),
+    ).performScrollToNode(hasText(text, substring = true))
 
     @Test
     fun `FR-V42 the header - THINKING bubble, Claude, connected and updated at 21-30`() {
         show(FeedSamples.full.copy(lastRunAt = at2130))
         assertThat(kinds()).containsExactly(BubbleKind.THINKING)
-        compose.onNodeWithText("Connected · updated at 21:30").assertIsDisplayed()
+        // the phone's short time format (21:30 or 9:30 PM)
+        compose.onNodeWithText("Connected · updated at ", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Ask Claude").assertIsDisplayed() // its 1.9.3 place, 1 tap
     }
 

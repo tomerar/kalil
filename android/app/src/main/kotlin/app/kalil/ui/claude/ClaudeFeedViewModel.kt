@@ -135,7 +135,7 @@ class ClaudeFeedViewModel
             val visible = all.filter { it.deliverAt <= now && it.state != MessageState.EXPIRED && !expired(it, now) }
                 .map { toItem(it, zone) }
             val (open, rest) = visible.partition { it.proposal != null }
-            // 014 T681 (FR-V42): the stale line — the Accept rule, read again each minute (the tick) and on each change.
+            // 014 T681 (FR-V42): the stale line — the Accept rule, read again each minute and on each change.
             val pinned = open.map { p ->
                 val at = all.firstOrNull { it.id == p.id }?.let { actions.staleSince(it) }
                 if (at == null) p else p.copy(staleAt = hhmm(at, zone))
