@@ -280,7 +280,7 @@ private fun WaterGlass(waterMl: Int, goalMl: Int) {
         shape = app.kalil.ui.theme.KalilShapeScale.hero,
         color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth().height(GLASS_HEIGHT)
-            .kalilShared(app.kalil.ui.navigation.SharedKeys.AREA_WATER)
+            .kalilShared(app.kalil.ui.navigation.SharedKeys.AREA_WATER, area = true)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .testTag(GLASS_TAG),
     ) {

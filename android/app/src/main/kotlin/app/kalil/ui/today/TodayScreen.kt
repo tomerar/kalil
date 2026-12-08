@@ -61,6 +61,7 @@ import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
+import app.kalil.ui.components.staggerIn
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
@@ -627,6 +628,8 @@ fun TodayScreen(
     val medicationShown = medCard != null || LocalMedHero.current != null
     val headerBubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.FOOD)
         .takeIf { !medicationShown && calmBubble(state.lifeMode, medicationShown) == null }
+    // 014 T683 (ux §1 "Cards enter"): on Today's first open in the session the cards rise in, 40 ms apart (cap 6).
+    val entrance = app.kalil.ui.components.rememberEntrance("today")
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             LazyColumn(
@@ -664,98 +667,112 @@ fun TodayScreen(
                 if (whatMoved != null && state.dayOffset == 0) item(key = "what_moved") { whatMoved() }
                 if (safetyCard != null && state.dayOffset == 0) item(key = "safety_card") { safetyCard() }
                 item(key = "hero") {
-                    // 014 T666 (FR-V20, A-2, A-4): the ring cluster (or the fasting / calm hero), the week chip and the
-                    // rings' legend in its top row, and Today's Food part in every variant.
-                    HeroSection(
-                        plan.hero,
-                        state,
-                        onOpenTarget,
-                        FastActions(startFast, endFast, onEditFastStart, onEditFastEnd, fastEditRefused),
-                        onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
-                        // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
-                        calmBubble = calmBubble(state.lifeMode, medicationShown),
-                        food = HeroFood(
-                            onOpenFood = onOpenFood,
-                            // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only (A-15).
-                            onAddFood = { capture(CaptureMethod.FAVORITE, currentMeal(state)) }.takeIf { !ahead },
-                            onReopenFood = onReopenDay.takeIf { !ahead },
-                        ),
-                        onRingsHintSeen = onRingsHintSeen,
-                        onHowCalculated = onHowCalculated,
-                    )
+                    Box(Modifier.staggerIn(entrance, 0)) {
+                        // 014 T666 (FR-V20, A-2, A-4): the ring cluster (or the fasting / calm hero), the week chip and the
+                        // rings' legend in its top row, and Today's Food part in every variant.
+                        HeroSection(
+                            plan.hero,
+                            state,
+                            onOpenTarget,
+                            FastActions(startFast, endFast, onEditFastStart, onEditFastEnd, fastEditRefused),
+                            onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
+                            // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
+                            calmBubble = calmBubble(state.lifeMode, medicationShown),
+                            food = HeroFood(
+                                onOpenFood = onOpenFood,
+                                // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only (A-15).
+                                onAddFood = { capture(CaptureMethod.FAVORITE, currentMeal(state)) }.takeIf { !ahead },
+                                onReopenFood = onReopenDay.takeIf { !ahead },
+                            ),
+                            onRingsHintSeen = onRingsHintSeen,
+                            onHowCalculated = onHowCalculated,
+                        )
+                    }
                 }
                 if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
                 if (past) {
                     item(key = "past") {
-                        NextActionCard(
-                            text = stringResource(R.string.past_day_text),
-                            actionLabel = stringResource(R.string.past_day_add),
-                            // F1-27 (D-94): manual entry for that day (re-audit E-10), behind the same closed-day
-                            // ask as the Food card's „+ הוסף“ (on an earlier day MANUAL opens manual entry there).
-                            onAction = { capture(CaptureMethod.MANUAL, null) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
+                        Box(Modifier.staggerIn(entrance, 1)) {
+                            NextActionCard(
+                                text = stringResource(R.string.past_day_text),
+                                actionLabel = stringResource(R.string.past_day_add),
+                                // F1-27 (D-94): manual entry for that day (re-audit E-10), behind the same closed-day
+                                // ask as the Food card's „+ הוסף“ (on an earlier day MANUAL opens manual entry there).
+                                onAction = { capture(CaptureMethod.MANUAL, null) },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
                     }
                 } else if (ahead) {
                     item(key = "ahead") {
-                        NextActionCard(
-                            text = stringResource(R.string.ahead_day_text),
-                            actionLabel = stringResource(R.string.ahead_day_today),
-                            onAction = onToday,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
+                        Box(Modifier.staggerIn(entrance, 1)) {
+                            NextActionCard(
+                                text = stringResource(R.string.ahead_day_text),
+                                actionLabel = stringResource(R.string.ahead_day_today),
+                                onAction = onToday,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
                     }
                 } else {
                     item(key = "next") {
-                        NextAction(
-                            state.nextAction,
-                            capture,
-                            NextActions(
-                                onOpenLifeMode,
-                                addWater,
-                                onOpenClaude,
-                                state.day,
-                                morning,
-                                HomeNext(
-                                    usualChip,
-                                    usual.ui?.slot,
-                                    usual.onLog,
-                                    onCraving.takeIf { state.cravingChip },
-                                    claude,
+                        Box(Modifier.staggerIn(entrance, 1)) {
+                            NextAction(
+                                state.nextAction,
+                                capture,
+                                NextActions(
+                                    onOpenLifeMode,
+                                    addWater,
+                                    onOpenClaude,
+                                    state.day,
+                                    morning,
+                                    HomeNext(
+                                        usualChip,
+                                        usual.ui?.slot,
+                                        usual.onLog,
+                                        onCraving.takeIf { state.cravingChip },
+                                        claude,
+                                    ),
                                 ),
-                            ),
-                            state.lapse,
-                        )
+                                state.lapse,
+                            )
+                        }
                     }
                 }
                 plan.spotlight?.takeIf { it != app.kalil.core.layout.Spotlight.ClaudeNote && !past && !ahead }?.let {
                     item(key = "spotlight") {
-                        Spotlight(it, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
+                        Box(Modifier.staggerIn(entrance, 2)) {
+                            Spotlight(it, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
+                        }
                     }
                 }
                 // 014 A-19: the third tip points at the frame „+“ (D-109); the key stays `coach_cards`.
                 if (state.coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
                 item(key = "areas") {
-                    HomeAreaCards(
-                        state,
-                        movement,
-                        HomeAreaActions(
-                            onOpenWater = onOpenWater,
-                            onAddDrink = addDrink.takeIf { state.dayOffset == 0 },
-                            onOpenWeight = onOpenWeight,
-                            onWeigh = { onCapture(CaptureMethod.WEIGHT, null) }.takeIf { state.dayOffset == 0 },
-                            onOpenMovement = onOpenMovement,
-                            onWorkout = { onCapture(CaptureMethod.WORKOUT, null) }.takeIf { state.dayOffset == 0 },
-                            // 014 T691 (D-110): the fasting tile opens the fasting area.
-                            onOpenFasting = onOpenFasting
-                                ?: { onOpenSection(app.kalil.ui.navigation.SettingsSection.MY_DAY) },
-                            fast = FastActions(startFast, endFast).takeIf { state.dayOffset == 0 },
-                        ),
-                        columns = plan.columns,
-                    )
+                    Box(Modifier.staggerIn(entrance, 3)) {
+                        HomeAreaCards(
+                            state,
+                            movement,
+                            HomeAreaActions(
+                                onOpenWater = onOpenWater,
+                                onAddDrink = addDrink.takeIf { state.dayOffset == 0 },
+                                onOpenWeight = onOpenWeight,
+                                onWeigh = { onCapture(CaptureMethod.WEIGHT, null) }.takeIf { state.dayOffset == 0 },
+                                onOpenMovement = onOpenMovement,
+                                onWorkout = { onCapture(CaptureMethod.WORKOUT, null) }.takeIf { state.dayOffset == 0 },
+                                // 014 T691 (D-110): the fasting tile opens the fasting area.
+                                onOpenFasting = onOpenFasting
+                                    ?: { onOpenSection(app.kalil.ui.navigation.SettingsSection.MY_DAY) },
+                                fast = FastActions(startFast, endFast).takeIf { state.dayOffset == 0 },
+                            ),
+                            columns = plan.columns,
+                        )
+                    }
                 }
                 // P13: the medication card only while the module is on (today only, as 1.8).
-                if (medCard != null && state.dayOffset == 0) item(key = "med") { medCard() }
+                if (medCard != null && state.dayOffset == 0) {
+                    item(key = "med") { Box(Modifier.staggerIn(entrance, 4)) { medCard() } }
+                }
                 if (status.isNotEmpty()) {
                     item(key = "status") {
                         StatusLine(status.size, { statusOpen = true }, Modifier.padding(horizontal = 16.dp))

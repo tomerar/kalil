@@ -96,7 +96,7 @@ fun AreaTile(
         color = roles.container,
         contentColor = roles.onContainer,
         modifier = modifier
-            .let { m -> sharedKey?.let { m.kalilShared(it) } ?: m }
+            .let { m -> sharedKey?.let { m.kalilShared(it, area = true) } ?: m }
             .heightIn(min = TILE_MIN_HEIGHT)
             .testTag("area_card_$title")
             .semantics {
@@ -285,7 +285,7 @@ fun AreaHero(
         shape = KalilShapeScale.hero,
         color = roles.container,
         contentColor = roles.onContainer,
-        modifier = modifier.let { m -> sharedKey?.let { m.kalilShared(it) } ?: m }.fillMaxWidth(),
+        modifier = modifier.let { m -> sharedKey?.let { m.kalilShared(it, area = true) } ?: m }.fillMaxWidth(),
     ) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
 }
 

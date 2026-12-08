@@ -77,6 +77,7 @@ import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.ClaudeMessageDao
 import app.kalil.data.repo.DayClock
 import app.kalil.ui.components.isolate
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilShapeScale
 import app.kalil.ui.theme.KalilTheme
@@ -162,6 +163,19 @@ fun settingsSection(item: MoreItem): String? =
     app.kalil.ui.navigation.SettingsSection.BACKUP.name.takeIf { item == MoreItem.BACKUP }
 
 fun moreTag(item: MoreItem) = "more_${item.name.lowercase()}"
+
+/**
+ * 014 T683 (FR-V50): the tile → area shared element's key — the four areas and „התרופה שלי“; none for a place that is
+ * not an area (צום while fasting is off opens Settings › My day, A-8).
+ */
+fun moreSharedKey(item: MoreItem, fastingOff: Boolean): String? = when (item) {
+    MoreItem.WATER -> app.kalil.ui.navigation.SharedKeys.AREA_WATER
+    MoreItem.WEIGHT -> app.kalil.ui.navigation.SharedKeys.AREA_WEIGHT
+    MoreItem.MOVEMENT -> app.kalil.ui.navigation.SharedKeys.AREA_MOVEMENT
+    MoreItem.FASTING -> app.kalil.ui.navigation.SharedKeys.AREA_FASTING.takeIf { !fastingOff }
+    MoreItem.MED -> app.kalil.ui.navigation.SharedKeys.AREA_MED
+    else -> null
+}
 
 private fun MoreItem.label(): Int = when (this) {
     MoreItem.CLAUDE -> R.string.more_claude
@@ -304,7 +318,10 @@ private fun MoreTile(item: MoreItem, unread: Boolean, off: Boolean, modifier: Mo
         onClick = onClick,
         shape = CardShape,
         color = colors.container,
-        modifier = modifier.heightIn(min = TILE_MIN).testTag(moreTag(item)),
+        modifier = modifier
+            .let { m -> moreSharedKey(item, off)?.let { m.kalilShared(it, area = true) } ?: m }
+            .heightIn(min = TILE_MIN)
+            .testTag(moreTag(item)),
     ) {
         Column(
             Modifier

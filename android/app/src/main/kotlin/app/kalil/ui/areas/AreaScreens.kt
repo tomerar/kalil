@@ -72,6 +72,7 @@ import app.kalil.ui.progress.WeighInEditor
 import app.kalil.ui.progress.WeighInsViewModel
 import app.kalil.ui.progress.WeightChart
 import app.kalil.ui.progress.weighInRows
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.DrinksActions
 import app.kalil.ui.today.TodayViewModel
@@ -708,14 +709,19 @@ fun MedAreaRoute(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
+        // 014 T683 (FR-V50): More's „התרופה שלי“ tile grows into the place.
         item {
-            app.kalil.ui.med.MedicationPlace(
-                about = false,
-                onAboutDone = {},
-                onSkip = onBack,
-                onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
-                week4 = app.kalil.ui.med.week4Offer(),
-            )
+            androidx.compose.foundation.layout.Box(
+                Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.AREA_MED, area = true),
+            ) {
+                app.kalil.ui.med.MedicationPlace(
+                    about = false,
+                    onAboutDone = {},
+                    onSkip = onBack,
+                    onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
+                    week4 = app.kalil.ui.med.week4Offer(),
+                )
+            }
         }
     }
 }

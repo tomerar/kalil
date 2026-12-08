@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -38,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import app.kalil.ui.components.dayShift
+import app.kalil.ui.components.staggerIn
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -220,6 +223,10 @@ fun FoodDayScreen(
             }
             val density = androidx.compose.ui.platform.LocalDensity.current
             val emptyBand = emptyBand(state, locked)
+            // 014 T683 (ux §2 motion, question #29): the meals stagger in on Food's first open in the session; a day
+            // change slides the day's content in from the side of the swipe. Reduce motion: neither.
+            val entrance = app.kalil.ui.components.rememberEntrance("food")
+            val shift = app.kalil.ui.components.rememberDayShift(state.dayOffset)
             LazyColumn(
                 modifier = Modifier.padding(
                     top = with(density) { sel.bars.first.toDp() },
@@ -232,7 +239,11 @@ fun FoodDayScreen(
                 // 014 FR-V12 (D-104): one bubble per screen — the empty day's own bubble wins over the header's.
                 item(key = "top") { FoodTopBar(state, onOpenChanges, onOpenCalendar, bubble = emptyBand == null) }
                 item(key = "day") { FoodDaySummary(state, onPreviousDay, onNextDay) }
-                if (locked) item(key = "locked") { DayLockedLine(onReopenDay) }
+                if (locked) {
+                    item(key = "locked") {
+                        Box(Modifier.dayShift(shift)) { DayLockedLine(onReopenDay) }
+                    }
+                }
                 val rows = MealRows(
                     onOpenEntry,
                     onDeleteEntry,
@@ -244,7 +255,7 @@ fun FoodDayScreen(
                     copyToToday = if (past) ({ ids, slot -> copyIdsToToday(state, ids, slot, entryActions) }) else null,
                     onOpenItem = onOpenItem,
                 )
-                items(state.meals, key = { it.slot.name }) { section ->
+                itemsIndexed(state.meals, key = { _, it -> it.slot.name }) { index, section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
                     // 006 T506 (A-11, R36): the rule is applied as the list draws (the chips are from the last resume).
                     val chips = usual.ui?.takeIf {
@@ -266,6 +277,7 @@ fun FoodDayScreen(
                         kind = kind,
                         onLaterTap = { capture(CaptureMethod.FAVORITE, section.slot) }.takeIf { !ahead && !selecting },
                         laterLabel = stringResource(R.string.add_to_meal_cd, stringResource(slotName(section.slot))),
+                        modifier = Modifier.staggerIn(entrance, index).dayShift(shift),
                     ) {
                         Meal(
                             section,
@@ -288,13 +300,15 @@ fun FoodDayScreen(
                         EmptyDayPage(
                             band,
                             emptyActions(state, capture, entryActions, onCloseDay),
-                            Modifier.padding(vertical = 48.dp),
+                            Modifier.padding(vertical = 48.dp).dayShift(shift),
                         )
                     }
                 }
                 // D-94: a closed day says so once, on top (the locked line); the footer is for closing.
                 if (!ahead && !locked) {
-                    item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay) }
+                    item(key = "footer") {
+                        Box(Modifier.dayShift(shift)) { DayFooter(state, onCloseDay, onReopenDay) }
+                    }
                 }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { data ->
