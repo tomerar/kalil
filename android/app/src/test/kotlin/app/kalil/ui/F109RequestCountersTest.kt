@@ -79,9 +79,13 @@ class F109RequestCountersTest {
     private val closeDayHeading =
         hasText("Close the day") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
+    /** As the evening question's own open intent: stamped with Kalil's token (BUG-182, A-21). */
     private fun closeDayTap() = deliver(
-        intent(app.kalil.notify.CloseDayPlanner.ACTION_OPEN)
-            .putExtra(app.kalil.notify.CloseDayPlanner.EXTRA_DAY, runBlocking { clock.today() }),
+        app.kalil.diagnostics.InternalIntents.stamp(
+            ApplicationProvider.getApplicationContext(),
+            intent(app.kalil.notify.CloseDayPlanner.ACTION_OPEN)
+                .putExtra(app.kalil.notify.CloseDayPlanner.EXTRA_DAY, runBlocking { clock.today() }),
+        ),
     )
 
     private fun back() = androidx.test.espresso.Espresso.pressBack() // the sheet's own window has the focus
