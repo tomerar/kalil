@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -39,8 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import app.kalil.ui.components.dayShift
-import app.kalil.ui.components.staggerIn
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -56,7 +53,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.CaptureMethod
+import app.kalil.ui.components.dayShift
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.staggerIn
 import app.kalil.ui.today.DayFooter
 import app.kalil.ui.today.EntryUi
 import app.kalil.ui.today.QuickSnackVisuals
@@ -255,7 +254,7 @@ fun FoodDayScreen(
                     copyToToday = if (past) ({ ids, slot -> copyIdsToToday(state, ids, slot, entryActions) }) else null,
                     onOpenItem = onOpenItem,
                 )
-                itemsIndexed(state.meals, key = { _, it -> it.slot.name }) { index, section ->
+                itemsIndexed(state.meals, key = { _, meal -> meal.slot.name }) { index, section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
                     // 006 T506 (A-11, R36): the rule is applied as the list draws (the chips are from the last resume).
                     val chips = usual.ui?.takeIf {

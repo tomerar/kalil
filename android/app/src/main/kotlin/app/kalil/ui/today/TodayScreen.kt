@@ -61,7 +61,6 @@ import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
-import app.kalil.ui.components.staggerIn
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.BackupBanner
 import app.kalil.ui.components.CaptureAction
@@ -70,6 +69,7 @@ import app.kalil.ui.components.KalilRing
 import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.components.staggerIn
 import app.kalil.ui.food.hhmm
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.launch
@@ -668,8 +668,8 @@ fun TodayScreen(
                 if (safetyCard != null && state.dayOffset == 0) item(key = "safety_card") { safetyCard() }
                 item(key = "hero") {
                     Box(Modifier.staggerIn(entrance, 0)) {
-                        // 014 T666 (FR-V20, A-2, A-4): the ring cluster (or the fasting / calm hero), the week chip and the
-                        // rings' legend in its top row, and Today's Food part in every variant.
+                        // 014 T666 (FR-V20, A-2, A-4): the ring cluster (or the fasting / calm hero), the week chip and
+                        // the rings' legend in its top row, and Today's Food part in every variant.
                         HeroSection(
                             plan.hero,
                             state,
@@ -680,7 +680,8 @@ fun TodayScreen(
                             calmBubble = calmBubble(state.lifeMode, medicationShown),
                             food = HeroFood(
                                 onOpenFood = onOpenFood,
-                                // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only (A-15).
+                                // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only
+                                // (A-15).
                                 onAddFood = { capture(CaptureMethod.FAVORITE, currentMeal(state)) }.takeIf { !ahead },
                                 onReopenFood = onReopenDay.takeIf { !ahead },
                             ),

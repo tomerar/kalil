@@ -28,6 +28,7 @@ import app.kalil.ui.add.ManualEntryRoute
 import app.kalil.ui.add.ReviewProposalRoute
 import app.kalil.ui.claude.ClaudeFeedRoute
 import app.kalil.ui.navigation.AddFoodDest
+import app.kalil.ui.navigation.AreaNavScope
 import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeMealDest
 import app.kalil.ui.navigation.ClaudeRoute
@@ -467,24 +468,19 @@ fun KalilApp(
                     modifier = Modifier.navHostFrame(padding),
                     // 014 T683 (FR-V50): a tile → its area grows the tile (the shared element) and fades the area
                     // in; back (and predictive back) shrinks it to the tile; everything else fades through.
-                    enterTransition = {
-                        val t = app.kalil.ui.navigation.KalilNavTransitions
-                        if (t.isArea(targetState.destination)) {
-                            t.areaEnter(reduced, fromTile = t.hasTiles(initialState.destination))
-                        } else {
-                            t.enter(reduced)
-                        }
-                    },
+                    enterTransition = { with(app.kalil.ui.navigation.KalilNavTransitions) { navEnter(reduced) } },
                     exitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
                     popEnterTransition = {
-                        val t = app.kalil.ui.navigation.KalilNavTransitions
-                        if (t.hasTiles(targetState.destination)) {
-                            t.tileReturn(reduced, fromArea = t.isArea(initialState.destination))
-                        } else {
-                            t.enter(reduced)
-                        }
+                        with(app.kalil.ui.navigation.KalilNavTransitions) { navPopEnter(reduced) }
                     },
                     popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
+                    // BUG-144: predictive back seeks the same pop transitions (never Navigation's 70 % scale).
+                    predictivePopEnterTransition = {
+                        with(app.kalil.ui.navigation.KalilNavTransitions) { navPopEnter(reduced) }
+                    },
+                    predictivePopExitTransition = {
+                        with(app.kalil.ui.navigation.KalilNavTransitions) { navPredictivePopExit(reduced) }
+                    },
                 ) {
                     composable<TodayRoute> { home ->
                         ProvideNavScope {
@@ -733,7 +729,7 @@ fun KalilApp(
                     }
                     // 011 T610: the areas; 🕒 opens „שינויים“ pre-filtered to the area.
                     composable<app.kalil.ui.navigation.WaterDest> { areaEntry ->
-                        AreaScope(navController, areaEntry) {
+                        AreaNavScope(navController, areaEntry) {
                             app.kalil.ui.areas.WaterAreaRoute(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { day -> openChanges(app.kalil.core.journal.Area.WATER, day) },
@@ -743,7 +739,7 @@ fun KalilApp(
                         }
                     }
                     composable<app.kalil.ui.navigation.WeightDest> { areaEntry ->
-                        AreaScope(navController, areaEntry) {
+                        AreaNavScope(navController, areaEntry) {
                             app.kalil.ui.areas.WeightAreaRoute(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.WEIGHT, null) },
@@ -752,7 +748,7 @@ fun KalilApp(
                         }
                     }
                     composable<app.kalil.ui.navigation.MovementDest> { areaEntry ->
-                        AreaScope(navController, areaEntry) {
+                        AreaNavScope(navController, areaEntry) {
                             app.kalil.ui.areas.MovementAreaRoute(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.MOVEMENT, null) },
@@ -769,7 +765,7 @@ fun KalilApp(
                     }
                     // 014 T691 (D-110, A-5): the fasting area; „הגדרות צום“ → Settings › My day.
                     composable<app.kalil.ui.navigation.FastingDest> { areaEntry ->
-                        AreaScope(navController, areaEntry) {
+                        AreaNavScope(navController, areaEntry) {
                             val todayVm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
                                 viewModelStoreOwner = androidx.activity.compose.LocalActivity.current
                                     as androidx.lifecycle.ViewModelStoreOwner,
@@ -789,7 +785,7 @@ fun KalilApp(
                         }
                     }
                     composable<app.kalil.ui.navigation.MedDest> { areaEntry ->
-                        AreaScope(navController, areaEntry) {
+                        AreaNavScope(navController, areaEntry) {
                             app.kalil.ui.areas.MedAreaRoute(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
@@ -1008,29 +1004,6 @@ fun KalilApp(
  * break-fast question are Food's ([app.kalil.ui.food.rememberFoodCapture]). Water, weight and a workout open their
  * areas.
  */
-/**
- * 014 T683 (FR-V50): an area destination's scope — its hero is a shared element with the tile he tapped: a Today tile,
- * or a More tile when the entry under this one is More ([app.kalil.ui.navigation.LocalAreaFromMore]).
- */
-@Composable
-private fun androidx.compose.animation.AnimatedVisibilityScope.AreaScope(
-    navController: NavHostController,
-    entry: androidx.navigation.NavBackStackEntry,
-    content: @Composable () -> Unit,
-) {
-    val fromMore = androidx.compose.runtime.remember(entry) {
-        val stack = navController.currentBackStack.value
-        val under = stack.getOrNull(stack.indexOfFirst { it.id == entry.id } - 1)
-        under?.destination?.hasRoute(app.kalil.ui.navigation.MoreRoute::class) == true
-    }
-    ProvideNavScope {
-        androidx.compose.runtime.CompositionLocalProvider(
-            app.kalil.ui.navigation.LocalAreaFromMore provides fromMore,
-            content = content,
-        )
-    }
-}
-
 @Composable
 private fun TodayFab(
     tab: TopLevelDestination,

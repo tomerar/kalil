@@ -90,7 +90,7 @@ fun Modifier.staggerIn(entrance: Entrance?, index: Int): Modifier {
     }
 }
 
-/** ux §2 "Changing the day": the day's content comes in 24 dp from the side the swipe came from. Null = reduce motion. */
+/** ux §2 "Changing the day": the day's content comes in 24 dp from the side the swipe came from. */
 @Stable
 class DayShift internal constructor(internal val x: Animatable<Float, AnimationVector1D>, internal val px: Float)
 

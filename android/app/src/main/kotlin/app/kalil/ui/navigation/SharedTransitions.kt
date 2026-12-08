@@ -6,14 +6,16 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import app.kalil.ui.theme.KalilMotion
@@ -116,7 +118,7 @@ object KalilNavTransitions {
         else -> enter(false)
     }
 
-    /** Back from an area to its tile's screen (incl. predictive back): a plain fade, the container shrinks to the tile. */
+    /** Back from an area to its tile screen (predictive back too): a plain fade; the container shrinks to the tile. */
     fun tileReturn(reduced: Boolean, fromArea: Boolean): EnterTransition =
         if (fromArea && !reduced) fadeIn(KalilMotion.Effects.default()) else enter(reduced)
 
@@ -134,14 +136,71 @@ object KalilNavTransitions {
         slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, KalilMotion.Spatial.default())
     }
 
-    /** The destinations with an area hero (a tile on Today or More opens them). */
-    fun isArea(d: NavDestination?): Boolean = d != null && (
-        d.hasRoute<WaterDest>() || d.hasRoute<WeightDest>() || d.hasRoute<MovementDest>() ||
-            d.hasRoute<FastingDest>() || d.hasRoute<MedDest>()
-        )
+    /** The NavHost's enter: an area opened from a tile screen grows from the tile ([areaEnter]); else fade-through. */
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.navEnter(reduced: Boolean): EnterTransition =
+        if (isArea(targetState.destination)) {
+            areaEnter(reduced, fromTile = hasTiles(initialState.destination))
+        } else {
+            enter(reduced)
+        }
 
-    /** The screens with area tiles. */
-    fun hasTiles(d: NavDestination?): Boolean = d != null && (d.hasRoute<TodayRoute>() || d.hasRoute<MoreRoute>())
+    /** The NavHost's pop enter: back from an area to a tile screen ([tileReturn]); else fade-through. */
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.navPopEnter(reduced: Boolean): EnterTransition =
+        if (hasTiles(targetState.destination)) {
+            tileReturn(reduced, fromArea = isArea(initialState.destination))
+        } else {
+            enter(reduced)
+        }
+
+    /**
+     * BUG-144: the predictive back gesture uses these, not the pop transitions — Navigation's defaults scale the
+     * screen to 70 %, also under reduce motion, and the full view shrank instead of leaving toward the end side. So
+     * the gesture seeks the pop transitions: [navPopEnter], and the full view leaves toward the end side.
+     */
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.navPredictivePopExit(reduced: Boolean): ExitTransition =
+        when {
+            !initialState.destination.hasRoute<ChartFullDest>() -> exit(reduced)
+            reduced -> fadeOut(KalilMotion.Tween.fade())
+            // A seek maps the gesture's progress onto the spec's time: a spring would be gone by halfway; linear
+            // keeps the view under his finger.
+            else -> slideOutOfContainer(
+                AnimatedContentTransitionScope.SlideDirection.End,
+                tween(PREDICTIVE_MILLIS, easing = androidx.compose.animation.core.LinearEasing),
+            )
+        }
 
     private const val FADE_THROUGH_SCALE = 0.92f
+    private const val PREDICTIVE_MILLIS = 300
+}
+
+/** The destinations with an area hero (a tile on Today or More opens them). */
+private fun isArea(d: NavDestination?): Boolean = d != null &&
+    (
+        d.hasRoute<WaterDest>() ||
+            d.hasRoute<WeightDest>() ||
+            d.hasRoute<MovementDest>() ||
+            d.hasRoute<FastingDest>() ||
+            d.hasRoute<MedDest>()
+    )
+
+/** The screens with area tiles. */
+private fun hasTiles(d: NavDestination?): Boolean = d != null && (d.hasRoute<TodayRoute>() || d.hasRoute<MoreRoute>())
+
+/**
+ * 014 T683 (FR-V50): an area destination's scope — its hero is a shared element with the tile he tapped: a Today tile,
+ * or a More tile when the entry under this one is More ([LocalAreaFromMore]). Read from the back stack, so it holds
+ * while a screen above it (a full chart) is popped, predictive back included.
+ */
+@Composable
+fun AnimatedVisibilityScope.AreaNavScope(
+    navController: NavController,
+    entry: NavBackStackEntry,
+    content: @Composable () -> Unit,
+) {
+    val fromMore = androidx.compose.runtime.remember(entry) {
+        val stack = navController.currentBackStack.value
+        val under = stack.getOrNull(stack.indexOfFirst { it.id == entry.id } - 1)
+        under?.destination?.hasRoute<MoreRoute>() == true
+    }
+    ProvideNavScope { CompositionLocalProvider(LocalAreaFromMore provides fromMore, content = content) }
 }

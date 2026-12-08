@@ -67,12 +67,12 @@ import app.kalil.ui.food.DayHeader
 import app.kalil.ui.movement.MovementViewModel
 import app.kalil.ui.movement.WorkoutDialog
 import app.kalil.ui.movement.WorkoutsCard
+import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.progress.ProgressViewModel
 import app.kalil.ui.progress.WeighInEditor
 import app.kalil.ui.progress.WeighInsViewModel
 import app.kalil.ui.progress.WeightChart
 import app.kalil.ui.progress.weighInRows
-import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.DrinksActions
 import app.kalil.ui.today.TodayViewModel
