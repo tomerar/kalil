@@ -1,6 +1,6 @@
 # Spec: charts you can read, analysis you can trust (015) → v1.9.6
 
-**Status:** Draft. Written 2026-12-08 from the owner's answers of the same day. It builds after 1.9.5 is merged and the public release is out (the owner's order). STEP 0 (T700) runs a Goldfish review, and its accepted findings become binding Amendments.
+**Status:** Ready for STEP 0 after the architect fresh review (`docs/reviews/2026-12-08_015-architect-review.md`, Amendments A-1…A-21). Written 2026-12-08 from the owner's answers of the same day. It builds after 1.9.5 is merged and the public release is out (the owner's order). STEP 0 (T700) runs a Goldfish review, and its accepted findings become binding Amendments.
 **Decisions:** D-111…D-118. **Principle:** P18. **Risks:** R83…R86. **QA flows:** F85…F90. **Tasks:** T700…T716.
 **No schema change, no backup change.**
 - Schema 6 and backup format 4 stay.
@@ -14,7 +14,7 @@
 - [plan.md](./plan.md), [ux-flows.md](./ux-flows.md), [copy.md](./copy.md), [tasks.md](./tasks.md), [qa-flows.md](./qa-flows.md);
 - [mockups.html](./mockups.html) and [`screens/`](./screens/).
 
-**The 014 chart rules still bind** (FR-G01…G08, D-106, D-108, R-02) except where this spec amends them by name.
+**The 014 chart rules still bind** (FR-G01…G08, D-106, D-108, R-02) except where this spec amends them by name. **It amends:** FR-G01 (heights), FR-G02 (grid alpha, up to 5 ticks in the full view), FR-G07 (six tiles, the pair section), FR-V23 (the date) and D-106 (zoom in the full view). It clarifies D-108: the pair is two single-area charts aligned on time, never one plot of two areas (D-114).
 
 ## Why
 - **The owner (2026-12-08):** "What I miss most is the data analysis. On the web you see an X and a Y axis, it looks like a real dashboard; in the app it looks *drawn*."
@@ -136,18 +136,19 @@ TalkBack users get the table and the day actions (FR-G06, FR-D14). Zoom is never
 ### FR-D20 Pace (`:core` `WeightPace`, test-first)
 - **Inputs:**
   - the trend points (`WeightTrend.compute`, the same as the chart);
-  - the confirmed weigh-in days (`ConfirmedWeights`);
+  - the real weigh-ins: trend points with `!interpolated && !outlier` (the rule `AdaptiveTdee` and `ProgressViewModel` already use; a Health Connect weigh-in counts). `ConfirmedWeights` is only passed into `WeightTrend.compute`, as today;
   - today.
-- **Window:** the 21 days ending today (= `AdaptiveTdee.WINDOW_DAYS`).
+- **Window:** the 21 days ending today (the same length as `AdaptiveTdee.WINDOW_DAYS`).
+- **Fitted days (A-1):** the daily trend points from the window start to the last real weigh-in in the window, inclusive. `trendNow` = the trend on that weigh-in day. A tail carried past the last weigh-in (1.9.5 #7) is never fitted.
 - **Computed only when:**
-  - at least 6 confirmed weigh-ins fall in the window;
+  - at least 6 real weigh-ins fall in the window;
   - the first and the last of them are ≥ 14 days apart.
 - **Otherwise** it returns `NotEnough(weighInsNeeded, daysNeeded)`.
 - **The calculation:**
   - `kgPerWeek` = the least-squares slope of trend vs day over the window's days, × 7. Negative means losing.
   - `percentPerWeek` = `kgPerWeek / trendNow × 100`.
 - **Rounding:** `kgPerWeek` to 0.1 kg for display and `percentPerWeek` to 0.1 %. The calculation keeps full precision.
-- **Mode:** pace is shown in every mode. In MAINTAIN it is the drift.
+- **Mode:** pace is shown in every mode. In MAINTENANCE it is the drift.
 
 ### FR-D21 Where pace shows
 - **Progress › Weight topic:** the `Summary` tiles become four in a 2×2 grid:
@@ -157,7 +158,7 @@ TalkBack users get the table and the day actions (FR-G06, FR-D14). Zoom is never
   - **„קצב“** (new): for example „−0.5 ק״ג בשבוע“, with the detail „0.6% מהמשקל“.
   - **Nothing is lost** (D-110).
 - **The Weight full view:** the tiles become 2×3 (FR-D25).
-- **With no pace:** the „קצב“ tile shows „—“ and the line `pace_needs` („עוד %1$d שקילות“ or „עוד %1$d ימים“, a plural).
+- **With no pace:** the „קצב“ tile shows „—“ and the line `pace_needs_weighins` or `pace_needs_days` (plurals). Weigh-ins are shown when `weighInsNeeded > 0`, otherwise days; `daysNeeded = max(0, 14 − (last − first real weigh-in in the window))`.
 
 ### FR-D22 The projected date (`:core` `GoalDate`, test-first; owner: "always, as a date")
 **Inputs:**
@@ -167,19 +168,19 @@ TalkBack users get the table and the day actions (FR-G06, FR-D14). Zoom is never
 - `mode`;
 - today.
 
-**Output: one of these.**
+**Output: one of these, evaluated in this order (A-2):** None → Reached → NotEnough → NotDown → compute the weeks with the capped pace → Far → OnDate.
 
 | Result | When | Shown (he) |
 |---|---|---|
-| `Date(day, weeks)` | LOSS, pace known, trend above goal, `kgPerWeek ≤ −0.1` (losing at least 0.1 kg a week) | „בקצב הזה תגיע ל-‎78‎ ק״ג בערך ב-‎14 במרץ‎“ |
+| `OnDate(day, weeks, capped)` | LOSS, pace known, trend above goal, `kgPerWeek ≤ −0.1` (losing at least 0.1 kg a week) | „בקצב הזה תגיע ל-‎78‎ ק״ג בערך ב-‎14 במרץ‎“ |
 | `Far` | as `Date`, but more than 104 weeks away | „בקצב הזה זה ייקח יותר משנתיים“ |
 | `NotDown` | LOSS, pace known, `kgPerWeek > −0.1` | „המגמה לא יורדת כרגע, אז עוד אין תאריך משוער“ |
 | `NotEnough` | no pace yet | „תאריך משוער יופיע אחרי עוד %1$d שקילות“ (or days) |
 | `Reached` | LOSS, `trendNow ≤ goalKg` | „הגעת ליעד“ (new key `goal_date_reached`, no emoji) |
-| `Maintain` | mode MAINTAIN, or no goal set | nothing (no line) |
+| `None` | mode MAINTENANCE, or no goal set, or no trend | nothing (no line; the date tile is omitted) |
 
 **How the date is computed:**
-- `weeks = (trendNow − goalKg) / −kgPerWeek`.
+- `weeks = (trendNow − goalKg) / min(−kgPerWeek, TargetCalculator.maxPaceKgPerWeek(trendNow))`, kept fractional for the date and the sheet. (`TargetCalculator.weeksToGoal` rounds up to whole weeks for onboarding; the date needs days, so it is not reused, but `maxPaceKgPerWeek` is.)
 - `day = today + round(weeks × 7)` days, then **snapped to a fixed 7-day grid.** The grid is the Sunday on or after that day, matching the Sun–Sat weeks of D-73.
 - **Why the snap:** small daily changes of pace don't move the date, and nothing is stored (research §4: Libra's date swings by months).
 - **Format:** "day + month" in the app's locale (`d בMMMM` / `MMMM d`). The year is added only when the date is in another year.
@@ -206,7 +207,7 @@ TalkBack users get the table and the day actions (FR-G06, FR-D14). Zoom is never
   - changes a target;
   - sends a notification;
   - shows in Claude's data;
-  - shows in MAINTAIN mode.
+  - shows in MAINTENANCE mode.
 
 ### FR-D24 „איך חישבתי“ (P18)
 A bottom sheet, built from his own numbers:
@@ -217,7 +218,7 @@ A bottom sheet, built from his own numbers:
 5. A link „איך קליל מחשב“ → More › „על קליל“ › the method page (D-101).
 
 ### FR-D25 The Weight full view tiles
-The tiles become six, in a 2×3 grid. They stack to one column at 150 % font, as in 1.9.4.
+The tiles become six, in a 2×3 grid. **New behaviour:** they stack to one column at 150 % font (the 1.9.4 full-view tiles never stacked; only the Progress `Summary` did). In MAINTENANCE or with no goal, the date tile is omitted (5 tiles).
 - „מגמה עכשיו“;
 - „שינוי בתקופה“;
 - **„קצב“;**
@@ -262,9 +263,9 @@ The tiles become six, in a 2×3 grid. They stack to one column at 150 % font, as
 
 ### FR-D32 The energy tile and its sheet
 - **The tile „פער משוער“:**
-  - value `average burn − average intake` over the range's days that have both an estimate and a counted intake, for example „‎~570‎ ליום“;
+  - value = average intake − average burn over the range's days that have both an estimate and a counted intake, rounded to 10 and always signed with „~“: „~−570 ליום“ (A-5);
   - detail „אכלת 1,780 · הוצאה ‎~2,350‎“;
-  - when intake is above the estimate, the value is signed: „‎+120‎ ליום“, with no colour and no warning.
+  - when intake is above the estimate: „~+120 ליום“, with no colour and no warning.
   - It is rounded to 10.
 - **The „איך חישבתי“ sheet:**
   - how the estimate is learned (from his food and his weight trend, weekly, 21 days);
@@ -374,4 +375,26 @@ The tiles become six, in a 2×3 grid. They stack to one column at 150 % font, as
 5. **The pace above the cap:** a neutral line after two windows above 1 % a week.
 
 ## Amendments
-(STEP 0 T700 adds the accepted Goldfish findings here. They bind.)
+Architect fresh review, 2026-12-08 (two Goldfish reviewers: code accuracy and implementation readiness; `docs/reviews/2026-12-08_015-architect-review.md`). These bind; where the text above says otherwise, these win. STEP 0 T700 adds its own findings after them.
+
+- **A-1 Pace inputs.** Real weigh-in = a trend point with `!interpolated && !outlier`; `ConfirmedWeights` (MANUAL only) is never used to count. Fit from the window start to the last real weigh-in; `trendNow` = the trend on that day. Pace is computed in `ProgressViewModel.build()`, where the `TrendPoint`s exist (`ProgressUiState.trend` is `List<Double>`), and exposed on the UI state.
+- **A-2 GoalDate order and names.** None (MAINTENANCE / goal null / trend null) → Reached → NotEnough → NotDown → weeks with the capped pace → Far (> 104) → OnDate. Names: `OnDate`, `Far`, `NotDown`, `NotEnough`, `Reached`, `None`; the enum is `Mode.MAINTENANCE`.
+- **A-3 Rounding.** The tile shows pace to 0.1 kg; the sheet shows pace to 0.01 kg and weeks to 0.1. When capped, the sheet's line 2 divides by `0.01 × trendNow` and says so. `pace_pct` shows the absolute value; −0.0 displays as 0.0.
+- **A-4 tooFast.** If either window is `NotEnough`, it is false.
+- **A-5 Energy gap sign.** value = intake − burn, rounded to 10, always signed (U+2212 or +), prefixed „~“: „~−570 ליום“, „~+120 ליום“. „אכלת“ is the average over the same subset of days (days with both a counted intake and an estimate).
+- **A-6 Bar axis while zoomed or with energy.** Bar ticks span 0…max(visible bars, 1.1 × goal on CALORIES, the visible energy maximum), so the band and the dashed line are never clipped. The same holds unzoomed.
+- **A-7 Taps and zoom.** The double-tap detector exists only while zoomed; the first tap of a double-tap does not change the selection. At fit, taps are immediate as in 1.9.4. Zoomed: a vertical drag still scrolls the page. WEEK: maxScale = 1, so no zoom, no „הכל“ chip and no limit tick.
+- **A-8 TalkBack and zoom.** `stateDescription` adds only „בתצוגה מוגדלת“; a custom action „הכל“ (`chart_all`) resets. Nothing tells a TalkBack user to double-tap.
+- **A-9 Pair sync.** The lower plot has `scrollEnabled = false` and `zoomEnabled = false`; its gestures are routed to the top plot's state, which both hosts read. No one-way mirroring.
+- **A-10 Pair data.** The Weight full view has no calorie data today (`ChartFullViewModel` loads one topic; WEIGHT is `flowOf(ChartFullData())`). The pair uses a second `ChartFullViewModel` instance (`hiltViewModel(key = "pair")`) shown with CALORIES, in both full views. The weight series comes from `ProgressViewModel` as now.
+- **A-11 MICRO plumbing.** (a) A read-only DAO query `MicroWorkoutLogDao.observeDoneSince(since)` (status DONE, live rows); no schema change. (b) `ChartFullViewModel.load` gets a MICRO branch over the same `since`. (c) The Movement area uses a second `chartVm` (`key = "micro"`). (d) A day's value is the count of DONE logs. A day before the first micro log ever is EMPTY; after it, a day with none is a real 0 (micro is a count, not a measurement like steps). (e) Every `when (topic)` gets a MICRO branch, including the `else` branches the compiler won't flag: `SummaryTiles` (no "days at goal" tile for MICRO, so 4 tiles) and `fullGoal` (null). (f) `MovementHistoryCardTest` is deleted with `MovementHistory`, and any hint text it showed for zero micro-workouts moves under the MICRO chart (D-110).
+- **A-12 Tile counts.** CALORIES 6, PROTEIN / STEPS / WATER 5, MICRO 4; WEIGHT 6, or 5 in MAINTENANCE or with no goal.
+- **A-13 Accessibility summaries.** Bars: avg / min / max / latest / target (`chart_a11y_full`); MICRO uses `chart_a11y_nogoal` (no target). Weight: trend / change / pace / date (`chart_a11y_weight`). SC-D7 is read this way.
+- **A-14 Table and target sections.** `ChartFullDest.section` gains `TABLE` (`Routes.kt` ~117). The full view scrolls by **item key**, not by the fixed `HOW_TARGET_INDEX = 3` (`ChartFullScreen.kt` ~504), so the new tiles, the pair and the landscape row can't break the A-15 TARGET link. Callers that get `onOpenTable`: `ProgressScreen.kt` ~322 and ~479, `AreaScreens.kt` ~255 and ~573, and MICRO.
+- **A-15 Reason parser.** Reuse `app.kalil.target.Reason.parse` (`WeeklyTarget.kt` ~224, used by `ProgressViewModel` ~149); no new `TargetReason.kt`. The estimate is written around `WeeklyTarget.kt` ~73-99.
+- **A-16 Method page (D-101, P18).** Add rows for `WeightPace.MIN_WEIGH_INS`, `WeightPace.MIN_SPREAD_DAYS` (renamed from MIN_SPAN_DAYS, to avoid a clash with `AdaptiveTdee.MIN_SPAN_DAYS = 7`), `GoalDate.MOVING_KG`, `GoalDate.FAR_WEEKS`, and the compare thresholds (3 days, 40 %) to `docs/nutrition-method.md` and `MethodConstantsTest`. „איך חישבתי“ links through the existing `CalcLink` / `onHowCalculated` route (`calc_title`), with no new link key.
+- **A-17 Look details.** The time-axis base line gets its own component (it shares `grid` today, `KalilChart.kt` ~364). `chartTicks` gains a `maxTicks` parameter, and `KalilChart` gains `fullView`, `selection` and `onOpenTable` parameters (all new). The axis unit is a separate mapping `axisUnitOf(topic)`; `unitOf(STEPS)` stays null, so readouts, tables and tiles don't change.
+- **A-18 Band wording.** The band uses today's target (as the goal line). When the target changed inside the range, it differs from the per-day `okCalories` count, and that's acceptable; the copy says „טווח היעד“, not "the days counted".
+- **A-19 Compare rule.** delta = mean over counted days (not bucket means), rounded as that topic's average tile.
+- **A-20 Measurable criteria.** SC-D5: janky frames < 5 % absolute and no worse than the baseline + 1 point. Plan §3.3 measures on the reference device named in `docs/stack.md`.
+- **A-21 Tests that change on purpose** (list each in its commit): `ChartSeriesTest` ~163 (F81_B1, min = 0); `WeekSparklineTest` ~14-15 (the RTL mirror); `MovementHistoryCardTest` (deleted); the T670 A-15 test (scroll by key); `T684AccessibilityTest` (`chart_a11y` renamed); any test asserting "no date" on „הדרך ליעד“.

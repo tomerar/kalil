@@ -52,7 +52,7 @@ The flows below are written in Hebrew, as the owner sees them. English mirrors t
    - „הכי נמוך 1,120“ (a real day; no longer 0);
    - „הכי גבוה 2,351“;
    - „ימים קרובים ליעד 11 מתוך 23“;
-   - „פער משוער ‎~570‎ ליום · אכלת 1,780 · הוצאה ‎~2,350‎“ (it opens the energy sheet).
+   - „פער משוער ~−570 ליום · אכלת 1,780 · הוצאה ‎~2,350‎“ (it opens the energy sheet).
 4. **Below:** the split bar (1.9.4), then **„קלוריות ומשקל יחד“** (§5), then „איך נקבע היעד“, then the table.
 5. **Pinch on the plot:**
    - it zooms around the fingers;

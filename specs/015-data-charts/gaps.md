@@ -103,7 +103,7 @@
   - bar topics load 800 days instead of 400 so a year can be compared with the year before (`ChartFullViewModel.kt` ~152 `HISTORY_DAYS`).
 
 ### G-13 The expenditure estimate is computed but never drawn
-- **Now:** `AdaptiveTdee` writes `target_history.estimatedTdee` every Sunday (`WeeklyTarget.kt` ~115-155). It appears only as text in „איך נקבע היעד“ (`ProgressScreen.kt` ~603-660, `burn(v)` ~745).
+- **Now:** `AdaptiveTdee` writes `target_history.estimatedTdee` every Sunday (`WeeklyTarget.kt` ~73-99; the reason string ~205, parsed by `Reason.parse` ~224). It appears only as text in „איך נקבע היעד“ (`ProgressScreen.kt` ~603-660, `burn(v)` ~745).
 - **015:**
   - a dashed step line „הוצאה משוערת“ on the Calories full view, from the first learned week;
   - a tile „פער משוער“ (FR-D31, D32).
@@ -130,6 +130,6 @@
   - The pair chart reads both values (FR-D14).
 
 ## D. Consistency issues found on the way (small, fixed while touching the code)
-- **G-17:** the milestone line „הכי נמוך עד עכשיו“ is built twice (`ProgressScreen.kt` ~393-403 and ~490-497). One function stays (T710).
+- **G-17:** the milestone line „הכי נמוך עד עכשיו“ is built twice (`ProgressScreen.kt` ~393-403 and ~490-497). One function stays (T709).
 - **G-18:** the weekly summary's "days on target" means floor..target (`WeeklySummaryStats.kt` ~41), while the chart's means ±10 %. **Not changed in 015.** The two count different things and have different names on screen. Logged in Out.
 - **G-19:** the 014 spec FR-G03 says weigh-in dots are 35 %. The code draws solid 9 dp dots since BUG-174 (O-2, the owner's request). 015 corrects the spec text to the code, and the dots don't change.

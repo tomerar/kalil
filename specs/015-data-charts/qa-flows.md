@@ -35,16 +35,16 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 - **U1** [D] In landscape, a stranger zooms into last week and back with no instructions.
 
 ## F87 — pace and the projected date (FR-D20…D25, P18)
-- **G1** [A] 21 days of daily weigh-ins falling 0.5 kg a week, goal 3 kg below → the pace tile „‎−0.5‎ ק״ג בשבוע“ and the date line with a Sunday date ≈ 6 weeks ahead.
-- **G2** [A] „איך חישבתי“ → the sheet's numbers match the tile and the line. The link opens „איך קליל מחשב“.
+- **G1** [A] 60 days of daily weigh-ins falling linearly 0.5 kg a week (the EWMA trend needs the run-in), goal 3 kg below the trend → the pace tile „‎−0.5‎ ק״ג בשבוע“ and the date line with a Sunday date ≈ 6 weeks ahead.
+- **G2** [A] „איך חישבתי“ → the tile equals the sheet's pace rounded to 0.1; the sheet's date equals the line's. The link opens „איך קליל מחשב“.
 - **G3** [A] The same date shows on Progress, in the Weight full view and on the Weight area.
 - **B1** [A] 5 weigh-ins in 21 days → no pace; „עוד שקילה אחת“ and „תאריך משוער יופיע אחרי עוד שקילה אחת“ (plural forms in he/en).
 - **B2** [A] Flat or gaining trend → `NotDown` line, no date, no red, no warning icon.
 - **M1** [A] Pace −1.5 % a week in both windows → the date uses 1 % (`capped`), the sheet says so, and the too-fast line shows. When only one window is above 1 %, there's no line.
-- **E1** [A] The pace changes by 2 % within a week → the date doesn't move (the snap). Crossing a Sunday moves it by exactly 7 days.
+- **E1** [A] Choose today, trendNow and the goal so the unsnapped days for −0.50 and −0.49 kg/week fall on Monday and Tuesday of the same week → the same Sunday date. A pair that straddles a Sunday → exactly 7 days apart.
 - **E2** [A] 105 weeks away → the `Far` line. A date in the next year includes the year.
-- **E3** [A] `trendNow ≤ goal` → „הגעת ליעד“. MAINTAIN, or no goal → no line at all.
-- **E4** [A] Health Connect weigh-ins not yet confirmed → not counted toward the 6 (`ConfirmedWeights`).
+- **E3** [A] `trendNow ≤ goal` → „הגעת ליעד“. MAINTENANCE, or no goal → no line at all, and no date tile.
+- **E4** [A] Health Connect weigh-ins count toward the 6; an unconfirmed outlier and an interpolated day do not (A-1).
 - **I1** [A] Add a weigh-in from the date sheet's screen and come back → the line updates; undo it → it goes back.
 - **R1** [A] Restore a backup → the same pace and date (nothing stored).
 - **U1** [D] The owner reads the line and the sheet and says it sounds like an estimate, not a promise (R83).
@@ -55,7 +55,7 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 - **G3** [A] The energy sheet lists the last three learned weeks with their estimates.
 - **B1** [A] Only `NotEnough` rows (no `observed=`) → no line; the tile shows „—“ and „אחרי 4 שבועות של רישום ושקילות“.
 - **B2** [A] The previous period has 11 of 30 counted days (below 40 %) → „—“ and „אין מספיק ימים לפני“.
-- **M1** [A] Intake above the estimate → „‎+120‎ ליום“ with no colour change.
+- **M1** [A] Intake above the estimate → „~+120 ליום“; below → „~−570 ליום“; no colour change (A-5).
 - **E1** [A] YEAR → compared with the 12 months before, using 800 days of history. The load stays within the plan §3.3 budget.
 - **E2** [A] QUARTER / YEAR buckets → the energy line is each bucket's average of the days with an estimate.
 - **E3** [A] SC-D3: no text node on any chart screen holds "burned", „שרפת“ or a Health Connect energy value, and no Health Connect energy record type is requested.
@@ -84,5 +84,5 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 - **E2** [A] Schema 6 `FROZEN_V6_SHA256` and backup format 4 are unchanged (kalil-migration proof).
 - **E3** [A] Contrast: the band (food container at 60 %) behind bars keeps the bars ≥ 3:1. The dashed line in the food text tone is ≥ 3:1 on the card, light and dark.
 - **I1** [A] A configuration change mid-grow → the end state.
-- **R1** [A] Old deep links to `ChartFullDest` (topic, range, section TARGET) still land right.
+- **R1** [A] Old deep links to `ChartFullDest` (topic, range, section TARGET) still land right, scrolled by item key (A-14); section TABLE lands on the table.
 - **U1** [D] A TalkBack-only run: read the weight pace and the date, then open the table.

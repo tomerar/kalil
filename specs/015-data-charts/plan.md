@@ -35,7 +35,7 @@
 ### 2.2 Grid, unit, band and crosshair (FR-D02…D05)
 - **Grid:**
   - `grid` → `Fill(outlineVariant.copy(alpha = 0.5f))`.
-  - The time-axis line (`HorizontalAxis line`) stays at full `outlineVariant`; that is the base line.
+  - The time-axis line gets its own `rememberLineComponent` at full `outlineVariant`; today it reuses `grid` (~364), A-17.
 - **Gridline near the goal:** Vico has no per-guideline filter. Use a custom `VerticalAxis.ItemPlacer` that wraps `step(...)` and drops a tick's guideline when `|tickY − goalY|` < 8 dp in pixels.
   - The label stays; only the guideline goes. Do it with `getLineValues` versus `getLabelValues`; 3.x separates them. Check the 3.4.0 signature.
   - **Fallback:** draw the guidelines yourself in the `Decoration` and set the axis `guideline = null`.
@@ -88,7 +88,7 @@
   - **Double-tap** = reset to `Zoom.Content`, then scroll to the end.
 - **The axis follows the visible window:**
   - Read the visible x range from the scroll state (`scrollState.value`, `zoomState.value`) and the layer's x step.
-  - Compute `ChartSeries.ticks` over the visible points' min and max (weight), or `0…max(visible)` (bars). Feed it to `CartesianLayerRangeProvider`.
+  - Compute `ChartSeries.ticks` over the visible points' min and max (weight), or `0…max(visible bars, 1.1 × goal on CALORIES, visible energy max)` (bars, A-6). Feed it to `CartesianLayerRangeProvider`.
   - Recompute only when the visible window changes by a whole day (`derivedStateOf`), not every frame.
 - **The „הכל“ chip:** shown when `zoom > content`; tapping it does the same as double-tap.
 - **Landscape:**
@@ -118,7 +118,8 @@
   - two `CartesianChartHost`s, the top one with `HorizontalAxis` labels off;
   - the same `rangeProvider` x span;
   - one `ChartSelection`;
-  - one zoom and scroll state passed to both (Vico states are hoistable). If 3.4.0 doesn't allow sharing one state between two hosts, mirror the scroll value with a `LaunchedEffect` from the top host to the bottom one.
+  - the lower host has scroll and zoom disabled; its gestures go to the top host's zoom and scroll state, which both read (A-9).
+  - calories come from a second `ChartFullViewModel` (`hiltViewModel(key = "pair")`, shown with CALORIES) in both full views (A-10).
 - **Readout:** `pairReadout(...)` in the `readoutText` style, with strings in copy.md.
 - **Where it goes:**
   - CALORIES: after `SplitCard`, before „איך נקבע היעד“;
@@ -136,14 +137,14 @@ sealed interface Pace {
 object WeightPace {
     const val WINDOW_DAYS = 21           // = AdaptiveTdee.WINDOW_DAYS (assert equal in a test)
     const val MIN_WEIGH_INS = 6
-    const val MIN_SPAN_DAYS = 14
-    fun of(trend: List<TrendPoint>, confirmedDays: Set<LocalDate>, today: LocalDate, window: Int = WINDOW_DAYS): Pace
-    fun tooFast(trend, confirmedDays, today): Boolean   // FR-D23: both windows (ending today, ending today−7) > 1 %/week
+    const val MIN_SPREAD_DAYS = 14     // A-16: not AdaptiveTdee.MIN_SPAN_DAYS (7)
+    fun of(trend: List<TrendPoint>, today: LocalDate, window: Int = WINDOW_DAYS): Pace   // real = !interpolated && !outlier (A-1)
+    fun tooFast(trend, today): Boolean   // FR-D23: both windows (ending today, ending today−7) > 1 %/week
 }
 ```
 - **The slope:** an ordinary least-squares fit of `trendKg` on the day index for the trend points inside the window, × 7.
   - The trend already ends at the last weigh-in or, after 1.9.5 #7, is carried to today. Use the points as the series gives them.
-  - Check: if 1.9.5 carries a flat tail, the fit uses only the days up to the last weigh-in, so a flat tail doesn't fake a "not moving".
+  - Fit from the window start to the last real weigh-in (`!interpolated && !outlier`) in the window; a carried tail is never fitted (A-1).
 - **The 1 % cap** reuses `TargetCalculator.MAX_WEEKLY_LOSS_FRACTION` (0.01). Don't add a second constant.
 
 ### 4.2 `core/target/GoalDate.kt` (T705)
@@ -164,7 +165,7 @@ sealed interface GoalDate {
 - flat (−0.05 kg a week);
 - gain;
 - reached (equal, and below);
-- MAINTAIN;
+- MAINTENANCE;
 - no goal;
 - capped (−1.5 % a week → uses 1 %, `capped = true`);
 - far (105 weeks);
@@ -186,7 +187,7 @@ sealed interface GoalDate {
 
 ### 4.4 Energy input (T712)
 - **The app's side:** `ChartFullViewModel` (CALORIES) reads `targetHistory.observeAll()` (it already does, for the target) and maps the rows to `learned` `(weekStart, estimatedTdee)` where the parsed reason has `observed`.
-- **One shared parser:** move the parser behind `ProgressScreen.kt` ~745 `burn` / `ProgressViewModel` ~168-171 into one `domain/TargetReason.kt` function used by both. Don't write a second parser.
+- **One parser, already there:** `app.kalil.target.Reason.parse` (`WeeklyTarget.kt` ~224, used by `ProgressViewModel` ~149). Reuse it (A-15).
 
 ## 5. Screens, code touch points
 | Screen | File (~line) | Change |

@@ -51,6 +51,8 @@ The open points are spec › Clarifications › Assumed #1–#5.
 - [ ] **T702 `summary` min/max over LOGGED days** (FR-D06, plan §2.3)
   - Test-first: FASTED never sets min; FASTED only → null.
   - Update the intentionally changed `ChartSeriesTest` / T670 tile assertions.
+- [ ] **T702b `ChartTopic.MICRO` plumbing** (A-11)
+  - The topic, `DayInput` path, the read-only DAO query, the `load` branch, and every `when (topic)` including `SummaryTiles` and `fullGoal`. No UI yet (T715 places it).
 - [ ] **T703 Build the model once; Vico's own grow** (FR-D07, plan §2.4)
   - A `buildModel` call counter test.
   - T669 reduce motion, BUG-162 and the stagger stay green.
@@ -85,12 +87,14 @@ The open points are spec › Clarifications › Assumed #1–#5.
   - The date line under the chart in all six `GoalDate` states.
   - The too-fast line.
   - De-duplicate `NewLow` (gaps G-17).
+  - `WeightPace` is computed in `ProgressViewModel.build()` (A-1).
   - Goldens for each state.
 - [ ] **T710 The date on the Weight area** (FR-D22, amends FR-V23)
   - The line under „הדרך ליעד“.
   - Update the FR-V23 text in 014 spec with a pointer to D-112.
   - Remove or adjust any test that asserted "no date" on the road; list it.
 - [ ] **T711 The „איך חישבתי“ sheet + the Weight full view tiles** (FR-D24, D25)
+  - The method page rows and `MethodConstantsTest` entries for the new constants (A-16).
   - The sheet with his numbers, and the capped line.
   - The link to „איך קליל מחשב“.
   - 6 tiles.
@@ -99,26 +103,26 @@ The open points are spec › Clarifications › Assumed #1–#5.
 ## Phase 5 — bar topics
 - [ ] **T712 Energy balance** (FR-D31, D32, plan §4.3–4.4)
   - `ChartSeries.energy` test-first.
-  - One shared reason parser (`domain/TargetReason.kt`) used by Progress and the full view.
+  - Reuse `Reason.parse` (`WeeklyTarget.kt` ~224); no new parser (A-15).
   - The dashed step line, from learned weeks only; the tile and its sheet.
   - **SC-D3:** a test that no text node holds "burned"/„שרפת“, and no Health Connect energy is read.
 - [ ] **T713 Comparison with the period before** (FR-D30)
   - `ChartSeries.previous` / `compare` test-first: each range; YEAR across January; NotEnough at the 40 % edge.
   - `HISTORY_DAYS` 800, with the load time measured (plan §3.3).
-  - The tile on every bar topic.
+  - T713 owns every compare tile: CALORIES, PROTEIN, STEPS, WATER and MICRO.
 - [ ] **T714 Calories and weight together** (FR-D33, plan §2.5, §3.4)
   - `ChartSeries.weightAt` test-first.
   - `ChartSelection` lifted, with no caller change.
   - `KalilChartPair`; one haptic per day; shared zoom.
   - The section in both full views; SC-D2 for both plots.
-  - Goldens for week and quarter, he/en.
+  - Goldens for week and quarter, he/en, light/dark, 100 % and 200 % (SC-D4).
+  - The second `ChartFullViewModel` (`key = "pair"`) and the lower plot routed to the top plot's state (A-9, A-10).
 
 ## Phase 6 — every other chart, and close
 - [ ] **T715 Movement and sparklines** (FR-D40, D41, D42)
   - `ChartTopic.MICRO`, with `KalilChart(MICRO)` in `WorkoutsCard`.
   - Delete `MovementCharts.kt` and its unused strings (grep first).
   - `WeekSparkline` today on the right (UI test he/en).
-  - The Water / Steps full-view compare tiles.
   - The `chart_a11y_full` summary and the „פתח את הטבלה“ action on every card (FR-D14, SC-D7).
 - [ ] **T716 QA gate and release 1.9.6**
   - **kalil-qa:** F85–F90, the seven shapes.
