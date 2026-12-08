@@ -219,6 +219,7 @@ fun FoodDayScreen(
                 }
             }
             val density = androidx.compose.ui.platform.LocalDensity.current
+            val emptyBand = emptyBand(state, locked)
             LazyColumn(
                 modifier = Modifier.padding(
                     top = with(density) { sel.bars.first.toDp() },
@@ -229,7 +230,6 @@ fun FoodDayScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // 014 FR-V12 (D-104): one bubble per screen — the empty day's own bubble wins over the header's.
-                val emptyBand = emptyBand(state, locked)
                 item(key = "top") { FoodTopBar(state, onOpenChanges, onOpenCalendar, bubble = emptyBand == null) }
                 item(key = "day") { FoodDaySummary(state, onPreviousDay, onNextDay) }
                 if (locked) item(key = "locked") { DayLockedLine(onReopenDay) }
