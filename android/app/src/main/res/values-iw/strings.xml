@@ -367,7 +367,7 @@
     <string name="weekly_title_same">היעד שלך נשאר %1$s קק״ל</string>
     <string name="weekly_changed">לפי מה שאכלת ומגמת המשקל, אתה שורף בערך %1$s קק״ל ביום — %2$s לעומת שבוע שעבר.</string>
     <string name="weekly_no_change">מה שאכלת והמגמה תואמים לתוכנית — אותו יעד, ממשיכים.</string>
-    <string name="weekly_not_enough">רק %1$d מתוך 14 הימים האחרונים היו מלאים (צריך %2$d), ולכן שום דבר לא השתנה. רשום הכול או סמן ימים כמלאים — בשבוע הבא זה יהיה מדויק יותר.</string>
+    <string name="weekly_not_enough">רק %1$d מתוך 14 הימים האחרונים היו מלאים (צריך %2$d), ולכן שום דבר לא השתנה. רשום הכל או סמן ימים כמלאים — בשבוע הבא זה יהיה מדויק יותר.</string>
     <string name="weekly_goal_reached">הגעת למשקל היעד 🎉 עבור לשמירה במסך ההתקדמות כדי לשמור עליו.</string>
     <string name="weekly_regain">המגמה שלך גבוהה ביותר מ-1.5 ק״ג מהיעד כבר שבוע. כמה ימים מסודרים יחזירו אותה — היעד שלך מכוון לזה.</string>
     <string name="weight_unusual">זה יותר מ-2 ק״ג מהמגמה שלך — אולי ספרה התחלפה בהקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.</string>
@@ -759,7 +759,7 @@
         <item quantity="two">%1$d נבחרו</item>
         <item quantity="other">%1$d נבחרו</item>
     </plurals>
-    <string name="select_all">בחר הכול</string>
+    <string name="select_all">בחר הכל</string>
     <string name="select_meal_cd">בחר %1$s</string>
     <string name="select_save_meal">שמור לאוכל שלי</string>
     <string name="select_save_meal_title">שמירה לאוכל שלי</string>
@@ -1199,7 +1199,7 @@
     <string name="life_mode_sick">חולה</string>
     <string name="life_mode_travel">בטיול</string>
     <string name="life_mode_break">הפסקה</string>
-    <string name="life_mode_normal_effects">הכול לפי התוכנית.</string>
+    <string name="life_mode_normal_effects">הכל לפי התוכנית.</string>
     <string name="life_mode_sick_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
     <string name="life_mode_travel_effects">בלי תזכורות לחלונות ארוחה. היעדים מוצגים. רצפים בהשהיה, צום ואימונים לפי רצונך. הימים האלה לא משנים את היעד שלך.</string>
     <string name="life_mode_break_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
@@ -1236,7 +1236,7 @@
     <string name="story_weight_detail">מגמה %1$s השבוע</string>
     <string name="story_weight_none_detail">שקילה אחת בשבוע הבא מספיקה כדי לראות את המגמה.</string>
     <string name="story_focus_title">דבר אחד לשבוע הזה</string>
-    <string name="story_focus_one_meal">תתעד ארוחה אחת ביום. זה הכול.</string>
+    <string name="story_focus_one_meal">תתעד ארוחה אחת ביום. זה הכל.</string>
     <string name="story_focus_water">מים: תשאיר בקבוק במקום שרואים.</string>
     <string name="story_focus_workouts">אימונים: תכניס את הבא ליומן.</string>
     <string name="story_focus_calories">אוכל: תתכנן הערב את הארוחה הראשונה של מחר.</string>
@@ -2261,7 +2261,7 @@
     <string name="health_sleep_denied">קליל לא קיבל גישה לשינה שלך. אפשר לאשר את זה ב-Health Connect.</string>
     <string name="sleep_line">ישנת %s שעות. אחרי לילה קצר החשקים עלולים להיות חזקים יותר. כדאי להכין נשנוש טוב לאחר הצהריים.</string>
     <string name="sleep_line_dismiss">הסתר להיום</string>
-    <string name="health_unavailable_any">Health Connect לא זמין בטלפון הזה — הכול עובד גם ידנית.</string>
+    <string name="health_unavailable_any">Health Connect לא זמין בטלפון הזה — הכל עובד גם ידנית.</string>
     <string name="health_needs_update_any">צריך לעדכן את Health Connect כדי שקליל יוכל לקרוא ממנו.</string>
     <string name="hc_rationale_extra">קליל קורא אימונים ושינה כדי למלא אותם בשבילך. הוא לא קורא קלוריות שנשרפו.</string>
     <string name="movement_connect_watch">לחבר את השעון</string>

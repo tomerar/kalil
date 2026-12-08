@@ -46,6 +46,7 @@ import app.kalil.core.backup.RestoreList
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.onboarding.appName
+import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -252,6 +253,7 @@ private fun errorText(code: BackupErrorCode) = when (code) {
 private fun HeldRestoreCard(busy: Boolean, onFinish: () -> Unit, onKeep: () -> Unit) {
     androidx.compose.material3.Card(
         Modifier.fillMaxWidth(),
+        shape = CardShape,
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
         ),
@@ -286,6 +288,7 @@ private fun BackupStatusCard(
     val ok = state.folderName != null && state.lastError == null && state.lastFolderBackup != null
     androidx.compose.material3.Card(
         Modifier.fillMaxWidth(),
+        shape = CardShape,
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = if (ok) {
                 MaterialTheme.colorScheme.secondaryContainer
@@ -549,6 +552,7 @@ private const val BYTES_PER_KB = 1024L
 private fun MoveDataCard() {
     androidx.compose.material3.Card(
         Modifier.fillMaxWidth(),
+        shape = CardShape,
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),

@@ -54,6 +54,7 @@ import app.kalil.core.target.SafetyOffer
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.formatPace
 import app.kalil.ui.components.isolate
+import app.kalil.ui.theme.CardShape
 
 /** What the check's buttons do (the screen itself holds no state — SC-C4). */
 class SafetyActions(
@@ -241,7 +242,7 @@ private fun Explanation(
     actions: SafetyActions,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.large,
+        shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -374,7 +375,7 @@ private fun body(a: SafetyAnswer): Int = when (a) {
 fun SafetyCard(onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onOpen,
-        shape = MaterialTheme.shapes.large,
+        shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag(SAFETY_CARD_TAG),
     ) {

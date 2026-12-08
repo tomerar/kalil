@@ -320,7 +320,8 @@
  {
   "release": "1.9.4",
   "task": "T681",
-  "status": "todo"
+  "status": "done",
+  "evidence": "ClaudeChipsTest 5 red->green, T681ClaudeScreenTest 9, F07 +1; 30 goldens; verify 2792 (6 expected goldens re-recorded); lint green"
  },
  {
   "release": "1.9.4",
