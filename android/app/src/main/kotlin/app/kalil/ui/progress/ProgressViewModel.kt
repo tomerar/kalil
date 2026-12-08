@@ -81,7 +81,7 @@ class ProgressViewModel
     ) : ViewModel() {
         /** 008 FR-E62: the 8 weekly bars, the same reading as Today's chip. */
         val consistency: StateFlow<List<app.kalil.core.day.WeekBar>> = (
-            consistencySource?.observe(kotlinx.coroutines.flow.flow { emit(clock.today()) })
+            consistencySource?.observe(clock.todays()) // BUG-184: moves at the day start, as `state` (BUG-167)
                 ?.map { it.bars } ?: kotlinx.coroutines.flow.flowOf(emptyList())
         ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), emptyList())
 

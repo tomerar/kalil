@@ -97,11 +97,11 @@ Flow: F78 / FR-V51 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: What's new › „הראה לי“ on a long Today.
 Expected: Step 1 highlights the Food part on screen; one card, below the status bar.        Actual: Nothing highlighted, the card under the status bar, two „1 מתוך 3“ cards (acceptance #11).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-184 Progress' logged-days bars and the Steps area did not move at the day start — S3 — status: open
+### BUG-184 Progress' logged-days bars and the Steps area did not move at the day start — S3 — status: verified
 Flow: F81 / BUG-167 class (shape: edge — the 04:00 crossing)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Keep Progress / Steps open across the day start.
 Expected: Both move to the new day.        Actual: They keep the old day until a DB change (acceptance #10, F3).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: Progress' `consistency` observes `clock.todays()` (was a one-shot `flow { emit(clock.today()) }`) and `MovementViewModel.state` combines `clock.todays()` and takes its today from it (was read only when a table changed), as BUG-167's `state`. Evidence: BUG184DayStartTest › BUG-184 Progress' logged-days bars move to the new week at the day start with no database change, and › BUG-184 the Steps area's today moves at the day start with no database change red → green.
 ### BUG-183 A meal reminder left in the shade logged into the next day — S3 — status: verified
 Flow: F10 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Meal reminder on day D, tapped after the 04:00 day start.

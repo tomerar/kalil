@@ -97,7 +97,8 @@ class MovementViewModel
             movement.observeSettings(),
             settings.settings.map { it.healthConnectSteps },
             db.profileDao().observe(),
-        ) { sum, s, stepsSetting, profile ->
+            clock.todays(), // BUG-184: the hero and the week move at the day start, as Progress (BUG-167)
+        ) { sum, s, stepsSetting, profile, day ->
             // Permission revoked in Health Connect → the tile offers "Turn on" again (review L7).
             val stepsOn = stepsSetting && runCatching { steps.granted() }.getOrDefault(false)
             val goal = profile?.stepGoal ?: MovementRepository.DEFAULT_STEP_GOAL
@@ -110,7 +111,7 @@ class MovementViewModel
             } else {
                 0
             }
-            val today = LocalDate.parse(clock.stamp().logicalDay)
+            val today = LocalDate.parse(day)
             val weekStart = WorkoutStats.weekStart(today).toString()
             val from = today.minusDays(RECENT_DAYS).toString()
             val recent = db.workoutLogDao().all().filter { it.deletedAt == null && it.logicalDay >= from }
