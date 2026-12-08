@@ -21,6 +21,8 @@
     <string name="unit_steps">steps</string>
     <string name="unit_times">times</string>
     <string name="chart_band">Target range ±10%</string>
+    <string name="chart_all">All</string>
+    <string name="chart_zoom_cd">Zoomed in</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->

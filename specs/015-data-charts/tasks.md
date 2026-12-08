@@ -71,7 +71,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - Re-record the chart, progress and area goldens.
 
 ## Phase 3 — full view
-- [ ] **T707 Zoom and pan in the full view** (FR-D10, D12, D13, A-22, A-32, plan §3.1: a `ChartWindow`, our own pinch/pan, Vico scroll and zoom stay off)
+- [x] **T707 Zoom and pan in the full view** (FR-D10, D12, D13, A-22, A-32, plan §3.1: a `ChartWindow`, our own pinch/pan, Vico scroll and zoom stay off)
   - Fit = 1.9.4 behaviour.
   - Zoomed: drag pans day by day with a tick, long-press scrubs, double-tap resets, the „הכל“ chip; never past today.
   - The axis refits to the visible window; labels refit; haptics at the limits.

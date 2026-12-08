@@ -4041,3 +4041,16 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   selected (alpha 0), so the plot doesn't jump mid-scrub (the T669 scrub lost a tick otherwise). A-33: the band reads
   on the dark card — alpha unchanged. Tests: T706ChartLookTest (7), T669 22/22, chart/progress packages green;
   goldens re-recorded.
+- **T707 zoom and pan** (FR-D10, D12, D13, A-7, A-8, A-14, A-22, A-32, A-40, A-56): `ChartWindow(end, count)` in the
+  full view's `rememberSaveable(range)` (a range change resets); the plot draws the window's slice, the readout, tiles
+  and table keep the whole range, the selection stays a full-series index. Own gestures (`ChartZoom.kt`, Initial pass;
+  Vico scroll/zoom stay off, `ScrubController` refuses while zoomed): pinch around the day under the fingers (fit … 7
+  days / 4 buckets, SEGMENT_TICK at a limit), zoomed pan by whole slots with a SEGMENT_FREQUENT_TICK (finger right =
+  older), long-press then drag scrubs, tap selects/clears, vertical = the page. The gesture keeps its own current window
+  (several moves can arrive before a frame). Slot geometry comes from a probe decoration (Vico's own x0/xSpacing).
+  No double-tap (A-56 wins over the task line). „הכל“ chip (48 dp) and the `chart_all` TalkBack action; stateDescription
+  adds „בתצוגה מוגדלת“. Zoomed labels ≈ 4 over the window (≥ 3 in 7 slots), by date; no today ring/label unless the
+  window ends today. A-14: `ChartFullDest.TABLE`, landings by item key (`scrollToKey`, waits for the first layout).
+  Tests: T707ZoomTest (8: pinch/R-02/A-40 summary, pan direction en + he, vertical vs long-press scrub, tap/clear and
+  one model build per pan, „All“/action/range reset, WEEK no zoom, TABLE landing), T707ChartWindowTest (7); all goldens
+  unchanged.

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,6 +65,7 @@ import app.kalil.core.chart.ChartSeries
 import app.kalil.core.chart.ChartTopic
 import app.kalil.core.chart.MacroSplit
 import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.ui.components.ChartWindow
 import app.kalil.ui.components.KalilChart
 import app.kalil.ui.components.formatValue
 import app.kalil.ui.components.isolate
@@ -73,9 +75,11 @@ import app.kalil.ui.components.readoutText
 import app.kalil.ui.components.signedLtr
 import app.kalil.ui.components.topicLabelRes
 import app.kalil.ui.components.unitOf
+import app.kalil.ui.navigation.ChartFullDest
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 /** What a full-view row does on a tap (plan §3.4); week and month rows expand instead. */
@@ -147,18 +151,25 @@ fun ChartFullScreen(
     onDeleteWeighIn: (String) -> Unit = {},
 ) {
     var range by rememberSaveable { mutableStateOf(initialRange) }
+    // 015 FR-D10, FR-D11 (A-22): the zoom window — kept through rotation and process death; a new range resets it.
+    var window by rememberSaveable(range, stateSaver = ChartWindow.Saver) { mutableStateOf<ChartWindow?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val points = remember(topic, range, data, weight) { fullPoints(topic, range, data, weight) }
     val goal = fullGoal(topic, points, data, weight)
     val firstWeek = fullFirstWeek(topic, data)
     val list = rememberLazyListState()
     var scrolled by rememberSaveable { mutableStateOf(false) }
-    val target = section == app.kalil.ui.navigation.ChartFullDest.TARGET && topic == ChartTopic.CALORIES
+    val landing = when {
+        section == ChartFullDest.TARGET && topic == ChartTopic.CALORIES -> HOW_TARGET_KEY
+        section == ChartFullDest.TABLE -> TABLE_KEY
+        else -> null
+    }
     val ready = !data.loading && !weight.loading
-    LaunchedEffect(target, ready) {
-        // A-15: open at „איך נקבע היעד“ once, when the list has its items (restored after process death).
-        if (target && ready && !scrolled) {
-            list.scrollToItem(HOW_TARGET_INDEX)
+    LaunchedEffect(landing, ready) {
+        // A-15, A-14: open at „איך נקבע היעד“ or „כל הנתונים“ once, when the list has its items (restored after process
+        // death) — by item key, so the items above can change.
+        if (landing != null && ready && !scrolled) {
+            list.scrollToKey(landing)
             scrolled = true
         }
     }
@@ -196,6 +207,8 @@ fun ChartFullScreen(
                     plotHeight = FULL_PLOT,
                     lastTrend = weight.lastTrend(range).takeIf { topic == ChartTopic.WEIGHT },
                     fullView = true,
+                    window = window,
+                    onWindowChange = { window = it },
                 )
             }
             item(key = "tiles") { SummaryTiles(topic, points, firstWeek) }
@@ -406,7 +419,7 @@ private fun LazyListScope.table(
     tap: (ChartPoint) -> (() -> Unit)?,
 ) {
     if (points.none { it.value != null || it.trend != null }) return
-    item(key = "table_title") {
+    item(key = TABLE_KEY) {
         Text(
             stringResource(R.string.full_table),
             style = MaterialTheme.typography.titleMedium,
@@ -518,8 +531,19 @@ internal const val SPLIT_TAG = "chart_full_split"
 internal const val TABLE_ROW_TAG = "chart_full_row"
 internal const val TABLE_DAY_TAG = "chart_full_day"
 internal const val HOW_TARGET_KEY = "how_target"
-private const val HOW_TARGET_INDEX = 3
+internal const val TABLE_KEY = "table_title"
 private const val TABLE_ROWS = 31
 private const val LIGHT_FILL = 0.6f
 private val ON_LIGHT_FILL = Color(0xFF1B1B1B)
 private val FULL_PLOT = 300.dp
+
+/** 015 A-14: scrolls to the item with [key], wherever the items above it put it. */
+internal suspend fun LazyListState.scrollToKey(key: Any) {
+    // Opened from a link, the list may not have laid out its items yet.
+    androidx.compose.runtime.snapshotFlow { layoutInfo.totalItemsCount }.first { it > 0 }
+    for (i in 0 until layoutInfo.totalItemsCount) {
+        scrollToItem(i)
+        val found = layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+        if (found != null) return scrollToItem(found.index)
+    }
+}

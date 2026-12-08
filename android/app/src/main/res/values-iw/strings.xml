@@ -16,6 +16,8 @@
     <string name="unit_steps">צעדים</string>
     <string name="unit_times">פעמים</string>
     <string name="chart_band">טווח היעד ±10%</string>
+    <string name="chart_all">הכל</string>
+    <string name="chart_zoom_cd">בתצוגה מוגדלת</string>
     <string name="unit_kg">ק״ג</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>

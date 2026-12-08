@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -194,6 +195,9 @@ fun KalilChart(
     lastTrend: LastTrend? = null,
     /** 015 FR-D02, A-28: the full view — up to 5 ticks and the legend row; the card names the band in its readout. */
     fullView: Boolean = false,
+    /** 015 FR-D10 (A-22): the full view's zoom window, null = fit; zoom is on only with [onWindowChange]. */
+    window: ChartWindow? = null,
+    onWindowChange: ((ChartWindow?) -> Unit)? = null,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -207,6 +211,10 @@ fun KalilChart(
             selected = clamped
         }
     }
+    // A-7, A-40: WEEK never zooms; the window changes the plot only — readout, tiles and table keep the whole range.
+    val minCount = ChartWindow.minCount(daily = points.all { it.start == it.end })
+    val zoomable = onWindowChange != null && range != ChartRange.WEEK && points.size > minCount
+    val zoom = window?.clampedTo(points.size)?.takeIf { zoomable && !it.isFit(points.size) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             val bandLine = !fullView && topic == ChartTopic.CALORIES && goal != null
@@ -217,7 +225,17 @@ fun KalilChart(
                 }
             }
         }
-        RangeRow(range, onRangeChange)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) { RangeRow(range, onRangeChange) }
+            // FR-D10: „הכל“ at the end of the range row while zoomed.
+            if (zoom != null && onWindowChange != null) {
+                AssistChip(
+                    onClick = { onWindowChange(null) },
+                    label = { Text(stringResource(R.string.chart_all)) },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag(ALL_TAG),
+                )
+            }
+        }
         if (points.any { it.plotted(topic) != null || it.kind == ChartDayKind.FASTED }) {
             val interaction = remember { MutableInteractionSource() }
             val focused by interaction.collectIsFocusedAsState()
@@ -237,7 +255,30 @@ fun KalilChart(
             )
             val prev = stringResource(R.string.day_prev)
             val next = stringResource(R.string.day_next)
+            val zoomWord = stringResource(R.string.chart_zoom_cd)
+            val allWord = stringResource(R.string.chart_all)
             val ring = MaterialTheme.colorScheme.primary
+            val geometry = remember { PlotGeometry() }
+            val zoomTarget = if (zoomable && onWindowChange != null) {
+                val windowState = rememberUpdatedState(zoom)
+                val changeState = rememberUpdatedState(onWindowChange)
+                val selectedState = rememberUpdatedState(selected)
+                val selectState = rememberUpdatedState(select)
+                remember(points.size, minCount, geometry, haptics) {
+                    ZoomTarget(
+                        points.size,
+                        minCount,
+                        windowState,
+                        changeState,
+                        selectedState,
+                        selectState,
+                        geometry,
+                        haptics,
+                    )
+                }
+            } else {
+                null
+            }
             Box(
                 Modifier
                     .onPreviewKeyEvent { e ->
@@ -255,22 +296,44 @@ fun KalilChart(
                     .then(if (focused) Modifier.border(2.dp, ring, RoundedCornerShape(12.dp)) else Modifier)
                     .semantics {
                         contentDescription = a11y
-                        day?.let { d ->
-                            stateDescription = listOfNotNull(
-                                d.label,
-                                d.number?.let { "${formatValue(it, topic, locale)} ${d.unit.orEmpty()}" },
-                                d.detail,
-                            ).joinToString(". ")
-                        }
-                        customActions = listOf(
+                        // A-8: zoomed adds „בתצוגה מוגדלת“ and the „הכל“ action — never a gesture hint.
+                        val state = listOfNotNull(
+                            zoomWord.takeIf { zoom != null },
+                            day?.let { d ->
+                                listOfNotNull(
+                                    d.label,
+                                    d.number?.let { "${formatValue(it, topic, locale)} ${d.unit.orEmpty()}" },
+                                    d.detail,
+                                ).joinToString(". ")
+                            },
+                        )
+                        if (state.isNotEmpty()) stateDescription = state.joinToString(". ")
+                        customActions = listOfNotNull(
                             CustomAccessibilityAction(prev) { older().let { true } },
                             CustomAccessibilityAction(next) { newer().let { true } },
+                            onWindowChange?.takeIf { zoom != null }?.let { reset ->
+                                CustomAccessibilityAction(allWord) { reset(null).let { true } }
+                            },
                         )
                     }
+                    .then(zoomTarget?.let { Modifier.chartZoom(it) } ?: Modifier)
                     .testTag(CHART_TAG),
             ) {
                 val maxTicks = if (fullView) FULL_TICKS else CARD_TICKS
-                ChartPlot(topic, range, points, goal, selected, select, plotHeight, maxTicks)
+                // The plot draws the window's slice; selection stays a full-series index (A-22).
+                val offset = zoom?.start ?: 0
+                val shown = zoom?.let { points.subList(it.start, it.end + 1) } ?: points
+                ChartPlot(
+                    topic,
+                    range,
+                    shown,
+                    goal,
+                    selected?.minus(offset)?.takeIf { it in shown.indices },
+                    { i -> select(i?.plus(offset)) },
+                    plotHeight,
+                    maxTicks,
+                    PlotZoom(zoomed = zoom != null, endsToday = zoom == null || zoom.end == points.lastIndex, geometry),
+                )
             }
             if (fullView && topic == ChartTopic.CALORIES && goal != null) ChartLegend()
         }
@@ -312,6 +375,7 @@ private fun ChartPlot(
     select: (Int?) -> Unit,
     plotHeight: Dp,
     maxTicks: Int,
+    zoom: PlotZoom,
 ) {
     val reduced = rememberReduceMotion()
     val n = points.size
@@ -425,11 +489,15 @@ private fun ChartPlot(
         title = remember(unit) { { _: ExtraStore -> unit } },
         titlePosition = com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis.TitlePosition.End,
     )
-    val spacing = labelSpacing(range)
-    val timeFormatter = remember(points, range, locale, todayWord) {
+    // 015 FR-D13, A-32: zoomed, about 4 labels over the window (at least 3 in 7 slots); daily points by date.
+    val spacing = if (zoom.zoomed) (n + ZOOM_LABELS - 1) / ZOOM_LABELS else labelSpacing(range)
+    val dailyPoints = points.all { it.start == it.end }
+    val labelRange = if (zoom.zoomed && dailyPoints && range == ChartRange.YEAR) ChartRange.MONTH else range
+    val timeFormatter = remember(points, labelRange, locale, todayWord, zoom.endsToday) {
         CartesianValueFormatter { _, x, _ ->
             val i = x.plotIndex() ?: -1
-            points.getOrNull(i)?.let { timeLabel(it, i == points.lastIndex, range, locale, todayWord) } ?: ""
+            val today = i == points.lastIndex && zoom.endsToday
+            points.getOrNull(i)?.let { timeLabel(it, today, labelRange, locale, todayWord) } ?: ""
         }
     }
     val bottomAxis = HorizontalAxis.rememberBottom(
@@ -438,13 +506,13 @@ private fun ChartPlot(
         valueFormatter = timeFormatter,
         tick = null,
         guideline = null,
-        itemPlacer = remember(spacing, n, points, range) {
+        itemPlacer = remember(spacing, n, points, range, zoom.zoomed) {
             // Labels count back from today; one closer to the plot's start than half a step would be cut („10.…“),
             // so it is left out.
             val first = (n - 1) % spacing
             val aligned = HorizontalAxis.ItemPlacer.aligned(spacing = { spacing }, offset = { first })
             val skip = if (first < spacing / 2) first else -1
-            val daily = dailyLabelIndices(points, range)?.map { it.toDouble() }
+            val daily = dailyLabelIndices(points, range).takeUnless { zoom.zoomed }?.map { it.toDouble() }
             object : HorizontalAxis.ItemPlacer by aligned {
                 // T684 (BUG-151): Vico thins the labels only when the widest is wider than their spacing, so at 200 %
                 // a spacing just wider than „17.10“ drew the month's dates edge to edge („17.1024.10…“). Every label is
@@ -484,6 +552,7 @@ private fun ChartPlot(
     // vertical first, so the page scrolls and the selection stays where it was.
     val pressShow = CartesianMarkerController.rememberShowOnPress(consumeMoveEvents = true)
     val scrub = remember(pressShow) { ScrubController(pressShow) }
+    scrub.zoomed = zoom.zoomed
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val slot = maxWidth / n.coerceAtLeast(1)
@@ -539,15 +608,16 @@ private fun ChartPlot(
                 ),
             )
         }
-        val model = remember(points, topic, grow.value, ticks, range) {
-            buildModel(points, topic, grow.value, ticks.first(), range)
+        val model = remember(points, topic, grow.value, ticks, range, zoom.endsToday) {
+            buildModel(points, topic, grow.value, ticks.first(), range, zoom.endsToday)
         }
         val capHeight = with(density) { CAP.toPx() }
         val dotSize = with(density) { DOT.toPx() }
         val barPx = with(density) { thickness.toPx() }
-        val decorations = remember(band, goalLine, plotMarks, capHeight, dotSize, barPx) {
+        val decorations = remember(band, goalLine, plotMarks, capHeight, dotSize, barPx, zoom.geometry) {
             // 015 FR-D05: the crosshair on every topic, last (over the bars).
             listOfNotNull(
+                GeometryProbe(zoom.geometry),
                 band,
                 goalLine,
                 plotMarks.decoration(capHeight, dotSize, barPx),
@@ -586,10 +656,14 @@ private class ScrubController(private val inner: CartesianMarkerController) : Ca
     private var startY = 0f
     private var direction = 0 // 0 = not decided, 1 = sideways, -1 = vertical
 
+    /** 015 A-22: zoomed, the full view's own gestures select, scrub and pan ([chartZoom]); Vico takes none. */
+    var zoomed = false
+
     /** Vico reads this once, at composition: the moves stay with the page, so a vertical drag can scroll it. */
     override val consumeMoveEvents: Boolean = false
 
     override fun shouldAcceptInteraction(interaction: Interaction, targets: List<CartesianMarker.Target>): Boolean {
+        if (zoomed) return false
         when (interaction) {
             is Interaction.Press -> {
                 startX = interaction.point.x
@@ -717,6 +791,22 @@ private class BandDecoration(
     }
 }
 
+/** 015 FR-D10: how the plot's slice sits in the series, and where the gestures read the slot geometry. */
+private class PlotZoom(val zoomed: Boolean, val endsToday: Boolean, val geometry: PlotGeometry)
+
+/** 015 FR-D10: copies Vico's slot geometry into [geometry] on every draw, for the zoom gestures. */
+private class GeometryProbe(private val geometry: PlotGeometry) : Decoration {
+    override fun drawUnderLayers(context: CartesianDrawingContext) {
+        geometry.x0 = canvasX(context, 0)
+        geometry.spacing = context.layerDimensions.xSpacing.coerceAtLeast(1f)
+    }
+
+    // One probe per geometry: Vico compares decorations when the chart is rebuilt.
+    override fun equals(other: Any?): Boolean = other is GeometryProbe && other.geometry === geometry
+
+    override fun hashCode(): Int = System.identityHashCode(geometry)
+}
+
 /** 015 FR-D02 (A-25): no guideline within 8 dp of the goal line, so the goal never sits on one; the label stays. */
 private class ClearOfGoal(
     private val base: VerticalAxis.ItemPlacer,
@@ -764,6 +854,8 @@ private fun buildModel(
     grow: Float,
     axisMin: Double,
     range: ChartRange,
+    /** 015 FR-D10: false while a zoomed window ends before today — its last point gets no today ring. */
+    endsToday: Boolean,
 ): CartesianChartModel {
     modelBuilds++
     val n = points.size
@@ -771,7 +863,7 @@ private fun buildModel(
         val shown = kotlin.math.ceil(grow * n).toInt().coerceIn(1, n)
         val trend = points.withIndex().filter { (i, p) -> i < shown && p.trend != null }
         val weighIns = points.withIndex().filter { (_, p) -> p.value != null && range != ChartRange.YEAR }
-        val today = points.withIndex().filter { (i, p) -> i == n - 1 && p.trend != null && i < shown }
+        val today = points.withIndex().filter { (i, p) -> endsToday && i == n - 1 && p.trend != null && i < shown }
         CartesianChartModel(
             LineCartesianLayerModel.build {
                 // A series needs at least one point: an empty one sits at the axis minimum, invisible.
@@ -884,6 +976,10 @@ private const val STEP_EPSILON = 1e-6
 
 internal const val PLOT_TAG = "kalil_chart_plot"
 const val CHART_TAG = "kalil_chart"
+internal const val ALL_TAG = "kalil_chart_all"
+
+/** 015 A-32: the time labels over a zoomed window. */
+private const val ZOOM_LABELS = 4
 private val PLOT_HEIGHT = 220.dp
 private val LABEL_BAND = 24.dp
 
