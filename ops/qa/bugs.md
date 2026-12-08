@@ -47,11 +47,11 @@ Flow: F82 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Water pill „+1,500“.
 Expected: The same grouped number.        Actual: „1500 מ״ל“ (acceptance #21).
 Fix: `ChangeSentence.amount` writes a drink's ml with the locale's integer grouping (ICU `NumberFormat.getIntegerInstance`, as `formatNumber` on the pill), still bidi-isolated; the bar and „שינויים“ share it. Evidence: ChangeSentenceTest › BUG-195 en / he - a water amount is grouped as on the pill red → green; goldens none.
-### BUG-194 T666 called assertNoSpatialFrames with an empty action — S4 — status: open
+### BUG-194 T666 called assertNoSpatialFrames with an empty action — S4 — status: verified
 Flow: SC-V3 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: T666's test.
 Expected: The assert runs over a real interaction.        Actual: It proves nothing (acceptance #20).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: T666's reduce-motion test now changes the day's value (a log: 820 → 450 left) inside `assertNoSpatialFrames`, then logs again and reads the ring frame by frame: every frame shows the old value or the new one, never one in between, and the last is the new one (fill and count). Evidence: T666RingClusterTest › F84_G1 SC-V3 reduce motion - the ring and its number snap, nothing spatial moves — red with the reduce-motion snap broken for a change (`RingCluster`: `if (still && !seen)`, temporary) („fill 0.773“ between 0.769 and 0.872) → green with the guard back; goldens none.
 ### BUG-193 SC-V8 tap counts asserted on some screen-map rows only — S4 — status: verified
 Flow: SC-V8 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: `screen-map.md` rows.
