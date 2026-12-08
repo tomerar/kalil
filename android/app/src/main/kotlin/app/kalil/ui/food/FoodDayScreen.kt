@@ -55,6 +55,7 @@ import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.CaptureMethod
 import app.kalil.ui.components.dayShift
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.staggerIn
 import app.kalil.ui.today.DayFooter
 import app.kalil.ui.today.EntryUi

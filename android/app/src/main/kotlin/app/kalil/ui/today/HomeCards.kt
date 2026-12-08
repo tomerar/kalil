@@ -230,7 +230,7 @@ private fun FastingTile(state: TodayUiState, actions: HomeAreaActions, modifier:
     // minute apart drew „עד 19:59“ then „עד 20:00“.
     val now = state.fastAtMinute ?: app.kalil.ui.components.LocalBubbleClock.current.minuteOfDay
 
-    @Composable fun until(inMin: Int) = ltr(clockText(now + inMin))
+    @Composable fun until(inMin: Int) = ltr(app.kalil.ui.components.hhmm(now + inMin))
     val today = state.dayOffset == 0
     val (value, caption) = if (today) {
         when (fast) {
@@ -294,14 +294,6 @@ private fun fastResult(outcome: app.kalil.core.habits.FastResult): Int = when (o
     app.kalil.core.habits.FastResult.ENDED -> R.string.fast_result_ended
 }
 
-/** „20:00“: a minute of the day (wrapping past midnight), 24 h as the fasting hero shows it. */
-private fun clockText(minute: Int): String {
-    val m = Math.floorMod(minute, DAY_MINUTES)
-    return "%02d:%02d".format(Locale.ROOT, m / HOUR_MINUTES, m % HOUR_MINUTES)
-}
-
-private const val DAY_MINUTES = 24 * 60
-private const val HOUR_MINUTES = 60
 private const val WAVE_ALPHA = 0.22f
 
 /** „ארוחת בוקר 410 · נשנוש 150 · ארוחת צהריים —“: logged meals, "—" for a meal whose time has passed. */

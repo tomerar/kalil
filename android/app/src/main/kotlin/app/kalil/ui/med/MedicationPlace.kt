@@ -375,7 +375,7 @@ internal fun MedSectionTitle(text: String, trailing: @Composable () -> Unit = {}
 /** „09:00“ in the zone of the write. */
 private fun clockLine(at: Long, zone: java.time.ZoneId): String =
     java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalTime().let {
-        app.kalil.ui.settings.hhmm(it.hour * MINUTES_PER_HOUR + it.minute)
+        app.kalil.ui.components.hhmm(it.hour * MINUTES_PER_HOUR + it.minute)
     }
 
 private const val MINUTES_PER_HOUR = 60

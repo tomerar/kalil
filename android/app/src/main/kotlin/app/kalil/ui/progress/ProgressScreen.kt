@@ -59,6 +59,7 @@ import app.kalil.core.target.Mode
 import app.kalil.ui.components.EmptyState
 import app.kalil.ui.components.KalilChart
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.STACK_FONT_SCALE
 import app.kalil.ui.components.WeightDialog
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
@@ -516,8 +517,6 @@ private fun Summary(state: ProgressUiState) {
         }
     }
 }
-
-private const val STACK_FONT_SCALE = 1.5f
 
 /** T479: a heading and rows that read as buttons (role Button, ≥ 48 dp, a chevron that mirrors in RTL). */
 @Composable

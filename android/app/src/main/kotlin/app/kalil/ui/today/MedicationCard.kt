@@ -44,13 +44,13 @@ import app.kalil.med.enabledSites
 import app.kalil.notify.MedAlarmPlanner
 import app.kalil.ui.components.AreaCard
 import app.kalil.ui.components.AreaPill
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.med.MedCardUi
 import app.kalil.ui.med.uiDirection
 import app.kalil.ui.med.withScheme
 import app.kalil.ui.settings.TimeDialog
-import app.kalil.ui.settings.hhmm
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

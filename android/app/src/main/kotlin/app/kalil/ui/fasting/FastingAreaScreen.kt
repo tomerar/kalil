@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -502,23 +501,14 @@ private fun countdownWords(seconds: Int): String {
 }
 
 @Composable
-private fun TimeCorner(text: String, editLabel: String, onEdit: (() -> Unit)?) {
-    val style = MaterialTheme.typography.titleSmall
-    val color = KalilTheme.area.fasting.text
-    if (onEdit == null) {
-        Text(text, style = style, color = color, modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp))
-    } else {
-        TextButton(
-            onClick = onEdit,
-            modifier = Modifier.heightIn(min = 48.dp).semantics {
-                onClick(label = editLabel) {
-                    onEdit()
-                    true
-                }
-            },
-        ) { Text(text, style = style, color = color) }
-    }
-}
+private fun TimeCorner(text: String, editLabel: String, onEdit: (() -> Unit)?) = app.kalil.ui.components.TimeText(
+    text,
+    editLabel,
+    onEdit,
+    style = MaterialTheme.typography.titleSmall,
+    color = KalilTheme.area.fasting.text,
+    plainModifier = Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp),
+)
 
 /**
  * The week (ux §9, A-17): 7 pills, oldest first in reading order (today last), 36 high, corner 12 — FULL solid, SHORT
@@ -670,7 +660,7 @@ private fun LinkRow(
 
 /** „20:00“ — a minute of the day; „–“ when unknown. */
 private fun clock(minuteOfDay: Int?): String =
-    minuteOfDay?.let { "%02d:%02d".format(java.util.Locale.ROOT, it / HOUR, it % HOUR) } ?: "–"
+    minuteOfDay?.let { app.kalil.ui.components.hhmm(it) } ?: "–"
 
 private const val START = "start"
 private const val END = "end"

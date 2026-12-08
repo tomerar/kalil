@@ -255,7 +255,7 @@ fun MoreScreen(
     var pastFasts by rememberSaveable { mutableStateOf(false) }
     if (pastFasts) FastHistorySheet(fastHistory, onDismiss = { pastFasts = false })
     val open: (MoreItem) -> Unit = { if (it == MoreItem.PAST_FASTS) pastFasts = true else onOpen(it) }
-    val columns = if (LocalDensity.current.fontScale >= LARGE_FONT) 2 else 3
+    val columns = if (LocalDensity.current.fontScale >= app.kalil.ui.components.STACK_FONT_SCALE) 2 else 3
     Scaffold(
         topBar = {
             app.kalil.ui.components.ScreenHeader(
@@ -479,7 +479,6 @@ private val TILE_GAP = 10.dp
 private val TILE_MIN = 104.dp
 private val ROW_MIN = 64.dp
 private val ICON_BOX = 44.dp
-private const val LARGE_FONT = 1.5f
 
 /** The More tab with its data; 013 A-6: About opens „על קליל“ (AboutDest) like every other row. */
 @Composable

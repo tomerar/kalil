@@ -51,7 +51,7 @@ class ThemeQualityTest {
     fun `F14_G2 F73_E1 data colors stay distinct from the theme primary in every scheme`() {
         specs.forEach { spec ->
             val primary = spec.colorScheme().primary
-            // weightTrend is the brand green on purpose (v1 §3.2); caloriesOver is a shade of calories.
+            // weightTrend is the brand green on purpose (v1 §3.2).
             spec.dataColors().all().filterNot { it.first in SHADES }.forEach { (name, color) ->
                 assertWithMessage("$spec primary vs $name").that(deltaE2000(primary, color)).isAtLeast(MIN_DELTA_E)
             }
@@ -255,7 +255,6 @@ class ThemeQualityTest {
         "movement" to movement,
         "claude" to claude,
         "weightTrend" to weightTrend,
-        "caloriesOver" to caloriesOver,
     )
 
     private fun contrast(a: Color, b: Color): Double {
@@ -327,7 +326,7 @@ class ThemeQualityTest {
         const val HEX = 16
 
         /** Shades of the same metric (over target, trend) are meant to be close. */
-        val SHADES = setOf("caloriesOver", "weightTrend")
+        val SHADES = setOf("weightTrend")
 
         /**
          * design-system v2 §B tones that measure below 12 against each other (ops/questions.md, architect):

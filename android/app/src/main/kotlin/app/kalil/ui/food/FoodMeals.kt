@@ -639,7 +639,3 @@ internal fun Modifier.highlighted(on: Boolean): Modifier {
     )
     return background(if (reduced) target else animated, app.kalil.ui.theme.KalilShapeScale.medium)
 }
-
-internal fun hhmm(min: Int) = "%02d:%02d".format(min / MINUTES_PER_HOUR, min % MINUTES_PER_HOUR)
-
-private const val MINUTES_PER_HOUR = 60

@@ -59,6 +59,7 @@ import app.kalil.R
 import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
 import app.kalil.i18n.AppLanguage
+import app.kalil.ui.components.hhmm
 import kotlinx.coroutines.launch
 import app.kalil.ui.navigation.SettingsSection as S
 

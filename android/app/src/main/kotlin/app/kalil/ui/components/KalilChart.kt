@@ -715,9 +715,6 @@ private fun timeLabel(p: ChartPoint, last: Boolean, range: ChartRange, locale: L
     else -> shortDate(p.start)
 }
 
-/** „4.11“ — day.month, the app's short date (copy.md §Rules). */
-fun shortDate(day: LocalDate): String = "${day.dayOfMonth}.${day.monthValue}"
-
 /** An axis number: whole numbers with grouping; a decimal only when the ticks need one (weight). */
 internal fun axisNumber(v: Double, ticks: List<Double>, locale: Locale): String {
     val step = if (ticks.size > 1) ticks[1] - ticks[0] else 1.0

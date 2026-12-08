@@ -182,7 +182,7 @@ private const val END = "end"
 
 /** "20:00" — a minute of the day; "–" when unknown. */
 private fun clock(minuteOfDay: Int?): String =
-    minuteOfDay?.let { "%02d:%02d".format(java.util.Locale.ROOT, it / HOUR, it % HOUR) } ?: "–"
+    minuteOfDay?.let { app.kalil.ui.components.hhmm(it) } ?: "–"
 
 @KalilPreviews
 @Composable

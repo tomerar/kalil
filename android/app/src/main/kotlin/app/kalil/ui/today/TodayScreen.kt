@@ -68,9 +68,9 @@ import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.KalilRing
 import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.staggerIn
-import app.kalil.ui.food.hhmm
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.launch
 import java.text.NumberFormat

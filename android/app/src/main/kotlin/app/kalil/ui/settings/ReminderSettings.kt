@@ -50,6 +50,7 @@ import app.kalil.notify.ReminderScheduler
 import app.kalil.notify.ReminderSetting
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.slotName
@@ -417,8 +418,6 @@ private fun label(type: ReminderType) = when (type) {
     ReminderType.WEIGH_IN -> R.string.reminder_type_weigh
     ReminderType.WORKOUT, ReminderType.WALK -> R.string.reminder_type_water
 }
-
-internal fun hhmm(minute: Int) = "%02d:%02d".format(minute / HOUR, minute % HOUR)
 
 private const val HOUR = 60
 private const val HOURS_PER_DAY = 24

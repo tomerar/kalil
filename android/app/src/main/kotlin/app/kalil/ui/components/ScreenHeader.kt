@@ -114,7 +114,6 @@ fun BubbleMood.kind(companion: BubbleKind): BubbleKind = when (this) {
     BubbleMood.SLEEPY -> BubbleKind.SLEEPY
     BubbleMood.NICE_JOB -> BubbleKind.NICE_JOB
     BubbleMood.CLOSED -> BubbleKind.CLOSED
-    BubbleMood.THINKING -> BubbleKind.THINKING
 }
 
 /**

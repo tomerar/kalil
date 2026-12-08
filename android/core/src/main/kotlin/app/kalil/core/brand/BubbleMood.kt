@@ -3,9 +3,10 @@ package app.kalil.core.brand
 /**
  * 014 FR-V13 (D-104, amends D-100; plan §5): what the header bubble shows. A time band of the logical day, or a
  * one-shot action — never a value. [COMPANION] is not a picture: the UI maps it to the screen's own kind (Today and
- * Food FOOD, Progress PROGRESS, More SETTINGS; an area screen always shows its own kind).
+ * Food FOOD, Progress PROGRESS, More SETTINGS; an area screen always shows its own kind). Claude's THINKING is the
+ * Claude screen's own bubble (FR-V42), not a header mood (014 drift D14-04: that event had no producer, removed).
  */
-enum class BubbleMood { MORNING, COMPANION, SLEEPY, NICE_JOB, CLOSED, THINKING }
+enum class BubbleMood { MORNING, COMPANION, SLEEPY, NICE_JOB, CLOSED }
 
 /**
  * The one-shot actions the bubble answers (FR-V13). SC-V5: none carries a number — a save with weight up or down,
@@ -18,11 +19,8 @@ sealed interface BubbleEvent {
     /** The day was closed: CLOSED. */
     data object DayClosed : BubbleEvent
 
-    /** Claude is reading: THINKING. */
-    data object ClaudeReading : BubbleEvent
-
     companion object {
-        val ALL: List<BubbleEvent> get() = listOf(Saved, DayClosed, ClaudeReading)
+        val ALL: List<BubbleEvent> get() = listOf(Saved, DayClosed)
     }
 }
 
@@ -49,7 +47,6 @@ object BubbleMoods {
         when (event) {
             BubbleEvent.Saved -> BubbleMood.NICE_JOB
             BubbleEvent.DayClosed -> BubbleMood.CLOSED
-            BubbleEvent.ClaudeReading -> BubbleMood.THINKING
             null -> band(minuteOfDay, dayStartHour, closeDayMinute ?: DEFAULT_CLOSE_MINUTE)
         }
 

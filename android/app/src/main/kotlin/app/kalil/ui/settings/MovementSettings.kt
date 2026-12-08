@@ -64,6 +64,7 @@ import app.kalil.notify.ReminderRepository
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.ltr
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme

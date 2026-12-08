@@ -32,10 +32,14 @@ object BackupRow {
 
     fun line(folderChosen: Boolean, failed: Boolean, lastBackupAt: Long?, nowMillis: Long, zone: ZoneId): BackupLine =
         when {
-            !folderChosen || failed -> BackupLine.Paused
+            // One rule with Today's banner (A-25, review PT-06): broken is decided there; the row only words it.
+            BackupAge.broken(folderChosen, failed, lastBackupAt, nowMillis) ->
+                if (!folderChosen || failed || lastBackupAt == null) {
+                    BackupLine.Paused
+                } else {
+                    BackupLine.Stale(((nowMillis - lastBackupAt) / DAY_MILLIS).toInt().coerceAtLeast(1))
+                }
             lastBackupAt == null -> BackupLine.Never
-            BackupAge.stale(lastBackupAt, nowMillis) ->
-                BackupLine.Stale(((nowMillis - lastBackupAt) / DAY_MILLIS).toInt().coerceAtLeast(1))
             date(lastBackupAt, zone) == date(nowMillis, zone) -> BackupLine.Today(lastBackupAt)
             else -> BackupLine.Earlier(lastBackupAt)
         }

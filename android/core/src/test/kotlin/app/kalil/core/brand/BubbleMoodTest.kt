@@ -65,11 +65,10 @@ class BubbleMoodTest {
     }
 
     @Test
-    fun `FR-V13 one-shot events win over the band - save, closed day, Claude reading`() {
+    fun `FR-V13 one-shot events win over the band - save, closed day`() {
         listOf(at(5), at(12), at(22)).forEach { m ->
             assertThat(mood(m, event = BubbleEvent.Saved)).isEqualTo(BubbleMood.NICE_JOB)
             assertThat(mood(m, event = BubbleEvent.DayClosed)).isEqualTo(BubbleMood.CLOSED)
-            assertThat(mood(m, event = BubbleEvent.ClaudeReading)).isEqualTo(BubbleMood.THINKING)
         }
         assertThat(BubbleMoods.HOP_MILLIS).isEqualTo(1_800L)
     }
@@ -102,7 +101,7 @@ class BubbleMoodTest {
             Int::class.javaObjectType,
             BubbleEvent::class.java,
         ).inOrder()
-        assertThat(BubbleEvent.ALL).containsExactly(BubbleEvent.Saved, BubbleEvent.DayClosed, BubbleEvent.ClaudeReading)
+        assertThat(BubbleEvent.ALL).containsExactly(BubbleEvent.Saved, BubbleEvent.DayClosed)
         BubbleEvent.ALL.forEach { e ->
             val fields = e.javaClass.declaredFields.filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }
             assertThat(fields).isEmpty()
@@ -113,7 +112,6 @@ class BubbleMoodTest {
             "SLEEPY",
             "NICE_JOB",
             "CLOSED",
-            "THINKING",
         )
     }
 }

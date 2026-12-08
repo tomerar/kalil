@@ -2,6 +2,61 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-171 Add's tray grew by animation under reduce motion — S3 — status: verified
+Flow: F84 G1 / SC-V3 (shape: edge — reduce motion)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L7, since 1.9.0
+Steps: Reduce motion on → Add food with one item in the tray → a second line comes („הוסר…“ / „נוסף…“).
+Expected: the tray takes its new size at once.        Actual: `animateContentSize` grew it over frames (SpatialFrames: TRAY moved).
+Fix: `MealTray` skips `animateContentSize` under `rememberReduceMotion()`. Evidence: T683TransitionsTest „BUG-171 …“ red (the tray moved) → green.
+### BUG-170 The full view's goal line on 3 months / a year was the last bucket's average target — S3 — status: verified
+Flow: F81 E2 / FR-G03 (shape: mixed — a target that changed)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L6
+Steps: The target moves to 1,850 today; the week's earlier days were 1,950 → Calories full view on „3 חודשים“ or „שנה“.
+Expected: the goal line reads today's target, 1,850.        Actual: the last bucket's average of its days' targets (≈1,936).
+Fix: `fullGoal` reads the bucket's own days (`ChartPoint.days`, BUG-161), the last with a target. Evidence: T670ChartFullTest „BUG-170 …“ red on QUARTER and YEAR → green on all four ranges.
+### BUG-169 A full-view row opened Food on today, then slid to the tapped day — S3 — status: verified
+Flow: F81 G4 (shape: interruption — the screen ahead of a read)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L5
+Steps: Calories full view → tap a day row.
+Expected: Food opens on that day.        Actual: `openDay` set the day after a suspended read of „today“ while the screen navigated at once; Food showed today first and `rememberDayShift` slid.
+Fix: `ChartFullViewModel.openDay` sets the day synchronously from the data's logical day (the read stays only as a fallback before the data loads). Evidence: ChartFullOpenDayTest „BUG-169 …“ red (no pick when the call returned) → green.
+### BUG-168 A chart's selection jumped to another date when the window moved by a day — S3 — status: verified
+Flow: F81 / FR-G05 (shape: interruption — a new day)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L4
+Steps: Select a day on a chart → the logical day changes (same point count).
+Expected: the selection clears (FR-G05).        Actual: the same index stayed selected and named a different date.
+Fix: the selection's saved key adds the window's first day. Evidence: T669KalilChartTest „BUG-168 …“ red (still „· 4.12“) → green. The card → full view selection hand-off (FR-G07 "and selection") is question #60.
+### BUG-167 Progress and the full view kept yesterday as TODAY across the day start — S3 — status: verified
+Flow: F81 E3 (shape: interruption — the day start while open)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L3
+Steps: Progress or a full view on screen at 04:00 (the profile's day start).
+Expected: the new day is TODAY; yesterday counts.        Actual: „today“ was read once per topic (full view) or only when weights/profile/targets emitted (Progress).
+Fix: `DayClock.todays()` (`dayTicks`: re-read each minute, emit on change) is combined into both view models. Evidence: DayTicksTest „BUG-167 …“ red (read once) → green; the view models' wiring read in review.
+### BUG-166 The fasting tile's „עד HH:MM“ was a minute off for part of every minute — S4 — status: verified
+Flow: F78 / A-17 (shape: edge — two clocks)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L2
+Steps: Today with an eating window; Today's minute ticker and the header clock fire at different seconds.
+Expected: „עד 20:00“ all the time.        Actual: „עד 20:01“ for the seconds between the two ticks.
+Fix: `TodayUiState.fastAtMinute` (the minute the fast was read at) is the tile's base; the header clock only when it is missing. Evidence: T667AreaTileTest „BUG-166 …“ red („Until 20:01“) → green.
+### BUG-165 A protein day of quick calories only plotted as a counted 0 — S3 — status: verified
+Flow: F81 / A-32 (shape: bad — unknown data)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L1
+Steps: Log only quick calories (kcal, no macros) on a day → Progress › Protein.
+Expected: the day's protein is unknown: no bar, not in the average or „ימים ביעד החלבון“.        Actual: a 0 bar, counted, pulling the average down.
+Fix: `:core` `DayInput.protein(grams, target, missing)`: no known protein and some unknown items → no value (EMPTY). A real 0 (items with carbs or fat, no protein) stays 0. Evidence: ChartSeriesTest „BUG-165 …“ red with the old mapping (LOGGED 0) → green.
+### BUG-164 Two bubbles at once: the header's under a sheet that has its own — S2 — status: verified
+Flow: F77 / FR-V12 "one bubble per screen" (shape: mixed — a sheet over a tab)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M4, new in 1.9.4 (D-104 header bubbles)
+Steps: Today → close the day with every meal logged (or the craving wait with the coach row).
+Expected: one bubble: the sheet's CLOSED (or CRAVING).        Actual: the header's bubble still showed through the 45 % scrim — two bubbles.
+Fix: `KalilSheet` marks its content (`LocalInSheet`); a bubble there claims the frame's `SheetBubbles`; every other bubble keeps its place empty while a claim is open. Evidence: T645BubblePlacementTest „BUG-164 …“ ×3 at 100 % and 200 % (frame + Today + sheet) red (FOOD + CLOSED) → green; FOOD returns when the sheet closes; a sheet with no bubble leaves the header's.
+### BUG-163 Weight on 3 months / a year repeated month labels on arbitrary days — S3 — status: verified
+Flow: F81 / FR-G02 (shape: edge — 365 daily points)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M3
+Steps: Weight area or full view → „שנה“ (or „3 חודשים“).
+Expected: a label on the 1st of every 2nd month (3 months: the first day of every 3rd week), where the bars put theirs.        Actual: a label every 2nd (3rd) day, each its month's name — „ינו׳ ינו׳ פבר׳…“.
+Fix: `dailyLabelIndices` gives a daily series on QUARTER / YEAR its label days; the bottom axis uses them. Evidence: T669KalilChartTest „BUG-163 …“ ×2 red → green.
+### BUG-162 Every saved value re-grew the whole chart from the base — S3 — status: verified
+Flow: F80 / FR-G08 (shape: good — a save on an area)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M2
+Steps: Water area → tap a cup (or steps sync, or a meal logged while Progress shows).
+Expected: the other bars stay; only the changed one moves.        Actual: all bars collapsed to the base and grew again (the grow was keyed on the point list).
+Fix: the grow is keyed on topic and range only. Evidence: T669KalilChartTest „BUG-162 …“ red (frame 1: the first bar gone) → green over 600 ms of frames.
+### BUG-161 The full view's tiles counted weeks or months as days — S2 — status: verified
+Flow: F81 / FR-G07, SC-G1 (shape: mixed — uneven weeks)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M1
+Steps: Calories full view → „3 חודשים“ with 60 logged days.
+Expected: „ימים קרובים ליעד“ = N מתוך 60 (days); „ממוצע ליום“ = the mean over the logged days.        Actual: „… מתוך 13“ (weeks), and the mean of the weekly means (a 1-day week weighed as much as a 7-day week).
+Fix: a bucket keeps its own day points (`ChartPoint.days`); `ChartSeries.summary` reads days. The table's expanded rows read the same list (the app's `bucketDays` removed). ChartSeriesTest „G1 the summary of buckets…“ asserted `daysCounted == 13` — changed ON PURPOSE (SC-G1/FR-G07) to 90 days. Evidence: ChartSeriesTest „BUG-161 …“ ×2 red → green.
 ### BUG-160 T628 F68_G1 read the stored day before ✕ had written it — S4 (test harness) — status: verified
 Flow: F68 G1 (shape: interruption — the screen ahead of the disk)  ·  Build: 1.9.4 T687 (since 1.9.2)
 Steps: `T628SleepLineTest` „F68_G1 a 5_10 night …“ — T687 full run 3 (1 in 2895 failed).

@@ -12,7 +12,6 @@ import app.kalil.ui.components.isolate
 import app.kalil.ui.today.drinkNameRes
 import app.kalil.ui.today.slotName
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -78,7 +77,7 @@ object ChangeSentence {
 
     private fun generic(res: Resources) = res.getString(R.string.change_generic)
 
-    private fun shortDate(day: LocalDate) = isolate(day.format(DateTimeFormatter.ofPattern("d.M")))
+    private fun shortDate(day: LocalDate) = isolate(app.kalil.ui.components.shortDate(day))
 
     private fun sentence(res: Resources, s: ChangeSummary): String {
         val amount = amount(res, s)
@@ -225,7 +224,7 @@ object ChangeSentence {
     private fun place(res: Resources, slot: app.kalil.core.model.MealSlot?, day: String?): String = slot
         ?.let { res.getString(slotName(it)) }
         ?: day?.let {
-            runCatching { isolate(LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d.M"))) }.getOrNull()
+            runCatching { shortDate(LocalDate.parse(it)) }.getOrNull()
         }
         ?: ""
 

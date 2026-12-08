@@ -38,10 +38,10 @@ import app.kalil.core.med.MedTasks
 import app.kalil.core.med.TaskRow
 import app.kalil.data.entity.MedTaskEntity
 import app.kalil.notify.MedAlarmPlanner
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.settings.TimeDialog
-import app.kalil.ui.settings.hhmm
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.today.chosenMark
 import java.time.Instant
@@ -181,7 +181,7 @@ private fun taskDetails(t: MedTaskEntity, today: LocalDate): String? {
 }
 
 private fun taskDate(day: LocalDate, today: LocalDate): String =
-    if (day.year == today.year) "${day.dayOfMonth}.${day.monthValue}" else shortDate(day)
+    if (day.year == today.year) app.kalil.ui.components.shortDate(day) else shortDate(day)
 
 /** The new task: kind chosen; everything else optional. „שמור“ saves at once (2 taps). */
 @Composable

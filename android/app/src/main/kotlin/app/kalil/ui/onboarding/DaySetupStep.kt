@@ -49,10 +49,10 @@ import app.kalil.data.KalilDatabase
 import app.kalil.data.repo.DayClock
 import app.kalil.notify.ReminderRepository
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.ltr
 import app.kalil.ui.settings.TimeButton
 import app.kalil.ui.settings.TimeDialog
-import app.kalil.ui.settings.hhmm
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.slotName
 import dagger.hilt.android.lifecycle.HiltViewModel

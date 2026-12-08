@@ -77,10 +77,21 @@ fun FastingTimer(
     }
 }
 
+/**
+ * A fast's start or end time: a 48 dp text button that says what it edits ([editLabel]), or plain text when it can't
+ * be edited. The Fasting area's corners use it too, in their own [style] and [color] (014 review PT-05).
+ */
 @Composable
-private fun TimeText(text: String, editLabel: String, onEdit: (() -> Unit)?) {
+internal fun TimeText(
+    text: String,
+    editLabel: String,
+    onEdit: (() -> Unit)?,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    plainModifier: Modifier = Modifier,
+) {
     if (onEdit == null) {
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(text, style = style, color = color, modifier = plainModifier)
     } else {
         TextButton(
             onClick = onEdit,
@@ -90,7 +101,7 @@ private fun TimeText(text: String, editLabel: String, onEdit: (() -> Unit)?) {
                     true
                 }
             },
-        ) { Text(text, style = MaterialTheme.typography.bodyMedium) }
+        ) { Text(text, style = style, color = color) }
     }
 }
 

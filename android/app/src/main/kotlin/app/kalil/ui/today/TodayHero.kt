@@ -98,7 +98,7 @@ internal fun HeroSection(
     val large = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     val area = KalilTheme.area.fasting
     val heroModifier = when {
-        ringCard -> Modifier.padding(horizontal = 16.dp).background(heroCardColor(), CardShape)
+        ringCard -> Modifier.padding(horizontal = 16.dp).background(app.kalil.ui.components.raisedSurface(), CardShape)
         fastingCard -> Modifier.padding(horizontal = 16.dp).background(area.container, CardShape)
         else -> Modifier
     }
@@ -154,10 +154,6 @@ internal fun HeroSection(
     }
     if (legend) RingsLegend(state, onDismiss = { legend = false })
 }
-
-/** design-system §R: the hero card is the brightest surface — white on cream in light, a raised tone in dark. */
-@Composable
-private fun heroCardColor(): Color = app.kalil.ui.components.raisedSurface()
 
 /** A-4: the week chip (start) and the 48 dp „מה הטבעות אומרות“ (end) — the same row in every hero variant. */
 @Composable
@@ -368,7 +364,7 @@ internal fun HeroFoodPart(state: TodayUiState, food: HeroFood, framed: Boolean, 
     Surface(
         onClick = food.onOpenFood,
         shape = CardShape,
-        color = if (framed) heroCardColor() else Color.Transparent,
+        color = if (framed) app.kalil.ui.components.raisedSurface() else Color.Transparent,
         // T692 (A-2): the walk's step 1 points here, in every hero variant.
         modifier = modifier.fillMaxWidth().padding(horizontal = if (framed) 16.dp else 0.dp)
             .then(walkAnchor(WalkAnchor.FOOD_PART)),
