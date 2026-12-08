@@ -13,10 +13,12 @@ Flow: F79 / FR-G02 (shape: edge — 200 % text, Hebrew)  ·  Build: 1.9.4 T675 (
 `progress_light_he_200pct`)
 Steps: Hebrew, font 200 % → Progress › Weight, month range.
 Expected: labels thin out so none overlap (English at 200 % shows „24.10 · Today“).        Actual: four dates in one run.
-Cause: Vico's aligned placer widens its label spacing by the widest label it measures, and it measures only a sample
-(the first and last values) — in Hebrew „היום“ and „9.10“ are narrower than „17.10“.
-Fix: `KalilChart`'s placer measures every label (`getWidthMeasurementLabelValues` = all days). Evidence: canvas text
-(no semantics), so the goldens: `progress_light_he_200pct` and the other 200 % chart goldens re-recorded; looked at.
+Cause: Vico's aligned placer thins the labels only when the widest label is wider than their spacing; at 200 % in
+Hebrew the month's 7-day spacing (211.7 px) was a hair wider than „17.10“ (211 px), so the dates were drawn edge to
+edge with no gap (English measured 212 px against 202 px and thinned to every 14 days).
+Fix: `KalilChart`'s placer measures every label and asks for an 8 dp gap between neighbours (`LABEL_GAP`). Evidence:
+canvas text (no semantics); the placer's inputs were logged in the golden run (max 211 / spacing 211.7 → [1, 8, 15,
+22, 29]) and the goldens re-recorded: `progress_light_he_200pct` and the other 200 % charts; looked at.
 ### BUG-150 The chart's selected range differed from the others by a 1.1:1 tint only — S2 (a11y) — status: verified
 Flow: F79 / FR-G03 (shape: edge — low vision)  ·  Build: 1.9.4 T669
 Steps: any chart (Progress, an area, the full view) → the Week / Month / 3 months / Year buttons, light.
