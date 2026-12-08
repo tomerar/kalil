@@ -178,6 +178,12 @@ class T667AreaTileTest {
         assertThat(count(hasText("End"))).isEqualTo(0)
     }
 
+    @Test fun `BUG-166 A-17 the tile's until time is the fast's own end - the two minute tickers never disagree`() {
+        // Review L2: Today's state was computed at 12:29 (451 min to 20:00); the header clock already reads 12:30.
+        tiles(lunch.copy(fasting = FastState.Eating(closesInMin = 451), fastAtMinute = 12 * 60 + 29))
+        compose.onNodeWithContentDescription("Fasting, Until 20:00 · ", substring = true).assertExists()
+    }
+
     @Test fun `A-17 fasting - End asks first, as the 1_9_3 card, then ends the fast`() {
         tiles(fasting)
         compose.onNodeWithContentDescription("Fasting, Until 14:30", substring = true).assertExists()

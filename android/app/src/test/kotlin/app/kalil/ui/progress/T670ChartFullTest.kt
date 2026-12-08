@@ -232,6 +232,19 @@ class T670ChartFullTest {
     }
 
     @Test
+    fun `BUG-170 FR-G03 the goal line on 3 months and a year is today's target, not the last bucket's average`() {
+        // Review L6: the target moved to 1,850 today; the earlier days of this week and month were at 1,950.
+        val moved = data.copy(
+            days =
+                calories + (today to DayInput.calories(DayTotals(today, 1100, 2, 2, false), 1850.0)),
+        )
+        for (range in ChartRange.entries) {
+            val points = fullPoints(ChartTopic.CALORIES, range, moved, weight)
+            assertThat(fullGoal(ChartTopic.CALORIES, points, moved, weight)).isEqualTo(1850.0)
+        }
+    }
+
+    @Test
     fun `weight summary tiles - trend now and the lowest weigh-in`() {
         show(ChartTopic.WEIGHT, ChartRange.MONTH)
         compose.onNodeWithText("Trend now").assertIsDisplayed()

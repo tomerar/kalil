@@ -33,5 +33,7 @@ fun KalilSheet(
     shape = SheetShape,
     dragHandle = { BottomSheetDefaults.DragHandle() },
     scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = SHEET_SCRIM_ALPHA),
-    content = content,
-)
+) {
+    // 014 FR-V12 (BUG-164): a bubble in a sheet is the sheet's — the screen's steps aside while it shows.
+    androidx.compose.runtime.CompositionLocalProvider(LocalInSheet provides true) { content() }
+}

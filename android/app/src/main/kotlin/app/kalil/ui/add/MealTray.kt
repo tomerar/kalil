@@ -75,6 +75,7 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
     // 014 T674 (FR-V31, §P MealTray amended): a floating 64 dp pill in ink above the keyboard / gesture inset, „סיום“
     // in mint; the same lines and actions as 1.9.3.
     val colors = MaterialTheme.colorScheme
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
     Surface(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
         color = colors.primary,
@@ -88,7 +89,8 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
             .padding(horizontal = 16.dp, vertical = 8.dp).testTag(TRAY_TAG),
     ) {
         Column(
-            Modifier.animateContentSize().heightIn(min = 64.dp)
+            // SC-V3 (BUG-171): under reduce motion the tray takes its new size at once.
+            Modifier.then(if (reduced) Modifier else Modifier.animateContentSize()).heightIn(min = 64.dp)
                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.Center,
         ) {

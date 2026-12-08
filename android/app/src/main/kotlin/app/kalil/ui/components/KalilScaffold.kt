@@ -188,6 +188,7 @@ fun KalilScaffold(
             app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
             LocalBubbleClock provides (bubbleClock ?: LocalBubbleClock.current),
             app.kalil.ui.today.LocalWalk provides walk,
+            LocalSheetBubbles provides remember { SheetBubbles() },
         ) {
             if (saveMoment != null) {
                 ProvideSaveMoment(saveMoment) {

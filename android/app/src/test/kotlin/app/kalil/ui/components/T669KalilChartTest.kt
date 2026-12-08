@@ -45,6 +45,7 @@ import app.kalil.ui.haptics.LocalKalilHaptics
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.theme.LocalReduceMotion
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -229,6 +230,20 @@ class T669KalilChartTest {
     }
 
     @Test
+    fun `BUG-168 G5 a new day shifts the window - the selection clears, it never jumps to another date`() {
+        // Review L4: the selection was keyed by its index and the point count only; a day later (same 7 points) index 0
+        // named 4.12 instead of 3.12 without a word.
+        var day by mutableStateOf(today)
+        show(pts = { ChartSeries.series(week, day, range) })
+        tap(0)
+        readout("· 3.12").assertExists()
+        day = today.plusDays(1)
+        compose.waitForIdle()
+        readout("· 4.12").assertDoesNotExist()
+        readout("Daily average").assertExists()
+    }
+
+    @Test
     fun `B3 no data at all - the first-week line and no plot`() {
         show(pts = { ChartSeries.series(emptyMap(), today, ChartRange.WEEK) })
         readout("After a week I'll show an average").assertExists()
@@ -364,6 +379,52 @@ class T669KalilChartTest {
             },
         )
             .isTrue()
+    }
+
+    @Test
+    fun `BUG-162 FR-G08 a saved value does not re-grow the other bars from the base`() {
+        // Review M2: a new value (a cup, a sync, a meal elsewhere) made a new list → the grow restarted at 0.
+        var data by mutableStateOf(week)
+        compose.mainClock.autoAdvance = false
+        show(reduce = false, pts = { ChartSeries.series(data, today, range) })
+        compose.mainClock.advanceTimeBy(2_000) // the entrance is over
+        val before = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
+        val x = (before.width * PLOT_SHARE / 7 * 0.5f).toInt() // the first day's bar, untouched by the save
+        val column = { img: androidx.compose.ui.graphics.PixelMap -> (0 until img.height).map { img[x, it] } }
+        data = week + cal(0, 1200) // only today's bar changes
+        // Every frame of the next 600 ms draws the first bar whole, as before the save.
+        repeat(600 / FRAME.toInt()) { f ->
+            compose.mainClock.advanceTimeBy(FRAME)
+            val now = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
+            assertWithMessage("frame $f").that(column(now)).isEqualTo(column(before))
+        }
+    }
+
+    @Test
+    fun `BUG-163 FR-G02 weight on a year - one label on the 1st of every 2nd month, this month included`() {
+        // Review M3: weight plots ~365 days; a label every 2nd day repeated „ינו׳ ינו׳ פבר׳…“ at arbitrary days.
+        val trend = (0L..400L).associate { today.minusDays(it) to 90.0 }
+        val pts = ChartSeries.weight(emptyMap(), trend, today, ChartRange.YEAR)
+        val at = dailyLabelIndices(pts, ChartRange.YEAR)!!
+        val days = at.map { pts[it].start }
+        assertThat(days.all { it.dayOfMonth == 1 }).isTrue()
+        assertThat(days.map { java.time.YearMonth.from(it) }).containsExactlyElementsIn(
+            (10 downTo 0 step 2).map { java.time.YearMonth.from(today).minusMonths(it.toLong()) },
+        ).inOrder()
+    }
+
+    @Test
+    fun `BUG-163 FR-G02 weight on 3 months - the first day of every 3rd rolling week, as the bars are labelled`() {
+        val trend = (0L..100L).associate { today.minusDays(it) to 90.0 }
+        val pts = ChartSeries.weight(emptyMap(), trend, today, ChartRange.QUARTER)
+        val bars = ChartSeries.series(emptyMap(), today, ChartRange.QUARTER)
+        val at = dailyLabelIndices(pts, ChartRange.QUARTER)!!
+        // The bars label buckets 3, 6, 9 and 12 (bucket 0 sits on the edge); the daily line labels their first days.
+        assertThat(at.map { pts[it].start }).containsExactlyElementsIn(listOf(3, 6, 9, 12).map { bars[it].start })
+            .inOrder()
+        // Bars, weeks and months: the placer keeps its step (no daily labels).
+        assertThat(dailyLabelIndices(bars, ChartRange.QUARTER)).isNull()
+        assertThat(dailyLabelIndices(pts.takeLast(30), ChartRange.MONTH)).isNull()
     }
 
     @Test

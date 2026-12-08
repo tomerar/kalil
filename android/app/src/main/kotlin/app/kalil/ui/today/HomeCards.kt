@@ -226,7 +226,9 @@ private fun MovementTile(movement: app.kalil.ui.movement.MovementUi, actions: Ho
 @Composable
 private fun FastingTile(state: TodayUiState, actions: HomeAreaActions, modifier: Modifier) {
     val fast = state.fasting
-    val now = app.kalil.ui.components.LocalBubbleClock.current.minuteOfDay
+    // BUG-166: count from the minute the fast was read at (Today's own ticker), not the header's — two tickers a
+    // minute apart drew „עד 19:59“ then „עד 20:00“.
+    val now = state.fastAtMinute ?: app.kalil.ui.components.LocalBubbleClock.current.minuteOfDay
 
     @Composable fun until(inMin: Int) = ltr(clockText(now + inMin))
     val today = state.dayOffset == 0

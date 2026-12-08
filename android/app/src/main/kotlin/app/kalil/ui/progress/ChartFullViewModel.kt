@@ -65,18 +65,28 @@ class ChartFullViewModel
     ) : ViewModel() {
         private val topic = MutableStateFlow<ChartTopic?>(null)
 
-        val state: StateFlow<ChartFullData> = topic.filterNotNull().flatMapLatest { t ->
-            val today = LocalDate.parse(clock.today())
-            val since = today.minusDays(HISTORY_DAYS).toString()
-            load(t, today, since).map { it.copy(loading = false, today = today, topic = t) }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
+        // BUG-167: a full view open across the day start moves to the new day.
+        val state: StateFlow<ChartFullData> = combine(topic.filterNotNull(), clock.todays()) { t, d -> t to d }
+            .flatMapLatest { (t, day) ->
+                val today = LocalDate.parse(day)
+                val since = today.minusDays(HISTORY_DAYS).toString()
+                load(t, today, since).map { it.copy(loading = false, today = today, topic = t) }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
 
         fun show(t: ChartTopic) {
             topic.value = t
         }
 
         /** A table row: Food and Water show [day] (today itself = back to today), as History's day list does. */
-        fun openDay(day: LocalDate) = viewModelScope.launch { selectedDay.jumpTo(day, LocalDate.parse(clock.today())) }
+        fun openDay(day: LocalDate) {
+            // BUG-169: set before the screen navigates (the data holds the logical day), so Food opens on [day].
+            val today = state.value.today
+            if (today != null) {
+                selectedDay.jumpTo(day, today)
+            } else {
+                viewModelScope.launch { selectedDay.jumpTo(day, LocalDate.parse(clock.today())) }
+            }
+        }
 
         private fun load(t: ChartTopic, today: LocalDate, since: String): Flow<ChartFullData> = when (t) {
             ChartTopic.CALORIES -> combine(
@@ -104,7 +114,7 @@ class ChartFullViewModel
                 val goal = p?.proteinTargetG?.takeIf { it > 0 }?.toDouble()
                 ChartFullData(
                     days = rows.mapNotNull { r ->
-                        parse(r.logicalDay)?.let { it to DayInput.measured(r.proteinG, goal, r.missing > 0) }
+                        parse(r.logicalDay)?.let { it to DayInput.protein(r.proteinG, goal, r.missing) }
                     }.toMap(),
                     goal = goal,
                 )

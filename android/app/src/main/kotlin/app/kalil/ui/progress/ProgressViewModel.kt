@@ -110,8 +110,14 @@ class ProgressViewModel
         }
 
         val state: StateFlow<ProgressUiState> =
-            combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->
-                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h).copy(today = LocalDate.parse(clock.today()))
+            // BUG-167: the day ticks too — Progress open across the day start draws the new day.
+            combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll(), clock.todays()) {
+                w,
+                p,
+                h,
+                d,
+                ->
+                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h).copy(today = LocalDate.parse(d))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ProgressUiState())
 
         fun logWeight(kg: Double) = viewModelScope.launch { runCatching { weights.logToday(kg) } }

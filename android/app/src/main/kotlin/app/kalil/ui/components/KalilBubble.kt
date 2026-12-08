@@ -11,6 +11,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +107,18 @@ internal val BubbleKindKey = SemanticsPropertyKey<BubbleKind>("KalilBubble")
  */
 internal val LocalBubbleFrameObserver = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** 014 FR-V12 (BUG-164): how many sheet bubbles show over the frame now ([KalilScaffold] holds one). */
+@androidx.compose.runtime.Stable
+class SheetBubbles {
+    var open by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+/** The frame's [SheetBubbles]; null outside a frame (a screen alone in a test or preview: no claim, as 1.9.3). */
+val LocalSheetBubbles = staticCompositionLocalOf<SheetBubbles?> { null }
+
+/** True inside a [KalilSheet]: a bubble there is the sheet's own and claims the screen. */
+val LocalInSheet = staticCompositionLocalOf { false }
+
 /**
  * The Kalil bubble (013 FR-B04, P16, design-system §Q): one picture, a slow idle float of ±2 % of its size over 3 s
  * and, for GLOW only, a soft alpha pulse. Nothing moves under reduce-motion, while it is off-screen (fully clipped)
@@ -122,6 +136,20 @@ fun KalilBubble(
     contentDescription: String? = null,
     animate: Boolean = true,
 ) {
+    // 014 FR-V12 (BUG-164): one bubble per screen. A sheet's bubble claims the screen while it shows; every bubble
+    // under the sheet keeps its place empty until the sheet goes (the 45 % scrim would show both).
+    val sheets = LocalSheetBubbles.current
+    if (sheets != null) {
+        if (LocalInSheet.current) {
+            androidx.compose.runtime.DisposableEffect(sheets) {
+                sheets.open++
+                onDispose { sheets.open-- }
+            }
+        } else if (sheets.open > 0) {
+            androidx.compose.foundation.layout.Spacer(modifier.size(size.size))
+            return
+        }
+    }
     val loop = rememberIdleLoop(CYCLE_MILLIS, animate)
     val glow = kind == BubbleKind.GLOW
     val painter = painterResource(kind.drawable)

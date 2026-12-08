@@ -431,6 +431,30 @@ class T683TransitionsTest {
         }
     }
 
+    @Test
+    fun `BUG-171 F84_G1 SC-V3 reduce motion - the tray does not grow by animation when its second line comes`() {
+        // Review L7: `animateContentSize` on the tray ran under reduce motion (SC-V3 names Add).
+        val one = TrayUi(
+            items = listOf(CoreTray.Item("e1", "Yogurt", 150.0)),
+            summary = CoreTray.Summary(1, 150),
+            slot = app.kalil.core.model.MealSlot.LUNCH,
+        )
+        var tray by mutableStateOf(one)
+        val frames = SpatialFrames(compose)
+        frames.show(reduce = true) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                app.kalil.ui.add.MealTray(
+                    tray,
+                    TrayActions(),
+                    androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+                )
+            }
+        }
+        frames.assertNoSpatialFrames {
+            tray = one.copy(last = app.kalil.ui.add.TrayChange.Removed("g1", "Hummus"))
+        }
+    }
+
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesTimeline(): List<Rect> =
         onAllNodes(androidx.compose.ui.test.hasTestTag(TIMELINE_TAG), useUnmergedTree = true)
             .fetchSemanticsNodes().map { it.boundsInRoot }

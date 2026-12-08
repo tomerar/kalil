@@ -57,6 +57,13 @@ data class DayInput(
         /** Water, steps, protein: the stored value, or nothing. A day state never zeroes them (A-6). */
         fun measured(value: Double?, target: Double?, missingProtein: Boolean = false): DayInput =
             DayInput(value, target, missingProtein = missingProtein)
+
+        /**
+         * A-32 protein: [grams] known, [missing] items with kcal and no macros. When nothing known adds protein and
+         * some items are unknown, the day's protein is unknown — no value, never a counted 0 (BUG-165).
+         */
+        fun protein(grams: Double, target: Double?, missing: Int): DayInput =
+            measured(grams.takeUnless { it == 0.0 && missing > 0 }, target, missing > 0)
     }
 }
 
@@ -75,6 +82,8 @@ data class ChartPoint(
     val partialData: Boolean = false,
     /** Weight only: that day's trend. */
     val trend: Double? = null,
+    /** A bucket's own day points, oldest first (empty for a day point): the tiles and the table's rows read them. */
+    val days: List<ChartPoint> = emptyList(),
 )
 
 /** FR-G07's tiles for bars. [daysOk] counts the counted points that meet the topic's rule. */
@@ -163,6 +172,7 @@ object ChartSeries {
                 loggedDays = counted.size,
                 totalDays = group.size,
                 partialData = counted.any { it.partialData },
+                days = points,
             )
         }
     }
@@ -203,9 +213,12 @@ object ChartSeries {
         return ChronoUnit.DAYS.between(first.start, points.last().end) + 1 < WEEK
     }
 
-    /** FR-G07's tiles: averages count LOGGED and FASTED points only (today, PARTIAL and PENDING never). */
+    /**
+     * FR-G07's tiles: averages count LOGGED and FASTED days only (today, PARTIAL and PENDING never). A bucketed range
+     * is summed over its days, not its buckets (BUG-161): „ממוצע ליום“ and „N מתוך M“ speak of days.
+     */
     fun summary(points: List<ChartPoint>, ok: (value: Double, target: Double?) -> Boolean): ChartSummary {
-        val counted = points.filter { it.counted && it.value != null }
+        val counted = points.flatMap { it.days.ifEmpty { listOf(it) } }.filter { it.counted && it.value != null }
         val values = counted.mapNotNull { it.value }
         return ChartSummary(
             average = values.averageOrNull(),

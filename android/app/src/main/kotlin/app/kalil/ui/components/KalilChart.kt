@@ -174,7 +174,10 @@ fun KalilChart(
     plotHeight: Dp = PLOT_HEIGHT,
     onOpenFull: (() -> Unit)? = null,
 ) {
-    var selected by rememberSaveable(range, points.size) { mutableStateOf<Int?>(null) }
+    // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
+    var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
+        mutableStateOf<Int?>(null)
+    }
     val haptics = rememberKalilHaptics()
     val select: (Int?) -> Unit = { i ->
         val clamped = i?.coerceIn(0, points.lastIndex)
@@ -264,8 +267,9 @@ private fun ChartPlot(
     val ticks = remember(points, topic, goal) { chartTicks(points, topic, goal) }
     val marks = remember(points, topic) { chartMarks(points, topic) }
     // FR-G08 (A-12): bars grow from the base, staggered left → right; the line draws in. Value spring (A-30), never
-    // overshoots; reduce motion → everything at once.
-    val grow = remember(points, range) { Animatable(if (reduced) 1f else 0f) }
+    // overshoots; reduce motion → everything at once. Only entering or a new range / topic grows — a saved value (a
+    // cup, a step sync) moves its own bar and leaves the others standing (BUG-162).
+    val grow = remember(topic, range) { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(grow, reduced) { if (reduced) grow.snapTo(1f) else grow.animateTo(1f, KalilMotion.value()) }
     val accent = topicColor(topic)
     val ink = MaterialTheme.colorScheme.onSurface
@@ -362,12 +366,13 @@ private fun ChartPlot(
         valueFormatter = timeFormatter,
         tick = null,
         guideline = null,
-        itemPlacer = remember(spacing, n) {
+        itemPlacer = remember(spacing, n, points, range) {
             // Labels count back from today; one closer to the plot's start than half a step would be cut („10.…“),
             // so it is left out.
             val first = (n - 1) % spacing
             val aligned = HorizontalAxis.ItemPlacer.aligned(spacing = { spacing }, offset = { first })
             val skip = if (first < spacing / 2) first else -1
+            val daily = dailyLabelIndices(points, range)?.map { it.toDouble() }
             object : HorizontalAxis.ItemPlacer by aligned {
                 // T684 (BUG-151): Vico thins the labels only when the widest is wider than their spacing, so at 200 %
                 // a spacing just wider than „17.10“ drew the month's dates edge to edge („17.1024.10…“). Every label is
@@ -383,7 +388,7 @@ private fun ChartPlot(
                     visibleXRange: ClosedFloatingPointRange<Double>,
                     fullXRange: ClosedFloatingPointRange<Double>,
                     maxLabelWidth: Float,
-                ): List<Double> = aligned.getLabelValues(
+                ): List<Double> = daily ?: aligned.getLabelValues(
                     context,
                     visibleXRange,
                     fullXRange,
@@ -700,7 +705,7 @@ private fun labelSpacing(range: ChartRange): Int = when (range) {
     ChartRange.WEEK -> 1
     ChartRange.MONTH -> MONTH_LABEL_EVERY
     ChartRange.QUARTER -> QUARTER_LABEL_EVERY
-    ChartRange.YEAR -> 2
+    ChartRange.YEAR -> YEAR_LABEL_EVERY
 }
 
 private fun timeLabel(p: ChartPoint, last: Boolean, range: ChartRange, locale: Locale, today: String): String = when {
@@ -964,3 +969,32 @@ fun formatValue(v: Double, topic: ChartTopic, locale: Locale): String {
     f.minimumFractionDigits = if (topic == ChartTopic.WEIGHT) 1 else 0
     return f.format(v)
 }
+
+/**
+ * BUG-163 (FR-G02): a daily series on 3 months or a year (weight, FR-G04) is labelled where the bars are — the first
+ * day of every 3rd rolling week, the 1st of every 2nd month — counting back from today as the bars' labels do (the
+ * oldest week, on the plot's edge, has none). Null = the placer's own step (days, weeks or months as points).
+ */
+internal fun dailyLabelIndices(points: List<ChartPoint>, range: ChartRange): List<Int>? {
+    if (range != ChartRange.QUARTER && range != ChartRange.YEAR) return null
+    if (points.isEmpty() || points.any { it.start != it.end }) return null
+    val last = points.last().start
+    return points.indices.filter { i ->
+        val day = points[i].start
+        when (range) {
+            ChartRange.QUARTER -> {
+                val back = java.time.temporal.ChronoUnit.DAYS.between(day, last) - (WEEK_DAYS - 1)
+                back >= 0 && back % (WEEK_DAYS * QUARTER_LABEL_EVERY) == 0L && i >= WEEK_DAYS * QUARTER_LABEL_EVERY / 2
+            }
+            else ->
+                day.dayOfMonth == 1 &&
+                    java.time.temporal.ChronoUnit.MONTHS.between(
+                        java.time.YearMonth.from(day),
+                        java.time.YearMonth.from(last),
+                    ) % YEAR_LABEL_EVERY == 0L
+        }
+    }
+}
+
+private const val WEEK_DAYS = 7
+private const val YEAR_LABEL_EVERY = 2

@@ -263,12 +263,34 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `G1 the summary of buckets counts the logged buckets and their days`() {
+    fun `G1 BUG-161 the summary of buckets counts days, not buckets`() {
+        // FR-G07 „ימים קרובים ליעד“ / „ממוצע ליום“ speak of days: 90 counted days (today never counts), not 13 weeks.
         val input = (0L..90L).associate { n -> today.minusDays(n) to cal(totals(today.minusDays(n), kcal = 2000)) }
         val q = ChartSeries.series(input, today, ChartRange.QUARTER)
         val s = ChartSeries.summary(q, ChartSeries::okCalories)
-        assertThat(s.daysCounted).isEqualTo(13)
+        assertThat(s.daysCounted).isEqualTo(90)
+        assertThat(s.daysOk).isEqualTo(90) // 2,000 is within ±10 % of each day's 1,950
         assertThat(s.average).isEqualTo(2000.0)
+    }
+
+    @Test
+    fun `G1 BUG-161 the bucketed average is over the logged days - a 1-day week weighs one day`() {
+        // Review M1: a week with one 3,000 kcal day and a week with seven 1,500 kcal days → (3,000 + 7 × 1,500) / 8.
+        val fullWeek = (7L..13L).map { today.minusDays(it) } // the bucket before today's: all 7 days at 1,500
+        val oneDay = today.minusDays(14) // the bucket before that: one day at 3,000
+        val input = buildMap {
+            put(oneDay, cal(totals(oneDay, kcal = 3000)))
+            fullWeek.forEach { put(it, cal(totals(it, kcal = 1500))) }
+        }
+        val q = ChartSeries.series(input, today, ChartRange.QUARTER)
+        val s = ChartSeries.summary(q, ChartSeries::okCalories)
+        assertThat(q.map { it.loggedDays }.takeLast(3)).containsExactly(1, 7, 0).inOrder()
+        assertThat(s.daysCounted).isEqualTo(8)
+        assertThat(s.average).isWithin(1e-9).of((3000.0 + 7 * 1500.0) / 8)
+        assertThat(s.min).isEqualTo(1500.0)
+        assertThat(s.max).isEqualTo(3000.0)
+        // Each day meets its own target: 1,500 and 3,000 are both outside ±10 % of 1,950.
+        assertThat(s.daysOk).isEqualTo(0)
     }
 
     // ---- other topics (A-6) ----------------------------------------------------------------------------------------
@@ -297,6 +319,26 @@ class ChartSeriesTest {
         val p = ChartSeries.series(input, today, ChartRange.WEEK)[5]
         assertThat(p.partialData).isTrue()
         assertThat(p.kind).isEqualTo(ChartDayKind.LOGGED)
+    }
+
+    @Test
+    fun `BUG-165 A-32 a protein day of quick calories only is unknown, not a counted 0`() {
+        // Review L1: every item has kcal and no macros → 0 g summed; its protein is unknown, so no 0 bar, no average.
+        val unknown = DayInput.protein(0.0, 140.0, missing = 2)
+        assertThat(unknown.value).isNull()
+        val known = DayInput.protein(95.0, 140.0, missing = 1)
+        assertThat(known.value).isEqualTo(95.0)
+        assertThat(known.missingProtein).isTrue()
+        assertThat(DayInput.protein(0.0, 140.0, missing = 0).value).isEqualTo(0.0) // a real 0 (e.g. only fruit)
+        val input = mapOf(
+            today.minusDays(2) to DayInput.protein(120.0, 140.0, missing = 0),
+            today.minusDays(1) to unknown,
+        )
+        val points = ChartSeries.series(input, today, ChartRange.WEEK)
+        assertThat(points[5].kind).isEqualTo(ChartDayKind.EMPTY)
+        val s = ChartSeries.summary(points, ChartSeries::okProtein)
+        assertThat(s.daysCounted).isEqualTo(1)
+        assertThat(s.average).isEqualTo(120.0)
     }
 
     // ---- weight ----------------------------------------------------------------------------------------------------

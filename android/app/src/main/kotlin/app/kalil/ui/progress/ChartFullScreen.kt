@@ -192,7 +192,7 @@ fun ChartFullScreen(
                 item(key = "split") { SplitCard(macroSplit(points, data)) }
                 howTarget(weight, actions.onHowCalculated)
             }
-            table(topic, range, points, data, goal) { p -> rowTap(topic, p, weighIns, actions) { editingId = it } }
+            table(topic, range, points, goal) { p -> rowTap(topic, p, weighIns, actions) { editingId = it } }
         }
     }
     editingId?.let { id -> weighIns.firstOrNull { it.id == id } }?.let { row ->
@@ -215,12 +215,6 @@ internal fun fullPoints(
         else -> ChartSeries.series(data.days, data.today, range)
     }
 
-/** The days of a week or month row (expanded), oldest first, with their own kinds. */
-internal fun bucketDays(bucket: ChartPoint, range: ChartRange, data: ChartFullData): List<ChartPoint> {
-    val today = data.today ?: return emptyList()
-    return ChartSeries.daily(data.days, today, range).filter { it.start >= bucket.start && it.start <= bucket.end }
-}
-
 internal fun fullGoal(
     topic: ChartTopic,
     points: List<ChartPoint>,
@@ -228,7 +222,9 @@ internal fun fullGoal(
     weight: ProgressUiState,
 ): Double? =
     when (topic) {
-        ChartTopic.CALORIES -> points.lastOrNull { it.target != null }?.target
+        // FR-G03: the goal line shows today's target — a bucket's own days, never its average (BUG-170).
+        ChartTopic.CALORIES ->
+            points.flatMap { it.days.ifEmpty { listOf(it) } }.lastOrNull { it.target != null }?.target
         ChartTopic.WEIGHT -> {
             val shown = points.mapNotNull { it.trend } + points.mapNotNull { it.value }
             weight.goalKg?.takeIf { goalNear(it, shown) }
@@ -389,7 +385,6 @@ private fun LazyListScope.table(
     topic: ChartTopic,
     range: ChartRange,
     points: List<ChartPoint>,
-    data: ChartFullData,
     goal: Double?,
     tap: (ChartPoint) -> (() -> Unit)?,
 ) {
@@ -401,16 +396,14 @@ private fun LazyListScope.table(
             modifier = Modifier.padding(top = 8.dp).semantics { heading() },
         )
     }
-    item(key = "table") { Table(topic, range, points, data, goal, tap) }
+    item(key = "table") { Table(topic, range, points, goal, tap) }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun Table(
     topic: ChartTopic,
     range: ChartRange,
     points: List<ChartPoint>,
-    data: ChartFullData,
     goal: Double?,
     tap: (ChartPoint) -> (() -> Unit)?,
 ) {
@@ -430,7 +423,7 @@ private fun Table(
                         open = if (expanded) null else p.start.toString()
                     }
                     if (expanded) {
-                        val days = bucketDays(p, range, data)
+                        val days = p.days // the week's or month's own days, oldest first
                         days.indices.reversed().forEach { d ->
                             TableRow(
                                 readoutText(topic, ChartRange.MONTH, days, goal, d),

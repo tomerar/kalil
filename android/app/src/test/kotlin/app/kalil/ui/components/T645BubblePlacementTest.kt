@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
@@ -335,6 +337,40 @@ class T645BubblePlacementTest(private val fontScale: Float) {
             }
         }
         assertPlaced(null)
+    }
+
+    // 014 FR-V12 (BUG-164, review M4): one bubble per screen. Today and Food got a header bubble in 1.9.4; a sheet with
+    // its own bubble (close day, all logged; the craving wait with the coach row) opens over them in the frame, and
+    // the 45 % scrim still shows the header — so the screen's bubble steps aside while the sheet's shows.
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    private fun overToday(sheet: @Composable () -> Unit, open: () -> Boolean) = show {
+        KalilScaffold(selected = app.kalil.ui.navigation.TopLevelDestination.TODAY, onSelect = {}) { _ ->
+            TodayScreen(TodaySamples.lunchtime, {})
+            if (open()) KalilSheet(onDismissRequest = {}) { sheet() }
+        }
+    }
+
+    private fun kinds() = bubbles.map { it.kind() }
+
+    @Test fun `BUG-164 FR-V12 the close-day sheet over Today - CLOSED only, FOOD back once it closes`() {
+        var open by androidx.compose.runtime.mutableStateOf(true)
+        overToday({ CloseDayContent(closeDay(open = false), confirmFasted = false, actions = CloseDayActions()) }) {
+            open
+        }
+        assertWithMessage("one bubble per screen").that(kinds()).containsExactly(BubbleKind.CLOSED)
+        open = false
+        compose.waitForIdle()
+        assertThat(kinds()).containsExactly(BubbleKind.FOOD)
+    }
+
+    @Test fun `BUG-164 FR-V12 the craving wait over Today - CRAVING only`() {
+        overToday({ snack(waiting = true, coach = true) }) { true }
+        assertWithMessage("one bubble per screen").that(kinds()).containsExactly(BubbleKind.CRAVING)
+    }
+
+    @Test fun `BUG-164 FR-V12 a sheet without a bubble leaves the header's`() {
+        overToday({ snack(waiting = true, coach = false) }) { true }
+        assertThat(kinds()).containsExactly(BubbleKind.FOOD)
     }
 
     @Test fun `F72_G1 row 44 the photo source sheet - PHOTO`() {
