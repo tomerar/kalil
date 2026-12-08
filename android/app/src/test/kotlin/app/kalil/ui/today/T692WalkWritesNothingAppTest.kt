@@ -58,9 +58,13 @@ class T692WalkWritesNothingAppTest {
             hilt.inject()
             runBlocking {
                 settings.setOnboardingDone(true)
-                // An updated install has seen 1.9.3's notes (else What's new's own first-open write would land
-                // while the walk runs — What's new's, not the walk's).
-                settings.setWhatsNewSeen("1.9.3")
+                // An updated install has already closed this version's notes (else What's new's dialog and its own
+                // first-open write would land while the walk runs — What's new's, not the walk's). Read from the
+                // resource, not a literal: with versionName 1.9.4 a "1.9.3" here opened the 1.9.4 dialog (BUG-172).
+                settings.setWhatsNewSeen(
+                    ApplicationProvider.getApplicationContext<android.content.Context>()
+                        .getString(app.kalil.R.string.whats_new_version),
+                )
                 BackupSeed.seed(db) // rows from before 1.9, never journaled → „מה זז“ shows
                 local.markSafetyCheckDone() // one card at a time
             }

@@ -2,6 +2,11 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-172 T692's walk test opened the 1.9.4 What's new over the walk after the version bump — S4 (test harness) — status: verified
+Flow: F78 U1 / SC-V9 (shape: first-time — an updated install)  ·  Build: 1.9.4 T689 (the full gate after `PATCH=4`)
+Steps: `T692WalkWritesNothingAppTest` seeds `whats_new_seen` = the literal "1.9.3" → versionName is now 1.9.4 = `whats_new_version`.
+Expected: an updated install that already closed this version's notes; only the walk's card shows.        Actual: What's new 1.9.4 opened too (`WhatsNew.shouldShow`, correct), so „הבנתי“ / "Got it" matched two nodes.
+Fix: the test seeds `whats_new_seen` from `R.string.whats_new_version` (version-independent); no app change. Evidence: the T689 gate red („expected 1 node, found 2: Got it“) → green.
 ### BUG-171 Add's tray grew by animation under reduce motion — S3 — status: verified
 Flow: F84 G1 / SC-V3 (shape: edge — reduce motion)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L7, since 1.9.0
 Steps: Reduce motion on → Add food with one item in the tray → a second line comes („הוסר…“ / „נוסף…“).
