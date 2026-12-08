@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -74,7 +75,9 @@ class T692WalkTest {
         compose.onNodeWithText(s(R.string.moved_show)).performClick()
         // Step 1: Today's Food part, the card under it (the anchor is in the upper half).
         compose.onNodeWithText(s(R.string.coach_1)).assertExists()
-        compose.onNodeWithText(s(R.string.coach_step).format("1", "3")).assertExists()
+        // The counter is read with the words, as one line („טיפ 1 מתוך 3: …“).
+        compose.onNodeWithContentDescription(s(R.string.coach_step).format("1", "3") + ": " + s(R.string.coach_1))
+            .assertExists()
         assertThat(card().top).isAtLeast(anchor(WalkAnchor.FOOD_PART).bottom)
         compose.onNodeWithText(s(R.string.coach_next_tip)).performClick()
         // Step 2: the „אוכל“ nav item, the card above it.

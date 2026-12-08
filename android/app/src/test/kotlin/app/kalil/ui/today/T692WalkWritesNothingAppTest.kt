@@ -58,6 +58,9 @@ class T692WalkWritesNothingAppTest {
             hilt.inject()
             runBlocking {
                 settings.setOnboardingDone(true)
+                // An updated install has seen 1.9.3's notes (else What's new's own first-open write would land
+                // while the walk runs — What's new's, not the walk's).
+                settings.setWhatsNewSeen("1.9.3")
                 BackupSeed.seed(db) // rows from before 1.9, never journaled → „מה זז“ shows
                 local.markSafetyCheckDone() // one card at a time
             }
@@ -72,7 +75,9 @@ class T692WalkWritesNothingAppTest {
     private fun s(id: Int) = ctx.getString(id)
 
     /** Every table's rows, in a stable order (the journal included). */
-    private fun tables(): Map<String, List<String>> {
+    private fun tables(): Map<String, List<String>> = runBlocking(kotlinx.coroutines.Dispatchers.IO) { dump() }
+
+    private fun dump(): Map<String, List<String>> {
         val names = db.query(SimpleSQLiteQuery("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"))
             .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
         return names.associateWith { t ->
@@ -84,7 +89,7 @@ class T692WalkWritesNothingAppTest {
                                 if (c.getType(i) == android.database.Cursor.FIELD_TYPE_BLOB) {
                                     c.getBlob(i).contentToString()
                                 } else {
-                                    c.getString(i).toString()
+                                    c.getString(i) ?: "null"
                                 }
                             },
                         )

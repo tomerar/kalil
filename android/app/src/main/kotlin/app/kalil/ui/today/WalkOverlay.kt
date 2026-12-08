@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -166,7 +167,8 @@ fun WalkOverlay(walk: WalkState) {
                 drawRoundRect(Color.Black, it.topLeft, it.size, CornerRadius(radius), blendMode = BlendMode.Clear)
             }
         }
-        if (step == WalkState.STEPS) DemoBar(walk, origin)
+        // Laid out from the first step (unseen, out of the tree) so step 3's card lands at once — never a second jump.
+        DemoBar(walk, origin, shown = step == WalkState.STEPS)
         // TalkBack: after the card, the anchor (its own words) — "focus moves to its anchor".
         when (step) {
             1 -> stringResource(R.string.area_quick_add_cd)
@@ -196,7 +198,7 @@ private fun AnchorNode(hole: Rect, label: String) {
 
 /** Step 3's picture of a change bar, just above the pill: fake words, no buttons, no journal (SC-V9). */
 @Composable
-private fun DemoBar(walk: WalkState, origin: Offset) {
+private fun DemoBar(walk: WalkState, origin: Offset, shown: Boolean) {
     val pill = walk.anchors[WalkAnchor.NAV_PILL]?.translate(-origin)
     val density = LocalDensity.current
     Surface(
@@ -215,7 +217,7 @@ private fun DemoBar(walk: WalkState, origin: Offset) {
                 }
             }
             .then(walkAnchor(WalkAnchor.DEMO_BAR))
-            .testTag(WALK_DEMO_TAG),
+            .then(if (shown) Modifier.testTag(WALK_DEMO_TAG) else Modifier.alpha(0f).clearAndSetSemantics {}),
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
