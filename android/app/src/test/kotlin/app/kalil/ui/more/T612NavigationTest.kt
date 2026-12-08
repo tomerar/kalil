@@ -285,7 +285,7 @@ class T612NavigationTest {
     }
 
     @Test
-    fun `F65_B1 ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
+    fun `F65_B1 F84_R1 ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
         app(openFeed = 1)
         on(ClaudeRoute::class)
         assertThat(nav.previousBackStackEntry?.destination?.hasRoute(MoreRoute::class)).isTrue()

@@ -48,7 +48,7 @@ class F123TraySlotScopeTest {
     private fun until(what: String, check: () -> Boolean) = eventuallyIdle({ what }, check = check)
 
     @Test
-    fun `F1-23 after the meal changes the tray shows only the new meal's items and total`() {
+    fun `F1-23 F80_M1 after the meal changes the tray shows only the new meal's items and total`() {
         val apple = saveFood("Apple", 52.0)
         val rice = saveFood("Rice", 130.0)
         val vm = app.kalil.data.testAddFood(
@@ -82,5 +82,8 @@ class F123TraySlotScopeTest {
         until("lunch again ${tray.value}") {
             tray.value.items.map { it.name } == listOf("Apple") && tray.value.slot == MealSlot.LUNCH
         }
+        // T687 F80 M1: each item landed in the meal chosen when it was added.
+        val stored = kotlinx.coroutines.runBlocking { t.db.foodEntryDao().all() }.filter { it.deletedAt == null }
+        assertThat(stored.map { it.mealSlot }).containsExactly(MealSlot.LUNCH, MealSlot.DINNER)
     }
 }

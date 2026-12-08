@@ -221,7 +221,7 @@ class F65HomeBudgetTest {
     }
 
     @Test
-    fun `F65_G3 SC-H3 a known food by search from home - Food card + Add, then its plus = 2 taps`() {
+    fun `F65_G3 F78_G6 F80_U1 SC-H3 a known food by search from home - Food card + Add, then its plus = 2 taps`() {
         saveFoods("Rice" to 130.0)
         app()
         with(rig) { compose.onNodeWithContentDescription("Add food").tap() }
@@ -245,7 +245,7 @@ class F65HomeBudgetTest {
     }
 
     @Test
-    fun `F65_G3 SC-H3 a cup of water from home - 1 tap on the Water card pill`() {
+    fun `F65_G3 F78_G6 SC-H3 a cup of water from home - 1 tap on the Water card pill`() {
         app()
         val before = runBlocking { rig.t.db.waterEntryDao().all().count { it.deletedAt == null } }
         with(rig) { compose.onNode(hasContentDescription("Log again", substring = true)).tap() }
@@ -273,7 +273,7 @@ class F65HomeBudgetTest {
     /** J2: the morning weigh-in from the Weight card, its bar sentence, Undo, and the effect verb that redoes it. */
     @Test
     @Config(qualifiers = "w320dp-h470dp-mdpi") // the AlertDialog limit above
-    fun `J2 weigh in from the Weight card - bar names it, Undo removes it, Add again brings it back`() {
+    fun `J2 F82_R1 weigh in from the Weight card - bar names it, Undo removes it, Add again brings it back`() {
         app()
         compose.scrollTo("Weigh in")
         with(rig) { compose.onNodeWithText("Weigh in").tap() }
@@ -331,6 +331,52 @@ class F65HomeBudgetTest {
     }
 
     /** J16 (home half): the Water card's pill repeats his last amount, journaled as an app change. */
+    /** The hero's ring sentence for what is left now (FR-V20 TalkBack), from the view model's own numbers. */
+    private fun ringSaysLeft(): Boolean {
+        val e = rig.vm.state.value.energy
+        val n = java.text.NumberFormat.getIntegerInstance(java.util.Locale.US)
+        val cd = "${n.format(e.remainingKcal)} kilocalories left of ${n.format(e.targetKcal)}"
+        return compose.onAllNodes(hasContentDescription(cd, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** T687 F78 R1 / F80 R1: each item undone from the change bar takes its calories off the ring, one step at a time. */
+    @Test
+    fun `F78_R1 F80_R1 undo each item from the bar - the ring and its numbers go back step by step`() {
+        rig.log("Toast", 160.0, MealSlot.BREAKFAST)
+        app()
+        until { rig.vm.state.value.energy.eatenKcal == 160 && ringSaysLeft() }
+        until { rig.barOnNewest() }
+        with(rig) { compose.onNodeWithText("Undo").tap() }
+        until { named("Toast").isEmpty() }
+        until { rig.vm.state.value.energy.eatenKcal == 0 && ringSaysLeft() }
+        rig.log("Rice", 130.0, MealSlot.LUNCH)
+        until { rig.vm.state.value.energy.eatenKcal == 130 && ringSaysLeft() }
+        until { rig.barOnNewest() }
+        compose.waitUntilAtLeastOneExists(hasText("Undo"), 10_000)
+        with(rig) { compose.onNodeWithText("Undo").tap() }
+        until { named("Rice").isEmpty() }
+        until { rig.vm.state.value.energy.eatenKcal == 0 && ringSaysLeft() }
+        assertThat(rig.taps).isEqualTo(2)
+    }
+
+    /** T687 F82 R1: a water add undone from the bar — the day's ml and the week's last bar go back. */
+    @Test
+    fun `F82_R1 undo a water add from the bar - the glass and the chart's day go back`() {
+        runBlocking { rig.food.logDrink(DrinkRequest("water", 330, "Water")) }
+        app()
+        val pill = hasContentDescription("Log again: Water · 330 ml")
+        compose.waitUntilAtLeastOneExists(pill, 10_000)
+        until { rig.screenLoaded() && rig.vm.state.value.waterMl == 330 }
+        val weekBefore = rig.vm.state.value.fluidWeek
+        with(rig) { compose.onNode(pill).tap() }
+        until { rig.vm.state.value.waterMl == 660 }
+        until { rig.barOnNewest() }
+        with(rig) { compose.onNodeWithText("Undo").tap() }
+        until { rig.vm.state.value.waterMl == 330 }
+        until { rig.vm.state.value.fluidWeek == weekBefore }
+        assertThat(runBlocking { rig.t.db.waterEntryDao().all() }.count { it.deletedAt == null }).isEqualTo(1)
+    }
+
     @Test
     fun `J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP`() {
         runBlocking { rig.food.logDrink(DrinkRequest("water", 330, "Water")) }
@@ -498,7 +544,7 @@ class F65HomeBudgetTest {
     }
 
     @Test
-    fun `F65_G3 SC-H3 see what I ate today - 1 tap from home, and the Food card says it at a glance`() {
+    fun `F65_G3 F78_G6 SC-H3 see what I ate today - 1 tap from home, and the Food card says it at a glance`() {
         rig.log("Shakshuka", 520.0, MealSlot.BREAKFAST)
         app()
         foodCard().assert(hasContentDescription("Breakfast 520", substring = true))

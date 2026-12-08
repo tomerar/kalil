@@ -96,7 +96,7 @@ class T680EmptyStatesTest {
     private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction())
 
     @Test
-    fun `F83_G1 08-00 - the morning page, MORNING bubble, snap and like yesterday`() {
+    fun `F83_G1 F79_U1 08-00 - the morning page, MORNING bubble, snap and like yesterday`() {
         val withBreakfast = TodaySamples.emptyDay.copy(
             meals = TodaySamples.emptyDay.meals.map {
                 if (it.slot == MealSlot.BREAKFAST) it.copy(yesterdayIds = listOf("y1")) else it

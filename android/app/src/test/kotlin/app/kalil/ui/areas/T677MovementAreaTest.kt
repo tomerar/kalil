@@ -107,7 +107,7 @@ class T677MovementAreaTest {
     }
 
     @Test
-    fun `steps off - no ring and no chart, the way to connect them stays`() {
+    fun `F82_B1 steps off - no ring and no chart, the way to connect them stays`() {
         show(MovementSamples.area.copy(stepsOn = false))
         compose.onNodeWithTag(STEPS_HERO_TAG).assertDoesNotExist()
         compose.onNode(hasText("Connect steps", substring = true) and hasClickAction()).assertExists()

@@ -184,7 +184,7 @@ class F60NoSwipeDeleteTest {
     }
 
     @Test
-    fun `F60_G1 SC-H1 a day of 20 entries flung up and down - nothing deleted, nothing journaled, no Undo`() {
+    fun `F60_G1 F79_B1 SC-H1 a day of 20 entries flung up and down - nothing deleted, nothing journaled, no Undo`() {
         logTwenty()
         compose.setContent { rig.Food() }
         compose.scrollTo("Food 1")

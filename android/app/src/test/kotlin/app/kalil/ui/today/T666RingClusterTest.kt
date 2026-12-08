@@ -83,7 +83,7 @@ class T666RingClusterTest {
         compose.onNodeWithContentDescription("820 kilocalories left of 1,950").assertExists()
     }
 
-    @Test fun `FR-V20 over target - the over sentence, no minus, a full ring and a second lap`() {
+    @Test fun `F78_E1 FR-V20 over target - the over sentence, no minus, a full ring and a second lap`() {
         show(lunch.copy(energy = app.kalil.core.today.TodayRules.energy(1950, 2070)))
         compose.onNodeWithContentDescription("120 kilocalories over the target of 1,950").assertExists()
         val ring = compose.onNode(SemanticsMatcher.keyIsDefined(RingFillKey)).fetchSemanticsNode().config
@@ -92,7 +92,7 @@ class T666RingClusterTest {
         assertThat(count(hasText("−", substring = true))).isEqualTo(0)
     }
 
-    @Test fun `FR-V03 the fill and the count rise from 0 on open and never pass the value`() {
+    @Test fun `F84_G2 FR-V03 the fill and the count rise from 0 on open and never pass the value`() {
         compose.mainClock.autoAdvance = false
         show(lunch)
         val fills = mutableListOf<Float>()

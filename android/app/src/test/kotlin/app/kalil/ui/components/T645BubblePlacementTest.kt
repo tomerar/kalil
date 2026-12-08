@@ -418,7 +418,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- medication (P13): never a bubble ---
 
-    @Test fun `F72_E1 rows 18 30 31 E16 medication screens, card, tasks and intro - none`() {
+    @Test fun `F72_E1 F77_E2 rows 18 30 31 E16 medication screens, card, tasks and intro - none`() {
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 app.kalil.ui.med.MedicationScreen(
@@ -431,6 +431,18 @@ class T645BubblePlacementTest(private val fontScale: Float) {
                 app.kalil.ui.med.MedEmptyState(onAdd = {}, onSkip = {})
             }
         }
+        assertPlaced(null)
+    }
+
+    @Test fun `F77_E2 Today showing the low-intake line - no bubble on the screen`() {
+        show {
+            TodayScreen(
+                TodaySamples.lunchtime,
+                {},
+                medCard = { app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.DAY) },
+            )
+        }
+        compose.onNode(androidx.compose.ui.test.hasText("You ate little today", substring = true)).assertExists()
         assertPlaced(null)
     }
 

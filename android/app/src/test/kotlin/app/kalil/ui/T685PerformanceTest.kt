@@ -96,14 +96,14 @@ class T685PerformanceTest {
     private fun NowMeal() = MealTimeline("12:30", TimelineKind.NOW) { Text("Lunch") }
 
     @Test
-    fun `SC-V4 Food's now pulse pauses off-screen`() = pausesOffScreen("the now pulse") { NowMeal() }
+    fun `F84_E2 SC-V4 Food's now pulse pauses off-screen`() = pausesOffScreen("the now pulse") { NowMeal() }
 
     @Test
-    fun `SC-V4 the water wave pauses off-screen`() =
+    fun `F84_E2 SC-V4 the water wave pauses off-screen`() =
         pausesOffScreen("the water wave") { Box(Modifier.size(120.dp)) { WaterWave(0.5f, Color.Blue) } }
 
     @Test
-    fun `SC-V4 the bubble's float pauses off-screen`() =
+    fun `F84_E2 SC-V4 the bubble's float pauses off-screen`() =
         pausesOffScreen("the bubble") { KalilBubble(BubbleKind.FOOD, BubbleSize.MEDIUM) }
 
     @Test
@@ -117,6 +117,21 @@ class T685PerformanceTest {
     private class TestOwner : LifecycleOwner {
         val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
         override val lifecycle: Lifecycle get() = registry
+    }
+
+    /**
+     * T687 F84 E1: the macrobenchmarks (device only, ops/manual-tests.md › "Performance 1.9.4") measure the frames of
+     * Today's (`scrollToday`) and Food's scroll with FrameTimingMetric; the device run checks < 5 % janky frames and
+     * no frozen frame against the 1.9.3 baseline. Here: both benchmarks exist and measure frames.
+     */
+    @Test
+    fun `F84_E1 the Today and Food scroll macrobenchmarks exist and measure frame timing`() {
+        val src = java.io.File("../benchmark/src/main/kotlin/app/kalil/benchmark/KalilBenchmarks.kt").readText()
+        listOf("fun scrollToday()", "fun scrollFood()").forEach { name ->
+            val body = src.substringAfter(name).substringBefore("@Test")
+            com.google.common.truth.Truth.assertWithMessage(name).that(body).contains("FrameTimingMetric()")
+            com.google.common.truth.Truth.assertWithMessage(name).that(body).contains("fling(")
+        }
     }
 
     private companion object {

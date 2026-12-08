@@ -32,28 +32,28 @@ class ChartsScreenshotTest {
     private val variants = MATRIX.filter { it.fontScale == 1f }
 
     @Test
-    fun caloriesWeek() = bars(ChartRange.WEEK)
+    fun `F81_G2 calories week - light and dark, en and he`() = bars(ChartRange.WEEK)
 
     @Test
-    fun caloriesMonth() = bars(ChartRange.MONTH)
+    fun `F81_G2 calories month - light and dark, en and he`() = bars(ChartRange.MONTH)
 
     @Test
-    fun caloriesQuarter() = bars(ChartRange.QUARTER)
+    fun `F81_G2 calories quarter - light and dark, en and he`() = bars(ChartRange.QUARTER)
 
     @Test
-    fun caloriesYear() = bars(ChartRange.YEAR)
+    fun `F81_G2 calories year - light and dark, en and he`() = bars(ChartRange.YEAR)
 
     @Test
-    fun weightWeek() = line(ChartRange.WEEK)
+    fun `F81_G2 weight week - light and dark, en and he`() = line(ChartRange.WEEK)
 
     @Test
-    fun weightMonth() = line(ChartRange.MONTH)
+    fun `F81_G2 weight month - light and dark, en and he`() = line(ChartRange.MONTH)
 
     @Test
-    fun weightQuarter() = line(ChartRange.QUARTER)
+    fun `F81_G2 weight quarter - light and dark, en and he`() = line(ChartRange.QUARTER)
 
     @Test
-    fun weightYear() = line(ChartRange.YEAR)
+    fun `F81_G2 weight year - light and dark, en and he`() = line(ChartRange.YEAR)
 
     /** The 200 % font for one bar and one line chart: the readout and the range row wrap, nothing is cut. */
     @Test

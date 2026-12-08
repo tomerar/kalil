@@ -33,7 +33,7 @@ class T670WeighInRowTest {
     private val today = LocalDate.of(2026, 12, 7)
 
     @Test
-    fun `a weight row with a weigh-in opens that weigh-in's editor, other days open nothing`() {
+    fun `F81_G4 a weight row with a weigh-in opens that weigh-in's editor, other days open nothing`() {
         val weight = ProgressUiState(
             loading = false,
             trend = (0 until 30).map { 93.0 - it * 0.05 },

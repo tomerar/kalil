@@ -40,7 +40,7 @@ class ChartSeriesTest {
     // ---- windows ---------------------------------------------------------------------------------------------------
 
     @Test
-    fun `G1 WEEK is the last 7 days and MONTH the last 30, oldest first, ending today`() {
+    fun `F81_G1 WEEK is the last 7 days and MONTH the last 30, oldest first, ending today`() {
         val week = ChartSeries.series(emptyMap(), today, ChartRange.WEEK)
         assertThat(week).hasSize(7)
         assertThat(week.first().start).isEqualTo(today.minusDays(6))
@@ -53,7 +53,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `G1 QUARTER is 13 rolling 7-day buckets ending today`() {
+    fun `F81_G1 QUARTER is 13 rolling 7-day buckets ending today`() {
         val q = ChartSeries.series(emptyMap(), today, ChartRange.QUARTER)
         assertThat(q).hasSize(13)
         assertThat(q.last().end).isEqualTo(today)
@@ -64,7 +64,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `G1 YEAR is the 12 calendar months ending this month - the last one ends today`() {
+    fun `F81_G1 YEAR is the 12 calendar months ending this month - the last one ends today`() {
         val y = ChartSeries.series(emptyMap(), today, ChartRange.YEAR)
         assertThat(y).hasSize(12)
         assertThat(y.first().start).isEqualTo(LocalDate.of(2026, 1, 1))
@@ -75,7 +75,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `E3 YEAR across January 1 - February last year to this January`() {
+    fun `F81_E3 YEAR across January 1 - February last year to this January`() {
         val jan = LocalDate.of(2027, 1, 15)
         val y = ChartSeries.series(emptyMap(), jan, ChartRange.YEAR)
         assertThat(y.map { YearMonth.from(it.start) })
@@ -87,7 +87,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `E3 DST - a 25-hour day is one point, and the week still has 7 consecutive days`() {
+    fun `F81_E3 DST - a 25-hour day is one point, and the week still has 7 consecutive days`() {
         val zone = ZoneId.of("Asia/Jerusalem") // summer time ends 2026-10-25 02:00
         // The logical day 24.10 runs 24.10 04:00 → 25.10 04:00, across the change: 25 hours.
         val (start, end) = LogicalDay.bounds(LocalDate.of(2026, 10, 24), zone)
@@ -99,7 +99,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `E3 the day start - 05 00 belongs to today with the default 4, to yesterday with a day start of 6`() {
+    fun `F81_E3 the day start - 05 00 belongs to today with the default 4, to yesterday with a day start of 6`() {
         val zone = ZoneId.of("Asia/Jerusalem")
         val at = LocalDateTime.of(2026, 12, 9, 5, 0).atZone(zone).toInstant().toEpochMilli()
         val withFour = LogicalDay.of(at, zone, LogicalDay.DEFAULT_DAY_START_HOUR)
@@ -125,7 +125,7 @@ class ChartSeriesTest {
     // ---- day kinds (FR-G03, A-6) -----------------------------------------------------------------------------------
 
     @Test
-    fun `M1 every day kind of the FR-G03 table, in A-6's order`() {
+    fun `F81_M1 every day kind of the FR-G03 table, in A-6's order`() {
         val d = { n: Long -> today.minusDays(n) }
         val input = mapOf(
             d(6) to cal(totals(d(6), kcal = 1900)), // LOGGED
@@ -150,7 +150,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `B1 a FASTED day is a real 0 and counts in the average as 0`() {
+    fun `F81_B1 a FASTED day is a real 0 and counts in the average as 0`() {
         val input = mapOf(
             today.minusDays(2) to cal(totals(today.minusDays(2), kcal = 2000)),
             today.minusDays(1) to cal(totals(today.minusDays(1), kcal = 0, entries = 0, state = DayStateKind.FASTED)),
@@ -164,7 +164,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `A-6 FASTED with an entry is LOGGED with its kcal - FASTED with a pending photo is PENDING`() {
+    fun `F81_G1 A-6 FASTED with an entry is LOGGED with its kcal - FASTED with a pending photo is PENDING`() {
         val withFood = cal(totals(today.minusDays(1), kcal = 450, entries = 1, state = DayStateKind.FASTED))
         val withPhoto = cal(totals(today.minusDays(2), kcal = 0, entries = 1, state = DayStateKind.FASTED, pending = 1))
         assertThat(ChartSeries.kind(withFood, today.minusDays(1), today)).isEqualTo(ChartDayKind.LOGGED)
@@ -173,7 +173,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `B1 an unlogged day is EMPTY with no value - never a 0`() {
+    fun `F81_B1 an unlogged day is EMPTY with no value - never a 0`() {
         val points = ChartSeries.series(emptyMap(), today, ChartRange.WEEK)
         assertThat(points.take(6).map { it.kind }.toSet()).containsExactly(ChartDayKind.EMPTY)
         assertThat(points.all { it.value == null }).isTrue()
@@ -181,7 +181,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `M1 averages count LOGGED and FASTED only - PARTIAL, PENDING and TODAY are left out`() {
+    fun `F81_M1 averages count LOGGED and FASTED only - PARTIAL, PENDING and TODAY are left out`() {
         val d = { n: Long -> today.minusDays(n) }
         val input = mapOf(
             d(4) to cal(totals(d(4), kcal = 2000)),
@@ -210,7 +210,7 @@ class ChartSeriesTest {
     // ---- targets ---------------------------------------------------------------------------------------------------
 
     @Test
-    fun `E2 each point carries its own day's target`() {
+    fun `F81_E2 each point carries its own day's target`() {
         val d = { n: Long -> today.minusDays(n) }
         val input = (0L..6L).associate { n -> d(n) to cal(totals(d(n)), target = if (n >= 3) 2100.0 else 1950.0) }
         val points = ChartSeries.series(input, today, ChartRange.WEEK)
@@ -219,7 +219,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `E2 a bucket's target is the average of its days' targets`() {
+    fun `F81_E2 a bucket's target is the average of its days' targets`() {
         val input = (0L..90L).associate { n ->
             today.minusDays(n) to cal(totals(today.minusDays(n)), target = if (n < 3) 2000.0 else 1900.0)
         }
@@ -274,7 +274,7 @@ class ChartSeriesTest {
     // ---- other topics (A-6) ----------------------------------------------------------------------------------------
 
     @Test
-    fun `G1 water - each point carries the water goal, and a FASTED day keeps its real ml`() {
+    fun `F81_G1 water - each point carries the water goal, and a FASTED day keeps its real ml`() {
         val goal = 2500.0
         val input = mapOf(
             today.minusDays(1) to DayInput.measured(1800.0, goal), // a FASTED calorie day: water is still water
@@ -302,7 +302,7 @@ class ChartSeriesTest {
     // ---- weight ----------------------------------------------------------------------------------------------------
 
     @Test
-    fun `G1 weight - daily points, a trend on days without a weigh-in, today marked`() {
+    fun `F81_G1 weight - daily points, a trend on days without a weigh-in, today marked`() {
         val weighIns = mapOf(today.minusDays(6) to 93.0, today.minusDays(2) to 92.4, today to 92.5)
         val trend = (0L..6L).associate { n -> today.minusDays(n) to 92.4 + n * 0.1 }
         val points = ChartSeries.weight(weighIns, trend, today, ChartRange.WEEK)
@@ -327,7 +327,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `B2 a falling weight is a falling series, oldest first, today last`() {
+    fun `F81_B2 a falling weight is a falling series, oldest first, today last`() {
         val trend = (0L..29L).associate { n -> today.minusDays(n) to 90.0 + n * 0.1 }
         val points = ChartSeries.weight(emptyMap(), trend, today, ChartRange.MONTH)
         assertThat(points.map { it.trend }).isInStrictOrder(compareByDescending<Double?> { it })
@@ -348,7 +348,7 @@ class ChartSeriesTest {
     // ---- ticks -----------------------------------------------------------------------------------------------------
 
     @Test
-    fun `E1 ticks are clean numbers - calories from 0`() {
+    fun `F81_E1 ticks are clean numbers - calories from 0`() {
         assertThat(ChartSeries.ticks(0.0, 2156.0, startAtZero = true)).containsExactly(0.0, 1000.0, 2000.0, 3000.0)
             .inOrder()
         assertThat(ChartSeries.ticks(0.0, 12_400.0, startAtZero = true))
@@ -356,7 +356,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `E1 ticks stay clean for spans of 0_1 to 100 kg and 0 to 40,000 steps`() {
+    fun `F81_E1 ticks stay clean for spans of 0_1 to 100 kg and 0 to 40,000 steps`() {
         val cases = listOf(
             Triple(92.0, 92.1, false),
             Triple(91.95, 92.05, false),

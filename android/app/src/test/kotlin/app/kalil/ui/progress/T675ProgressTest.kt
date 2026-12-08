@@ -124,7 +124,7 @@ class T675ProgressTest {
     }
 
     @Test
-    fun `F84_G3 P4 P7 P8 P9 the Weight topic - Weigh in, maintenance, regain and the unconfirmed note`() {
+    fun `F84_G3 F82_E1 P4 P7 P8 P9 the Weight topic - Weigh in, maintenance, regain and the unconfirmed note`() {
         val state = ProgressSamples.sample.copy(
             proposeMaintenance = true,
             unconfirmedDays = listOf(LocalDate.of(2026, 11, 2)),

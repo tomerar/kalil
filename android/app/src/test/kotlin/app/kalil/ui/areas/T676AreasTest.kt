@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -59,7 +61,7 @@ class T676AreasTest {
         compose.onNodeWithTag(AREA_LIST_TAG).performScrollToNode(matcher)
 
     @Test
-    fun `F82 FR-V23 Water - the glass says the day against his goal, his cup logs in one tap`() {
+    fun `F82_G1 FR-V23 Water - the glass says the day against his goal, his cup logs in one tap`() {
         water()
         compose.onNodeWithText("Goal 2.5 L").assertIsDisplayed()
         compose.onNodeWithTag(GLASS_TAG).assertIsDisplayed()
@@ -71,7 +73,7 @@ class T676AreasTest {
     }
 
     @Test
-    fun `FR-V23 Water - „עוד“ opens the amount and drink editor, „ערוך כוסות“ opens the cups editor`() {
+    fun `F82_G1 FR-V23 Water - „עוד“ opens the amount and drink editor, „ערוך כוסות“ opens the cups editor`() {
         water()
         scrollTo(hasText("More"))
         compose.onNode(hasText("More") and hasClickAction()).assertHeightIsAtLeast(48.dp).performClick()
@@ -90,7 +92,7 @@ class T676AreasTest {
     }
 
     @Test
-    fun `FR-V23 Water - the chart's week is his own drinks, against his own goal, ending on the shown day`() {
+    fun `F82_G1 FR-V23 Water - the chart's week is his own drinks, against his own goal, ending on the shown day`() {
         val week = weekOf(TodaySamples.drinks)
         assertThat(week.goal).isEqualTo(2500.0)
         assertThat(week.today).isEqualTo(LocalDate.of(2026, 11, 7))
@@ -128,6 +130,34 @@ class T676AreasTest {
         scrollTo(hasText("20% of the way"))
         compose.onNodeWithText("The way to the goal").assertIsDisplayed()
         compose.onNodeWithText("94.0 → 80.0", substring = true).assertIsDisplayed()
+    }
+
+    /** T687 F82 B2: no weigh-ins yet → the first-weigh-in place with its pill; no empty chart. */
+    @Test
+    fun `F82_B2 no weigh-ins yet - the first weigh-in card and its pill, no empty chart`() {
+        compose.setContent {
+            KalilTheme {
+                WeightAreaScreen(app.kalil.ui.progress.ProgressUiState(loading = false), emptyList(), {}, {}, {}, { _, _ -> }, {})
+            }
+        }
+        compose.onNodeWithText("No weigh-ins yet").assertIsDisplayed()
+        compose.onNodeWithText("Your weight trend shows here after your first weigh-in.").assertIsDisplayed()
+        assertThat(compose.onAllNodes(hasContentDescription("Open the chart full screen")).fetchSemanticsNodes()).isEmpty()
+        assertThat(
+            compose.onAllNodes(hasTestTag(app.kalil.ui.components.PLOT_TAG), true).fetchSemanticsNodes(),
+        ).isEmpty()
+    }
+
+    /** T687 F82 E3: 4.9 L of water reads right on the glass, inside the screen. */
+    @Test
+    fun `F82_E3 4_9 L of water - the glass says 4,900 of 2,500 ml, inside the screen`() {
+        water(TodaySamples.drinks.copy(waterMl = 4900))
+        val glass = compose.onNodeWithContentDescription("4,900 / 2,500 ml")
+        glass.assertIsDisplayed()
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val b = glass.fetchSemanticsNode().boundsInRoot
+        assertThat(b.left).isAtLeast(root.left)
+        assertThat(b.right).isAtMost(root.right)
     }
 
     @Test
@@ -171,7 +201,7 @@ class T676AreasTest {
 
     @Test
     @Config(qualifiers = DIALOG)
-    fun `P8 the weigh-in - typed first, one character at a time, then ± from the typed value`() {
+    fun `F82_G5 P8 the weigh-in - typed first, one character at a time, then ± from the typed value`() {
         var saved: Double? = null
         compose.setContent { KalilTheme { WeightDialog(null, 85.0, onDismiss = {}) { saved = it } } }
         val field = compose.onNode(hasSetTextAction())

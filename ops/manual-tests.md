@@ -1027,3 +1027,43 @@ Food, not onboarding). Expected result in brackets.
    halfway and released / cancelled; Progress › ⤢ full view, the same back swipe; repeat with Reduce motion on.
    [the tile grows into the area and shrinks back with the finger; the full view slides out toward the end side (left in
    Hebrew); with Reduce motion only fades — nothing slides or shrinks, also halfway through the swipe]
+
+## QA pass 1.9.4 (F77–F84 [D], T687) · ~35 min
+The 1.9.4 build (alpha `app.kalil.dev` or the release `app.kalil`), a test phone with no real data (restore the 60-day
+fixture backup or log a few days by hand) unless a step says otherwise. "A stranger" = someone who has never seen Kalil,
+Hebrew UI, no help given; note where they hesitate. Expected result in brackets. Everything else of F77–F84 is
+automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
+- **F77 E7 [D]** — Gesture navigation and 3-button navigation.
+  1. Settings › System › Gestures › System navigation › Gesture navigation. Open Kalil, go through Today, Food,
+     Progress and More; scroll each to the bottom. [the floating pill and the „+“ sit above the gesture handle, nothing
+     under it; the last row scrolls fully above the pill]
+  2. Switch to 3-button navigation and repeat step 1. [the pill clears the button bar; the same last-row check]
+  3. Rotate to landscape on Today with each mode. [the pill still clears the system bar; no overlap with the buttons]
+- **F77 U1 [D]** — A stranger finds Add and a trend.
+  1. Hand the phone on Today: "Add the yogurt you just ate." [they find the „+“ (or Food's „+ הוסף“) without help]
+  2. "Where can you see how your weight changed?" [they open Progress (or the weight tile) without help]
+- **F78 U3 [D]** — A stranger reads the hero.
+  1. On Today with lunch logged, ask: "What does the big number on the ring mean?" [„820 קק״ל נשארו“ read as "what is
+     left to eat today", not as "eaten" or "burned"]
+  2. Tap „מה הטבעות אומרות“ and ask the same about the small ring. [read as protein against the target]
+- **F81 U1 [D]** — A stranger finds a day's value.
+  1. On Progress › Calories, ask: "How much did you eat last Tuesday?" [≤ 2 taps: a tap on Tuesday's bar shows the
+     readout, or ⤢ and the table's row; the value matches Food for that day]
+  2. Repeat on Weight for a day with a weigh-in. [the readout shows that day's weight and the trend]
+- **F82 U1 [D]** — Tile → area reads as "this card opened".
+  1. Today › the water tile. Watch the transition. [the tile grows into the Water area; it reads as the same card
+     opening, not a new screen sliding in]
+  2. Back (edge swipe), then the weight, movement and fasting tiles the same way. [each returns into its own tile]
+  3. Reduce motion on (Settings › Accessibility › Remove animations); repeat step 1. [a fade only]
+- **F83 U1 [D]** — Day one, morning.
+  1. Fresh install (alpha), finish onboarding before 11:00 and open Food. [the morning page: the large bubble, „יום
+     חדש, דף נקי“, „צלם ארוחה“ and the line under it; the stranger says what they would do next without help]
+  2. Tap „צלם ארוחה“ and take a photo of anything. [the photo is kept for later (no AI on the phone), the meal shows
+     „ממתין לפרטים“; nothing else asked]
+- **F84 U1 [D]** — A TalkBack-only run.
+  1. TalkBack on, screen curtain on (three-finger triple tap). On Today swipe through the hero. [one node reads the
+     calories left of the target, then protein; the tiles read their area, value and action]
+  2. Add a food: the „+“ (double tap) › Add › type „יוגורט“ › its „+“ › „סיום“. [each step is announced; the save is
+     confirmed by the change bar's words]
+  3. Progress › Calories: focus the chart, use the "previous day" / "next day" actions. [each day's value and target
+     are read; a day not counted says why]

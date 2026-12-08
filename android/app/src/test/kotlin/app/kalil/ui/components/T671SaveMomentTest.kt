@@ -112,7 +112,7 @@ class T671SaveMomentTest {
     }
 
     @Test
-    fun `SC-V5 the same save plays the same moment - the bubble's event carries no value`() {
+    fun `F78_M1 SC-V5 the same save plays the same moment - the bubble's event carries no value`() {
         // BubbleEvent.Saved is an object: there is nothing to pass a number with.
         assertThat(SaveMoments.LOGGED.bubble).isSameInstanceAs(BubbleEvent.Saved)
         val fields = BubbleEvent.Saved::class.java.declaredFields
@@ -142,6 +142,20 @@ class T671SaveMomentTest {
         frames.assertNoSpatialFrames(BubbleMoods.HOP_MILLIS) { moment.fire(SaveMoments.LOGGED) }
         assertThat(kinds()).containsExactly(BubbleKind.FOOD)
         fab(FAB_PLUS_TAG).assertExists()
+        compose.onNodeWithTag(BAR).assertIsDisplayed()
+    }
+
+    /** T687 F84 M1: reduce motion on and the phone's haptics off — no frame, no haptic, the change bar still shows. */
+    @Test
+    fun `F84_M1 reduce motion and haptics off - no spatial frame, no haptic, the change bar still shows`() {
+        val played = mutableListOf<Int>()
+        // The system's haptics switch off: View.performHapticFeedback plays nothing and says false. Record every ask.
+        val haptics = KalilHaptics(sdk = 35, clock = { 0L }) { played.add(it).let { false } }
+        val frames = SpatialFrames(compose)
+        frames.show { CompositionLocalProvider(LocalKalilHaptics provides haptics) { Tab() } }
+        frames.assertNoSpatialFrames(BubbleMoods.HOP_MILLIS) { moment.fire(SaveMoments.LOGGED) }
+        assertThat(played).isEmpty()
+        assertThat(kinds()).containsExactly(BubbleKind.FOOD)
         compose.onNodeWithTag(BAR).assertIsDisplayed()
     }
 

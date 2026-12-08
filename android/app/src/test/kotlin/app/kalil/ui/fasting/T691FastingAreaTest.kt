@@ -97,6 +97,15 @@ class T691FastingAreaTest {
         assertThat(calls).containsExactly("editStart:${20 * 60}")
     }
 
+    /** T687 F82 E3: a fast that crossed midnight — started 20:00 last night, counting to this morning's open. */
+    @Test
+    fun `F82_E3 a fast across midnight - started 20-00 last night, the clock counts to its open today`() {
+        show(FastingSamples.fasting)
+        compose.onNodeWithContentDescription("Fasting, 7 h 50 min until it opens").assertIsDisplayed()
+        compose.onNode(hasText("Started 20:00") and hasClickAction()).assertIsDisplayed()
+        compose.onNodeWithText("until it opens", useUnmergedTree = true).assertExists()
+    }
+
     @Test
     fun `F82_G2 A-17 the week - seven pills by outcome and one calm plural line`() {
         show(FastingSamples.fasting)

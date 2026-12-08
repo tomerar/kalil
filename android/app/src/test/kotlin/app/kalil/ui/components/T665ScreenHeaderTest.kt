@@ -67,7 +67,7 @@ class T665ScreenHeaderTest(private val fontScale: Float) {
     private fun kinds() = bubbles().map { it.config[BubbleKindKey] }
 
     /** SC-B3 / FR-V12: the one bubble is ≥ 48 dp from (and never in the row of) a number with a banned unit. */
-    private fun assertClearOfNumbers() {
+    private fun assertClearOfNumbers(requireNumbers: Boolean = true) {
         val b = bubbles().single().boundsInRoot
         val minGap = with(compose.density) { 48.dp.toPx() }
         val numbers = compose.onAllNodes(SemanticsMatcher("any") { true }, true).fetchSemanticsNodes().flatMap { n ->
@@ -75,7 +75,7 @@ class T665ScreenHeaderTest(private val fontScale: Float) {
                 n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
             texts.filter { T645BubblePlacementTest.banned(it) }.map { it to n.boundsInRoot }
         }
-        assertWithMessage("a screen with numbers to keep clear of").that(numbers).isNotEmpty()
+        if (requireNumbers) assertWithMessage("a screen with numbers to keep clear of").that(numbers).isNotEmpty()
         numbers.forEach { (text, r) ->
             assertWithMessage("„$text“ in the bubble's row").that(r.top < b.bottom && b.top < r.bottom).isFalse()
             assertWithMessage("„$text“ within 48 dp").that(T645BubblePlacementTest.gap(b, r)).isAtLeast(minGap)
@@ -139,19 +139,64 @@ class T665ScreenHeaderTest(private val fontScale: Float) {
 
     // --- FR-V12 distance (SC-B3): the header bubble ≥ 48 dp from every number with a banned unit ---
 
-    @Test fun `FR-V12 48 dp - Today's header bubble and the hero's kcal`() {
+    @Test fun `F77_E4 FR-V12 48 dp - Today's header bubble and the hero's kcal`() {
         show { TodayScreen(TodaySamples.lunchtime, {}) }
         assertClearOfNumbers()
     }
 
-    @Test fun `FR-V12 48 dp - Food's header bubble and the day summary`() {
+    @Test fun `F77_E4 F79_E4 FR-V12 48 dp - Food's header bubble and the day summary`() {
         show { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) }
         assertClearOfNumbers()
     }
 
-    @Test fun `FR-V12 48 dp - Weight's header bubble and the readout`() {
+    @Test fun `F77_E4 FR-V12 48 dp - Weight's header bubble and the readout`() {
         show { WeightAreaScreen(ProgressSamples.sample, emptyList(), {}, {}, {}, { _, _ -> }, {}) }
         assertClearOfNumbers()
+    }
+
+    @Test fun `F77_E4 FR-V12 48 dp - Progress's header bubble and the weight numbers`() {
+        show { ProgressScreen(ProgressSamples.sample, {}, {}) }
+        assertClearOfNumbers()
+    }
+
+    @Test fun `F77_E4 More - any calorie, weight, protein or BMI text stays 48 dp away`() {
+        show { MoreScreen(MoreUi()) {} }
+        assertClearOfNumbers(requireNumbers = false)
+    }
+
+    @Test fun `F77_E4 Movement - any calorie, weight, protein or BMI text stays 48 dp away`() {
+        show { MovementAreaScreen(MovementSamples.week, {}, {}, {}) { _, _, _, _ -> } }
+        assertClearOfNumbers(requireNumbers = false)
+    }
+
+    // --- F77 G4 (T687): every tab's header bubble at HEADER 56 with the tab's companion in the 11:00 band ---
+
+    private fun assertHeader(kind: BubbleKind) {
+        val b = bubbles().single()
+        assertThat(b.config[BubbleKindKey]).isEqualTo(kind)
+        val px = with(compose.density) { 56.dp.toPx() }
+        assertThat(b.boundsInRoot.width).isWithin(1f).of(px)
+        assertThat(b.boundsInRoot.height).isWithin(1f).of(px)
+    }
+
+    @Test fun `F77_G4 Today at 11-00 - FOOD, 56 dp`() {
+        show(BubbleClock(at(11))) { TodayScreen(TodaySamples.lunchtime, {}) }
+        assertHeader(BubbleKind.FOOD)
+    }
+
+    @Test fun `F77_G4 Food at 11-00 - FOOD, 56 dp`() {
+        show(BubbleClock(at(11))) { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) }
+        assertHeader(BubbleKind.FOOD)
+    }
+
+    @Test fun `F77_G4 Progress at 11-00 - PROGRESS, 56 dp`() {
+        show(BubbleClock(at(11))) { ProgressScreen(ProgressSamples.sample, {}, {}) }
+        assertHeader(BubbleKind.PROGRESS)
+    }
+
+    @Test fun `F77_G4 More at 11-00 - SETTINGS, 56 dp`() {
+        show(BubbleClock(at(11))) { MoreScreen(MoreUi()) {} }
+        assertHeader(BubbleKind.SETTINGS)
     }
 
     // --- A-4: Today's header keeps every 1.9.3 control ---

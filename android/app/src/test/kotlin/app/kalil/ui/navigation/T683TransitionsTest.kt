@@ -179,7 +179,7 @@ class T683TransitionsTest {
     }
 
     @Test
-    fun `FR-V50 predictive back - halfway both show, the hero shrinks to the tile, cancel stays, release returns`() {
+    fun `F81_I2 FR-V50 predictive back - halfway both show, the hero shrinks to the tile, cancel stays, release returns`() {
         val frames = SpatialFrames(compose)
         frames.show(reduce = false) { App() }
         settle()
@@ -208,7 +208,7 @@ class T683TransitionsTest {
     }
 
     @Test
-    fun `SC-V3 reduce motion - tile to area, back and predictive back move nothing`() {
+    fun `F84_B1 SC-V3 reduce motion - tile to area, back and predictive back move nothing`() {
         val frames = SpatialFrames(compose)
         frames.show(reduce = true) { App() }
         frames.assertNoSpatialFrames { tile.performClick() }
@@ -300,7 +300,7 @@ class T683TransitionsTest {
     }
 
     @Test
-    fun `SC-V3 reduce motion - the full view fades in and out, nothing slides`() {
+    fun `F84_B1 SC-V3 reduce motion - the full view fades in and out, nothing slides`() {
         val frames = SpatialFrames(compose)
         frames.show(reduce = true) { App() }
         frames.assertNoSpatialFrames { nav.navigate(ChartFullDest("CALORIES", "WEEK")) }

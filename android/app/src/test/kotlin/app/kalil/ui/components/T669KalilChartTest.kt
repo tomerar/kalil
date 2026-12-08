@@ -238,10 +238,10 @@ class T669KalilChartTest {
     // ---- keyboard and TalkBack (FR-G06, A-31, SC-G2) ---------------------------------------------------------------
 
     @Test
-    fun `I1 keyboard in English - left is older and right newer, Home, End and Escape`() = keyboard(rtl = false)
+    fun `F81_I1 keyboard in English - left is older and right newer, Home, End and Escape`() = keyboard(rtl = false)
 
     @Test
-    fun `I1 keyboard in Hebrew - left is still older (the chart is LTR)`() = keyboard(rtl = true)
+    fun `F81_I1 keyboard in Hebrew - left is still older (the chart is LTR)`() = keyboard(rtl = true)
 
     private fun keyboard(rtl: Boolean) {
         run {
@@ -273,7 +273,7 @@ class T669KalilChartTest {
         compose.onNodeWithTag(CHART_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
 
     @Test
-    fun `SC-G2 TalkBack - a summary, and previous and next day actions`() {
+    fun `F81_I1 SC-G2 TalkBack - a summary, and previous and next day actions`() {
         show()
         val node = compose.onNodeWithTag(CHART_TAG).fetchSemanticsNode()
         val description = node.config[SemanticsProperties.ContentDescription].single()
@@ -290,7 +290,7 @@ class T669KalilChartTest {
     // ---- marks (SC-G3) ---------------------------------------------------------------------------------------------
 
     @Test
-    fun `SC-G3 no 0 bar for an unlogged day, FASTED is a 0 cap, over target is the same mark`() {
+    fun `F81_B1 SC-G3 no 0 bar for an unlogged day, FASTED is a 0 cap, over target is the same mark`() {
         val p = points()
         val marks = chartMarks(p, ChartTopic.CALORIES)
         assertThat(p[3].kind).isEqualTo(ChartDayKind.EMPTY)
@@ -304,7 +304,7 @@ class T669KalilChartTest {
     }
 
     @Test
-    fun `SC-G3 pixels - the over-target bar is the same colour as the others, the unlogged day has no bar`() {
+    fun `F81_B1 SC-G3 pixels - the over-target bar is the same colour as the others, the unlogged day has no bar`() {
         show(reduce = true)
         val img = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
         val n = 7
@@ -323,10 +323,10 @@ class T669KalilChartTest {
     }
 
     @Test
-    fun `B2 R-02 a falling weight draws a falling line in Hebrew`() = fallingLine(rtl = true)
+    fun `F81_B2 R-02 a falling weight draws a falling line in Hebrew`() = fallingLine(rtl = true)
 
     @Test
-    fun `B2 R-02 a falling weight draws a falling line in English`() = fallingLine(rtl = false)
+    fun `F81_B2 R-02 a falling weight draws a falling line in English`() = fallingLine(rtl = false)
 
     private fun fallingLine(rtl: Boolean) {
         val trend = (0L..29L).associate { today.minusDays(it) to 90.0 + it * 0.1 }

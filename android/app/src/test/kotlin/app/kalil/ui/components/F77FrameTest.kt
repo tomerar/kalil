@@ -232,6 +232,23 @@ class F77FrameTest {
         assertThat(fabX()).isLessThan(x("More"))
     }
 
+    /** T687 F77 G1: the tab route table is 1.9.3's — the same four routes, labels and order (D-87, FR-V10). */
+    @Test
+    fun `F77_G1 the tab routes are 1_9_3's - Today, Food, Progress, More, same routes and labels, in that order`() {
+        assertThat(TopLevelDestination.entries.map { it.route }).containsExactly(
+            app.kalil.ui.navigation.TodayRoute,
+            app.kalil.ui.navigation.FoodRoute,
+            app.kalil.ui.navigation.ProgressRoute,
+            app.kalil.ui.navigation.MoreRoute,
+        ).inOrder()
+        assertThat(TopLevelDestination.entries.map { it.label }).containsExactly(
+            app.kalil.R.string.nav_today,
+            app.kalil.R.string.nav_food,
+            app.kalil.R.string.nav_progress,
+            app.kalil.R.string.nav_more,
+        ).inOrder()
+    }
+
     @Test
     fun `F77_I1 a rotation keeps the plus sheet open`() {
         val restore = StateRestorationTester(compose)

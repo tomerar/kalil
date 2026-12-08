@@ -156,7 +156,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `SC-V2 F77 every area role pair reaches its contrast in all five themes, light and dark`() {
+    fun `SC-V2 F84_E3 every area role pair reaches its contrast in all five themes, light and dark`() {
         specs.forEach { spec ->
             val s = spec.colorScheme()
             // The real surfaces: the screen, the cards (white / #12221D in Kalil) and the card containers.
@@ -223,7 +223,7 @@ class ThemeQualityTest {
     }
 
     @Test
-    fun `SC-V2 the notification colours in colors xml equal the light area accents`() {
+    fun `SC-V2 F84_E3 the notification colours in colors xml equal the light area accents`() {
         val xml = File("src/main/res/values/colors.xml").readText()
 
         fun res(name: String): Color {

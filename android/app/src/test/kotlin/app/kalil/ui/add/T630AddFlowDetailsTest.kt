@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -233,6 +235,36 @@ class T630AddFlowDetailsTest {
         compose.waitForIdle()
         compose.onNodeWithTag(TRAY_SCAN_MORE_TAG).assertDoesNotExist()
         compose.onNodeWithText("Done").assertExists()
+    }
+
+    /** T687 F80 E3: long Hebrew/English names and 30 items at 200 % — the tray's line and „סרוק עוד“ stay reachable. */
+    @Test
+    fun `F80_E3 long names and 30 items at 200 percent - the tray line, Scan another and Done stay on screen`() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        try {
+            show(vm())
+            compose.waitUntilAtLeastOneExists(hasContentDescription("Scan a barcode"), 10_000)
+            val long = "Greek yogurt 5% with honey and granola · יוגורט יווני עם דבש וגרנולה"
+            repeat(29) { i -> stepLogs(FoodSource.LIBRARY, "$long $i") }
+            compose.waitUntilAtLeastOneExists(hasText("Lunch: 29 added", substring = true), 10_000)
+            scanIcon().tap()
+            stepLogs(FoodSource.BARCODE, "$long scanned")
+            compose.waitUntilAtLeastOneExists(hasText("Lunch: 30 added", substring = true), 10_000)
+            compose.waitUntilAtLeastOneExists(hasText("Scan another"), 10_000)
+            val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+            listOf(
+                compose.onNodeWithTag(TRAY_SCAN_MORE_TAG),
+                compose.onNodeWithText("Done"),
+                compose.onNode(hasText("Lunch: 30 added", substring = true)),
+            ).forEachIndexed { i, n ->
+                n.assertIsDisplayed()
+                val b = n.getUnclippedBoundsInRoot()
+                assertThat(b.bottom.value).isAtMost(with(compose.density) { root.bottom.toDp().value } + 1f)
+                if (i < 2) assertThat(b.height).isAtLeast(48.dp) // the two buttons; the line is words
+            }
+        } finally {
+            org.robolectric.RuntimeEnvironment.setFontScale(1f)
+        }
     }
 
     @Test

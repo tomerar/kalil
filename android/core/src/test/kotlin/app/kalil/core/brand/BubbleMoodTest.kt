@@ -94,7 +94,7 @@ class BubbleMoodTest {
      * calories under or over, gives the same mood.
      */
     @Test
-    fun `SC-V5 no value input - the rule's parameters and the events carry no numbers`() {
+    fun `F78_M1 SC-V5 no value input - the rule's parameters and the events carry no numbers`() {
         val of = BubbleMoods::class.java.declaredMethods.single { it.name == "of" }
         assertThat(of.parameterTypes.toList()).containsExactly(
             Int::class.javaPrimitiveType,

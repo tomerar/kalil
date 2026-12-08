@@ -119,7 +119,7 @@ class T670ChartFullTest {
     }
 
     @Test
-    fun `SC-G2 calories month - every row is its plotted day, newest first`() {
+    fun `F81_G3 SC-G2 calories month - every row is its plotted day, newest first`() {
         show(ChartTopic.CALORIES, ChartRange.MONTH)
         toTable()
         val points = fullPoints(ChartTopic.CALORIES, ChartRange.MONTH, data, weight)
@@ -133,7 +133,7 @@ class T670ChartFullTest {
     }
 
     @Test
-    fun `SC-G2 weight quarter - the trend, 31 rows then more days, and all rows after the tap`() {
+    fun `F81_G3 SC-G2 weight quarter - the trend, 31 rows then more days, and all rows after the tap`() {
         show(ChartTopic.WEIGHT, ChartRange.QUARTER)
         toTable()
         val points = fullPoints(ChartTopic.WEIGHT, ChartRange.QUARTER, data, weight)
@@ -157,16 +157,16 @@ class T670ChartFullTest {
     }
 
     @Test
-    fun `SC-G2 week - the table is the plot`() = tableIsPlot(ChartRange.WEEK)
+    fun `F81_G3 SC-G2 week - the table is the plot`() = tableIsPlot(ChartRange.WEEK)
 
     @Test
-    fun `SC-G2 quarter - one row per plotted week`() = tableIsPlot(ChartRange.QUARTER)
+    fun `F81_G3 SC-G2 quarter - one row per plotted week`() = tableIsPlot(ChartRange.QUARTER)
 
     @Test
-    fun `SC-G2 year - one row per plotted month`() = tableIsPlot(ChartRange.YEAR)
+    fun `F81_G3 SC-G2 year - one row per plotted month`() = tableIsPlot(ChartRange.YEAR)
 
     @Test
-    fun `week rows expand to their days, and a day opens Food on that day`() {
+    fun `F81_G4 week rows expand to their days, and a day opens Food on that day`() {
         show(ChartTopic.CALORIES, ChartRange.QUARTER)
         toTable()
         assertThat(rows()).hasSize(13)
@@ -187,7 +187,7 @@ class T670ChartFullTest {
     )
 
     @Test
-    fun `a water row opens Water on that day`() {
+    fun `F81_G4 a water row opens Water on that day`() {
         show(ChartTopic.WATER, ChartRange.WEEK, water)
         toTable()
         compose.onAllNodesWithTag(TABLE_ROW_TAG)[2].performClick()

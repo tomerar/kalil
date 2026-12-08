@@ -1,5 +1,7 @@
 package app.kalil.ui.food
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -114,6 +116,44 @@ class T673FoodTimelineTest {
         assertThat(compose.onNode(dinner).fetchSemanticsNode().config.contains(SemanticsActions.OnClick)).isFalse()
     }
 
+    private fun lunchOf(n: Int, prefix: String, day: String = TodaySamples.itemRows.day) = TodaySamples.itemRows.copy(
+        day = day,
+        meals = TodaySamples.itemRows.meals.map { m ->
+            if (m.slot != MealSlot.LUNCH) {
+                m
+            } else {
+                val items = (1..n).map { ItemUi("$prefix$it", "$prefix $it", 100, 2, 10, 3, grams = 50.0) }
+                m.copy(entries = listOf(m.entries.single().copy(items = items)))
+            }
+        },
+    )
+
+    /** T687 F79 E2: the case's „4 rows + עוד 8“ is amended by A-35 (Food shows every item row; no fold in Food). */
+    @Test
+    fun `F79_E2 A-35 12 items in one meal - all 12 rows in place, none folded away`() {
+        show(lunchOf(12, "Dish"))
+        (1..12).forEach { i ->
+            scrollTo(hasText("Dish $i"))
+            compose.onNodeWithText("Dish $i").assertExists()
+        }
+        compose.onAllNodesWithText("more", substring = true, ignoreCase = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `F79_I1 swiping days while the next day loads - the right day ends on screen, no stale rows`() {
+        var state by androidx.compose.runtime.mutableStateOf(lunchOf(2, "Oldday"))
+        compose.setContent { KalilTheme { FoodDayScreen(state) } }
+        scrollTo(hasText("Oldday 1"))
+        // The swipe: the next day starts loading (the old rows must go), then a second swipe lands before it arrives.
+        compose.runOnIdle { state = lunchOf(2, "Oldday").copy(day = "2026-12-09", loading = true, meals = emptyList()) }
+        compose.runOnIdle { state = lunchOf(2, "Newday", day = "2026-12-10").copy(loading = true, meals = emptyList()) }
+        compose.runOnIdle { state = lunchOf(2, "Newday", day = "2026-12-10") }
+        compose.waitForIdle()
+        scrollTo(hasText("Newday 1"))
+        compose.onNodeWithText("Newday 1").assertExists()
+        compose.onAllNodesWithText("Oldday", substring = true).assertCountEquals(0)
+    }
+
     @Test
     fun `A-35 every item row of a six-item meal is visible - no more fold in Food`() {
         val six = (1..6).map { ItemUi("x$it", "Food $it", 100, 2, 10, 3, grams = 50.0) }
@@ -145,7 +185,7 @@ class T673FoodTimelineTest {
     }
 
     @Test
-    fun `D-94 a closed day - no now card and no capture, the locked line stays`() {
+    fun `F79_M1 D-94 a closed day - no now card and no capture, the locked line stays`() {
         show(TodaySamples.lunchtime.copy(dayState = app.kalil.core.day.DayStateKind.COMPLETE))
         compose.onNodeWithTag(DAY_LOCKED_TAG).assertExists()
         compose.onAllNodesWithTag(NOW_CARD_TAG).assertCountEquals(0)

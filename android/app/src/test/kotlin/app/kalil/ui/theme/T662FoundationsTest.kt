@@ -76,7 +76,7 @@ class T662FoundationsTest {
     }
 
     @Test
-    fun `FR-V03 data never bounces - the value spring, ringFill and countUp never overshoot`() {
+    fun `F84_G2 FR-V03 data never bounces - the value spring, ringFill and countUp never overshoot`() {
         listOf<Pair<String, AnimationSpec<Float>>>(
             "value" to KalilMotion.value(),
             "ringFill" to KalilMotion.ringFill(reduced = false),
