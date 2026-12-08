@@ -61,6 +61,12 @@ data class ProgressUiState(
     val startKg: Double? = null,
     /** 014 T668: the logical today (the clock) — the charts end on it; null = the trend's last day. */
     val today: LocalDate? = null,
+    /** 015 FR-D20 (A-1): the pace over the 21 days ending today; null = no trend. */
+    val pace: app.kalil.core.trend.Pace? = null,
+    /** 015 FR-D22: the projected date, or why there is none. */
+    val goalDate: app.kalil.core.target.GoalDate = app.kalil.core.target.GoalDate.None,
+    /** 015 FR-D23 (A-4, A-52): faster than 1 % a week over this window and the one a week before; LOSS only. */
+    val paceTooFast: Boolean = false,
 )
 
 /** Progress (T071, US5 #2–#5): weigh-ins + trend, 7/30-day change, weekly targets with reasons. */
@@ -117,7 +123,7 @@ class ProgressViewModel
                 h,
                 d,
                 ->
-                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h).copy(today = LocalDate.parse(d))
+                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h, LocalDate.parse(d))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ProgressUiState())
 
         fun logWeight(kg: Double) = viewModelScope.launch { runCatching { weights.logToday(kg) } }
@@ -139,6 +145,8 @@ class ProgressViewModel
                 goalKg: Double?,
                 mode: Mode,
                 history: List<TargetHistoryEntity>,
+                /** The logical today; null (tests) = the trend's last day. */
+                today: LocalDate? = null,
             ): ProgressUiState {
                 val live = rows.filter { it.deletedAt == null }
                 val points = live.map { WeightPoint(LocalDate.parse(it.logicalDay), it.kg) }
@@ -172,7 +180,24 @@ class ProgressViewModel
                     mode = mode,
                     goalShare = app.kalil.core.target.GoalProgress.of(trend, goalKg, mode),
                     startKg = trend.firstOrNull { !it.interpolated && !it.outlier }?.weightKg,
-                )
+                    today = today,
+                ).withPace(trend, today ?: trend.lastOrNull()?.day, goalKg, mode)
             }
         }
     }
+
+/** 015 FR-D20…D23 (A-1): the pace, the projected date and the too-fast line, from the `TrendPoint`s on [end]. */
+private fun ProgressUiState.withPace(
+    trend: List<app.kalil.core.trend.TrendPoint>,
+    end: LocalDate?,
+    goalKg: Double?,
+    mode: Mode,
+): ProgressUiState {
+    if (end == null || trend.isEmpty()) return this
+    val pace = app.kalil.core.trend.WeightPace.of(trend, end)
+    return copy(
+        pace = pace,
+        goalDate = app.kalil.core.target.GoalDate.of(pace, trend.lastOrNull()?.trendKg, goalKg, mode, end),
+        paceTooFast = mode == Mode.LOSS && app.kalil.core.trend.WeightPace.tooFast(trend, end),
+    )
+}

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -328,7 +329,10 @@ private fun TopicChartCard(
                 onRangeChange = onRange,
                 onOpenFull = onOpenFull(),
             )
-            if (topic == ChartTopic.WEIGHT) NewLow(points, state)
+            if (topic == ChartTopic.WEIGHT) {
+                NewLow(points, state)
+                GoalDateLines(state)
+            }
         }
     }
 }
@@ -390,7 +394,7 @@ private fun LazyListScope.topicCards(topic: ChartTopic, c: TopicCards, a: TopicA
     c.patterns?.let { item(key = "patterns") { PatternsCard(it) } }
 }
 
-/** Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data. */
+/** Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data (015 G-17: one place). */
 @Composable
 private fun NewLow(points: List<ChartPoint>, full: ProgressUiState) {
     val trend = points.mapNotNull { it.trend }
@@ -499,34 +503,36 @@ private fun WeightChartContent(
         },
         lastTrend = remember(full, range) { full.lastTrend(range) },
     )
-    // Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data.
-    val trend = points.mapNotNull { it.trend }
-    if (trend.size > 1 && trend.last() <= full.trend.min()) {
-        Text(
-            stringResource(R.string.chart_new_low, kg(trend.last())),
-            style = MaterialTheme.typography.labelLarge,
-            color = KalilTheme.data.weightTrend,
-        )
-    }
+    NewLow(points, full)
 }
 
 @Composable
-private fun Summary(state: ProgressUiState) {
+internal fun Summary(state: ProgressUiState) {
     val tiles = listOf(
-        stringResource(R.string.progress_trend) to (state.latestTrendKg?.let { kg(it) } ?: "—"),
-        stringResource(R.string.progress_change_7) to (state.change7Kg?.let { signedKg(it) } ?: "—"),
+        Tile(stringResource(R.string.progress_trend), state.latestTrendKg?.let { kg(it) } ?: "—"),
+        Tile(stringResource(R.string.progress_change_7), state.change7Kg?.let { signedKg(it) } ?: "—"),
         // R-20: an empty tile says why, never a bare dash.
-        stringResource(R.string.progress_change_30) to
-            (state.change30Kg?.let { signedKg(it) } ?: stringResource(R.string.progress_needs_month)),
+        Tile(
+            stringResource(R.string.progress_change_30),
+            state.change30Kg?.let { signedKg(it) } ?: stringResource(R.string.progress_needs_month),
+        ),
+        paceTile(state.pace), // 015 FR-D21: the 4th tile, nothing lost (D-110)
     )
-    // T479 (F32 E1, P5): at large text three tiles side by side wrap to 4–5 lines; stacked, each stays short.
+    // T479 (F32 E1, P5): at large text tiles side by side wrap to 4–5 lines; stacked, each stays short. 015: 2 × 2.
     if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            tiles.forEach { (label, value) -> Stat(label, value, Modifier.fillMaxWidth()) }
+            tiles.forEach { Stat(it, Modifier.fillMaxWidth()) }
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            tiles.forEach { (label, value) -> Stat(label, value, Modifier.weight(1f)) }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            tiles.chunked(2).forEach { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                ) {
+                    row.forEach { Stat(it, Modifier.weight(1f).fillMaxHeight()) }
+                }
+            }
         }
     }
 }
@@ -586,11 +592,18 @@ private fun MoreRow(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Stat(label: String, value: String, modifier: Modifier) {
+private fun Stat(tile: Tile, modifier: Modifier) {
     Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
         Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleMedium)
+            Text(
+                tile.label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(tile.value, style = MaterialTheme.typography.titleMedium)
+            tile.detail?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

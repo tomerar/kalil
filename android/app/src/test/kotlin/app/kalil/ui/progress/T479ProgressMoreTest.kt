@@ -73,9 +73,11 @@ class T479ProgressMoreTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `F32_E1 at 100 percent the three cards sit side by side`() {
+    fun `F32_E1 015 FR-D21 at 100 percent the tiles sit two by two - trend and 7 days, then 30 days and pace`() {
         show()
-        assertThat(tileTops().distinct()).hasSize(1)
+        val (trend, week, month) = tileTops()
+        assertThat(week).isEqualTo(trend)
+        assertThat(month).isGreaterThan(trend)
     }
 
     @Test

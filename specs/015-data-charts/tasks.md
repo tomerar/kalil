@@ -82,7 +82,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - Goldens: full calories and full weight, landscape, he/en.
 
 ## Phase 4 — weight analysis
-- [ ] **T709 Pace and date on Progress › Weight** (FR-D21, D22, D23)
+- [x] **T709 Pace and date on Progress › Weight** (FR-D21, D22, D23)
   - The 4th tile „קצב“. The date line and the too-fast line inside the card, „איך חישבתי“ as a 48 dp text button (A-30).
   - The date line under the chart in all six `GoalDate` states.
   - The too-fast line.

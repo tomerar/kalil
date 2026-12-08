@@ -4060,3 +4060,13 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   Range, selection and `ChartWindow` are `rememberSaveable`. Tests: T708LandscapeTest — the row layout + plot ≥ 200 dp
   on the first screen; SC-D6: a state restore keeps 3 months, the zoom and the selected day. Goldens: chart_full_
   {calories,weight}_land (he/en) and chart_full_calories_zoomed_land; all others unchanged.
+- **T707 follow-up** (f6c1da4f): `ChartWindow.zoomed` / `PlotGeometry.slotAt` used `roundToInt` (F169 BUG-102 RR3
+  forbids it in ui/); now `Math.round`, and a NaN/zero/infinite pinch leaves the window as it was (new test).
+- **T709 pace and date on Progress › Weight** (FR-D20…D23, A-1, A-3, A-4, A-30, G-17): `ProgressViewModel.build` gets
+  today and computes `WeightPace.of` / `GoalDate.of` / `WeightPace.tooFast` (LOSS only) from the `TrendPoint`s; the
+  Summary is four tiles 2×2 (stacked at large font) with „קצב“ (signed U+2212 kg a week + the share, or what is still
+  needed); under the chart, inside the card, the date line for every `GoalDate` state and the too-fast line in the
+  weight `text` tone (`pace_fast` takes the 1 as an isolated argument — a bare „1%“ broke String.format). „הכי נמוך“
+  shows once (G-17). The „איך חישבתי“ button comes with its sheet in T711. Tests: T709PaceTest, PaceScreenshotTest
+  (progress_pace_*). On purpose: T479 F32_E1 (tiles 2×2), T675 (scrolls to the Calories topic), goldens
+  progress_{light,dark}_{he,en}_100pct (the 2×2 tiles).

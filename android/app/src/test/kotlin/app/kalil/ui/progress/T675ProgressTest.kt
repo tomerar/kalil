@@ -135,6 +135,8 @@ class T675ProgressTest {
         assertThat(opened).containsExactly("weigh")
         scrollTo("You're at your goal 🎉")
         scrollTo("imported weigh-ins", substring = true)
+        // 015 FR-D21 (on purpose): the 2 × 2 tiles make the list longer — back to the topic chips first.
+        compose.onNodeWithTag(PROGRESS_LIST_TAG).performScrollToNode(hasText("Calories"))
         topic("Calories")
         compose.waitForIdle()
         listOf("Weigh in", "You're at your goal 🎉").forEach { assertThat(present(it)).isFalse() }

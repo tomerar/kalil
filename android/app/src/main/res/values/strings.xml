@@ -23,6 +23,31 @@
     <string name="chart_band">Target range ±10%</string>
     <string name="chart_all">All</string>
     <string name="chart_zoom_cd">Zoomed in</string>
+    <!-- 015 FR-D21…D23: pace, the projected date, the too-fast line -->
+    <string name="pace_title">Pace</string>
+    <string name="pace_value">%1$s kg a week</string>
+    <string name="pace_pct">%1$s%% of your weight</string>
+    <plurals name="pace_needs_weighins">
+        <item quantity="one">one more weigh-in</item>
+        <item quantity="other">%d more weigh-ins</item>
+    </plurals>
+    <plurals name="pace_needs_days">
+        <item quantity="one">one more day</item>
+        <item quantity="other">%d more days</item>
+    </plurals>
+    <string name="goal_date_line">At this pace you\'ll reach %1$s around %2$s</string>
+    <string name="goal_date_far">At this pace it will take more than two years</string>
+    <string name="goal_date_not_down">The trend isn\'t going down right now, so there\'s no estimated date yet</string>
+    <plurals name="goal_date_needs_weighins">
+        <item quantity="one">An estimated date will appear after one more weigh-in</item>
+        <item quantity="other">An estimated date will appear after %d more weigh-ins</item>
+    </plurals>
+    <plurals name="goal_date_needs_days">
+        <item quantity="one">An estimated date will appear after one more day of weigh-ins</item>
+        <item quantity="other">An estimated date will appear after %d more days of weigh-ins</item>
+    </plurals>
+    <string name="goal_date_reached">You\'re at your goal</string>
+    <string name="pace_fast">You\'re losing more than %1$s%% a week. Eating a little more is fine, and it helps keep the result.</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->
