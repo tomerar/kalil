@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-160 T628 F68_G1 read the stored day before ✕ had written it — S4 (test harness) — status: verified
+Flow: F68 G1 (shape: interruption — the screen ahead of the disk)  ·  Build: 1.9.4 T687 (since 1.9.2)
+Steps: `T628SleepLineTest` „F68_G1 a 5_10 night …“ — T687 full run 3 (1 in 2895 failed).
+Expected: after ✕ the device-local file says the day.        Actual: „expected 2026-11-07, but was null“ (line 115):
+`HealthConnectSleep.dismiss` sets the hidden day in memory (the line goes at once), then writes the file on
+`Dispatchers.IO`; the test read the file as soon as the line was gone. This is the real T628 full-run flake that
+BUG-158 (the leaked scopes) did not explain. As built the app is right: the screen first, the one-line write after.
+Fix: the test waits (`eventually`, 10 s) for the stored day, then asserts it as before. Evidence: full run 3 red at
+line 115 → T628 green under load and in the two full runs after the fix.
 ### BUG-159 T627's privacy check read a random id as the night's 310 minutes — S4 (test harness) — status: verified
 Flow: F68 R2 / SC-W3 (shape: edge — random data)  ·  Build: 1.9.4 T687 (since 1.9.2)
 Steps: `T627SleepPrivacyTest` „F68_R2 SCW3_backup …“ — T687 full run 1 (1 in 2894 failed).
@@ -17,7 +26,7 @@ Flow: F68 (shape: interruption — teardown)  ·  Build: 1.9.4 T687 (since 1.9.2
 Steps: `T628SleepLineTest` in a full run (it failed once under full-run load in T683–T686, green alone).
 Expected: a test ends what it starts.        Actual: `sleep()` opened its DataStore on `GlobalScope` (never cancelled,
 one per test) and the `SleepLineViewModel`s (a tick waiting for 14:00) were left running into the rest of the fork —
-the leak shape of BUG-155/156. Not reproduced in 5 rounds under CPU load; closed on the shape, not a red run.
+the leak shape of BUG-155/156. Not reproduced in 5 rounds under CPU load; T628's own red run came later (BUG-160).
 Fix: a test-owned `CoroutineScope(IO + SupervisorJob())` cancelled in `@After`, the view models registered and stopped
 (`stopViewModels`) before the database closes. Evidence: T628 green in the T687 stress rounds and both full runs; no
 assertion changed.

@@ -112,6 +112,8 @@ class T628SleepLineTest {
         compose.onNodeWithText(EN).assertIsDisplayed()
         compose.onNodeWithContentDescription("Hide for today").performClick()
         compose.eventually { runCatching { compose.onNodeWithTag(SLEEP_LINE_TAG).assertDoesNotExist() }.isSuccess }
+        // BUG-160: ✕ hides the line in memory first, then writes the day on IO — the file can lag the screen.
+        compose.eventually { runBlocking { local.sleepLineHiddenOn() } == "2026-11-07" }
         assertThat(runBlocking { local.sleepLineHiddenOn() }).isEqualTo("2026-11-07")
         // I1: a new view model (rotation, a new home) keeps it hidden that day.
         assertThat(minutes(hc)).isNull()
