@@ -7,7 +7,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,11 +15,13 @@ import app.kalil.backup.BackupSeed
 import app.kalil.data.KalilDatabase
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.settings.SettingsStore
+import app.kalil.di.InMemoryPreferencesDataStore
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +34,8 @@ import javax.inject.Inject
  * 014 SC-V9 (FR-V51, T692; qa-flows F78 U1) in the real app: an existing user with data from before 1.9 sees „מה זז“;
  * „הראה לי“ walks the three steps (Today's Food part, the „אוכל“ nav item, the demo change bar) and ends. Before and
  * after, every Room table (the change journal included) holds exactly the same rows, and the settings DataStore — its
- * keys and its file — is unchanged. The one mark left is the card's own "seen" in `DeviceLocalStore` (1.9.0's).
+ * keys and every stored key (what its file holds; in memory in Hilt tests, BUG-205) — is unchanged. The one mark
+ * left is the card's own "seen" in `DeviceLocalStore` (1.9.0's).
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
@@ -48,6 +50,8 @@ class T692WalkWritesNothingAppTest {
     @Inject lateinit var db: KalilDatabase
 
     @Inject lateinit var local: DeviceLocalStore
+
+    @Inject lateinit var store: InMemoryPreferencesDataStore
 
     @get:Rule(order = 1)
     val existingUser = object : ExternalResource() {
@@ -103,8 +107,9 @@ class T692WalkWritesNothingAppTest {
         }
     }
 
-    private fun settingsFile() = ctx.preferencesDataStoreFile(SettingsStore.DATASTORE_NAME)
-        .takeIf { it.exists() }?.readBytes()?.contentToString()
+    // BUG-205: Hilt tests keep the settings in memory (no file to rename on Windows); every stored key — what the
+    // file held, byte for byte — is read from the store itself.
+    private fun settingsFile() = runBlocking { store.data.first().asMap() }
 
     private fun next() = compose.onNodeWithText(s(app.kalil.R.string.coach_next_tip)).performClick()
 
