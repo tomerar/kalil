@@ -75,7 +75,7 @@ data class ChartPoint(
     val kind: ChartDayKind,
     /** That day's own target; a bucket's = the average of its days' targets. */
     val target: Double?,
-    /** Days counted (LOGGED or FASTED) and the days the point covers (up to today). */
+    /** Days counted (LOGGED or FASTED) and the days the point covers that could count (before today, BUG-189). */
     val loggedDays: Int,
     val totalDays: Int,
     /** Protein: some entries had no protein (A-32) — the readout says so. */
@@ -170,7 +170,7 @@ object ChartSeries {
                 kind = if (counted.isEmpty()) ChartDayKind.EMPTY else ChartDayKind.LOGGED,
                 target = targets.averageOrNull(),
                 loggedDays = counted.size,
-                totalDays = group.size,
+                totalDays = group.count { it != today }, // BUG-189: today never counts in N, so never in M
                 partialData = counted.any { it.partialData },
                 days = points,
             )

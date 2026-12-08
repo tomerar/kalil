@@ -72,11 +72,11 @@ Flow: F82 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Water › ⤢ › a row → Back.
 Expected: Back returns to the full view.        Actual: Another Water screen on the stack (acceptance #16, H-5).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-189 A bucket's „N מתוך M“ counted today in M but never in N — S4 — status: open
+### BUG-189 A bucket's „N מתוך M“ counted today in M but never in N — S4 — status: verified
 Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: The current week's bucket.
 Expected: M and N count the same days.        Actual: M includes today, N leaves it out (acceptance #15, H-2).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `ChartSeries.bucketed` counts M (`totalDays`) over the bucket's days before today, as N (`loggedDays`) does (today is never counted). Evidence: ChartSeriesTest › BUG-189 a bucket's M counts the days N can - today is in neither red → green; goldens none.
 ### BUG-188 „1 ימים“ in a bucket readout — S4 — status: open
 Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A bucket with one logged day.

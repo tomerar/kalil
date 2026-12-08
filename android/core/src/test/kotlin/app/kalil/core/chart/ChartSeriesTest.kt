@@ -60,7 +60,8 @@ class ChartSeriesTest {
         assertThat(q.last().start).isEqualTo(today.minusDays(6))
         assertThat(q.first().start).isEqualTo(today.minusDays(90))
         q.zipWithNext().forEach { (a, b) -> assertThat(b.start).isEqualTo(a.end.plusDays(1)) }
-        assertThat(q.all { it.totalDays == 7 }).isTrue()
+        assertThat(q.dropLast(1).all { it.totalDays == 7 }).isTrue()
+        assertThat(q.last().totalDays).isEqualTo(6) // on purpose (BUG-189): today is not a day that can count
     }
 
     @Test
@@ -71,7 +72,7 @@ class ChartSeriesTest {
         assertThat(y.first().end).isEqualTo(LocalDate.of(2026, 1, 31))
         assertThat(y.last().start).isEqualTo(LocalDate.of(2026, 12, 1))
         assertThat(y.last().end).isEqualTo(today)
-        assertThat(y.last().totalDays).isEqualTo(9)
+        assertThat(y.last().totalDays).isEqualTo(8) // on purpose (BUG-189): 1-8 December, today (9th) left out
     }
 
     @Test
@@ -255,7 +256,7 @@ class ChartSeriesTest {
         assertThat(last.kind).isEqualTo(ChartDayKind.LOGGED)
         assertThat(last.value).isEqualTo(1000.0)
         assertThat(last.loggedDays).isEqualTo(2)
-        assertThat(last.totalDays).isEqualTo(7)
+        assertThat(last.totalDays).isEqualTo(6) // on purpose (BUG-189): today left out of M as of N
         val empty = ChartSeries.series(input, today, ChartRange.QUARTER).first()
         assertThat(empty.kind).isEqualTo(ChartDayKind.EMPTY)
         assertThat(empty.value).isNull()
@@ -449,7 +450,8 @@ class ChartSeriesTest {
         assertThat(f).hasSize(400)
         val y = ChartSeries.series(f, today, ChartRange.YEAR)
         assertThat(y).hasSize(12)
-        assertThat(y.sumOf { it.totalDays }).isEqualTo(ChartSeries.days(ChartRange.YEAR, today).size)
+        // on purpose (BUG-189): every day of the year but today, which never counts
+        assertThat(y.sumOf { it.totalDays }).isEqualTo(ChartSeries.days(ChartRange.YEAR, today).size - 1)
         val counted = ChartSeries.days(ChartRange.YEAR, today).count { d ->
             ChartSeries.kind(f[d], d, today) in setOf(ChartDayKind.LOGGED, ChartDayKind.FASTED)
         }
@@ -494,5 +496,17 @@ class ChartSeriesTest {
         assertThat(ChartSeries.firstWeek(three, today)).isTrue()
         // Days stored after today (planned) never start the history.
         assertThat(ChartSeries.firstWeek(mapOf(today.plusDays(3) to cal(totals(today.plusDays(3)))), today)).isTrue()
+    }
+
+    @Test
+    fun `BUG-189 a bucket's M counts the days N can - today is in neither`() {
+        val d = { n: Long -> today.minusDays(n) }
+        val input = (1L..6L).associate { d(it) to cal(totals(d(it))) } + mapOf(today to cal(totals(today)))
+        val q = ChartSeries.series(input, today, ChartRange.QUARTER)
+        assertThat(q.last().end).isEqualTo(today)
+        assertThat(q.last().loggedDays).isEqualTo(6)
+        assertThat(q.last().totalDays).isEqualTo(6) // „6 מתוך 6“, never „6 מתוך 7“ with today left out of N
+        assertThat(q.first().totalDays).isEqualTo(7) // a bucket without today keeps all its days
+        assertThat(ChartSeries.series(input, today, ChartRange.YEAR).last().totalDays).isEqualTo(today.dayOfMonth - 1)
     }
 }
