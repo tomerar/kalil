@@ -76,7 +76,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - Zoomed: drag pans day by day with a tick, long-press scrubs, double-tap resets, the „הכל“ chip; never past today.
   - The axis refits to the visible window; labels refit; haptics at the limits.
   - **UI tests:** gestures in he and en; R-02 (initial scroll at the end); a range change resets the zoom.
-- [ ] **T708 Landscape full view and saved state** (FR-D11, SC-D6)
+- [x] **T708 Landscape full view and saved state** (FR-D11, SC-D6)
   - The landscape layout.
   - Rotation keeps the topic, range, selection and zoom (UI test).
   - Goldens: full calories and full weight, landscape, he/en.

@@ -198,6 +198,8 @@ fun KalilChart(
     /** 015 FR-D10 (A-22): the full view's zoom window, null = fit; zoom is on only with [onWindowChange]. */
     window: ChartWindow? = null,
     onWindowChange: ((ChartWindow?) -> Unit)? = null,
+    /** 015 FR-D11: the landscape full view — the readout and the range chips share one row. */
+    wide: Boolean = false,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -215,17 +217,8 @@ fun KalilChart(
     val minCount = ChartWindow.minCount(daily = points.all { it.start == it.end })
     val zoomable = onWindowChange != null && range != ChartRange.WEEK && points.size > minCount
     val zoom = window?.clampedTo(points.size)?.takeIf { zoomable && !it.isFit(points.size) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            val bandLine = !fullView && topic == ChartTopic.CALORIES && goal != null
-            ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, bandLine, Modifier.weight(1f))
-            if (onOpenFull != null) {
-                FilledTonalIconButton(onClick = onOpenFull, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Rounded.OpenInFull, contentDescription = stringResource(R.string.chart_full_open))
-                }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val rangeControls: @Composable (Modifier) -> Unit = { m ->
+        Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) { RangeRow(range, onRangeChange) }
             // FR-D10: „הכל“ at the end of the range row while zoomed.
             if (zoom != null && onWindowChange != null) {
@@ -236,6 +229,22 @@ fun KalilChart(
                 )
             }
         }
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 0.dp),
+        ) {
+            val bandLine = !fullView && topic == ChartTopic.CALORIES && goal != null
+            ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, bandLine, Modifier.weight(1f))
+            if (wide) rangeControls(Modifier.weight(1f))
+            if (onOpenFull != null) {
+                FilledTonalIconButton(onClick = onOpenFull, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Rounded.OpenInFull, contentDescription = stringResource(R.string.chart_full_open))
+                }
+            }
+        }
+        if (!wide) rangeControls(Modifier)
         if (points.any { it.plotted(topic) != null || it.kind == ChartDayKind.FASTED }) {
             val interaction = remember { MutableInteractionSource() }
             val focused by interaction.collectIsFocusedAsState()

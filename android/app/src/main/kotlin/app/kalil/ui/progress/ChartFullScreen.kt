@@ -1,9 +1,11 @@
 package app.kalil.ui.progress
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -151,6 +155,7 @@ fun ChartFullScreen(
     onDeleteWeighIn: (String) -> Unit = {},
 ) {
     var range by rememberSaveable { mutableStateOf(initialRange) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // 015 FR-D10, FR-D11 (A-22): the zoom window — kept through rotation and process death; a new range resets it.
     var window by rememberSaveable(range, stateSaver = ChartWindow.Saver) { mutableStateOf<ChartWindow?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -177,6 +182,8 @@ fun ChartFullScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(topicLabelRes(topic))) },
+                // 015 FR-D11: the compact bar in landscape.
+                expandedHeight = if (landscape) COMPACT_BAR else TopAppBarDefaults.TopAppBarExpandedHeight,
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
@@ -185,38 +192,50 @@ fun ChartFullScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
-            state = list,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding(),
-                bottom = 32.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize().testTag(FULL_TAG),
-        ) {
-            item(key = "chart") {
-                KalilChart(
-                    topic,
-                    range,
-                    points,
-                    goal,
-                    firstWeek = firstWeek,
-                    onRangeChange = { range = it },
-                    plotHeight = FULL_PLOT,
-                    lastTrend = weight.lastTrend(range).takeIf { topic == ChartTopic.WEIGHT },
-                    fullView = true,
-                    window = window,
-                    onWindowChange = { window = it },
-                )
+        BoxWithConstraints {
+            // 015 FR-D01, FR-D11: in landscape the plot takes the height left after the bar and the readout row,
+            // at least 200 dp. shortcut: the readout row counts as its 72 dp minimum × the font scale; measure it if
+            // it ever grows.
+            val plotHeight = if (landscape) {
+                val row = READOUT_ROW * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                (maxHeight - padding.calculateTopPadding() - row - LANDSCAPE_CHROME).coerceAtLeast(MIN_LANDSCAPE_PLOT)
+            } else {
+                FULL_PLOT
             }
-            item(key = "tiles") { SummaryTiles(topic, points, firstWeek) }
-            if (topic == ChartTopic.CALORIES) {
-                item(key = "split") { SplitCard(macroSplit(points, data)) }
-                howTarget(weight, actions.onHowCalculated)
+            LazyColumn(
+                state = list,
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = padding.calculateTopPadding(),
+                    bottom = 32.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize().testTag(FULL_TAG),
+            ) {
+                item(key = "chart") {
+                    KalilChart(
+                        topic,
+                        range,
+                        points,
+                        goal,
+                        firstWeek = firstWeek,
+                        onRangeChange = { range = it },
+                        plotHeight = plotHeight,
+                        lastTrend = weight.lastTrend(range).takeIf { topic == ChartTopic.WEIGHT },
+                        fullView = true,
+                        window = window,
+                        onWindowChange = { window = it },
+                        wide = landscape,
+                    )
+                }
+                item(key = "tiles") { SummaryTiles(topic, points, firstWeek) }
+                if (topic == ChartTopic.CALORIES) {
+                    item(key = "split") { SplitCard(macroSplit(points, data)) }
+                    howTarget(weight, actions.onHowCalculated)
+                }
+                table(topic, range, points, goal) { p -> rowTap(topic, p, weighIns, actions) { editingId = it } }
             }
-            table(topic, range, points, goal) { p -> rowTap(topic, p, weighIns, actions) { editingId = it } }
         }
     }
     editingId?.let { id -> weighIns.firstOrNull { it.id == id } }?.let { row ->
@@ -536,6 +555,12 @@ private const val TABLE_ROWS = 31
 private const val LIGHT_FILL = 0.6f
 private val ON_LIGHT_FILL = Color(0xFF1B1B1B)
 private val FULL_PLOT = 300.dp
+
+/** 015 FR-D11: the compact landscape bar; the readout row's minimum; under it, the gap, label band and margin. */
+private val COMPACT_BAR = 56.dp
+private val READOUT_ROW = 72.dp
+private val LANDSCAPE_CHROME = 48.dp
+private val MIN_LANDSCAPE_PLOT = 200.dp
 
 /** 015 A-14: scrolls to the item with [key], wherever the items above it put it. */
 internal suspend fun LazyListState.scrollToKey(key: Any) {

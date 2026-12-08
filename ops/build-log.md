@@ -4054,3 +4054,9 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   Tests: T707ZoomTest (8: pinch/R-02/A-40 summary, pan direction en + he, vertical vs long-press scrub, tap/clear and
   one model build per pan, „All“/action/range reset, WEEK no zoom, TABLE landing), T707ChartWindowTest (7); all goldens
   unchanged.
+- **T708 landscape and saved state** (FR-D01, FR-D11, SC-D6, F86 I1/R1): in landscape the full view's app bar is 56 dp,
+  the readout and the range chips (+ „הכל“) share one row (`KalilChart(wide = true)`), and the plot takes the viewport
+  height left after the bar and the readout row, at least 200 dp (shortcut: the row is taken as 72 dp × font scale).
+  Range, selection and `ChartWindow` are `rememberSaveable`. Tests: T708LandscapeTest — the row layout + plot ≥ 200 dp
+  on the first screen; SC-D6: a state restore keeps 3 months, the zoom and the selected day. Goldens: chart_full_
+  {calories,weight}_land (he/en) and chart_full_calories_zoomed_land; all others unchanged.

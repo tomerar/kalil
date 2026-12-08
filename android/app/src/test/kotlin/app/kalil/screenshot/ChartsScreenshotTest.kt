@@ -71,6 +71,15 @@ class ChartsScreenshotTest {
     @Test
     fun fullWeight() = captureMatrix("chart_full_weight", MATRIX) { full(ChartTopic.WEIGHT) }
 
+    /** 015 T708 (FR-D11): the landscape full view — readout and range chips in one row, the plot fills the rest. */
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun fullLandscape() {
+        val light = MATRIX.filter { !it.dark && it.fontScale == 1f }
+        captureMatrix("chart_full_calories_land", light) { full(ChartTopic.CALORIES) }
+        captureMatrix("chart_full_weight_land", light) { full(ChartTopic.WEIGHT) }
+    }
+
     @androidx.compose.runtime.Composable
     private fun full(topic: ChartTopic) {
         val days = (0 until 200).reversed()
