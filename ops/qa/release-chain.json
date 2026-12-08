@@ -290,7 +290,8 @@
  {
   "release": "1.9.4",
   "task": "T691",
-  "status": "todo"
+  "status": "done",
+  "evidence": "FastingDest + FastDial; T691 tests 23; 12 new goldens; 391115ae"
  },
  {
   "release": "1.9.4",
