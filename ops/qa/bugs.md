@@ -2,6 +2,15 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-204 T462 R3-06 failed once on the full Windows run (test harness) — S4 — status: verified
+Flow: F28 (shape: interruption)  ·  Build: 1.9.5 gate run 3 (2026-12-08)
+Steps: the full :app run; R3-06 holds the first safety-copy list, a delete starts a second one.
+Expected: the older refresh is cancelled.        Actual: `expected to be true` at the cancelled check, 1 of 2974.
+Cause: the cancel reaches the held list on Dispatchers.IO (`safetyCopies` runs `withContext(IO)`); `waitForIdle` waits
+for Main only, so the flag could still be unset. The app code is right (the job is cancelled before the newer launch).
+Fix: the test waits for the flag (`eventually`, 10 s, then fails) while the newer list is still held, so it still proves
+the older refresh cannot land after the newer one. Evidence: T462RestoreListTest › R3-06 green in the gate runs after it.
+
 ### BUG-203 At 200 % in Hebrew the weight readout split a number from its unit — S4 — status: verified
 Flow: F81 (shape: edge — 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Weight area at 200 %, he.
@@ -140,16 +149,16 @@ Flow: F70 (shape: recovery)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A damaged database → „התחל מחדש“ → onboarding → the next due push.
 Expected: No push until he links the data repo again.        Actual: A near-empty `snapshot/latest.json` over the good one (acceptance #3, BH-1).
 Fix: `CorruptRecovery.startOver()` unadopts the data repo (`DeviceLocalStore.unadoptAll()`; repo and key kept) and clears the push cursors, so the next push asks Restore/Replace (SM-D-05) instead of writing. Evidence: F70CorruptDatabaseTest › BUG-177 start over unadopts the data repo - the empty phone never pushes over GitHub's snapshot red → green.
-### BUG-176 „אחרי שבוע אראה ממוצע“ with a month of history — S2 — status: open
+### BUG-176 „אחרי שבוע אראה ממוצע“ with a month of history — S2 — status: verified
 Flow: F81 / FR-G02 (shape: edge — a gap in the last 7 days)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A month of history, 2.12 unlogged → Progress › Calories (or Steps, Protein) › week.
 Expected: The week's average.        Actual: The first-week line and „—“; the opposite on 3 months/year: a 3-day-old install gets an average (acceptance #2, H-1).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-175 The „+“ off Today/Food used the day Today/Food was showing, not today — S2 — status: open
+Fix: `ChartSeries.firstWeek(days, today)` reads the stored history (the first day with data up to today), not the range's points; `KalilChart` takes `firstWeek` from every caller (`fullFirstWeek` in Progress / the full view, the area screens). Evidence: ChartSeriesTest „BUG-176 …“ (gap at today−6, 3 days on a year, planned days) and T675ProgressTest „BUG-176 …“ green; the two FR-V41 tests moved to the new signature on purpose.
+### BUG-175 The „+“ off Today/Food used the day Today/Food was showing, not today — S2 — status: verified
 Flow: F77 / A-18 (shape: mixed — another day selected)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Today on 7.12 → Progress › „+“ › „בא לי לנשנש“.
 Expected: „נשארו“ = today's 1,370; snack ideas, the break-fast check, the D-94 ask and Fasting's lifted flag read today.        Actual: „נשארו 965 קק״ל היום“ (7.12's figure); the closed-today ask skipped when another day is shown (acceptance #1, H-3).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: the activity-scoped `TodayViewModel` behind the frame's „+“ (Progress, More), the Fasting area and Add's snap-later is made by one helper `frameTodayViewModel()` and pinned to today (`TodayViewModel.pinToToday`: the shown day ignores `SelectedDay`); Today and Food keep the day they show. Evidence: BUG175FrameTodayTest „BUG-175 F77_G3 …“ red (timed out on 6.11) → green.
 ### BUG-174 The weight chart could not be read with sparse weigh-ins and a 3 kg jump — S2 — status: verified
 Flow: F81 / FR-G02, FR-G04 (shape: edge — sparse weigh-ins, an unconfirmed jump)  ·  Build: 1.9.3 (owner screenshots 2026-12-08, acceptance O-2), checked on 1.9.4
 Steps: Weigh-ins 117.0 (8.11), 120.0 (5.12, from the scale — 3 kg off the trend, so waiting for his OK) and 117.5 (8.12 = today) → Weight / Progress chart, week and month.
