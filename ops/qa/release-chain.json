@@ -308,7 +308,8 @@
  {
   "release": "1.9.4",
   "task": "T679",
-  "status": "todo"
+  "status": "done",
+  "evidence": "KalilSheet on all 22 sheets, close-day ticks/All logged/Day closed hold, T679SheetsTest 7; verify 2770 green after goldens; lint green"
  },
  {
   "release": "1.9.4",

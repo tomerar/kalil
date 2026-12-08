@@ -2078,3 +2078,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     copy.md has only „היום ב-%s“; a backup from 22:00 yesterday is neither stale nor "today", so the row shows the
     phone's short date and time („6.11.26, 22:00“). (a) As built. (b) A new „אתמול ב-%s“ string. — status: assumed (a),
     to confirm.
+47. **Close-day ✓ rows show the meal's name only (T679, ux §11).** The mockup's „נשנוש • כרגיל“ second word has no
+    stored source for logged meals; a meal answered „לא אכלתי“ reads „נשנוש · לא אכלת“ (existing strings). The sheet's
+    button in Hebrew now reads „לסגור את היום“ (copy.md `close_button`, D8-08 same words as its heading) on the existing
+    key `close_day_close`; „היום נסגר ✓“ is the new `close_done`. (a) As built. (b) Size words on the ✓ rows (needs a
+    reading of the entry's size). — status: assumed (a), to confirm.

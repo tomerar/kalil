@@ -173,7 +173,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
 - [x] **T678 More** (Amendments A-1, A-8, A-25) (FR-V24; ux-flows §10).
   - The 3×2 tiles, the list with „צומות קודמים“, and the backup row: `backupBroken` (`BackupAge.stale` or a failed backup) → the `BackupBanner` style, the same rule as Today.
   - The medication tile only with the module on, with no bubble.
-- [ ] **T679 Sheets: close day + weigh-in + others** (FR-V30, V32; ux-flows §11).
+- [x] **T679 Sheets: close day + weigh-in + others** (FR-V30, V32; ux-flows §11).
   - Every existing sheet gets the 32 corner, the handle and the scrim.
   - Close day: the tick draw and the MEDIUM 72 bubble (only when everything is logged and no medication line shows); every 008 option and „בטל“ kept; no total.
 - [ ] **T680 Empty and first-time states** (Amendments A-16, A-24) (FR-V41; ux-flows §12).
