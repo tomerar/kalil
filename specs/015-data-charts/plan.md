@@ -11,7 +11,8 @@
 
 ## 1. Library: Vico 3.3.1 → 3.4.0 (T701)
 - **The change:** `android/gradle/libs.versions.toml`, `vico = "3.4.0"` (the `compose-m3` artifact; nothing else changes).
-- **First, check the release notes for 3.3.x → 3.4.0:**
+- **Already checked (design review 2026-12-08, A-25):** 3.4.0 has no breaking changes; minSdk 24; `columnCollectionSpacing` → `groupSpacing` and `mergeMode` deprecated (unused here); number formatting of `CartesianValueFormatter.decimal` and the default `HorizontalLine`/`HorizontalBox` labels changed. 015 no longer needs Vico zoom, scroll or animation APIs (A-22, A-23).
+- **Still check, against the code:**
   - renamed or deprecated APIs used in `KalilChart.kt` (`rememberShowOnPress`, `CartesianMarkerVisibilityListener`, `HorizontalAxis.ItemPlacer.aligned`, `CartesianLayerRangeProvider.fixed`, `persistentMarkers`, `ColumnProvider`);
   - the animation API for FR-D07;
   - the zoom and scroll state API for FR-D10.
@@ -36,15 +37,16 @@
 - **Grid:**
   - `grid` → `Fill(outlineVariant.copy(alpha = 0.5f))`.
   - The time-axis line gets its own `rememberLineComponent` at full `outlineVariant`; today it reuses `grid` (~364), A-17.
-- **Gridline near the goal:** Vico has no per-guideline filter. Use a custom `VerticalAxis.ItemPlacer` that wraps `step(...)` and drops a tick's guideline when `|tickY − goalY|` < 8 dp in pixels.
-  - The label stays; only the guideline goes. Do it with `getLineValues` versus `getLabelValues`; 3.x separates them. Check the 3.4.0 signature.
-  - **Fallback:** draw the guidelines yourself in the `Decoration` and set the axis `guideline = null`.
+- **Gridline near the goal (A-25, verified in 3.3.1 and 3.4.0):** wrap the `step(...)` placer (`object : VerticalAxis.ItemPlacer by base`) and override `getLineValues(context, axisHeight, maxLabelHeight, position)` = the label values minus any whose pixel distance to the goal is < 8 dp (y → px from `context.ranges.getYRange(position)` and `context.layerBounds`, as `HorizontalBox` does). Its default returns `null` (= the label values).
+  - The label stays; only the guideline goes. No fallback is needed.
 - **Ticks:** the full view passes `maxTicks = 5` into `chartTicks(...)` → `ChartSeries.ticks(...)` (the parameter exists, ~264).
 - **Unit (FR-D03):** `VerticalAxis.rememberEnd(title = unit, titleComponent = label in 12 sp muted)`.
-  - If the title is drawn rotated in 3.4.0, draw the unit as a `Decoration` text at the top-end corner instead.
+  - With `titlePosition = BaseAxis.TitlePosition.End` (A-25, exists in 3.3.1 and 3.4.0) the title is drawn upright, centred on the axis line, above the plot. Check 200 % font and he/en in the goldens; no fallback.
   - Add `unit_steps` and `unit_times` (copy.md).
-- **Band (FR-D04):** `HorizontalBox(y = { 0.9 * goal..1.1 * goal }, box = rememberShapeComponent(Fill(area.food.container.copy(alpha = 0.6f))))`.
-  - It is added to `decorations` **before** the goal line.
+- **Band (FR-D04, A-24):** a small `BandDecoration(y = { 0.9 * goal..1.1 * goal }, box = rememberShapeComponent(Fill(area.food.container.copy(alpha = 0.6f))))` that overrides **`drawUnderLayers`**, with the y-to-pixel math of Vico's `HorizontalBox`. Not `HorizontalBox` itself: it draws in `drawOverLayers` and would tint the bars.
+  - Vico draws decoration underlays before the guidelines and the layers (`CartesianChart.draw`), so the band sits behind both.
+- **Energy line (FR-D31, A-26):** two `LineStroke.Dashed` lines on the same series: a 5.5 dp one in the card colour, then the 1.5 dp one in the food text tone (dash 4 dp, gap 4 dp), so it reads where it crosses a bar.
+- **Legend (A-28):** the full view's CALORIES plot gets a legend row under it (goal · band · estimated burn); plain Compose, not Vico's legend.
   - CALORIES only.
 - **Crosshair (FR-D05):** the existing `PlotMarks.crosshairMarker` (~595-600) is drawn for every topic (`persistentMarkers` at the selected index). Today that is WEIGHT only (~479-488).
 
@@ -56,17 +58,16 @@
 
 ### 2.4 Animation (FR-D07, T703)
 - **Today:** `buildModel(points, topic, grow, axisMin, range)` (~632-682) multiplies the values by `grow`, and is re-run per frame (~470).
-- **015:**
-  - Build the model **once** with the real values: `remember(points, topic, ticks, range)`.
-  - The grow uses `rememberCartesianChart(..., animationSpec = …)` and the model's own transition from an empty model (all values at `axisMin`) to the real one, in 3.4.0.
-  - The stagger (`stagger()`, ~685-691) is applied by a `drawingModelInterpolator` that delays each column by its index (`STAGGER_SHARE`).
-  - **If 3.4.0 has no per-entry interpolator:** keep the stagger off the data path. Clip-reveal the plot from left to right with a `drawWithContent` clip whose width animates; that was 014 A-12, deferred as #61.
+- **015 (A-23, measure first):**
+  - Vico's difference animation (`animationSpec`, `animateIn`) exists only on `CartesianChartHost(modelProducer = …)`. Kalil uses the `model = …` overload, which has none, so there is no "Vico's own grow" to switch to. Don't move to `CartesianChartModelProducer`: its model is asynchronous and would break the synchronous table-equals-plot tests.
+  - The per-frame rebuild happens only in the ~300 ms grow (open, or a range change). A scrub, a selection or a pan never changes `grow`.
+  - T700 records janky frames during the grow of weight YEAR and the calories full view. **Under 5 %:** keep the 1.9.4 grow as it is. **5 % or more:** the clip reveal (014 A-12, deferred #61: a `drawWithContent` clip whose width animates left → right, model built once), logged as a look deviation.
 - **Must hold:**
   - FR-G08;
   - BUG-162 (a saved value moves its own bar only, no re-grow);
   - reduce motion = the end state at once.
   - Existing tests: T669 (367 reduce motion, 385 BUG-162, 431 stagger).
-- **New test:** a counter on `buildModel` calls stays 1 across a 300 ms grow (SC-D5).
+- **New test (SC-D5 as amended):** a counter on `buildModel`: a scrub across 30 days, a selection and a pan by one day each rebuild the model at most once; none rebuilds it per frame.
 
 ### 2.5 Selection model shared by the pair (FR-D33)
 - **Today:** `KalilChart` holds `selected` in `rememberSaveable` (~178-188).
@@ -79,23 +80,23 @@
 ## 3. Full view (APP `ui/progress/ChartFullScreen.kt`, `ChartFullViewModel.kt`)
 
 ### 3.1 Zoom, pan and landscape (FR-D10…D13, T707, T708)
-- **Turning it on:** `rememberVicoZoomState(zoomEnabled = fullView, initialZoom = Zoom.Content, minZoom = Zoom.Content, maxZoom = Zoom.x(maxScale))` and `rememberVicoScrollState(scrollEnabled = fullView, initialScroll = Scroll.Absolute.End)`.
-  - `maxScale` = `n / 7` for daily ranges and `n / 4` for bucketed ones.
-  - The card passes `fullView = false`, so it stays as 1.9.4.
-- **Gestures:**
-  - **At "fit"** (zoom == content): `scrollEnabled` is effectively nothing to scroll, and `ScrubController` works as today.
-  - **When zoomed:** `ScrubController` stops taking sideways drags; Vico's scroll takes them. A long-press (`detectDragGesturesAfterLongPress`) starts a scrub. The tap is unchanged.
-  - **Double-tap** = reset to `Zoom.Content`, then scroll to the end.
-- **The axis follows the visible window:**
-  - Read the visible x range from the scroll state (`scrollState.value`, `zoomState.value`) and the layer's x step.
-  - Compute `ChartSeries.ticks` over the visible points' min and max (weight), or `0…max(visible bars, 1.1 × goal on CALORIES, visible energy max)` (bars, A-6). Feed it to `CartesianLayerRangeProvider`.
-  - Recompute only when the visible window changes by a whole day (`derivedStateOf`), not every frame.
-- **The „הכל“ chip:** shown when `zoom > content`; tapping it does the same as double-tap.
+**A data window, not Vico's zoom (A-22; owner: day after day, with a tick).** Vico's scroll and zoom stay off, as in 1.9.4 (`rememberVicoScrollState(scrollEnabled = false)`, `rememberVicoZoomState(zoomEnabled = false, …)`). Why not Vico's: `scrollEnabled` lives on `VicoScrollState`, zoom needs scroll, and the state keeps the context of the last host that drew it, so one state can't drive the pair with the lower host disabled; and the visible days would be pixel math every frame.
+- **The state:** `data class ChartWindow(val end: Int, val count: Int)`, indices into the **full** series, in `rememberSaveable` (a `listSaver` of two Ints), keyed by `range`. Fit = `ChartWindow(last, n)`. A range change resets to fit.
+  - `KalilChart` takes the full `points` plus `window` (default = fit, so every card is unchanged). It slices internally; the `selected` key stays on the full series, so a pan never clears the selection (BUG-168 rule unchanged).
+  - `minCount` = 7 for daily ranges, 4 for bucketed ones; WEEK has `n = 7`, so no zoom (A-7).
+- **Gestures (full view only, `fullView = true`):** one `pointerInput` on the plot `Box`, in `PointerEventPass.Initial`:
+  - **Two pointers:** pinch. `count = (count / zoomFactor).roundToInt().coerceIn(minCount, n)`, keeping the day under the centroid under the centroid (adjust `end`, clamp to `last`). The pointer changes are consumed, so the scrub never sees them.
+  - **At fit:** nothing else is intercepted. `ScrubController` works as 1.9.4.
+  - **Zoomed, one finger sideways:** pan. Each `slotWidth` of travel moves `end` by one (left = older, in both languages, the plot is LTR), clamped to `count − 1 … last`, with one `SEGMENT_FREQUENT_TICK` per day. `ScrubController` gets a `panning` flag and refuses the move. A vertical drag is left to the page.
+  - **Zoomed, long-press then drag:** scrub (`ScrubController` as today, `panning = false`).
+  - **Double-tap (zoomed only, A-7):** back to fit.
+- **The axis follows the window:** the slice feeds `chartTicks` (weight: the visible min/max, A-32; bars: `0…max(visible bars, 1.1 × goal on CALORIES, visible energy max)`, A-6), the `CartesianLayerRangeProvider`, `dailyLabelIndices` / the measured placer (FR-D13, at least 3 labels, A-32), the goal line, the band, the energy line and the table rows. One rebuild per day moved, never per frame.
+- **The „הכל“ chip:** shown when `count < n`; tapping it = double-tap. TalkBack: the custom action „הכל“ (A-8).
 - **Landscape:**
   - `ChartFullScreen` reads `LocalConfiguration.current.orientation`.
   - In landscape, the first `LazyColumn` item is a `Row(readout, range chips)` instead of the stacked pair.
   - The plot height comes from `BoxWithConstraints` over the viewport (the `LazyColumn` item gets `Modifier.fillParentMaxHeight()` minus the row).
-- **Saved state:** `range`, `selected` and the zoom window (first visible day and zoom factor) go in `rememberSaveable`.
+- **Saved state:** `range`, `selected` and the `ChartWindow` go in `rememberSaveable`, so rotation and process death keep the zoom (F86 R1).
 
 ### 3.2 Tiles (FR-D21, D25, D30, D32; T709, T711, T713)
 - **`SummaryTiles` (~259-314):** it becomes a `LazyVerticalGrid`-free 2-column flow. It is the same `Row`/`Column` code as now, with 6 slots instead of 4. At 150 % font it is one column.
@@ -118,7 +119,8 @@
   - two `CartesianChartHost`s, the top one with `HorizontalAxis` labels off;
   - the same `rangeProvider` x span;
   - one `ChartSelection`;
-  - the lower host has scroll and zoom disabled; its gestures go to the top host's zoom and scroll state, which both read (A-9).
+  - one `ChartWindow` (§3.1) for both: each host renders the same slice, and the pinch/pan `pointerInput` wraps both plots, so a gesture on either moves both (A-22 supersedes A-9);
+  - no range chips of its own (A-31).
   - calories come from a second `ChartFullViewModel` (`hiltViewModel(key = "pair")`, shown with CALORIES) in both full views (A-10).
 - **Readout:** `pairReadout(...)` in the `readoutText` style, with strings in copy.md.
 - **Where it goes:**
@@ -131,7 +133,7 @@
 ### 4.1 `core/trend/WeightPace.kt` (T704)
 ```kotlin
 sealed interface Pace {
-    data class Known(val kgPerWeek: Double, val percentPerWeek: Double, val trendNow: Double) : Pace
+    data class Known(val kgPerWeek: Double, val percentPerWeek: Double, val trendNow: Double, val lastWeighIn: LocalDate) : Pace  // A-29
     data class NotEnough(val weighInsNeeded: Int, val daysNeeded: Int) : Pace
 }
 object WeightPace {
@@ -157,6 +159,7 @@ sealed interface GoalDate {
         const val MOVING_KG = 0.1; const val FAR_WEEKS = 104
         fun of(pace: Pace, trendNow: Double?, goalKg: Double?, mode: Mode, today: LocalDate): GoalDate
         fun snap(day: LocalDate): LocalDate = day.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+        // A-29: day = snap(pace.lastWeighIn + round(weeks × 7) days), or snap(today) if that is earlier
     }
 }
 ```
@@ -219,6 +222,6 @@ All new strings are in [copy.md](./copy.md), he + en, with plurals where there i
 | Id | Risk | Prevention |
 |---|---|---|
 | R83 | The projected date reads as a promise or pressures him | P18 wording ("בקצב הזה", "בערך"); the 7-day snap; the pace cap; no notification; FR-D22 fallback lines; F87 copy check |
-| R84 | Zoom and scrub fight over the same drag | Explicit rule FR-D10 (fit = scrub, zoomed = pan, long-press = scrub); F86 gesture tests |
+| R84 | Zoom and scrub fight over the same drag | One gesture owner (A-22: our own `pointerInput` in the Initial pass, `ScrubController.panning`); explicit rule FR-D10 (fit = scrub, zoomed = pan, long-press = scrub); F86 gesture tests |
 | R85 | The estimated burn is read as fact, or mixed with watch calories | „משוערת“ in every label; the sheet; D-97 test SC-D3; only learned weeks |
 | R86 | Vico 3.4.0 breaks a golden or a gesture silently | T701 is a version-only step with the full chart suite and golden diff review |

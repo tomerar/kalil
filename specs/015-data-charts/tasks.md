@@ -44,7 +44,7 @@ The open points are spec › Clarifications › Assumed #1–#5.
 
 ## Phase 1 — library and `:core`
 - [ ] **T701 Vico 3.4.0** (plan §1)
-  - A version-only bump.
+  - A version-only bump. The API check is done (spec A-25); look for the 3.4.0 number-formatting change wherever Kalil uses a Vico default formatter.
   - The chart suite is green; golden diffs are reviewed and listed.
   - The API changes are logged.
   - **Fallback:** stay on 3.3.1 and log it.
@@ -53,27 +53,27 @@ The open points are spec › Clarifications › Assumed #1–#5.
   - Update the intentionally changed `ChartSeriesTest` / T670 tile assertions.
 - [ ] **T702b `ChartTopic.MICRO` plumbing** (A-11)
   - The topic, `DayInput` path, the read-only DAO query, the `load` branch, and every `when (topic)` including `SummaryTiles` and `fullGoal`. No UI yet (T715 places it).
-- [ ] **T703 Build the model once; Vico's own grow** (FR-D07, plan §2.4)
-  - A `buildModel` call counter test.
+- [ ] **T703 The grow: measure first** (FR-D07, A-23, plan §2.4)
+  - From the T700 grow baseline: under 5 % janky → keep the 1.9.4 grow; else the clip reveal (logged). Either way a `buildModel` counter test: no per-frame rebuild on scrub, selection or pan.
   - T669 reduce motion, BUG-162 and the stagger stay green.
 - [ ] **T704 `WeightPace`** (FR-D20, D23, plan §4.1)
   - Test-first: thin data; 6 weigh-ins in 14 days; gaps; a flat tail after 1.9.5 #7; the slope sign; percent; `tooFast` with both windows.
   - Assert `WINDOW_DAYS == AdaptiveTdee.WINDOW_DAYS`.
 - [ ] **T705 `GoalDate`** (FR-D22, plan §4.2)
-  - Test-first, every case listed in plan §4.2, including the snap and the cap.
+  - Test-first, every case listed in plan §4.2, including the snap, the cap and the date counted from the last weigh-in (A-29).
 
 ## Phase 2 — look (every chart)
 - [ ] **T706 Look: height, grid, unit, band, crosshair** (FR-D01…D05, plan §2.1–2.2)
-  - Card 220 dp and full view 300 dp.
+  - Card 220 dp and full view 300 dp. The band as an underlay `Decoration` (A-24), the full-view legend row (A-28), the dark check (A-33).
   - Grid at 50 %, with none near the goal.
   - The unit over the axis; the calories band; the crosshair on every topic.
   - The new strings (`unit_steps`, `unit_times`, `chart_band`).
   - Re-record the chart, progress and area goldens.
 
 ## Phase 3 — full view
-- [ ] **T707 Zoom and pan in the full view** (FR-D10, D12, D13, plan §3.1)
+- [ ] **T707 Zoom and pan in the full view** (FR-D10, D12, D13, A-22, A-32, plan §3.1: a `ChartWindow`, our own pinch/pan, Vico scroll and zoom stay off)
   - Fit = 1.9.4 behaviour.
-  - Zoomed: drag pans, long-press scrubs, double-tap resets, the „הכל“ chip.
+  - Zoomed: drag pans day by day with a tick, long-press scrubs, double-tap resets, the „הכל“ chip; never past today.
   - The axis refits to the visible window; labels refit; haptics at the limits.
   - **UI tests:** gestures in he and en; R-02 (initial scroll at the end); a range change resets the zoom.
 - [ ] **T708 Landscape full view and saved state** (FR-D11, SC-D6)
@@ -83,7 +83,7 @@ The open points are spec › Clarifications › Assumed #1–#5.
 
 ## Phase 4 — weight analysis
 - [ ] **T709 Pace and date on Progress › Weight** (FR-D21, D22, D23)
-  - The 4th tile „קצב“.
+  - The 4th tile „קצב“. The date line and the too-fast line inside the card, „איך חישבתי“ as a 48 dp text button (A-30).
   - The date line under the chart in all six `GoalDate` states.
   - The too-fast line.
   - De-duplicate `NewLow` (gaps G-17).
@@ -104,7 +104,7 @@ The open points are spec › Clarifications › Assumed #1–#5.
 - [ ] **T712 Energy balance** (FR-D31, D32, plan §4.3–4.4)
   - `ChartSeries.energy` test-first.
   - Reuse `Reason.parse` (`WeeklyTarget.kt` ~224); no new parser (A-15).
-  - The dashed step line, from learned weeks only; the tile and its sheet.
+  - The dashed step line with its card-coloured halo (A-26), from learned weeks only; the tile „מאזן משוער“ (A-27) and its sheet.
   - **SC-D3:** a test that no text node holds "burned"/„שרפת“, and no Health Connect energy is read.
 - [ ] **T713 Comparison with the period before** (FR-D30)
   - `ChartSeries.previous` / `compare` test-first: each range; YEAR across January; NotEnough at the 40 % edge.
@@ -116,7 +116,7 @@ The open points are spec › Clarifications › Assumed #1–#5.
   - `KalilChartPair`; one haptic per day; shared zoom.
   - The section in both full views; SC-D2 for both plots.
   - Goldens for week and quarter, he/en, light/dark, 100 % and 200 % (SC-D4).
-  - The second `ChartFullViewModel` (`key = "pair"`) and the lower plot routed to the top plot's state (A-9, A-10).
+  - The second `ChartFullViewModel` (`key = "pair"`, A-10) and one `ChartWindow` for both plots (A-22); no chips of its own (A-31).
 
 ## Phase 6 — every other chart, and close
 - [ ] **T715 Movement and sparklines** (FR-D40, D41, D42)

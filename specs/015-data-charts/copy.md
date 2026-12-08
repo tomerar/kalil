@@ -64,12 +64,12 @@ Hebrew addresses the user in the masculine, as the existing strings do („נש�
 | `compare_before` | Before: %1$s | לפני: %1$s | tile detail |
 | `compare_not_enough` | Not enough days before | אין מספיק ימים לפני | tile detail with „—“ |
 | `energy_line` | Estimated burn %1$s | הוצאה משוערת %1$s | end label of the dashed line (FR-D31) |
-| `energy_title` | Estimated gap | פער משוער | tile label (FR-D32) |
-| `energy_value` | ~%1$s a day | ‎~%1$s ליום | tile value; %1$s = intake − burn, always signed: „~−570 ליום“, „~+120 ליום“ (A-5) |
-| `energy_detail` | Ate %1$s · burn ~%2$s | אכלת %1$s · הוצאה ‎~%2$s | tile detail |
+| `energy_title` | Estimated balance | מאזן משוער | tile label (FR-D32) |
+| `energy_value` | %1$s a day | %1$s ליום | tile value; %1$s = intake − burn, always signed and bidi-isolated: „‎−570‎ ליום“, „‎+120‎ ליום“ (A-5, A-27: no „~“) |
+| `energy_detail` | Ate %1$s · burn %2$s | אכלת %1$s · הוצאה %2$s | tile detail |
 | `energy_needs` | After 4 weeks of logging and weigh-ins | אחרי 4 שבועות של רישום ושקילות | tile detail before the first learned week |
 | `how_energy_1` | Kalil learns your burn from what you ate and how your weight trend moved, every week, over 21 days. | קליל לומד את ההוצאה שלך ממה שאכלת ומאיך שהמגמה של המשקל זזה, כל שבוע, על פני 21 יום. | sheet |
-| `how_energy_week` | Week of %1$s: ~%2$s a day | שבוע %1$s: ‎~%2$s ליום | sheet rows (last 3 learned weeks) |
+| `how_energy_week` | Week of %1$s: %2$s a day | שבוע %1$s: %2$s ליום | sheet rows (last 3 learned weeks) |
 | `how_energy_note` | It's a backward-looking estimate. Kalil doesn't use calories from a watch. | זו הערכה שמסתכלת אחורה. קליל לא משתמש בקלוריות מהשעון. | sheet |
 | `pair_title` | Calories and weight together | קלוריות ומשקל יחד | section title (FR-D33) |
 | `pair_readout_range` | Average %1$s kcal · trend change %2$s kg | ממוצע %1$s קק״ל · שינוי במגמה %2$s ק״ג | readout, nothing selected |
@@ -84,5 +84,5 @@ Hebrew addresses the user in the masculine, as the existing strings do („נש�
 - **Weight topic, under the chart:** „בקצב הזה תגיע ל-‎78‎ ק״ג בערך ב-‎14 במרץ‎ · איך חישבתי“.
 - **Pace tile:** „קצב / ‎−0.5‎ ק״ג בשבוע / ‎0.6%‎ מהמשקל“.
 - **Calories full view, compare tile:** „לעומת 30 הימים שלפני / ‎−50‎ קק״ל ליום / לפני: 1,830“.
-- **Energy tile:** „פער משוער / ‎~−570‎ ליום / אכלת 1,780 · הוצאה ‎~2,350‎“.
+- **Energy tile:** „מאזן משוער / ‎−570‎ ליום / אכלת 1,780 · הוצאה 2,350“ (A-27).
 - **Hebrew plurals** fill one / two / many / other (Android `values-iw`).

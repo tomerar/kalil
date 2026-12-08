@@ -1,6 +1,6 @@
 # Spec: charts you can read, analysis you can trust (015) → v1.9.6
 
-**Status:** Ready for STEP 0 after the architect fresh review (`docs/reviews/2026-12-08_015-architect-review.md`, Amendments A-1…A-21). Written 2026-12-08 from the owner's answers of the same day. It builds after 1.9.5 is merged and the public release is out (the owner's order). STEP 0 (T700) runs a Goldfish review, and its accepted findings become binding Amendments.
+**Status:** Ready for STEP 0 after the architect fresh review (`docs/reviews/2026-12-08_015-architect-review.md`, Amendments A-1…A-21) and the design + Vico review (`docs/reviews/2026-12-08_015-design-review.md`, Amendments A-22…A-34, owner answers of the same day). Written 2026-12-08 from the owner's answers of the same day. It builds after 1.9.5 is merged and the public release is out (the owner's order). STEP 0 (T700) runs a Goldfish review, and its accepted findings become binding Amendments.
 **Decisions:** D-111…D-118. **Principle:** P18. **Risks:** R83…R86. **QA flows:** F85…F90. **Tasks:** T700…T716.
 **No schema change, no backup change.**
 - Schema 6 and backup format 4 stay.
@@ -61,11 +61,11 @@
 ### FR-D04 The calorie target band
 - **Topic:** CALORIES only.
 - **Drawing:**
-  - a `HorizontalBox` from 0.9× to 1.1× of the goal value (today's target, as the goal line);
+  - a band from 0.9× to 1.1× of the goal value (today's target, as the goal line), drawn by a small custom `Decoration` in `drawUnderLayers` (A-24; Vico's `HorizontalBox` draws over the bars);
   - fill = the food area `container` at 60 % alpha;
   - drawn behind the bars and the grid.
 - **Meaning:** it is the same ±10 % that `ChartSeries.okCalories` counts as „ימים קרובים ליעד“, so the band and the tile tell one story.
-- **Legend:** the first time a range shows the band, the readout detail gets „טווח היעד ±10%“ (`chart_band`). It is hidden again while a day is selected.
+- **Legend:** on the card, the readout detail gets „טווח היעד ±10%“ (`chart_band`), hidden while a day is selected. In the full view, a legend row under the plot is always shown (A-28).
 - **Not drawn on PROTEIN, STEPS, WATER or MICRO.** Their rule is "at or above the goal", so a band would mislead.
 
 ### FR-D05 One crosshair on every topic
@@ -94,7 +94,7 @@
   - the cards on Progress and the areas stay fixed.
 - **Gestures:**
   - **Pinch** zooms the time axis around the fingers. **Minimum:** the whole range ("fit"). **Maximum:** 7 days on screen (weight, or daily bar ranges) or 4 buckets (quarter, year).
-  - **When zoomed in:** a one-finger sideways drag pans. A long-press then drag scrubs. A tap selects.
+  - **When zoomed in:** a one-finger sideways drag pans by whole days, one tick per day (A-22, owner). A long-press then drag scrubs. A tap selects.
   - **When at "fit":** behaviour is exactly as 1.9.4 (FR-G05): a sideways drag scrubs and a vertical drag scrolls the page.
   - **Double-tap** returns to "fit".
 - **R-02 holds:** on open, the chart is scrolled to the end, so today sits on the right. Panning moves back in time to the left in both languages.
@@ -181,7 +181,7 @@ TalkBack users get the table and the day actions (FR-G06, FR-D14). Zoom is never
 
 **How the date is computed:**
 - `weeks = (trendNow − goalKg) / min(−kgPerWeek, TargetCalculator.maxPaceKgPerWeek(trendNow))`, kept fractional for the date and the sheet. (`TargetCalculator.weeksToGoal` rounds up to whole weeks for onboarding; the date needs days, so it is not reused, but `maxPaceKgPerWeek` is.)
-- `day = today + round(weeks × 7)` days, then **snapped to a fixed 7-day grid.** The grid is the Sunday on or after that day, matching the Sun–Sat weeks of D-73.
+- `day = lastRealWeighIn + round(weeks × 7)` days (A-29; not today), then **snapped to a fixed 7-day grid.** The grid is the Sunday on or after that day, matching the Sun–Sat weeks of D-73.
 - **Why the snap:** small daily changes of pace don't move the date, and nothing is stored (research §4: Libra's date swings by months).
 - **Format:** "day + month" in the app's locale (`d בMMMM` / `MMMM d`). The year is added only when the date is in another year.
 
@@ -211,9 +211,9 @@ TalkBack users get the table and the day actions (FR-G06, FR-D14). Zoom is never
 
 ### FR-D24 „איך חישבתי“ (P18)
 A bottom sheet, built from his own numbers:
-1. „המגמה שלך ירדה מ-‎82.4‎ ל-‎81.0‎ ק״ג ב-21 הימים האחרונים: ‎−0.47‎ ק״ג בשבוע.“
+1. „המגמה שלך עברה מ-‎82.4‎ ל-‎81.0‎ ק״ג ב-21 הימים האחרונים: ‎−0.47‎ ק״ג בשבוע.“ (`how_pace_1`; „עברה“, not „ירדה“, so it fits a gain too)
 2. „עד היעד ‎78.0‎ נשארו ‎3.0‎ ק״ג. ‎3.0 ÷ 0.47‎ ≈ ‎6.4‎ שבועות.“
-3. When capped: „לחישוב השתמשתי בקצב של 1% בשבוע, הקצב הבטוח.“
+3. When capped: „לחישוב התאריך השתמשתי בקצב של 1% בשבוע, הקצב המרבי שקליל מתכנן.“ (`how_pace_capped`; never „הקצב הבטוח“, which judges)
 4. „זו הערכה. היא מתעדכנת עם כל שקילה, ומעוגלת לשבוע.“
 5. A link „איך קליל מחשב“ → More › „על קליל“ › the method page (D-101).
 
@@ -253,7 +253,7 @@ The tiles become six, in a 2×3 grid. **New behaviour:** they stack to one colum
   - Days before the first learned week have no line.
 - **The drawing:**
   - 1.5 dp `LineStroke.Dashed` (4 dp dash, 4 dp gap) in the food area `text` tone;
-  - its end label is „הוצאה משוערת ‎~2,350‎“, drawn as the goal label is, at the start of the plot so the two labels never collide;
+  - its end label is „הוצאה משוערת ‎2,350‎“ (A-27: no „~“), drawn as the goal label is, at the start of the plot so the two labels never collide;
   - no points.
 - **It is an estimate.** The label says „משוערת“, and the „איך חישבתי“ sheet (FR-D32) explains it.
 - **D-97 stands.** No watch or Health Connect calories, ever. This is Kalil's own back-looking estimate from food and weight.
@@ -262,10 +262,10 @@ The tiles become six, in a 2×3 grid. **New behaviour:** they stack to one colum
 - **On QUARTER / YEAR (buckets):** the line takes each bucket's average estimate over its days that have one.
 
 ### FR-D32 The energy tile and its sheet
-- **The tile „פער משוער“:**
-  - value = average intake − average burn over the range's days that have both an estimate and a counted intake, rounded to 10 and always signed with „~“: „~−570 ליום“ (A-5);
-  - detail „אכלת 1,780 · הוצאה ‎~2,350‎“;
-  - when intake is above the estimate: „~+120 ליום“, with no colour and no warning.
+- **The tile „מאזן משוער“** (A-27; was „פער משוער“):
+  - value = average intake − average burn over the range's days that have both an estimate and a counted intake, rounded to 10 and always signed: „‎−570‎ ליום“ (A-5, A-27);
+  - detail „אכלת 1,780 · הוצאה ‎2,350‎“;
+  - when intake is above the estimate: „‎+120‎ ליום“, with no colour and no warning.
   - It is rounded to 10.
 - **The „איך חישבתי“ sheet:**
   - how the estimate is learned (from his food and his weight trend, weekly, 21 days);
@@ -373,6 +373,11 @@ The tiles become six, in a 2×3 grid. **New behaviour:** they stack to one colum
 3. **The calorie band:** shown only on calories, at ±10 %.
 4. **The micro-workouts chart:** a `KalilChart(MICRO)` rather than a text line.
 5. **The pace above the cap:** a neutral line after two windows above 1 % a week.
+6. **The too-fast line in a plan's first weeks:** shown as in any week (the safer option; it only permits eating more and changes nothing). Asked at the end, with #1–#5.
+
+### 2026-12-08 (owner, after the design + Vico review; multiple choice)
+- **Panning a zoomed chart:** "day after day, with a tick" (recommended). The window moves in whole days, one haptic tick per day; the calories and weight plots always move together (A-22).
+- **The energy tile:** „מאזן משוער: ‎−570‎ ליום“ (recommended), with no „~“ anywhere (A-27).
 
 ## Amendments
 Architect fresh review, 2026-12-08 (two Goldfish reviewers: code accuracy and implementation readiness; `docs/reviews/2026-12-08_015-architect-review.md`). These bind; where the text above says otherwise, these win. STEP 0 T700 adds its own findings after them.
@@ -381,7 +386,7 @@ Architect fresh review, 2026-12-08 (two Goldfish reviewers: code accuracy and im
 - **A-2 GoalDate order and names.** None (MAINTENANCE / goal null / trend null) → Reached → NotEnough → NotDown → weeks with the capped pace → Far (> 104) → OnDate. Names: `OnDate`, `Far`, `NotDown`, `NotEnough`, `Reached`, `None`; the enum is `Mode.MAINTENANCE`.
 - **A-3 Rounding.** The tile shows pace to 0.1 kg; the sheet shows pace to 0.01 kg and weeks to 0.1. When capped, the sheet's line 2 divides by `0.01 × trendNow` and says so. `pace_pct` shows the absolute value; −0.0 displays as 0.0.
 - **A-4 tooFast.** If either window is `NotEnough`, it is false.
-- **A-5 Energy gap sign.** value = intake − burn, rounded to 10, always signed (U+2212 or +), prefixed „~“: „~−570 ליום“, „~+120 ליום“. „אכלת“ is the average over the same subset of days (days with both a counted intake and an estimate).
+- **A-5 Energy gap sign.** value = intake − burn, rounded to 10, always signed (U+2212 or +), prefixed „~“ (A-27 removes the „~“ and renames the tile „מאזן משוער“). „אכלת“ is the average over the same subset of days (days with both a counted intake and an estimate).
 - **A-6 Bar axis while zoomed or with energy.** Bar ticks span 0…max(visible bars, 1.1 × goal on CALORIES, the visible energy maximum), so the band and the dashed line are never clipped. The same holds unzoomed.
 - **A-7 Taps and zoom.** The double-tap detector exists only while zoomed; the first tap of a double-tap does not change the selection. At fit, taps are immediate as in 1.9.4. Zoomed: a vertical drag still scrolls the page. WEEK: maxScale = 1, so no zoom, no „הכל“ chip and no limit tick.
 - **A-8 TalkBack and zoom.** `stateDescription` adds only „בתצוגה מוגדלת“; a custom action „הכל“ (`chart_all`) resets. Nothing tells a TalkBack user to double-tap.
@@ -398,3 +403,33 @@ Architect fresh review, 2026-12-08 (two Goldfish reviewers: code accuracy and im
 - **A-19 Compare rule.** delta = mean over counted days (not bucket means), rounded as that topic's average tile.
 - **A-20 Measurable criteria.** SC-D5: janky frames < 5 % absolute and no worse than the baseline + 1 point. Plan §3.3 measures on the reference device named in `docs/stack.md`.
 - **A-21 Tests that change on purpose** (list each in its commit): `ChartSeriesTest` ~163 (F81_B1, min = 0); `WeekSparklineTest` ~14-15 (the RTL mirror); `MovementHistoryCardTest` (deleted); the T670 A-15 test (scroll by key); `T684AccessibilityTest` (`chart_a11y` renamed); any test asserting "no date" on „הדרך ליעד“.
+
+Design + Vico review, 2026-12-08 (`docs/reviews/2026-12-08_015-design-review.md`). Every Vico claim below was read in the Vico source at the tags `v3.3.1` and `v3.4.0`, not assumed. These bind and win over A-1…A-21 where they differ.
+
+- **A-22 Zoom is a data window, not Vico's zoom (owner: day after day, with a tick).** It supersedes the Vico zoom/scroll route of plan §3.1 and A-9.
+  - **Why:** in Vico, `scrollEnabled` lives on the `VicoScrollState` (and zoom works only when scroll does), and the state keeps the measuring context of the last host that drew it. One state can't drive two hosts with one of them disabled (A-9 can't be built as written), the visible days would have to be derived from pixels every frame, and `ScrubController` and Vico's scrollable would share one drag (R84).
+  - **The rule:** both hosts keep `scrollEnabled = false` and `zoomEnabled = false` (as in 1.9.4). The full view holds one `ChartWindow(end: Int, count: Int)` (indices into the full series) in `rememberSaveable`; the model, ticks, label cadence (FR-D13), goal/band/energy and table-equals-plot are computed on the visible slice.
+  - **Gestures** (own `pointerInput` on the plot `Box`, `PointerEventPass.Initial`, full view only): two pointers = pinch, which changes `count` around the centroid day, from fit (all) to 7 days / 4 buckets; at fit nothing else changes (FR-G05 as 1.9.4). Zoomed, a one-finger sideways drag moves `end` by whole days (one slot width of travel = one day), with one `SEGMENT_FREQUENT_TICK` per day; `ScrubController` is told "panning" and refuses the move. A long-press, then drag, scrubs; a vertical drag scrolls the page; double-tap and „הכל“ = fit (A-7 stands). `end` can't pass today: R-02 holds by construction.
+  - **The pair** renders the same `ChartWindow`; there is nothing to sync.
+  - **Selection** stays an index into the full series; a selected day panned out of view keeps its selection and readout. Rotation and process death keep the window (F86 R1 now expects the zoom to survive).
+  - **Haptics:** one `SEGMENT_TICK` on reaching fit or the maximum (FR-D10); pan ticks follow the haptics setting.
+- **A-23 The grow animation: measure first (FR-D07).** Vico's difference animation (`animationSpec`, `animateIn`) exists only on the `CartesianChartHost(modelProducer = …)` overload; Kalil uses the `model = …` overload, which has none, so plan §2.4's route doesn't exist.
+  - The per-frame rebuild runs only during the ~300 ms grow on open or a range change; a scrub never rebuilds (the `grow` key stays 1).
+  - **T703:** T700's baseline records janky frames during the grow of weight YEAR and the calories full view. Under 5 % → keep the 1.9.4 grow unchanged, and T703 is only a test that a scrub, a selection or a pan by one day rebuilds the model at most once (no per-frame rebuild). At 5 % or more → the 014 A-12 clip reveal (deferred #61), logged as a look deviation.
+  - Don't move to `CartesianChartModelProducer`: its model is asynchronous and would break the synchronous table-equals-plot tests (SC-G2).
+  - SC-D5's unit test reads: "the model is built once per data or window change; a scrub or a selection never rebuilds it".
+- **A-24 The calorie band is drawn under the layers.** Vico's `HorizontalBox` draws in `drawOverLayers` (3.3.1 and 3.4.0), so it would tint the bars. Use a ~15-line custom `Decoration` overriding `drawUnderLayers`, with the `HorizontalBox` y-to-pixel math. Vico draws decoration underlays before the axis guidelines and the layers (`CartesianChart.draw`), so the band sits behind both.
+- **A-25 Verified Vico APIs; the fallbacks go.**
+  - Unit: `VerticalAxis.rememberEnd(title = …, titleComponent = …, titlePosition = BaseAxis.TitlePosition.End)` draws upright, centred on the axis line, above the plot (3.3.1 and 3.4.0). Drop the "rotated title → Decoration" fallback; check it at 200 % font and in en/he.
+  - No gridline through the goal: wrap the `step` placer and override `VerticalAxis.ItemPlacer.getLineValues` (exists; its default `null` means "the label values"). Drop the "draw guidelines in a Decoration" fallback.
+  - `LineCartesianLayer.LineStroke.Dashed(thickness, dashLength, gapLength)` and `persistentMarkers` exist as the plan uses them.
+  - **3.4.0 (released 2026-11-28):** no breaking changes; minSdk 24 (Kalil is 29); `columnCollectionSpacing` → `groupSpacing` and `mergeMode` deprecated (Kalil uses neither); number formatting changed in `CartesianValueFormatter.decimal` and in the default labels of `HorizontalLine`/`HorizontalBox`, so T701 checks every place Kalil uses a Vico default formatter. T701 stays a version-only step.
+- **A-26 The energy line reads over bars.** The food text tone `#9A5214` on the food accent `#B5631C` is about 1.3:1 where the line crosses a bar (WCAG 1.4.11 wants 3:1). Draw it twice: first a 5.5 dp line in the card colour with the same dash, then the 1.5 dp dash. F90 E3 checks the crossing too.
+- **A-27 The energy tile wording (owner 2026-12-08).** The tile is „מאזן משוער“ / "Estimated balance", value „‎−570‎ ליום“ (intake − burn, signed and bidi-isolated, A-5). No „~“ anywhere: the tile, its detail, the line label and the sheet. „משוער/ת“ already says it is an estimate (P18-3), and „~“ beside „−“ reads as a double dash in RTL (seen in the mockup).
+- **A-28 A legend row in the full view.** Under the CALORIES full-view plot, always: the goal line · „טווח היעד ±10%“ · „הוצאה משוערת“ (when the line shows), each with its drawn swatch and the label in a text token (never the series colour). The card keeps the readout-detail rule of FR-D04. On the pair, no legend (each plot is named by its unit and the section title).
+- **A-29 The date counts from the last weigh-in.** `trendNow` is the trend on the last real weigh-in (A-1), which can be up to a week old. So `day = lastRealWeighIn + round(weeks × 7)`, then the snap; if that is before today, `snap(today)`. `Pace.Known` carries `lastWeighIn: LocalDate`, and `GoalDate.of` uses it. Test: the same data read 6 days later gives the same date.
+- **A-30 The date line sits in the weight card.** On Progress › Weight, the date line (and the too-fast line) are inside the card, under the time-axis labels; below the card they read as a caption of the tiles. „איך חישבתי“ is a `TextButton` at 48 dp minimum, like `CalcLink`, never an inline underlined span (WCAG 2.5.5). The same on the Weight area under „הדרך ליעד“.
+- **A-31 The pair has no chips of its own.** The full view's range row drives it (FR-D33). With nothing selected, the readout's first line names the range („30 הימים האחרונים“). The day readout is `pair_readout_day` exactly; the mockup's „שקילה 82.1“ line is not built.
+- **A-32 Zoomed axes.** Zoomed, the weight ticks span the visible days only; if the goal is outside them, the goal line isn't drawn, and the readout detail still names the goal. Bars keep A-6 (the goal is always inside). The time axis shows at least 3 labels in any window of 7 or more slots (the landscape mockup showed 2 for 12 days), with no overlap (BUG-151 placer).
+- **A-33 Dark mode check.** T706's design review looks at the band (food `container` at 60 %) and the dashed line on the dark card. If the band can't be seen, raise its alpha in dark only, and log it.
+- **A-34 Doc fixes, no behaviour change.** ux-flows §9 said "double-tap" to a TalkBack user (A-8 forbids it): fixed. FR-D24 lines 1 and 3 now match copy.md. D-113 said "burn − intake": fixed to A-5. The green „חדש“ tags in mockups.html are review markers, never built. Plan §2.2, §2.4, §3.1 and §3.4 are rewritten to A-22…A-25.

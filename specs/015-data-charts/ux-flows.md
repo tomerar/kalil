@@ -26,9 +26,9 @@ The flows below are written in Hebrew, as the owner sees them. English mirrors t
 ## 2. Progress › Weight
 **Picture:** `after/02-progress-weight.png`.
 1. **The card:** the readout „מגמה היום 81.0“, the range chips, then the plot at 220 dp with „ק״ג“ over the axis.
-2. **Under the plot:** one line in the weight text tone:
+2. **Under the time-axis labels, inside the card (A-30):** one line in the weight text tone:
    - „בקצב הזה תגיע ל-78 ק״ג בערך ב-14 במרץ“;
-   - and the link „איך חישבתי“.
+   - and „איך חישבתי“, a 48 dp text button (A-30).
 3. **Tiles 2×2:** „מגמה“ · „7 ימים“ · „30 ימים“ · „קצב ‎−0.5‎ ק״ג בשבוע (0.6% מהמשקל)“.
 4. **The rest as 1.9.4:** the weigh-in button, maintenance, regain and outlier notes, consistency, patterns.
 5. **„איך חישבתי“** opens the sheet (`after/06-how-sheet.png`): the three sentences of FR-D24 with his numbers, then „איך קליל מחשב ←“.
@@ -43,8 +43,9 @@ The flows below are written in Hebrew, as the owner sees them. English mirrors t
 **Picture:** `after/03-full-calories.png` (before: `before/chart_full_calories_light_he_100pct.png`).
 1. **The top:** the app bar „קלוריות ←“, the readout and the range chips, as 1.9.4.
 2. **The plot (300 dp):**
-   - the band and the goal line;
-   - **the dashed line „הוצאה משוערת ~2,350“**, a step per learned week;
+   - the band (behind the bars) and the goal line;
+   - under the plot, the legend row: goal · „טווח היעד ±10%“ · „הוצאה משוערת“ (A-28);
+   - **the dashed line „הוצאה משוערת 2,350“**, a step per learned week;
    - its label at the start (left) of the plot, the goal's label at the end (right).
 3. **Six tiles:**
    - „ממוצע ליום 1,780“;
@@ -52,13 +53,13 @@ The flows below are written in Hebrew, as the owner sees them. English mirrors t
    - „הכי נמוך 1,120“ (a real day; no longer 0);
    - „הכי גבוה 2,351“;
    - „ימים קרובים ליעד 11 מתוך 23“;
-   - „פער משוער ~−570 ליום · אכלת 1,780 · הוצאה ‎~2,350‎“ (it opens the energy sheet).
+   - „מאזן משוער ‎−570‎ ליום · אכלת 1,780 · הוצאה 2,350“ (it opens the energy sheet).
 4. **Below:** the split bar (1.9.4), then **„קלוריות ומשקל יחד“** (§5), then „איך נקבע היעד“, then the table.
 5. **Pinch on the plot:**
    - it zooms around the fingers;
    - the „הכל“ chip appears in the range row;
    - the axis numbers refit to the visible days.
-   - **While zoomed:** one finger pans, a long-press then drag reads days, and a double-tap returns.
+   - **While zoomed:** one finger pans day by day with a tick per day (A-22), a long-press then drag reads days, and a double-tap returns.
 
 ## 4. The Weight full view
 **Picture:** `after/04-full-weight.png`.
@@ -74,7 +75,7 @@ The flows below are written in Hebrew, as the owner sees them. English mirrors t
 
 ## 5. Calories and weight together
 **Picture:** `after/05-pair.png`.
-1. **The readout** „ממוצע 1,780 קק״ל · מגמה ‎−1.4‎ ק״ג“.
+1. **The readout** „30 הימים האחרונים“ / „ממוצע 1,780 קק״ל · שינוי במגמה ‎−1.4‎ ק״ג“ (`pair_readout_range`). No range chips of its own: the full view's chips drive it (A-31).
 2. **The calories plot** (200 dp, bars, goal line, „קק״ל“ on its right axis).
 3. **Directly below, the weight plot** (160 dp, trend line and dots, „ק״ג“ on its right axis). The dates are only under this one.
 4. **Tap a day in either plot:**
@@ -107,4 +108,4 @@ The flows below are written in Hebrew, as the owner sees them. English mirrors t
 | Card (bars) | „קלוריות, 30 הימים האחרונים. ממוצע 1,780, הכי נמוך 1,120, הכי גבוה 2,351, אחרון 1,640. יעד 1,900.“ Actions: יום קודם, יום הבא, פתח את הטבלה |
 | Card (weight) | „משקל, 30 הימים האחרונים. מגמה 81.0, שינוי ‎−1.4‎. קצב ‎−0.5‎ ק״ג בשבוע. בקצב הזה תגיע ל-78 ק״ג בערך ב-14 במרץ.“ |
 | Pair | One node with both values per day |
-| Zoomed | `stateDescription` adds „בתצוגה מוגדלת. הקשה כפולה מציגה את כל התקופה“ |
+| Zoomed | `stateDescription` adds „בתצוגה מוגדלת“; the custom action „הכל“ returns to the whole range (A-8: never tell a TalkBack user to double-tap) |

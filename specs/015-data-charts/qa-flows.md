@@ -8,7 +8,7 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 
 ## F85 — the chart look on every topic (FR-D01…D07, D40…D42)
 - **G1** [A] Card plot 220 dp and full view 300 dp, on Calories, Weight, Steps, Protein, Water and MICRO (layout test).
-- **G2** [A] The calories band spans 0.9×–1.1× of today's target. The band is drawn on CALORIES only (pixel test on all six topics).
+- **G2** [A] The calories band spans 0.9×–1.1× of today's target. The band is drawn on CALORIES only (pixel test on all six topics), and behind the bars: a bar pixel inside the band keeps the bar colour (A-24). The full view shows the legend row (A-28).
 - **G3** [A] A tap on a bar topic draws the crosshair, dims the others to 30 % and plays one tick. A sideways drag gives one tick per day.
 - **G4** [A] The unit label sits over the axis for each topic, in he and en.
 - **B1** [A] A range where every day is FASTED → the „הכי נמוך“ and „הכי גבוה“ tiles show „—“ and the average is 0 (FR-D06).
@@ -24,14 +24,14 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 ## F86 — zoom, pan and landscape (FR-D10…D13, SC-D6)
 - **G1** [A] Open a full view → fit, today at the right edge (en and he).
 - **G2** [A] Pinch in → the „הכל“ chip shows and the axis refits to the visible days. Double-tap → fit, and the chip goes.
-- **G3** [A] Zoomed: a one-finger drag pans to older days (to the left in both languages); a long-press then drag scrubs with ticks.
+- **G3** [A] Zoomed: a one-finger drag pans to older days (to the left in both languages) by whole days, one tick per day, and never past today; a long-press then drag scrubs with ticks (A-22).
 - **B1** [A] On the card (not the full view), a pinch does nothing; a sideways drag scrubs as 1.9.5.
 - **M1** [A] Zoom in, then change the range → the zoom resets and the new range shows at fit.
 - **E1** [A] Max zoom → 7 days on screen (daily) or 4 buckets, with one `SEGMENT_TICK` at the limit and none past it.
 - **E2** [A] Weight YEAR zoomed to one week → the labels don't overlap at 200 % font.
 - **I1** [A] Rotate while zoomed with a day selected → the same topic, range, day and zoom window.
 - **I2** [A] Predictive back half-way, then cancel, while zoomed → the full view is intact.
-- **R1** [A] Process death in a zoomed landscape full view → the same topic and range at fit (the zoom may reset; the selection is never wrong).
+- **R1** [A] Process death in a zoomed landscape full view → the same topic, range and zoom window (`ChartWindow` is saved, A-22); the selection is never wrong.
 - **U1** [D] In landscape, a stranger zooms into last week and back with no instructions.
 
 ## F87 — pace and the projected date (FR-D20…D25, P18)
@@ -45,6 +45,7 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 - **E2** [A] 105 weeks away → the `Far` line. A date in the next year includes the year.
 - **E3** [A] `trendNow ≤ goal` → „הגעת ליעד“. MAINTENANCE, or no goal → no line at all, and no date tile.
 - **E4** [A] Health Connect weigh-ins count toward the 6; an unconfirmed outlier and an interpolated day do not (A-1).
+- **E5** [A] The same weigh-ins read on the day of the last weigh-in and 6 days later → the same date (counted from the last weigh-in, A-29).
 - **I1** [A] Add a weigh-in from the date sheet's screen and come back → the line updates; undo it → it goes back.
 - **R1** [A] Restore a backup → the same pace and date (nothing stored).
 - **U1** [D] The owner reads the line and the sheet and says it sounds like an estimate, not a promise (R83).
@@ -55,7 +56,7 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 - **G3** [A] The energy sheet lists the last three learned weeks with their estimates.
 - **B1** [A] Only `NotEnough` rows (no `observed=`) → no line; the tile shows „—“ and „אחרי 4 שבועות של רישום ושקילות“.
 - **B2** [A] The previous period has 11 of 30 counted days (below 40 %) → „—“ and „אין מספיק ימים לפני“.
-- **M1** [A] Intake above the estimate → „~+120 ליום“; below → „~−570 ליום“; no colour change (A-5).
+- **M1** [A] Intake above the estimate → „‎+120‎ ליום“; below → „‎−570‎ ליום“; no colour change, and no „~“ anywhere on the screen (A-5, A-27).
 - **E1** [A] YEAR → compared with the 12 months before, using 800 days of history. The load stays within the plan §3.3 budget.
 - **E2** [A] QUARTER / YEAR buckets → the energy line is each bucket's average of the days with an estimate.
 - **E3** [A] SC-D3: no text node on any chart screen holds "burned", „שרפת“ or a Health Connect energy value, and no Health Connect energy record type is requested.
@@ -70,7 +71,7 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 - **M1** [A] QUARTER → calories are weeks and weight is the trend at each week's end (`weightAt`), with the same number of x positions.
 - **E1** [A] A day with a weigh-in but no food → „—“ for calories in the readout.
 - **E2** [A] At 200 % font, the readout wraps without splitting a number from its unit.
-- **I1** [A] Zoom one plot → both move together; rotate → both are kept.
+- **I1** [A] Zoom or pan either plot → both show the same days (one `ChartWindow`, A-22); rotate → both are kept.
 - **R1** [A] Back from the pair to Progress → Progress's own selection is unchanged.
 - **U1** [D] A stranger finds "what did I eat the week my weight went up" in the pair.
 
@@ -82,7 +83,7 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 - **M1** [A] TalkBack + zoomed → `stateDescription` says zoomed, and the day actions still work.
 - **E1** [A] Macrobenchmark: scrub across weight YEAR in the full view and across the pair → janky frames < 5 %, no frozen frames, against the T700 baseline.
 - **E2** [A] Schema 6 `FROZEN_V6_SHA256` and backup format 4 are unchanged (kalil-migration proof).
-- **E3** [A] Contrast: the band (food container at 60 %) behind bars keeps the bars ≥ 3:1. The dashed line in the food text tone is ≥ 3:1 on the card, light and dark.
+- **E3** [A] Contrast: the band (food container at 60 %) behind bars keeps the bars ≥ 3:1. The dashed line in the food text tone is ≥ 3:1 on the card, light and dark, and stays readable where it crosses a bar (its card-coloured halo, A-26).
 - **I1** [A] A configuration change mid-grow → the end state.
 - **R1** [A] Old deep links to `ChartFullDest` (topic, range, section TARGET) still land right, scrolled by item key (A-14); section TABLE lands on the table.
 - **U1** [D] A TalkBack-only run: read the weight pace and the date, then open the table.
