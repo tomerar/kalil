@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -178,12 +179,15 @@ fun KalilScaffold(
     bubbleClock: BubbleClock? = null,
     /** 014 T671 (FR-V40): the save moment's controller (the app's); null = no moment (a frame in a test). */
     saveMoment: SaveMomentController? = null,
+    /** 014 T692 (FR-V51): the „הראה לי“ walk drawn over the whole frame (memory only, writes nothing). */
+    walk: app.kalil.ui.today.WalkState = remember { app.kalil.ui.today.WalkState() },
     content: @Composable (PaddingValues) -> Unit,
 ) {
     androidx.compose.animation.SharedTransitionLayout(modifier) {
         CompositionLocalProvider(
             app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
             LocalBubbleClock provides (bubbleClock ?: LocalBubbleClock.current),
+            app.kalil.ui.today.LocalWalk provides walk,
         ) {
             if (saveMoment != null) {
                 ProvideSaveMoment(saveMoment) {
@@ -207,55 +211,62 @@ private fun Frame(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val areaSlot = remember { AreaActionSlot() }
-    Scaffold(
-        snackbarHost = snackbarHost,
-        bottomBar = {
-            Column {
-                // A-22: an area's pill sits right under the change bar, which floats above it (no tab is selected on
-                // an area screen).
-                val area = areaSlot.action.takeIf { selected == null }
-                val floats = selected != null || area != null
-                if (changeBar != null) {
-                    Box(if (floats) Modifier.padding(horizontal = GUTTER) else Modifier) {
-                        CompositionLocalProvider(LocalChangeBarFloats provides floats) { changeBar() }
-                    }
-                }
-                if (area != null) {
-                    AreaActionPill(
-                        area,
-                        Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(start = GUTTER, end = GUTTER, top = 8.dp, bottom = GUTTER),
-                    )
-                }
-                if (selected != null) {
-                    val stack = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(start = GUTTER, end = GUTTER, top = 8.dp, bottom = GUTTER)
-                    if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
-                        // BUG-133: at ≥ 150 % the pill takes the whole width (the selected name stays on one line,
-                        // whole) and the „+“ sits above it, at the end side.
-                        Column(
-                            stack,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            horizontalAlignment = Alignment.End,
-                        ) {
-                            FrameFabButton(fabSlots, selected)
-                            NavPill(selected, onSelect, moreUnread, Modifier.fillMaxWidth())
-                        }
-                    } else {
-                        Row(stack, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                            NavPill(selected, onSelect, moreUnread, Modifier.weight(1f))
-                            FrameFabButton(fabSlots, selected)
+    val walk = app.kalil.ui.today.LocalWalk.current
+    // T692: while the walk shows it is modal — TalkBack reads only the walk (the frame comes back after it).
+    val walking = walk != null && walk.step != 0
+    Box {
+        Scaffold(
+            modifier = if (walking) Modifier.clearAndSetSemantics {} else Modifier,
+            snackbarHost = snackbarHost,
+            bottomBar = {
+                Column {
+                    // A-22: an area's pill sits right under the change bar, which floats above it (no tab is selected on
+                    // an area screen).
+                    val area = areaSlot.action.takeIf { selected == null }
+                    val floats = selected != null || area != null
+                    if (changeBar != null) {
+                        Box(if (floats) Modifier.padding(horizontal = GUTTER) else Modifier) {
+                            CompositionLocalProvider(LocalChangeBarFloats provides floats) { changeBar() }
                         }
                     }
+                    if (area != null) {
+                        AreaActionPill(
+                            area,
+                            Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                                .padding(start = GUTTER, end = GUTTER, top = 8.dp, bottom = GUTTER),
+                        )
+                    }
+                    if (selected != null) {
+                        val stack = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(start = GUTTER, end = GUTTER, top = 8.dp, bottom = GUTTER)
+                        if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+                            // BUG-133: at ≥ 150 % the pill takes the whole width (the selected name stays on one line,
+                            // whole) and the „+“ sits above it, at the end side.
+                            Column(
+                                stack,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalAlignment = Alignment.End,
+                            ) {
+                                FrameFabButton(fabSlots, selected)
+                                NavPill(selected, onSelect, moreUnread, Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(stack, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                                NavPill(selected, onSelect, moreUnread, Modifier.weight(1f))
+                                FrameFabButton(fabSlots, selected)
+                            }
+                        }
+                    }
                 }
+            },
+        ) { padding ->
+            CompositionLocalProvider(LocalFabSlots provides fabSlots, LocalAreaActionSlot provides areaSlot) {
+                content(padding)
             }
-        },
-    ) { padding ->
-        CompositionLocalProvider(LocalFabSlots provides fabSlots, LocalAreaActionSlot provides areaSlot) {
-            content(padding)
         }
+        walk?.let { app.kalil.ui.today.WalkOverlay(it) }
     }
 }
 
@@ -270,7 +281,8 @@ private fun NavPill(
     // §P: at font scale ≥ 1.5 the unselected tabs are icon-only (their names stay in semantics); never ellipsized.
     val large = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     Surface(
-        modifier = modifier.heightIn(min = PILL_HEIGHT),
+        modifier = modifier.heightIn(min = PILL_HEIGHT)
+            .then(app.kalil.ui.today.walkAnchor(app.kalil.ui.today.WalkAnchor.NAV_PILL)),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -308,6 +320,13 @@ private fun RowScope.NavItem(
             .then(if (selected) Modifier.weight(1f, fill = false) else Modifier)
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .then(
+                if (top == TopLevelDestination.FOOD) {
+                    app.kalil.ui.today.walkAnchor(app.kalil.ui.today.WalkAnchor.FOOD_NAV) // T692 step 2
+                } else {
+                    Modifier
+                },
+            )
             .semantics(mergeDescendants = true) {
                 if (iconOnly) text = AnnotatedString(label)
                 if (badge) contentDescription = unreadCd

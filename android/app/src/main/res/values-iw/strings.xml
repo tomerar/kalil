@@ -1024,12 +1024,16 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
-        <item>לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב.</item>
+        <!-- 014 T686 (copy.md § What's new): the three lines of 1.9.4 -->
+        <item>מראה חדש: צבע לכל תחום, וקליל בכל מסך.</item>
+        <item>גרפים שאפשר לפתוח, לגעת בכל יום ולראות את כל הנתונים.</item>
+        <item>כל שמירה מקבלת רגע קטן. ביטול תמיד בפס למטה.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->
     <string-array name="whats_new_items_med" />
+    <string name="whats_new_walk">להראות לך איפה הכל?</string>
+    <string name="walk_demo_bar">לדוגמה: נוסף יוגורט · בטל</string>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
     <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>

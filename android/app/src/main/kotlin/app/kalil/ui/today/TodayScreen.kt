@@ -263,6 +263,7 @@ fun TodayRoute(
     // 011 T613 (FR-H60): „מסך „היום“ התחדש“, once, when the data is from before 1.9.
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
+    val walk = LocalWalk.current // 014 T692: the frame's walk (null alone in a test)
     // 013 FR-C03 (A-32): the one-time safety card for existing users — re-read on every return to home.
     val safetyVm = hiltViewModel<app.kalil.ui.safety.SafetyCardViewModel>()
     val safetyShown by safetyVm.show.collectAsStateWithLifecycle()
@@ -349,7 +350,12 @@ fun TodayRoute(
             mealMove = mealMove,
             onMealMove = viewModel::answerMealMove,
             medCard = medCard,
-            whatMoved = if (moved) ({ WhatMovedCard(onDone = movedVm::done) }) else null,
+            whatMoved = if (moved) {
+                // T692 (FR-V51): „הראה לי“ starts the walk; its end is the card's „הבנתי“ (the one "seen" mark).
+                { WhatMovedCard(onDone = movedVm::done, onShowMe = walk?.let { w -> { w.start(movedVm::done) } }) }
+            } else {
+                null
+            },
             // One card at a time: the safety card waits until „מה זז“ is done.
             safetyCard = if (safetyShown && !moved) {
                 { app.kalil.ui.safety.SafetyCard(onOpen = onOpenSafetyCheck, onDismiss = safetyVm::dismiss) }
@@ -424,7 +430,10 @@ fun TodayRoute(
             workoutDialog = false
         }
     }
-    app.kalil.ui.AfterColdStartBlink { app.kalil.ui.settings.WhatsNewOnUpdate() } // R-7 (b)
+    // R-7 (b); T692 (owner #8): What's new 1.9.4 offers the walk once — it shows once, as every What's new.
+    app.kalil.ui.AfterColdStartBlink {
+        app.kalil.ui.settings.WhatsNewOnUpdate(onWalk = walk?.let { w -> { w.start() } })
+    }
     if (waterSheet) {
         // T414a–c: on an earlier day the sheet's cups log onto that day (its date is shown in the sheet).
         val day = state.day.takeIf { state.dayOffset > 0 }

@@ -78,16 +78,32 @@ class WhatsNewViewModel
         }
     }
 
-/** Hosted on Today: appears once after an update. */
+/**
+ * Hosted on Today: appears once after an update. 014 T692 (owner #8): [onWalk] adds „להראות לך איפה הכל?“ — it ends
+ * What's new exactly as „הבנתי“ does (the existing `whats_new_seen`, so it is offered once) and starts the walk, which
+ * stores nothing.
+ */
 @Composable
-fun WhatsNewOnUpdate(viewModel: WhatsNewViewModel = hiltViewModel()) {
+fun WhatsNewOnUpdate(viewModel: WhatsNewViewModel = hiltViewModel(), onWalk: (() -> Unit)? = null) {
     val show by viewModel.show.collectAsStateWithLifecycle()
     val moduleOn by viewModel.moduleOn.collectAsStateWithLifecycle()
-    if (show) WhatsNewDialog(onDismiss = { viewModel.dismiss() }, moduleOn = moduleOn)
+    if (show) {
+        WhatsNewDialog(
+            onDismiss = { viewModel.dismiss() },
+            moduleOn = moduleOn,
+            onWalk = onWalk?.let { walk ->
+                {
+                    viewModel.dismiss()
+                    walk()
+                }
+            },
+        )
+    }
 }
 
+/** [onWalk]: the walk offer (only after an update, T692); Settings › About shows the notes alone. */
 @Composable
-fun WhatsNewDialog(onDismiss: () -> Unit, moduleOn: Boolean = false) {
+fun WhatsNewDialog(onDismiss: () -> Unit, moduleOn: Boolean = false, onWalk: (() -> Unit)? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.whats_new_title, ltr(WhatsNew.base(BuildConfig.VERSION_NAME)))) },
@@ -107,6 +123,9 @@ fun WhatsNewDialog(onDismiss: () -> Unit, moduleOn: Boolean = false) {
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.whats_new_ok)) } },
+        dismissButton = onWalk?.let { walk ->
+            { TextButton(onClick = walk) { Text(stringResource(R.string.whats_new_walk)) } }
+        },
     )
 }
 

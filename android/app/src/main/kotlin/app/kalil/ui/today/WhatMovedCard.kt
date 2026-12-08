@@ -104,9 +104,11 @@ class WhatMovedViewModel
 /**
  * ux §11: the one-time card at the top of home. „הבנתי“ ends it; „הראה לי“ turns it into three tips in place
  * (the area cards → the Food tab → the change bar), then ends it.
+ * 014 T692 (FR-V51, A-11): in the frame [onShowMe] is given and „הראה לי“ starts the walk instead (the same three
+ * tips, at their anchors); alone (no frame) the card keeps the in-place tips.
  */
 @Composable
-fun WhatMovedCard(onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun WhatMovedCard(onDone: () -> Unit, modifier: Modifier = Modifier, onShowMe: (() -> Unit)? = null) {
     var tip by rememberSaveable { mutableIntStateOf(0) } // 0 = the card, 1…3 = the tips
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -139,7 +141,10 @@ fun WhatMovedCard(onDone: () -> Unit, modifier: Modifier = Modifier) {
             ) {
                 when {
                     tip == 0 -> {
-                        TextButton(onClick = { tip = 1 }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        TextButton(
+                            onClick = { onShowMe?.invoke() ?: run { tip = 1 } },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
                             Text(stringResource(R.string.moved_show))
                         }
                         Button(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) {

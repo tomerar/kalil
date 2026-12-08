@@ -369,7 +369,9 @@ internal fun HeroFoodPart(state: TodayUiState, food: HeroFood, framed: Boolean, 
         onClick = food.onOpenFood,
         shape = CardShape,
         color = if (framed) heroCardColor() else Color.Transparent,
-        modifier = modifier.fillMaxWidth().padding(horizontal = if (framed) 16.dp else 0.dp),
+        // T692 (A-2): the walk's step 1 points here, in every hero variant.
+        modifier = modifier.fillMaxWidth().padding(horizontal = if (framed) 16.dp else 0.dp)
+            .then(walkAnchor(WalkAnchor.FOOD_PART)),
     ) {
         val body: @Composable (Modifier) -> Unit = { m ->
             Column(

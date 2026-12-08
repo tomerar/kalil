@@ -1016,14 +1016,20 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.9.3</string>
+    <string name="whats_new_version" translatable="false">1.9.4</string>
     <string-array name="whats_new_items">
-        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
-        <item>Kalil has a new face, and now explains how it calculates.</item>
+        <!-- 014 T686 (copy.md § What's new): the three lines of 1.9.4 -->
+        <item>A new look: one colour per area, and Kalil on every screen.</item>
+        <item>Charts you can open, touch any day, and see every number.</item>
+        <item>Every save gets a small moment. Undo is always in the bar below.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->
     <string-array name="whats_new_items_med" />
+    <!-- 014 T692 (owner #8): What's new 1.9.4 offers the walk once. -->
+    <string name="whats_new_walk">Show you where everything is?</string>
+    <!-- 014 T692 (FR-V51): the walk's demo change bar — a picture, nothing is written. -->
+    <string name="walk_demo_bar">For example: Yogurt added · Undo</string>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
     <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>
