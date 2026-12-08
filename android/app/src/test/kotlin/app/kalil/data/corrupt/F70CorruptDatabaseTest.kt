@@ -141,7 +141,8 @@ class F70CorruptDatabaseTest {
             assertThat(folderBytes(folder)).isEqualTo(before)
 
             // „שחזר מהגיבוי האחרון“: the existing restore path, the backup from before the damage.
-            val recovery = CorruptRecovery(ctx, s, RestoreService(db, backup, s, { FileBackupFolder(folder) }, clock))
+            val recovery =
+                CorruptRecovery(ctx, s, RestoreService(db, backup, s, { FileBackupFolder(folder) }, clock), local)
             val latest = recovery.latest()!!
             assertThat(latest.choice.key).endsWith("-latest.json")
             assertThat(recovery.restore(latest)).isTrue()
@@ -227,7 +228,8 @@ class F70CorruptDatabaseTest {
             val local = testLocal().apply { setLastBackupCounts(mapOf("food_entry" to 40, "weight_entry" to 12)) }
             val folder = tmp.newFolder("empty")
             val backup = service(db, s, local, folder)
-            val recovery = CorruptRecovery(ctx, s, RestoreService(db, backup, s, { FileBackupFolder(folder) }, clock))
+            val recovery =
+                CorruptRecovery(ctx, s, RestoreService(db, backup, s, { FileBackupFolder(folder) }, clock), local)
             assertThat(recovery.latest()).isNull() // "No backup in the folder"
 
             recovery.startOver()
@@ -243,14 +245,38 @@ class F70CorruptDatabaseTest {
         }
 
     @Test
+    fun `BUG-177 start over unadopts the data repo - the empty phone never pushes over GitHub's snapshot`() =
+        runBlocking {
+            val t = TestDb().also { phones += it }
+            val s = settings("bug177").apply { setDataRepo(REPO) }
+            val local = testLocal().apply {
+                adopt(REPO)
+                advancePushCursor(null, 1_000L, snapshot = true, epoch = pushEpoch())
+            }
+            val backup = BackupService(ctx, t.db, clock, t.dayClock, s, local) { error("no folder") }
+            val recovery =
+                CorruptRecovery(ctx, s, RestoreService(t.db, backup, s, { error("no folder") }, clock), local)
+
+            recovery.startOver()
+
+            // SM-D-05: not adopted = the next push asks Restore/Replace (SyncService.firstPushRefusal), never writes.
+            assertThat(local.isAdopted(REPO)).isFalse()
+            assertThat(local.pushCursor()).isNull()
+            assertThat(local.snapshotCursor()).isNull()
+            assertThat(s.current().dataRepo).isEqualTo(REPO) // the link details stay: he only confirms again
+        }
+
+    @Test
     fun `F70_G1 A-4 the share hands over the kept copy - a non-empty wal zipped with it - via the FileProvider`() =
         runBlocking {
             val dir = File(ctx.filesDir, "corrupt/20261206-081500").apply { mkdirs() }
             File(dir, KalilDatabase.NAME).writeBytes(byteArrayOf(1, 2, 3))
             val t = TestDb().also { phones += it }
             val s = settings("share")
-            val backup = BackupService(ctx, t.db, clock, t.dayClock, s, testLocal()) { error("no folder") }
-            val recovery = CorruptRecovery(ctx, s, RestoreService(t.db, backup, s, { error("no folder") }, clock))
+            val local = testLocal()
+            val backup = BackupService(ctx, t.db, clock, t.dayClock, s, local) { error("no folder") }
+            val recovery =
+                CorruptRecovery(ctx, s, RestoreService(t.db, backup, s, { error("no folder") }, clock), local)
             val plain = recovery.shareFile()!!
             assertThat(plain).isEqualTo(File(dir, KalilDatabase.NAME))
             File(dir, "${KalilDatabase.NAME}-wal").writeBytes(byteArrayOf(4, 5))
@@ -285,8 +311,10 @@ class F70CorruptDatabaseTest {
             val kept = File(dir, KalilDatabase.NAME)
             val t = TestDb().also { phones += it }
             val s = settings("r1")
-            val backup = BackupService(ctx, t.db, clock, t.dayClock, s, testLocal()) { error("no folder") }
-            val recovery = CorruptRecovery(ctx, s, RestoreService(t.db, backup, s, { error("no folder") }, clock))
+            val local = testLocal()
+            val backup = BackupService(ctx, t.db, clock, t.dayClock, s, local) { error("no folder") }
+            val recovery =
+                CorruptRecovery(ctx, s, RestoreService(t.db, backup, s, { error("no folder") }, clock), local)
             assertThat(recovery.shareAllowed()).isFalse() // no copy kept: nothing to share
             dir.mkdirs()
             kept.writeBytes(byteArrayOf(1, 2, 3))
@@ -320,6 +348,7 @@ class F70CorruptDatabaseTest {
 
     private companion object {
         const val URI = "content://k"
+        const val REPO = "owner/kalil-data"
         const val HEADER = 100
         const val PAGE = 4096
         const val GARBLE_SEED = 12L

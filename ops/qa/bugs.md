@@ -132,11 +132,11 @@ Flow: F70 (shape: mixed — a shared folder)  ·  Build: 1.9.4 (acceptance 2026-
 Steps: A shared backup folder holds a newer `app.kalil.beta` file → recovery screen.
 Expected: This install's own newest file is preselected.        Actual: The other app's newer file (acceptance #4, BH-2).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-177 „התחל מחדש“ kept the GitHub link: the empty phone overwrote the snapshot — S3 — status: open
+### BUG-177 „התחל מחדש“ kept the GitHub link: the empty phone overwrote the snapshot — S3 — status: verified
 Flow: F70 (shape: recovery)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A damaged database → „התחל מחדש“ → onboarding → the next due push.
 Expected: No push until he links the data repo again.        Actual: A near-empty `snapshot/latest.json` over the good one (acceptance #3, BH-1).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `CorruptRecovery.startOver()` unadopts the data repo (`DeviceLocalStore.unadoptAll()`; repo and key kept) and clears the push cursors, so the next push asks Restore/Replace (SM-D-05) instead of writing. Evidence: F70CorruptDatabaseTest › BUG-177 start over unadopts the data repo - the empty phone never pushes over GitHub's snapshot red → green.
 ### BUG-176 „אחרי שבוע אראה ממוצע“ with a month of history — S2 — status: open
 Flow: F81 / FR-G02 (shape: edge — a gap in the last 7 days)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A month of history, 2.12 unlogged → Progress › Calories (or Steps, Protein) › week.

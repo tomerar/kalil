@@ -121,6 +121,13 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         version.value++
     }
 
+    /** BUG-177: this install owns no data repo any more — the next push asks Restore or Replace again (SM-D-05). */
+    suspend fun unadoptAll() {
+        ready()
+        dir.listFiles { f -> f.name.startsWith(ADOPTED_PREFIX) }?.forEach { it.delete() }
+        version.value++
+    }
+
     /** The folder this install has written to (or restored from) — see FolderBackupWriter.preserveExisting. */
     suspend fun adoptedFolder(): String? = get(ADOPTED_FOLDER)
 
@@ -513,9 +520,10 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
     private fun counts(map: Map<String, Int>) = map.entries.joinToString(",") { (k, v) -> "$k=$v" }
 
     private fun adoptionFile(repo: String) =
-        File(dir, "sync-adopted-" + repo.lowercase().replace(Regex("[^a-z0-9._-]"), "_"))
+        File(dir, ADOPTED_PREFIX + repo.lowercase().replace(Regex("[^a-z0-9._-]"), "_"))
 
     private companion object {
+        const val ADOPTED_PREFIX = "sync-adopted-"
         const val FILE = "device-local.properties"
 
         /** R2-02: the Snap loop stats and the handoff keys (A-2: noBackupFilesDir too, never Auto Backup). */
