@@ -100,8 +100,8 @@ class F46FirstTimeTest {
         compose.setContent { KalilTheme { AboutSection() } }
         compose.waitUntilAtLeastOneExists(hasText("What's new"), 10_000)
         compose.onNodeWithText("What's new").performClickSafe()
-        // 014 T686: the notes describe 1.9.4 now.
-        compose.waitUntilAtLeastOneExists(hasText("A new look", substring = true), 10_000)
+        // T693: the notes describe 1.9.5 now.
+        compose.waitUntilAtLeastOneExists(hasText("always logs for today", substring = true), 10_000)
         compose.onNodeWithText("Medication support", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Summary for your visit", substring = true).assertDoesNotExist()
     }

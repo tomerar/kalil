@@ -3,6 +3,37 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.5] — 2026-12-08 — fixes from the 1.9.4 acceptance check
+Fixes only, no new feature. No schema or backup change (schema 6, backup format 4, `ALGORITHM_VERSION` 1). Every fix
+has its bug entry and regression test (`ops/qa/bugs.md` BUG-175…BUG-203; plan `ops/qa/fix-1.9.5-plan.md`; findings in
+`docs/reviews/2026-12-08_194-acceptance.md`).
+### Fixed
+- **The „+“ on Progress, More and Fasting always logs for today** — it read the day Today/Food was showing: the craving
+  sheet's „נשארו“, snack ideas, the break-fast check and the closed-day question now use today (BUG-175).
+- **Charts give the average after your first week, even with a missing day** — the first week is decided from your
+  stored days, not the range on screen; a new install no longer gets a year's average after 3 days (BUG-176).
+- **Data safety:** „התחל מחדש“ on the recovery screen unlinks the GitHub data repo so an empty phone never pushes over
+  your snapshot (BUG-177); the one-tap recovery restore prefers this app's own regular backup (BUG-178); a deleted
+  Claude meal shared again is not restored twice (BUG-180); the tray's „בטל“ after a tray edit takes the item away
+  (BUG-179).
+- **Day and time:** a crafted close-day link can no longer crash Kalil (BUG-182); a meal reminder from yesterday writes
+  nothing (BUG-183); Progress' logged-days bars and the Steps area move at the day start (BUG-184); a scale weigh-in
+  takes the day of its own time zone (BUG-192).
+- **Charts and readouts:** the last known trend instead of „—“ when the last weigh-in is older than the range
+  (BUG-181); „ימים עם רישום“ runs today-on-the-right, starts at your first data and keeps labels on one line at 200 %
+  (BUG-186); „יום אחד“ / „יומיים“ plurals (BUG-188); „N מתוך M“ counts the same days (BUG-189); axis labels never touch
+  (BUG-200); the weight readout keeps number and unit together at 200 % (BUG-203, question #66).
+- **Screens:** the „הראה לי“ walk scrolls to what it shows, stays below the status bar, shows one card and survives
+  rotation (BUG-185, BUG-191); Water's full view never stacks a second Water screen (BUG-190); „+1,500 מ״ל“ grouped
+  in the change bar too (BUG-195); a photo change says „נוסף: תמונה“ (BUG-196); one first-run card at a time after a
+  restore (BUG-197); Today's header is two rows (BUG-198).
+- **Tests and process:** the local Windows test run is green (BUG-201); SC-V6, SC-V8 and T666 now assert what they
+  name (BUG-187, BUG-193, BUG-194); rewritten tests carry an „on purpose“ line (BUG-202).
+- תיקונים מבדיקת הקבלה של 1.9.4: ה„+“ תמיד רושם להיום, ממוצע בגרפים גם כשחסר יום, שחזור והתחלה מחדש בטוחים
+  יותר, וקריאות טובה יותר בטקסט גדול — בלי שינוי בנתונים או בגיבוי.
+### Deferred
+- BUG-199 the hero's 244 dp minimum keeps the cards still when the hero changes (spec 002 F15_G2) — owner question.
+
 ## [1.9.4] — 2026-12-08 — a clearer look, charts you can read
 No schema or backup change (schema 6, backup format 4, `ALGORITHM_VERSION` 1). Every number on screen comes from data
 Kalil already stores; every 1.9.3 place keeps its tap count (P17, D-103…D-110).
