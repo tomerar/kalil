@@ -2179,3 +2179,7 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     day before it; the week and month show 120.0 and 117.5, „3 חודשים“ and the full view's table all three. (a) As
     built. (b) Make the month 31 days. — status: assumed (a), to confirm.
 
+66. **For 1.9.5 (found during O-2, not fixed now — owner 2026-12-08: only O-1/O-2 in 1.9.4).** At 200 % in Hebrew the
+    weight readout's second line wraps inside the change („… • −1.6“ / „ק״ג ב-30 יום“): readable, but the number and its
+    unit sit on two lines (golden `area_weight_light_he_200pct`). (a) Leave as is. (b) In 1.9.5 keep each part of the
+    line whole (a no-break space between number and unit, or one part per line at large text). — status: open, 1.9.5.

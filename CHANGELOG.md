@@ -26,7 +26,7 @@ Kalil already stores; every 1.9.3 place keeps its tap count (P17, D-103…D-110)
 - מראה חדש: צבע לכל תחום, הבועה בכל כותרת, גרפים עם ציר, יעד ומבט מלא, נושאי התקדמות, אזור צום, „הראה לי“ קצר, רגע
   קטן בכל שמירה — בלי שינוי בנתונים או בגיבוי.
 ### Fixed
-Found in the new 1.9.4 parts before release, each with a regression test (`ops/qa/bugs.md` BUG-133…BUG-172):
+Found in the new 1.9.4 parts before release, each with a regression test (`ops/qa/bugs.md` BUG-133…BUG-174):
 - Accessibility at 200 % and in Hebrew: tab names, ring numbers, tile captions, range buttons, month labels and More's
   tiles no longer cut or break words (BUG-133, 136, 137, 139, 146–148, 151, 153); the water glass's words and the
   chart's selected range now meet contrast (BUG-149, 150); the quick exercise button reads in full (BUG-152).
@@ -35,10 +35,15 @@ Found in the new 1.9.4 parts before release, each with a regression test (`ops/q
 - The rings filled under the cold-start blink (BUG-134); a widget cold start missed Snap (BUG-135); predictive back
   shrank screens under reduce motion (BUG-144); two bubbles under a sheet (BUG-164); Add's tray animated under reduce
   motion (BUG-171); smaller fixes BUG-142, 166.
+- From the owner's screenshots (acceptance O-1, O-2): words beside a long button no longer wrap a word per line —
+  the button goes under them when they would get less than 60 % of the card (BUG-173); the weight chart reads with
+  sparse weigh-ins and a jump: every weigh-in a solid dot (one waiting for your OK too), at least three axis numbers,
+  „שקילה אחרונה“ in the readout (BUG-174).
 - Test harness only (no change in the app): BUG-143, 145, 154–160, 172.
 ### Known issues
 - To confirm with the owner: the full view's selection carry-over, a few ponytail simplifications left for later, and
-  the weight chart's goal line (`ops/questions.md` #60–#62).
+  the weight chart's goal line, an unconfirmed weigh-in drawn as a dot, the 60 % rule's reach and the month's 30 days
+  (`ops/questions.md` #60–#65).
 
 ## [1.9.3] — 2026-12-07 — the Kalil bubble
 No schema or backup change (schema 6, backup format 4, `ALGORITHM_VERSION` 1). Existing plans keep exactly the same

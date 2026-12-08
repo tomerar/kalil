@@ -258,8 +258,9 @@ Android project lives in `android/`.
   nothing, one CONFIRM haptic), Fasting area `FastingDest` (fast edits unjournaled, A-5), More tiles, `KalilSheet`,
   empty states, Claude chips, tile → area shared elements, „הראה לי“ walk (memory only, writes nothing, SC-V9). Every
   1.9.3 item keeps its place and tap count (`screen-map.md`, SC-V8). Goldfish (A-1…A-37) + fresh (11/11) + EGM drift
-  (D14-01…D14-11) + ponytail + design/a11y review (S2 7/7) fixed; BUG-133…172 (143, 145, 154–160, 172 test harness);
-  QA 1077/1077 incl. F77–F84, :core 1121, :app 2910. No schema/backup change (schema 6, `FROZEN_V6_SHA256` unchanged,
+  (D14-01…D14-11) + ponytail + design/a11y review (S2 7/7) fixed; BUG-133…174 (143, 145, 154–160, 172 test harness;
+  173/174 = the owner's acceptance O-1 words beside a long button, O-2 weight chart readability);
+  QA 1077/1077 incl. F77–F84, :core 1124, :app 2922. No schema/backup change (schema 6, `FROZEN_V6_SHA256` unchanged,
   backup format 4, goldens byte-identical). Local beta 1.9.4-beta.118 as a chat file; next run number 119.
 
 ## Working with the owner

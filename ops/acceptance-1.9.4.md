@@ -40,6 +40,9 @@ the words get what is left. **Still in 1.9.4:** `TodayHero.kt` `HeroFoodPart` an
   get less than 60 % of the card's inner width — or always, for these two cards.
 - Test: Today on an earlier closed day with four meals, at 100 % font, 360 dp and 411 dp wide, he and en: the words'
   width ≥ 60 % of the card and no line holds a single word (layout assertion + golden).
+- Builder: fixed in 23ca2cd0 (BUG-173), tests `O1WordsBesideButtonTest` (360/411 dp × en/he; red → green), goldens
+  `today_past_closed{,_360}_*`; one `WordsAndAction` layout (60 % rule) also on the area cards, Food's meal header and
+  not-logged line and the change rows (question #64).
 
 **O-2 (S2) The weight chart can't be read.** 1.9.3 Weight area, two weeks, weigh-ins 117.0 (8.11), 120.0 (5.12) and
 117.5 (8.12): one axis label („116“) and no other number; the 120.0 weigh-in is not drawn; a dashed grid; a fill from
@@ -57,6 +60,11 @@ table), so the check is that it works **with this data shape**: sparse weigh-ins
 - Why not "a professional Android chart": Kalil already uses Vico, the standard Compose chart library. 1.9.3 used it
   almost with its defaults; 1.9.4 configures it properly (D-106). If O-2 still fails on the phone, the chart is
   re-specced before the public release.
+- Builder: fixed in 8b1f633d (BUG-174), tests `ChartTicksO2Test` (:core, ticks ≥ 3; red → green) and
+  `O2WeightChartTest` (values, readout + tap on 5.12 in week and month, the table; en + he; 5/5 red → green), goldens
+  `chart_weight_o2_{week,month}_{light,dark}_{en,he}_100pct`. On this fixture the 120.0 is imported and 3 kg off the
+  trend, so the trend leaves it out until confirmed: today's trend is 117.36 → „117.4“ (asserted); the chart still draws
+  it (question #63). „חודש“ = 30 days (9.11–8.12), so 117.0 shows on „3 חודשים“ and in the table (question #65).
 
 ## B. The owner's phone check (about 15 minutes)
 **Before installing:** Settings › גיבוי › „גבה עכשיו“, and see „היום ב-…“. Install the beta over the current app —
