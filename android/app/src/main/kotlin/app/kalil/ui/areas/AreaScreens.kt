@@ -319,7 +319,7 @@ fun WeightAreaRoute(
 
 /**
  * 014 T676 (FR-V23, ux §7): the chart card is the hero (the weight container, today on the right), „הדרך ליעד“ from
- * `:core` `GoalProgress` (LOSS only; „שמירה על משקל“ otherwise — no date, no forecast, no pace claim), the recent
+ * `:core` `GoalProgress` (LOSS only; „שמירה על משקל“ otherwise; 015 D-112: the projected date under it), the recent
  * weigh-ins and „כל השקילות“, and „שקילה“ as the 60 dp pill (the typed `WeightDialog`, ± added).
  */
 @Suppress("LongParameterList", "LongMethod")
@@ -413,7 +413,8 @@ fun WeightAreaScreen(
 
 /**
  * „הדרך ליעד“ (FR-V23, A-27): in LOSS a 10 dp bar and „עברת N% מהדרך“ with start → goal; outside LOSS (or before a
- * start above the goal) „שמירה על משקל“ with no bar. Neutral colours only: no red, no praise.
+ * start above the goal) „שמירה על משקל“ with no bar. Neutral colours only: no red, no praise. 015 FR-D22: then the
+ * projected date line (and the too-fast line) under it.
  */
 @Composable
 private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState) {
@@ -465,6 +466,8 @@ private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // 015 T710 (FR-D22, D-112 amends FR-V23): the projected date or why there is none; nothing in MAINTENANCE.
+            app.kalil.ui.progress.GoalDateLines(state)
         }
     }
 }

@@ -89,7 +89,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - De-duplicate `NewLow` (gaps G-17).
   - `WeightPace` is computed in `ProgressViewModel.build()` (A-1).
   - Goldens for each state.
-- [ ] **T710 The date on the Weight area** (FR-D22, amends FR-V23)
+- [x] **T710 The date on the Weight area** (FR-D22, amends FR-V23)
   - The line under „הדרך ליעד“.
   - Update the FR-V23 text in 014 spec with a pointer to D-112.
   - Remove or adjust any test that asserted "no date" on the road; list it.

@@ -292,7 +292,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
 
 **Weight:**
 - **The chart card is the hero:** the weight container, with the readout „מגמה היום 92.6 ק״ג“ and the change over the range.
-- **„הדרך ליעד“:** a bar and „עברת 42% מהדרך“. The percentage comes from `:core` `GoalProgress` (test-first): `(start − trend) / (start − goal)`, clamped to 0–1 and shown as a whole %, only in `Mode.LOSS`. `start` is the first weigh-in on record (no start weight is stored). In maintenance the card reads „שמירה על משקל“ with no %. There is no date, no forecast and no "safe pace" claim.
+- **„הדרך ליעד“:** a bar and „עברת 42% מהדרך“. The percentage comes from `:core` `GoalProgress` (test-first): `(start − trend) / (start − goal)`, clamped to 0–1 and shown as a whole %, only in `Mode.LOSS`. `start` is the first weigh-in on record (no start weight is stored). In maintenance the card reads „שמירה על משקל“ with no %. There is no "safe pace" claim. *(015 D-112, FR-D22 amends this: the projected date line now sits under the road, in LOSS only; it was "no date, no forecast".)*
 - **Lists:** recent weigh-ins, and „כל השקילות“ (the full history).
 - **„שקילה“:** opens the 1.9.3 `WeightDialog` (`ui/components/`), already typed entry, restyled; the ± 0.1 steppers are added as the second way (P8). The 1.9.3 outlier confirmation (`WeightTrend`, a change `> OUTLIER_KG` 2.0) is unchanged; a confirmed weigh-in enters the trend as it does today.
 - **No red, no praise for a loss, no sad bubble.**

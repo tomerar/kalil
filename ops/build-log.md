@@ -4070,3 +4070,8 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   shows once (G-17). The „איך חישבתי“ button comes with its sheet in T711. Tests: T709PaceTest, PaceScreenshotTest
   (progress_pace_*). On purpose: T479 F32_E1 (tiles 2×2), T675 (scrolls to the Calories topic), goldens
   progress_{light,dark}_{he,en}_100pct (the 2×2 tiles).
+  T709 commit: 221a307d.
+- **T710 the date on the Weight area** (FR-D22, D-112 amends 014 FR-V23): `GoalDateLines` sits inside the
+  „הדרך ליעד“ card under the bar (nothing in MAINTENANCE: `GoalDate.None`). 014 FR-V23 now points to D-112. No test
+  asserted "no date" on the road; T676 maintenance test adds "no date line". New test: T676AreasTest F87 FR-D22 (the
+  line inside the road card). Area goldens unchanged (the sample has no goal date).
