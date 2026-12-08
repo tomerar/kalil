@@ -2149,3 +2149,19 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     T687's stress rounds or full runs. (a) Leave them; fix one the first time it fails, with its stack. (b) Register and
     stop every hand-built view model in all of them now (test-only, a sweep across ~30 files). — status: assumed (a),
     to confirm.
+60. **The chart's selection in the full view (T688, review L4, FR-G07 "with the same range and selection").** The ⤢
+    opens the full view with the card's range; a day selected on the card is not carried over (the route has topic,
+    range and section only). (a) As built: the full view opens on the range's summary; its table lists every day. (b)
+    Carry the selected day in the route and open the full view with it selected (a route field, no stored data). —
+    status: assumed (a), to confirm.
+61. **Ponytail items left for later (T688, PT-02, PT-03, PT-04, PT-07; drift D14-05).** Each changes shared UI or the
+    chart's drawing with no device here to measure: PT-02 Water area and the „+ › שתייה“ sheet share one body; PT-03 the
+    tile's line reuses `WeekSparkline` (that one has a heading, dots and runs right→left in Hebrew — the tile is LTR, R-02,
+    so the merge changes looks and goldens); PT-04 the chart model built once, the bars grown by an `ExtraStore` fraction
+    and the line by a clip reveal (A-12's route, FR-G08's 1,000 ms line); PT-07 one small view model for the „+“ on
+    Progress and More instead of a second `TodayViewModel`. (a) As built: leave them for 1.9.5 with a device run (T685's
+    manual steps). (b) Do them in 1.9.4 before the release. — status: assumed (a), to confirm.
+62. **The weight chart's goal line (T688, drift D14-09, FR-G03 "a goal line where there is a goal").** The Weight chart
+    draws the goal line only when the goal is within 5 kg of the weights it plots (`GOAL_NEAR`), so a far goal does not
+    squash the trend into a flat line. (a) As built. (b) Always draw it (the axis stretches to the goal). — status:
+    assumed (a), to confirm.

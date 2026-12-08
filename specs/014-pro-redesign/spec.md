@@ -160,7 +160,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
   - action 2: ⋮, which holds the 1.9.3 avatar menu (life mode, „שאל את Claude“, „נמחקו לאחרונה“, „האוכל שלי“), then „הגדרות“, then „מה הטבעות אומרות“ (the rings legend). Each keeps its tap count (avatar → ⋮).
   - the D-73 week chip moves into the hero card's top row.
 - **Distance (SC-B3):** the header bubble's bounds must be ≥ 48 dp from any calorie, weight, protein or BMI text. If a screen's layout can't keep that, it drops the header bubble.
-  - **Food:** a 24 dp gap between the header and the day summary.
+  - **Food:** a 24 dp gap between the header and the day summary. *(As built: 36 dp, question #11; design-system §Q.)*
   - **Weight:** a 24 dp gap between the header and the hero's readout („92.6“).
   - **An empty day:** the header bubble is dropped while the LARGE empty-state bubble shows (one per screen).
 - **When there is no bubble:**
@@ -183,7 +183,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
 - **Events (one-shot):**
   - a logging save (food, water, weigh-in, workout): NICE_JOB hop for 1.8 s;
   - a closed day: CLOSED;
-  - Claude reading: THINKING.
+  - Claude reading: THINKING. *(As built: no header event — the Claude screen shows its own THINKING bubble (FR-V42); the unused `BubbleEvent.ClaudeReading` was removed in T688, drift D14-04.)*
 - **Never an input:** any value, target, trend, streak, weight change, over-target day, goal reached or missed meal. The same save gives the same frames whatever the numbers (SC-V5).
   - The v4 idea "the bubble raises a cup at the water goal" is dropped, because it is a reaction to a value.
 - **Final sizes:** SMALL 40, **HEADER 56 (new)**, MEDIUM 72, LARGE 160. An empty day uses LARGE 160, and close-day uses MEDIUM 72 (as in 013).
@@ -197,23 +197,23 @@ The design-system §D vocabulary stays. This feature adds three uses:
 
 | # | Item | 1.9.4 |
 |---|---|---|
-| 1 | header (unkeyed `item`) | `ScreenHeader` (FR-V12), with every 1.9.3 header control |
+| 1 | header (unkeyed `item`; *as built keyed `header`, T685*) | `ScreenHeader` (FR-V12), with every 1.9.3 header control |
 | 2 | `backup` | the existing banner (data safety stays at the top) |
 | 3 | `sleep_line` | restyled |
-| 4 | CoachMark 0 (unkeyed) | restyled |
+| 4 | CoachMark 0 (unkeyed; *as built keyed `coach_0`, T685*) | restyled |
 | 5 | `what_moved` | restyled; its „הראה לי“ starts the FR-V51 walk |
 | 6 | `safety_card` | the 013 one-time safety card (FR-C03), restyled, unchanged in logic |
 | 7 | `hero` | see below |
-| 8 | CoachMark 1 (unkeyed) | restyled |
+| 8 | CoachMark 1 (unkeyed; *as built keyed `coach_1`, T685*) | restyled |
 | 9 | `past` / `ahead` / `next` | restyled `NextActionCard` (ink; dark: mint) |
-| 10 | `spotlight`, `coach_cards` | restyled. CoachMark 2 gets a new key `coach_fab` (the home now has a FAB); `coach_1…3` stay as they are, because „מה זז“ shares them |
+| 10 | `spotlight`, `coach_cards` | restyled. CoachMark 2 gets a new key `coach_fab` (the home now has a FAB); `coach_1…3` stay as they are, because „מה זז“ shares them. *Superseded by A-19: the item keeps the key `coach_cards`; `coach_fab` is its new text.* |
 | 11 | `areas` | the area tiles (below) |
 | 12 | `med`, `status`, `footer` | restyled, with no bubble near `med` |
 
 **The hero (`TodayLayoutPolicy.Hero`, three variants):**
 - **RING → `RingCluster`:**
   - a calorie ring of 150 dp (stroke 15) with „N“ 40/800 and „קק״ל נשארו“;
-  - three macro rings of 42 dp (stroke 6), each with a name and „85/140 ג׳“;
+  - three macro rings of 42 dp (stroke 6), each with a name and „85/140 ג׳“; *(superseded by A-3: a protein ring only, and only when `proteinTargetG` exists — `RingCluster`)*
   - a top row with the D-73 week chip („השבוע: 3 מתוך 3“);
   - while the fasting state is Eating or Open, the 1.9.3 `FastingCard` line stays under the rings.
 - **FASTING →** the restyled `FastingSplitHero` (or `FastingCard` when the kitchen is closed), in the fasting container, with its actions unchanged.
@@ -236,7 +236,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
   - water: **the last drink again, „+N“** (the 1.9.3 `waterPill`, e.g. „+330“; the SC-H3 J16 test drives it);
   - weight: „שקילה“;
   - movement: „+ אימון“;
-  - fasting: „התחל“ or „סיים“ by state. **The fasting tile is new.**
+  - fasting: „התחל“ or „סיים“ by state. **The fasting tile is new.** *(As built: a cut-off kitchen has no fast to start or end, so its tile has no action — `FastControls.button`, question #14; this also supersedes A-17's „KitchenClosed → סיים“.)*
 - **The rest of the tile** opens its area.
 - **Fasting off (the module is optional):** the weight tile spans both columns.
 - **200 % font:** the macro rings move into one row above their names; the hero number grows to 56 at most; tiles grow in height and never cut text.
@@ -284,7 +284,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
 
 **Water:**
 - **Hero:** a 270 dp glass with a live wave and „1.3“.
-- **Amounts: his own cups, not fixed numbers.** The buttons are the 1.9.3 `DrinkCups.visible` cups (for example 150 · 250 · 500), in the water `button` role, then a visible **„עוד“** that opens the existing drink sheet („אחר“, a drink with calories). Nothing from the 1.9.3 `DrinksCard` is lost (SC-V8):
+- **Amounts: his own cups, not fixed numbers.** *(As built: no bottom pill action — the cups are the actions, question #37.)* The buttons are the 1.9.3 `DrinkCups.visible` cups (for example 150 · 250 · 500), in the water `button` role, then a visible **„עוד“** that opens the existing drink sheet („אחר“, a drink with calories). Nothing from the 1.9.3 `DrinksCard` is lost (SC-V8):
   - „ערוך כוסות“ (`CupsEditor`) sits under the buttons;
   - the last drink again and „הסר את האחרון“ stay as the list's first actions.
   Long-press stays a shortcut; TalkBack gets custom actions (P8, 003 FR-E09).
@@ -302,7 +302,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
 - **Then:** the steps chart, workouts („מהשעון“, D-95) and „+ אימון“. **Calories burned never appear** (D-97).
 
 **Fasting (new area route `FastingDest`, D-110):**
-- **What it is:** fasting has no area screen today (More › צום opens `SettingsRoute(MY_DAY)`). 1.9.4 adds `FastingDest`, built from existing parts:
+- **What it is:** fasting has no area screen today (More › צום opens `SettingsRoute(MY_DAY)`). 1.9.4 adds `FastingDest`, built from existing parts: *(as built: the area has its own `FastingClock` — the live `H:MM:SS` and the editable corners did not fit `FastingSplitHero`; the corners reuse `FastingTimer`'s `TimeText` since T688 PT-05; drift D14-06)*
   - the hero from `today/FastingHero.kt` (`FastingSplitHero` / `FastingCard`) and `components/FastingTimer.kt`: a 210 dp ring clock with a live `H:MM:SS`, and opens/closes times;
   - the week as 7 pills, from `FastHistory`: FULL (reached the plan's hours), SHORT, ACTIVE (today, running) or NONE;
   - „צומות קודמים“;
@@ -329,7 +329,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
 - **Shape:** `AddFoodDest` stays a route, styled as a sheet (corner 32, handle). The nav stays hidden in the add flow; the tray takes its place (§P C3).
 - **Header:** „מה אכלת?“ and the meal chip, chosen by the time of day.
 - **Search:** a 56 dp pill. It ends with the 1.9.2 scan icon (FR-W61, „סריקת ברקוד“). The typed part of each result is underlined in the food accent.
-- **The ways:** two tiles, **צלם** (primary) and **Claude**, plus the field's scan icon. There is no „ברקוד“ tile (FR-W61 / A-31 removed it); „ברקוד“ stays in the „+“ sheet.
+- **The ways:** two tiles, **צלם** (primary) and **Claude**, plus the field's scan icon. *(Superseded by A-9 and A-37: „צלם ב-Claude“ and „הדבק“, then „הזן ידנית“, „האוכל שלי“ and „צלם לאחר כך“; design-system §P.)* There is no „ברקוד“ tile (FR-W61 / A-31 removed it); „ברקוד“ stays in the „+“ sheet.
 - **The list:** „בדרך כלל ב…“ before typing, results after. Each row has a „+“ (48 target).
 - **Each „+“ saves that item at once, as today (D-90).** The row turns to ✓ and its change is journaled on its own.
 - **The tray** (already says „סיום“ in 1.9.3) becomes a floating 64 dp pill (amends §P MealTray, which was 56 dp and docked): „2 פריטים · 450 קק״ל · צהריים“ with **„סיום“**. „סיום“ only closes the flow. Its second line keeps the last change with „בטל“, and the 1.9.2 „סרוק עוד“ line, as today (the change bar is not stacked on the tray). Nothing waits in the tray unsaved, so process death loses nothing.
@@ -354,7 +354,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
 |---|---|---|---|---|
 | Logging: food (each item, „כרגיל“, quick calories, Claude import), water, weigh-in, workout | yes | NICE_JOB 1.8 s | yes | yes |
 | Close day | — | CLOSED | — | yes |
-| Fast start / end | — | — | ring transition | yes |
+| Fast start / end | — | — | ring transition | yes *(superseded by A-5: the hop only, no change bar — `SaveMoments` `FAST`)* |
 | Edit, move, delete | — | — | yes | yes |
 | Undo / redo | — | — | count back | the bar updates |
 | Medication writes | — | — (P13) | — | per 009 |
@@ -444,7 +444,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
   - today's point has a ring.
 - **The goal line:**
   - solid, 1.5 dp, ink at 55 %, with its value bold on the axis and „יעד“ above it;
-  - **it shows today's target.** Each point carries its own day target, and the readout shows the target of the selected day.
+  - **it shows today's target.** Each point carries its own day target, and the readout shows the target of the selected day. *(As built: on 3 months and a year the line is today's own target, not the last bucket's average — BUG-170. Weight shows its goal line only when the goal is within 5 kg of the plotted weights, question #62.)*
 
 ### FR-G04 Ranges and aggregation (`:core` `ChartSeries`)
 | Range | Points | Value |
@@ -470,9 +470,9 @@ The design-system §D vocabulary stays. This feature adds three uses:
 - **Colour is never the only channel.**
 
 ### FR-G07 The full view (`ChartFullDest`)
-- **The chart at 220 dp**, with the same range and selection.
+- **The chart at 220 dp**, with the same range and selection. *(As built: the same range; the card's selection is not carried over — question #60.)*
 - **Four summary tiles:**
-  - bars: ממוצע ליום, הכי נמוך, הכי גבוה, and days at the goal. For calories that is within ±10 % of the day's target; for steps, at or above the goal; for protein, ≥ 90 % of the goal;
+  - bars: ממוצע ליום, הכי נמוך, הכי גבוה, and days at the goal — always over the logged **days**, also on 3 months and a year (BUG-161). For calories that is within ±10 % of the day's target; for steps, at or above the goal; for protein, ≥ 90 % of the goal;
   - weight: מגמה עכשיו, שינוי בתקופה, שקילות, השקילה הנמוכה.
 - **Calories only:**
   - „חלוקה ממוצעת“: a 28 dp bar of protein, carbs and fat as % of calories, with a legend in grams;
@@ -483,7 +483,7 @@ The design-system §D vocabulary stays. This feature adds three uses:
 
 ### FR-G08 Chart motion
 - **Data never bounces** (FR-V03).
-- **Entering, or changing range or topic:** bars grow from the base (default spatial, damping 1.0, staggered left → right, 300 ms total); the line draws in 1,000 ms; then dots fade in.
+- **Entering, or changing range or topic:** bars grow from the base (default spatial, damping 1.0, staggered left → right, 300 ms total); the line draws in 1,000 ms; then dots fade in. *(As built: one `KalilMotion.value()` spring drives the bars' stagger and the line's points, and the chart model is rebuilt while it grows — A-12's `ExtraStore` / clip-reveal route is left for later, question #61; a saved value no longer re-grows the chart, BUG-162.)*
 - **The readout number:** `countUp`.
 - **Reduce motion:** everything appears at once.
 

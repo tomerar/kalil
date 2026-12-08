@@ -134,3 +134,25 @@ and one chart animation that rebuilds the chart model on every frame.
 - `KalilScaffold` slots (`FabSlots`, `AreaActionSlot`), `IdleLoop`, `Entrance`, `KalilSheet`, `WaterWave`: each has
   several callers; not speculative.
 - No new library (Vico 3.3.1, Navigation, Compose BOM unchanged); no schema, migration or backup file touched.
+
+---
+
+## Resolution (T688, 2026-12-08)
+
+Applied only where the change is a pure simplification with green tests; no test, TalkBack label or string removed.
+
+| Item | Resolution |
+|---|---|
+| PT-01 | **Applied.** `animatedCount` deleted. |
+| PT-02 | **Deferred** (question #61): merging the Water area and the drinks sheet touches shared UI and goldens. |
+| PT-03 | **Deferred** (question #61): not a pure reuse — `WeekSparkline` has a heading, dots and runs right→left in Hebrew; the tile's line is LTR (R-02) and label-free. |
+| PT-04 | **Deferred** (question #61, drift D14-05): changes how Vico draws; needs a device to measure. |
+| PT-05 | **Applied.** One `hhmm(minuteOfDay)` in `Format.kt` (floorMod 24 h, `Locale.ROOT`) replaces the Food, Settings and fasting-tile copies; the Fasting area's `TimeCorner` calls `FastingTimer`'s `TimeText` (now internal, with style/colour). |
+| PT-06 | **Applied.** `BackupRow.line` branches on `BackupAge.broken` first; the existing grid test (`every broken line is exactly when Today's rule says broken`) stays green. |
+| PT-07 | **Deferred** (question #61): a new small view model for the frame FAB is new code; A-18 and F77 G3 stay as built. |
+| PT-08 | **Applied.** `KalilDataColors.caloriesOver` deleted; `NoCaloriesOverTest` unchanged; `ThemeQualityTest`'s colour list drops the deleted shade (it was excluded from every check). |
+| PT-09 | **Applied** (with drift D14-04): `BubbleEvent.ClaudeReading` and `BubbleMood.THINKING` removed; `BubbleMoodTest` drops the dead event's assertion on purpose; the SC-V5 structural test stays. |
+| PT-10 | **Applied:** `heroCardColor()` → `raisedSurface()`; More's `LARGE_FONT` and Progress's private `STACK_FONT_SCALE` → the public `STACK_FONT_SCALE`; one `shortDate` „d.M“ in `Format.kt` (ChangeSentence ×2 and MedTasksSection use it). `raisedSurface()` stays in `ui/components` (a move is not a simplification). |
+| PT-11 | **Kept and documented:** `-PcomposeReports` is named in `docs/stack.md` §4 (the T685 evidence method). |
+
+**Counts:** 11 items: 7 applied (PT-01, 05, 06, 08, 09, 10, 11 documented), 4 deferred to question #61 (PT-02, 03, 04, 07).

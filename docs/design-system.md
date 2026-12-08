@@ -311,6 +311,9 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   animations are off. Built as (011 drift D11-13): `surfaceContainer` and a `titleMedium` title (one step stronger,
   so the card reads on the `surface` home in both themes); the shared-element transition is not built in 1.9.0 — the
   areas use the app's standard screen transition (deferred in 011 tasks T611, 1.9.2).
+  *Amended in 1.9.4 (014 FR-V20/V50, drift D14-08): home's area cards became the 2×2 `AreaTile`s; tile → area is a
+  shared container (`kalilShared(…, area = true)`, `AREA_CONTENT_MILLIS` 250 on the design-system token, question
+  #50); reduce motion → the route's fade.*
 - **`ChangeBar`** (`ui/changes/ChangeBar.kt`): a docked contextual bar, **not a Snackbar** (no `SnackbarHost`, no
   snackbar look; design-research C1). It lives in the Scaffold `bottomBar` slot together with the navigation bar
   (content padding and the FAB lift come for free), full width with no side margins, `surfaceContainerHighest` /
@@ -321,6 +324,8 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   „בטל“ (or, after an undo, the effect verb „מחק שוב“ / „הוסף שוב“; never both) in `primary`, „שינויים (n)“, and an ✕ icon button (48 dp, label „סגור הודעה“). At 200 % font
   the actions wrap to a second row. It enters with a slide up + fade (`standard`, 200 ms) and leaves with a fade.
   It never times out. It is a polite live region. Lists get bottom padding = bar height + 8 dp.
+  *Amended in 1.9.4 (014 FR-V10, drift D14-08): the bar floats with 16 dp gutters over the floating nav pill
+  (`LocalChangeBarFloats` in `KalilScaffold`), not docked full width; same sentence, actions and rules.*
 - **Restored-row highlight.** After a revert or a "+" in the tray, the affected rows scroll into view and get a
   `primaryContainer` tint at 40 % that fades over 2 s. With animations off it is a static tint for 2 s. Built as
   (D11-13): the 1.4 DR-35 "just logged" highlight is reused (`Modifier.highlighted`, `secondaryContainer`, the motion
@@ -449,12 +454,12 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   - Contrast (measured 2026-12-07): text on cream and on its container ≥ 4.6:1; onButton on the button ≥ 5.8:1; accent marks ≥ 3:1 against the surface and the container.
   - Area colour is never the only channel: the name and icon are always shown, and no chart plots two areas.
   - Dark macros: protein `#A07CFF`, carbs `#2FA8C8`, fat `#BE9220`.
-  - Warnings (a broken backup: `BackupAge.stale` or a failed run, the same rule as Today) use the existing `BackupBanner` style, never an area colour.
+  - Warnings (a broken backup: `BackupAge.broken` — no folder, a failed run or stale — the same rule as Today) use the existing `BackupBanner` style, never an area colour.
 - **Shapes:** small 12, input 16, FAB 22, **card and tile 28**, sheet 32, hero media 40, and pills full. No shadows except the floating nav, the FAB, the sheets and the change bar.
 - **Type:** display 56/800, hero number 40/800 (proportional figures), screen title 26/800, card title 20/700, axis 12 (tabular). **Minimum 12 everywhere.**
 - **Touch:** 48 dp targets everywhere; a 44 visual sits inside a 48 target.
 - **Motion:** `MotionScheme.expressive()` for controls.
-  - **Data never bounces:** rings, bars, lines and counting numbers use damping 1.0 (`dataSpatial`) or a tween.
+  - **Data never bounces:** rings, bars, lines and counting numbers use damping 1.0 (`KalilMotion.value()`; no `dataSpatial` token, A-30) or a tween.
   - Tokens: spatial fast 350 / default 500 / slow 650 ms; `ringFill` (no bounce); `stagger` 40 ms (cap 6); `countUp` 600–900 ms `EaseOutCubic`; effects 150–300 ms.
   - Reduce motion: fades or nothing.
   - Nothing animates off-screen or in the background.
@@ -471,7 +476,15 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   - Tap or drag to read, with `SEGMENT_FREQUENT_TICK` per day; ←/→ older/newer; „⤢“ opens the full view (from the end side) with a table.
   - Never: a dashed grid, a second axis, two areas in one chart, a bouncing mark.
 - **Today's order is 1.9.3's** (header, backup, sleep line, „מה זז“, safety card, hero, next step, spotlight, coach cards, areas, med, status, footer); the hero is RING, FASTING or CALM (`TodayLayoutPolicy.Hero`). „מה זז“ › „הראה לי“ starts a three-step walk that writes nothing (FR-V51).
-- **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action. Fasting has its own area (`FastingDest`, D-110).
+- **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action (Water: none — his cups are the actions, question #37). Fasting has its own area (`FastingDest`, D-110).
+- **As built in 1.9.4 (T688; `ops/questions.md` v1.9.4 answers "assumed, to confirm"):**
+  - one bubble per screen also with sheets: a sheet that shows its own bubble (close day, the craving wait, the photo source) hides the screen's bubble while it is open, keeping its place (`LocalSheetBubbles`, BUG-164);
+  - the water tile's „+N“ plays the light SEGMENT_TICK of the 1.9.3 pill, not CONFIRM (#18);
+  - tile → area: the shared container on the design-system token (`AREA_CONTENT_MILLIS` 250), not 500 ms (#50);
+  - Progress keeps one range per topic in memory; weight opens on a month (#35);
+  - the weight chart shows its goal line only when the goal is within 5 kg of the plotted weights (#62);
+  - chart draw-in: one value spring for the bars' stagger and the line (A-12's per-column `ExtraStore` and clip reveal left for later, #61); only entering or a new range/topic grows — a saved value moves its own bar (BUG-162);
+  - full-view tiles on 3 months and a year count and average **days** (BUG-161); weight on those ranges is labelled at week / month starts (BUG-163); the goal line on bucketed ranges is today's target (BUG-170).
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 

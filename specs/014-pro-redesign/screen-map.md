@@ -5,8 +5,8 @@
 dialog from a search of `ModalBottomSheet` / `AlertDialog` / `BasicAlertDialog` / `DropdownMenu` under `ui/`, and every
 moving selector from the tests under `android/app/src/test` (there is no `androidTest` source set in this project).
 **Binding with the spec:** this file is the list SC-V1 and the tasks point at ("selectors may move only as the T660
-screen map lists"); SC-V8 is checked against §3 at T687. **Aligned with the binding Amendments A-1…A-33 (`tasks.md`,
-commit `d53659b`)** — where an Amendment settles a place or a label, this map follows it and names it.
+screen map lists"); SC-V8 is checked against §3 at T687. **Aligned with the binding Amendments A-1…A-37 (`tasks.md`;
+A-1…A-33 at commit `d53659b`, A-34…A-37 from this map's own function table; header fixed at T688, drift D14-10)** — where an Amendment settles a place or a label, this map follows it and names it.
 
 **Legend — change:**
 - **unchanged:** no visible change beyond what the theme already gives every screen.

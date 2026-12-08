@@ -43,7 +43,7 @@ The FR numbers refer to [spec.md](./spec.md).
 |---|---|
 | Header | `ScreenHeader`: bubble 56 (time band), the greeting 26/800 (`Greeting.forHour`, unchanged), the subtitle row ‹ date › (48 each; a swipe on the header changes the day too), then 📅 (the day list) and ⋮ (the 1.9.3 avatar menu items, „הגדרות“, „מה הטבעות אומרות“) |
 | `backup`, `sleep_line`, `what_moved`, `safety_card` | as in 1.9.3, restyled; „מה זז“ › „הראה לי“ starts the walk (§15) |
-| Hero card | corner 28, padding 16. `RingCluster`: calorie ring 150/15 with „820“ 40/800 and „קק״ל נשארו“ 13; three macro rings 42/6 with the name 14/700 and „85/140 ג׳“ 13. Top row: the week chip „השבוע: 3 מתוך 3“ (D-73, moved from the header). Footer (the Food part): „אכלת 1,130 מתוך 1,950“, the per-meal line, **„+ הוסף“** (48; „פתח מחדש“ on a closed day); the Food part opens Food. **Ring tap** → the Calories full view at „איך נקבע היעד“; **long-press** → the day timeline. `CalcLink` under the card. |
+| Hero card | corner 28, padding 16. `RingCluster`: calorie ring 150/15 with „820“ 40/800 and „קק״ל נשארו“ 13; three macro rings 42/6 with the name 14/700 and „85/140 ג׳“ 13 *(superseded by A-3: a protein ring only, when a protein target exists)*. Top row: the week chip „השבוע: 3 מתוך 3“ (D-73, moved from the header). Footer (the Food part): „אכלת 1,130 מתוך 1,950“, the per-meal line, **„+ הוסף“** (48; „פתח מחדש“ on a closed day); the Food part opens Food. **Ring tap** → the Calories full view at „איך נקבע היעד“; **long-press** → the day timeline. `CalcLink` under the card. |
 | Hero while fasting | `Hero.FASTING`: the restyled `FastingSplitHero` / `FastingCard` in the fasting container, with its actions unchanged |
 | Hero in a life mode | `Hero.CALM`: the 1.9.3 life-mode card, restyled |
 | `past`, `ahead`, `next` | `NextActionCard`: corner 28, ink (dark: mint). The time line 13 at 85 %, the question 20/700, and two 48 buttons: „צלם“ filled with mint, and „כרגיל · 560“ with a 2 dp outline |
@@ -138,7 +138,7 @@ The FR numbers refer to [spec.md](./spec.md).
 | Sheet | top corner 32, handle 40×5, scrim 45 %, top at 70 from the status bar |
 | Header | „מה אכלת?“ 26/800 + the chip „צהריים ▾“ (opens MealPicker) |
 | Search | a 56 pill with a 2 dp brand outline and a search icon; the keyboard opens at once; the typed part is underlined 2 dp in the food text tone |
-| Two ways + scan | 2 tiles 64, corner 22: צלם (ink, primary) and Claude; the barcode is the scan icon inside the search field (012 FR-W61) |
+| Two ways + scan | 2 tiles 64, corner 22: צלם (ink, primary) and Claude; the barcode is the scan icon inside the search field (012 FR-W61) *(superseded by A-9/A-37: „צלם ב-Claude“ + „הדבק“, then „הזן ידנית“, „האוכל שלי“, „צלם לאחר כך“)* |
 | List | „בדרך כלל בצהריים“ before typing (UsualNow), „תוצאות“ after. A row: initial 36, name 14/700, „גביע · 240 · שלך“ 13, a round „+“ in a 48 target |
 | Tray | a floating 64 pill (ink): „2 פריטים · 450 קק״ל · צהריים“ and a mint **„סיום“** button; its second line keeps the last change with „בטל“ and „סרוק עוד“ (012) |
 
@@ -297,7 +297,7 @@ The FR numbers refer to [spec.md](./spec.md).
 ## 9. Fasting (FR-V23, D-110; new `FastingDest`)
 <img src="screens/09-fast.png" width="300" alt="Fasting">
 
-- **Hero (fasting container):** `FastingSplitHero` / `FastingCard` / `FastingTimer`:
+- **Hero (fasting container):** `FastingSplitHero` / `FastingCard` / `FastingTimer` *(as built: the area's own `FastingClock`; its corners use `FastingTimer`'s `TimeText` — drift D14-06)*:
   - a 210/18 ring clock;
   - the state („חלון האכילה פתוח“ or „בצום“) and a live „7:18:42“ 44/800 (tabular);
   - „עד שהוא נסגר“;

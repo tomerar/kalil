@@ -38,7 +38,7 @@
 | `hero_left` | קק״ל נשארו | kcal left |
 | `hero_over` | קק״ל מעבר ליעד | kcal over the target |
 | `hero_eaten` | אכלת %1$s מתוך %2$s | %1$s of %2$s eaten |
-| `hero_meals_left` *(plural)* | ארוחה אחת נשארה / %d ארוחות נשארו | 1 meal left / %d meals left |
+| `hero_meals_left` *(plural; dropped at build — A-35, question #23)* | ארוחה אחת נשארה / %d ארוחות נשארו | 1 meal left / %d meals left |
 | `hero_add` *(as built: the existing `area_quick_add`, cd `area_quick_add_cd` „Add food“, SC-H3)* | + הוסף | + Add |
 | `hero_reopen` *(as built: the existing `day_locked_pill`, T612a F-D94)* | היום סגור ✓ · פתח מחדש | Day closed ✓ · Reopen |
 | `macro_amount` | %1$d/%2$d ג׳ | %1$d/%2$d g |
@@ -69,7 +69,7 @@
 | `food_day_of` | מתוך %s קק״ל | of %s kcal |
 | `meal_now` | עכשיו | Now |
 | `meal_later` | בהמשך | Later |
-| `meal_more_items` *(plural)* | עוד אחד / עוד %d | 1 more / %d more |
+| `meal_more_items` *(plural; dropped at build — no fold, question #23)* | עוד אחד / עוד %d | 1 more / %d more |
 | `day_closed_row` | היום סגור ✓ · פתח מחדש | Day closed ✓ · Reopen |
 
 ## Add
@@ -201,6 +201,35 @@
 | `walk_demo_bar` | לדוגמה: נוסף יוגורט · בטל | For example: Yogurt added · Undo |
 | `walk_next` / `walk_done` | הבא / סיום | Next / Done |
 | `walk_step_cd` (a11y) | שלב %1$d מתוך 3: %2$s | Step %1$d of 3: %2$s |
+
+## Reused or dropped at build (T688, drift D14-02)
+Keys above that are not in `res/values*/strings.xml`. **Reused** = the text shows under an existing key; **dropped** = the
+place was not built (an Amendment or a logged answer). Nothing here is shown with new text.
+
+| copy.md key | As built |
+|---|---|
+| `day_closed_row` | reused `day_locked_pill` |
+| `water_edit_cups` | reused `drinks_edit_cups` |
+| `past_fasts` | reused `progress_past_fasts` |
+| `to_workouts` | reused `progress_tab_workouts` |
+| `claude_filter_*` | reused `feed_filter_*` (`all`, `corrections` = „תיקונים“, `summaries`, `insights`) |
+| `tile_weight_action`, `weight_button` | reused `area_quick_weigh` |
+| `tile_move_action` | reused `area_quick_workout` |
+| `tile_water_again` | reused the 1.9.3 `waterPill` text (J16) |
+| `tray_count`, `tray_sum` | one line `tray_line` (with „שני פריטים“, question #31) |
+| `fast_start` | reused `fast_start_now` |
+| `fast_open`, `fast_in` | reused `fast_kitchen_open` and the 1.9.3 fasting keys |
+| `close_button` | reused `close_day_close` (008) |
+| `move_connect_watch` | the 1.9.3 watch link's words (question #43) |
+| `hero_meals_left`, `meal_more_items` | dropped (A-35, question #23) |
+| `add_usual_head`, `add_results`, `add_row_a11y` | not built — Add's list keeps its 1.9.3 words (T674 restyle, no logic change) |
+| `progress_title`, `progress_sub_range` | not built — Progress's header keeps its existing words |
+| `protein_avg` | dropped (question #34) |
+| `insight_title` | not built |
+| `weight_first` | not built |
+| `full_col_day`, `full_col_period`, `full_col_logged` | dropped (the table has no header row; each row reads its own date) |
+| `tile_weight_trend`, `tile_weight_action_a11y` | not built — the tile's own sentence speaks; the action is `area_quick_weigh` |
+| `walk_step_*`, `walk_next`, `walk_done`, `walk_step_cd` | dropped — A-11 binds `coach_1…3`, `coach_next_tip`, `coach_done`, `coach_step` |
 
 ## Dropped from v4
 - „בקצב בטוח“ (a pace claim without a check).
