@@ -2,6 +2,14 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-145 F20 F05_G1 fails when Food shows the empty-day page („Snap a meal“) — S4 (test vs T680) — status: open → T687
+Flow: F05 / F83 (shape: first-time)  ·  Build: 1.9.4 T680 (found in the T683 gate; fails the same on T682 `8e44f790`)
+Steps: `F20FirstRunAppTest.F05_G1` — a fresh app, the Food tab, „+“ (Log something).
+Expected (test): no "Snap a meal" anywhere (1.3 removed the in-app photo AI).        Actual: Food's empty-day page
+(T680, FR-V41) shows its action `empty_snap` "Snap a meal" = the D-71 snap-for-later capture (A-24/A-34), so the
+assertion meets a legitimate button. The page shows by the real clock's band, so the test passes or fails by the hour.
+Not changed in T683/T685: the assertion is a 1.3 rule, and changing it needs the coordinator's ruling (T687 QA): either
+scope it to the logging sheet or rename the page's action. The app is not wrong.
 ### BUG-144 Predictive back shrank the screen to 70 % — under reduce motion too — and the full view shrank instead of leaving — S2 — status: verified
 Flow: F84 / FR-V50, SC-V3 (shape: edge — reduce motion; interruption — the back gesture)  ·  Build: 1.9.4 T683
 Steps: Reduce motion on (or the system's animations off) → open an area or the full chart view → start the back

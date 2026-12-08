@@ -188,8 +188,7 @@ private fun hasTiles(d: NavDestination?): Boolean = d != null && (d.hasRoute<Tod
 
 /**
  * 014 T683 (FR-V50): an area destination's scope — its hero is a shared element with the tile he tapped: a Today tile,
- * or a More tile when the entry under this one is More ([LocalAreaFromMore]). Read from the back stack, so it holds
- * while a screen above it (a full chart) is popped, predictive back included.
+ * or a More tile when the entry under this one is More ([LocalAreaFromMore]).
  */
 @Composable
 fun AnimatedVisibilityScope.AreaNavScope(
@@ -197,10 +196,10 @@ fun AnimatedVisibilityScope.AreaNavScope(
     entry: NavBackStackEntry,
     content: @Composable () -> Unit,
 ) {
-    val fromMore = androidx.compose.runtime.remember(entry) {
-        val stack = navController.currentBackStack.value
-        val under = stack.getOrNull(stack.indexOfFirst { it.id == entry.id } - 1)
-        under?.destination?.hasRoute<MoreRoute>() == true
+    // Read once, when the entry first shows (it is on top then: the entry under it is where he came from), and kept
+    // with the entry's saved state while a screen above it shows (a full chart) and through process death.
+    val fromMore = androidx.compose.runtime.saveable.rememberSaveable(entry.id) {
+        navController.previousBackStackEntry?.destination?.hasRoute<MoreRoute>() == true
     }
     ProvideNavScope { CompositionLocalProvider(LocalAreaFromMore provides fromMore, content = content) }
 }

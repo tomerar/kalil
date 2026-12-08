@@ -332,7 +332,8 @@
  {
   "release": "1.9.4",
   "task": "T683",
-  "status": "todo"
+  "status": "done",
+  "evidence": "T683TransitionsTest 15 green; BUG-144 red→green; gate 2811 tests, 2 failed = BUG-145 (pre-existing) + T608 J15 flake; lint/detekt/ktlint green; no goldens"
  },
  {
   "release": "1.9.4",

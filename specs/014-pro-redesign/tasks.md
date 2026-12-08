@@ -187,7 +187,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
 - [x] **T682 Token-only restyle of everything else** (from the T660 screen map): Settings, onboarding, medication, „שינויים“, „נמחקו לאחרונה“, about, recovery. Shapes, type and colours only.
 
 ## Phase 4 — motion
-- [ ] **T683 Transitions** (Amendments A-15) (FR-V50; ux-flows §14).
+- [x] **T683 Transitions** (Amendments A-15) (FR-V50; ux-flows §14).
   - Tile → area shared element (new: no card → area shared element exists in 1.9.3), with predictive back on area screens. The hero's Food part → Food is a fade-through (FR-V50).
   - The full chart view from the end side: a new `slideIntoContainer` pair (the 1.9.3 `KalilNavTransitions` is fade-through only), with predictive back.
   - Fade-through between tabs.

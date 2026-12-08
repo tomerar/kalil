@@ -52,13 +52,18 @@ class Entrance internal constructor() {
 
 /**
  * The entrance of [screen] on its first open in the session; null = nothing enters (an open before, reduce motion, the
- * golden harness's rest pose, or no [LocalEntrance]).
+ * golden harness's rest pose, the launch blink, or no [LocalEntrance]).
  */
 @Composable
 fun rememberEntrance(screen: String): Entrance? {
     val ledger = LocalEntrance.current
     val still = rememberReduceMotion() || !LocalBubbleMotion.current
-    val entrance = remember(screen) { Entrance().takeIf { ledger != null && !still && ledger.firstOpen(screen) } }
+    // A launcher cold start opens with the blink over Today (013 A-14): that is the opening, so Today's cards are
+    // simply there under it (the entrance would play unseen), and the open is spent.
+    val blinking = app.kalil.ui.LocalColdStartBlinking.current
+    val entrance = remember(screen) {
+        Entrance().takeIf { ledger != null && !still && ledger.firstOpen(screen) && !blinking }
+    }
     LaunchedEffect(entrance) {
         if (entrance != null) {
             withFrameNanos { }
