@@ -107,11 +107,11 @@ Flow: F10 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Meal reminder on day D, tapped after the 04:00 day start.
 Expected: Logs on D, or the reminder is gone.        Actual: Logs on the new day (acceptance #9, F2).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-182 A crafted close-day intent crashed Kalil — S3 — status: open
+### BUG-182 A crafted close-day intent crashed Kalil — S3 — status: verified
 Flow: F42 / FR-L52 (shape: bad — a foreign intent)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: `am start … -a app.kalil.CLOSE_DAY --es day x`.
 Expected: Ignored or today; no crash.        Actual: DateTimeParseException, FATAL (acceptance #8, F1; confirmed on the emulator).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: the close-day sheet's day is kept only when `CloseDayPlanner.requestedDay` finds Kalil's own token (`InternalIntents`, now stamped on the question's tap, FR-L52/A-21) and a real date (`validDay`); the saved-state restore goes through `validDay` too. A foreign or malformed intent just opens Kalil, no sheet. Evidence: F41CloseDayNotificationTest › F41_B4 BUG-182 FR-L52 a foreign or malformed close-day intent opens no sheet - only Kalil's own day is kept red → green.
 ### BUG-181 The weight chart was blank with „—“ when the last weigh-in was older than the range — S3 — status: open
 Flow: F81 / FR-G02 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Last weigh-in 10 days ago → Weight › week.

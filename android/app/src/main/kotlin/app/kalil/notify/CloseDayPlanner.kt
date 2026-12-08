@@ -30,6 +30,7 @@ import app.kalil.data.repo.LogOutcome
 import app.kalil.day.CloseDayData
 import app.kalil.day.CloseDaySource
 import app.kalil.day.KnownOption
+import app.kalil.diagnostics.InternalIntents
 import app.kalil.food.LibraryRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
@@ -334,7 +335,10 @@ class CloseDayPlanner
         private fun openSheet(day: String): PendingIntent = PendingIntent.getActivity(
             context,
             REQUEST_OPEN,
-            Intent(context, MainActivity::class.java).setAction(ACTION_OPEN).putExtra(EXTRA_DAY, day)
+            InternalIntents.stamp(
+                context,
+                Intent(context, MainActivity::class.java).setAction(ACTION_OPEN).putExtra(EXTRA_DAY, day),
+            )
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -359,5 +363,11 @@ class CloseDayPlanner
             private const val REQUEST_ACTION = 6300
             private const val REQUEST_UNDO = 6320
             private const val REQUEST_OPEN = 6330
+
+            /** BUG-182 (FR-L52, A-21): the sheet's day only from Kalil's own notification, and only a real date. */
+            fun requestedDay(context: Context, intent: Intent): String? =
+                validDay(intent.getStringExtra(EXTRA_DAY))?.takeIf { InternalIntents.trusted(context, intent) }
+
+            fun validDay(day: String?): String? = day?.takeIf { runCatching { LocalDate.parse(it) }.isSuccess }
         }
     }

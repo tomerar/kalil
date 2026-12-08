@@ -390,4 +390,26 @@ class F41CloseDayNotificationTest : FlowTest() {
         assertThat(nm.getNotification(app.kalil.notify.MedAlarmPlanner.doseId(0))).isNotNull()
         assertThat(p).isNotNull()
     }
+
+    @Test
+    fun `F41_B4 BUG-182 FR-L52 a foreign or malformed close-day intent opens no sheet - only Kalil's own day is kept`() =
+        runTest {
+            eat(MealSlot.BREAKFAST)
+            goTo(21)
+            assertThat(planner().show()).isTrue()
+            // Kalil's own tap keeps its logical day.
+            val own = shadowOf(question()!!.contentIntent).savedIntent
+            assertThat(CloseDayPlanner.requestedDay(ctx, own)).isEqualTo(today)
+            // `am start -a app.kalil.CLOSE_DAY --es day x` (and a well-formed day from another app): no day, no sheet.
+            val foreign = Intent(CloseDayPlanner.ACTION_OPEN).putExtra(CloseDayPlanner.EXTRA_DAY, "x")
+            assertThat(CloseDayPlanner.requestedDay(ctx, foreign)).isNull()
+            assertThat(CloseDayPlanner.requestedDay(ctx, Intent(foreign).putExtra(CloseDayPlanner.EXTRA_DAY, today)))
+                .isNull()
+            // Even a stamped intent whose day is not a date, and a bad saved state, read as no day.
+            val stampedBad = app.kalil.diagnostics.InternalIntents.stamp(ctx, Intent(foreign))
+            assertThat(CloseDayPlanner.requestedDay(ctx, stampedBad)).isNull()
+            assertThat(CloseDayPlanner.validDay("x")).isNull()
+            assertThat(CloseDayPlanner.validDay(null)).isNull()
+            assertThat(CloseDayPlanner.validDay(today)).isEqualTo(today)
+        }
 }
