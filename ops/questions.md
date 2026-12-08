@@ -1906,6 +1906,8 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
   redesign rebuilds home and the areas) — to be added to `specs/014-pro-redesign/` at its STEP 0.
 
 ## 2026-12-07 — v1.9.4 (014): assumed, to confirm
+
+**Owner answers 2026-12-08 (one round, after beta 1.9.4-beta.118):** #1 four topics (a); #2 ±10 % of the day's own target (a); #3 the last 12 months (a); #4–#65 all accepted as built (a), including #63 (an unconfirmed weigh-in is drawn; the trend still leaves it out until confirmed). #66 stays open for 1.9.5. Anything new from the phone check goes to 1.9.5.
 Logged by T660 (STEP 0). #1–#3 are the spec's open assumptions (spec › Clarifications › Assumed #3–#5); #4 comes from
 Amendment A-3. #5–#7 are the places where the T660 function table (`specs/014-pro-redesign/screen-map.md` §3, SC-V8)
 still finds a 1.9.3 item whose tap count would grow, or that has no named place, after Amendments A-1…A-33; per SC-V8
