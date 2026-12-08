@@ -7,11 +7,11 @@ Flow: F81 (shape: edge — 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Weight area at 200 %, he.
 Expected: Number and unit on one line.        Actual: „… • −1.6“ / „ק״ג ב-30 יום“ (questions #66).
 Fix: the weight readout keeps each part whole — a no-break space (U+00A0) between the last weigh-in and its unit and inside the change („−1.6 ק״ג ב-30 יום“); at large text (≥ `STACK_FONT_SCALE`) one part per line, else the „·“ goes with the part after it („·“ + a no-break space), so it never dangles at a line end. Evidence: ChartReadoutFixesTest › BUG-203 he 200 percent - number and unit on one line, no line ends with the separator red → green; goldens area_weight_*_200pct, chart_full_weight_*_200pct, chart_weight_month_large_light_*_200pct.
-### BUG-202 Rewritten tests without an „on purpose“ line in the commit body — S4 (process) — status: open
+### BUG-202 Rewritten tests without an „on purpose“ line in the commit body — S4 (process) — status: verified
 Flow: — (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: T668/T675 rewrote ChartRangeTest and ProgressTabsTest.
 Expected: Every rewritten test says why in its commit.        Actual: No line (acceptance #28).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: history stays; the reasons are recorded here. `ChartRangeTest` (2e110d96, T668): the 1.9.3 `ChartRange` (2W/1M/3M/All) and `windowed` were replaced by `:core` `ChartSeries` (FR-G04, plan §3.1) — the range cases became week / month / quarter on `weightPoints`, and „a range longer than the data is unchanged“ became „the days before the data are empty, the data keeps its days“ (FR-G04: a missing day is a gap, never shifted); the chips' label moved from „2W“ to „3 months“. `ProgressTabsTest` (194eff6a, T675): the tabs Weight · Target · Workouts · Insights became the topics Calories · Weight · Steps · Protein (D-107); the Target and Workouts taps left this test because D-110 moved them (the Calories full view, „עוד“ › „אימונים“), asserted in T675ProgressTest (P10–P12). The rule „every rewritten test or changed assertion carries `on purpose: <reason>` in its commit body“ is now in `.claude/skills/kalil-checkpoint/SKILL.md` (5e) and `kalil-task/SKILL.md` (step 7). Evidence: the two commits read (`git show 2e110d96 194eff6a`); process only, no test.
 ### BUG-201 50 :app tests failed on Windows (test harness) — S4 (test harness) — status: verified
 Flow: — (process: the local gate)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: `:app:testDebugUnitTest` on the Windows PC.

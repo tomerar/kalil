@@ -33,6 +33,10 @@ Run all steps; the checkpoint passes only if every step is green.
    are covered (automated or scripted) and green; update `ops/qa/coverage.md`.
 5d. **Risk check**: skim `docs/risks.md`; if the phase touches a risk, confirm its
    prevention + detection exist; add any new risk discovered.
+5e. **Changed tests say why** (BUG-202): every rewritten test or changed existing assertion carries
+   `on purpose: <reason>` in its commit body (per test file, not one line for the whole task). Check with
+   `git log <phase-start>..HEAD -- '*Test.kt'`. History is never rewritten: a commit without the line fails the
+   checkpoint until its reason is recorded in `ops/qa/bugs.md` (as BUG-202 did for T668/T675).
 6. **Constitution re-check**: walk the table in `plan.md` › Constitution Check against
    the new code; note any violation in `ops/questions.md` and fix before continuing.
 7. Update `ops/build-log.md` (status, timeline entry, anything the owner must do).
