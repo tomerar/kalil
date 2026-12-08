@@ -1321,9 +1321,9 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **U1** [D] A stranger on day one sees the morning page and knows what to do. — manual script
 
 ### F84 motion, accessibility, performance, nothing lost (FR-V03, SC-V2, SC-V3, SC-V4, SC-V8)
-- ✅ **G1** [A] Frame clock under reduce-motion: Today, Food, Add, a chart and the save moment show 0 spatial frames. — T675ProgressTest.F84_G1
+- ✅ **G1** [A] Frame clock under reduce-motion: Today, Food, Add, a chart and the save moment show 0 spatial frames. — T666RingClusterTest.F84_G1; T669KalilChartTest.F84_G1; T671SaveMomentTest.F80_E1; T675ProgressTest.F84_G1; T683TransitionsTest.F84_G1
 - ✅ **G2** [A] Data marks never overshoot: a ring and a bar sampled every frame never exceed their final value. — T662FoundationsTest.F84_G2; T666RingClusterTest.F84_G2
-- ✅ **G3** [A] The T660 function table (SC-V8): every 1.9.3 item on Today, Food, Progress and More is found in its 1.9.4 place with the same tap count. — T675ProgressTest.F84_G3
+- ✅ **G3** [A] The T660 function table (SC-V8): every 1.9.3 item on Today, Food, Progress and More is found in its 1.9.4 place with the same tap count. — T612NavigationTest.D01; T665ScreenHeaderTest.F84_G3; T666RingClusterTest.A-2; T666RingClusterTest.A-4; T667AreaTileTest.F78_G3; T672TodayTest.F78_G4; T673FoodTimelineTest.F84_G3; T675ProgressTest.F84_G3; T676AreasTest.F84_G3; T678MoreTest.F83_G5
 - ✅ **B1** [A] Reduce-motion on → the tile → area and full-view transitions are fades only. — T683TransitionsTest.F84_B1
 - ✅ **M1** [A] Reduce-motion on and haptics off → no frames and no haptics; the change bar still shows. — T671SaveMomentTest.F84_M1
 - ✅ **E1** [A] Macrobenchmark of the Today (`scrollToday`) and Food scrolls: no frozen frames, janky frames < 5 %, against the T660 baseline. — T685PerformanceTest.F84_E1

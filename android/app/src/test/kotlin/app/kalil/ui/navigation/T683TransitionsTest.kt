@@ -179,7 +179,7 @@ class T683TransitionsTest {
     }
 
     @Test
-    fun `F81_I2 FR-V50 predictive back - halfway both show, the hero shrinks to the tile, cancel stays, release returns`() {
+    fun `F81_I2 FR-V50 predictive back - halfway both show, the hero shrinks to the tile, cancel stays, release ok`() {
         val frames = SpatialFrames(compose)
         frames.show(reduce = false) { App() }
         settle()
@@ -340,7 +340,7 @@ class T683TransitionsTest {
     }
 
     @Test
-    fun `SC-V3 reduce motion - Food's day change, by arrow, moves nothing`() {
+    fun `F84_G1 SC-V3 reduce motion - Food's day change, by arrow, moves nothing`() {
         val frames = SpatialFrames(compose)
         frames.show(reduce = true) { Food() }
         frames.assertNoSpatialFrames { food = food.copy(dayOffset = 1) }
@@ -408,7 +408,7 @@ class T683TransitionsTest {
     }
 
     @Test
-    fun `SC-V3 reduce motion - Add moves nothing when an item lands in the tray`() {
+    fun `F84_G1 SC-V3 reduce motion - Add moves nothing when an item lands in the tray`() {
         var tray by mutableStateOf(TrayUi())
         val frames = SpatialFrames(compose)
         frames.show(reduce = true) {

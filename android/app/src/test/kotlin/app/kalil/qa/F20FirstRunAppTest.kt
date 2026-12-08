@@ -3,6 +3,7 @@ package app.kalil.qa
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -11,7 +12,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,17 +20,17 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.backup.BackupSeed
 import app.kalil.data.KalilDatabase
+import app.kalil.data.repo.ZoneProvider
 import app.kalil.data.settings.SettingsStore
+import app.kalil.di.TimeModule
 import app.kalil.ui.KalilApp
 import app.kalil.ui.createHiltComposeRule
 import app.kalil.ui.eventually
+import app.kalil.ui.food.EMPTY_DAY_TAG
 import app.kalil.ui.navigation.SettingsSection
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
-import app.kalil.data.repo.ZoneProvider
-import app.kalil.di.TimeModule
-import app.kalil.ui.food.EMPTY_DAY_TAG
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -51,8 +51,8 @@ import javax.inject.Inject
 
 /**
  * F20 (003 US-E1, US-E3, US-E4): the first day works — or each missing piece says how to fix it, in one tap.
- * BUG-145 (T687): the app's clock is fixed (Bangkok, 2026-12-08, an empty day after the seed's 2026-11-07), 13:00 unless
- * a case moves it before `setContent` — no case depends on the wall clock any more.
+ * BUG-145 (T687): the app's clock is fixed (Bangkok, 2026-12-08, an empty day after the seed's 2026-11-07), 13:00
+ * unless a case moves it before `setContent` — no case depends on the wall clock any more.
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
@@ -69,7 +69,16 @@ class F20FirstRunAppTest {
     private val bangkok = ZoneId.of("Asia/Bangkok")
     private var now: Instant = at(13, 0)
 
-    private fun at(hour: Int, minute: Int): Instant = ZonedDateTime.of(2026, 12, 8, hour, minute, 0, 0, bangkok).toInstant()
+    private fun at(hour: Int, minute: Int): Instant = ZonedDateTime.of(
+        2026,
+        12,
+        8,
+        hour,
+        minute,
+        0,
+        0,
+        bangkok,
+    ).toInstant()
 
     @BindValue @JvmField
     val clock: Clock = object : Clock() {
@@ -161,15 +170,15 @@ class F20FirstRunAppTest {
      * only that page's node and still covers the sheet and everything else on screen. One case per band (fixed clock).
      */
     @Test
-    fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI - morning`() =
+    fun `F05_G1 the logging sheet - Snap in Claude, then Paste from Claude, no in-app photo or text AI - morning`() =
         loggingSheetHasNoInAppAi(at(8, 0), emptyPageSnap = true)
 
     @Test
-    fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI - noon`() =
+    fun `F05_G1 the logging sheet - Snap in Claude, then Paste from Claude, no in-app photo or text AI - noon`() =
         loggingSheetHasNoInAppAi(at(13, 0), emptyPageSnap = true)
 
     @Test
-    fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI - evening`() =
+    fun `F05_G1 the logging sheet - Snap in Claude, then Paste from Claude, no in-app photo or text AI - evening`() =
         loggingSheetHasNoInAppAi(at(22, 0), emptyPageSnap = false)
 
     private fun loggingSheetHasNoInAppAi(time: Instant, emptyPageSnap: Boolean) {

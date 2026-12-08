@@ -94,8 +94,19 @@ class T687TodayQaTest {
             val layout = mutableListOf<TextLayoutResult>()
             n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layout)
             val text = n.config[SemanticsProperties.Text].joinToString()
-            layout.firstOrNull()?.let {
-                assertWithMessage("$label „$text“ is cut").that(it.hasVisualOverflow).isFalse()
+            // „Cut“ is what he would see: a line wider or taller than the drawn box, or an ellipsis. (hasVisualOverflow
+            // compares against a layout from FlowRow's first, wider measuring pass, so it is not used here.)
+            layout.firstOrNull()?.let { l ->
+                val box = n.boundsInRoot
+                (0 until l.lineCount).forEach { line ->
+                    assertWithMessage(
+                        "$label „$text“ line $line is ellipsized",
+                    ).that(l.isLineEllipsized(line)).isFalse()
+                    assertWithMessage("$label „$text“ line $line is wider than its box")
+                        .that(l.getLineRight(line) - l.getLineLeft(line)).isAtMost(box.width + 1f)
+                }
+                assertWithMessage("$label „$text“ is taller than its box").that(l.multiParagraph.height)
+                    .isAtMost(box.height + 1f)
             }
             assertWithMessage("$label „$text“ inside the screen").that(n.boundsInRoot.right)
                 .isAtMost(compose.onRoot().fetchSemanticsNode().boundsInRoot.right + 1f)
@@ -117,11 +128,11 @@ class T687TodayQaTest {
     }
 
     @Test
-    fun `F78_E6 0 and 9,999 kcal at 200 percent - English, light and dark, nothing cut`() = zeroAndMax("en")
+    fun `F78_E6 BUG-153 0 and 9,999 kcal at 200 percent - English, light and dark, nothing cut`() = zeroAndMax("en")
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `F78_E6 0 and 9,999 kcal at 200 percent - Hebrew, light and dark, nothing cut`() = zeroAndMax("he")
+    fun `F78_E6 BUG-153 0 and 9,999 kcal at 200 percent - Hebrew, light and dark, nothing cut`() = zeroAndMax("he")
 
     @Test
     fun `F78_I1 a save while the ring is still filling - it ends on the new value and never passes it`() {

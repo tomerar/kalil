@@ -66,7 +66,7 @@ class T673FoodTimelineTest {
     }
 
     @Test
-    fun `F-V21 A-34 the now card - Now chip, Snap for later and Add to Lunch, each one tap`() {
+    fun `F84_G3 F-V21 A-34 the now card - Now chip, Snap for later and Add to Lunch, each one tap`() {
         show(TodaySamples.lunchtime)
         val inNow = hasAnyAncestor(hasTestTag(NOW_CARD_TAG))
         scrollTo(hasTestTag(NOW_CARD_TAG))
@@ -155,7 +155,7 @@ class T673FoodTimelineTest {
     }
 
     @Test
-    fun `A-35 every item row of a six-item meal is visible - no more fold in Food`() {
+    fun `F84_G3 A-35 every item row of a six-item meal is visible - no more fold in Food`() {
         val six = (1..6).map { ItemUi("x$it", "Food $it", 100, 2, 10, 3, grams = 50.0) }
         val state = TodaySamples.itemRows.copy(
             meals = TodaySamples.itemRows.meals.map { m ->

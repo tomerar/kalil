@@ -136,7 +136,7 @@ class T671SaveMomentTest {
     }
 
     @Test
-    fun `F80_E1 SC-V3 reduce motion - no hop, no check, no spatial frame - only the change bar shows`() {
+    fun `F80_E1 F84_G1 SC-V3 reduce motion - no hop, no check, no spatial frame - only the change bar shows`() {
         val frames = SpatialFrames(compose)
         frames.show { Tab() }
         frames.assertNoSpatialFrames(BubbleMoods.HOP_MILLIS) { moment.fire(SaveMoments.LOGGED) }

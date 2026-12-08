@@ -65,8 +65,8 @@ class T671SaveMomentFlowTest {
 
     @After fun close() {
         scope.cancel()
+        app.kalil.ui.today.stopViewModels(made) // BUG-156: before Main is reset
         Dispatchers.resetMain()
-        app.kalil.ui.today.stopViewModels(made)
         t.close()
     }
 

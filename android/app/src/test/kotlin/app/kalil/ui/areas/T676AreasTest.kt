@@ -84,7 +84,7 @@ class T676AreasTest {
     }
 
     @Test
-    fun `FR-V23 Water - the list, last again and remove last stay as in 1_9_3`() {
+    fun `F84_G3 FR-V23 Water - the list, last again and remove last stay as in 1_9_3`() {
         water()
         scrollTo(hasContentDescription("Log again: Water · 750 ml"))
         scrollTo(hasContentDescription("Remove the last drink"))
@@ -137,12 +137,15 @@ class T676AreasTest {
     fun `F82_B2 no weigh-ins yet - the first weigh-in card and its pill, no empty chart`() {
         compose.setContent {
             KalilTheme {
-                WeightAreaScreen(app.kalil.ui.progress.ProgressUiState(loading = false), emptyList(), {}, {}, {}, { _, _ -> }, {})
+                WeightAreaScreen(app.kalil.ui.progress.ProgressUiState(loading = false), emptyList(), {
+                }, {}, {}, { _, _ -> }, {})
             }
         }
         compose.onNodeWithText("No weigh-ins yet").assertIsDisplayed()
         compose.onNodeWithText("Your weight trend shows here after your first weigh-in.").assertIsDisplayed()
-        assertThat(compose.onAllNodes(hasContentDescription("Open the chart full screen")).fetchSemanticsNodes()).isEmpty()
+        assertThat(
+            compose.onAllNodes(hasContentDescription("Open the chart full screen")).fetchSemanticsNodes(),
+        ).isEmpty()
         assertThat(
             compose.onAllNodes(hasTestTag(app.kalil.ui.components.PLOT_TAG), true).fetchSemanticsNodes(),
         ).isEmpty()

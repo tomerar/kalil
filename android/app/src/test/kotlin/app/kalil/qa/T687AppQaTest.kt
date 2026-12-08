@@ -103,7 +103,10 @@ class T687AppQaTest {
         compose.waitUntilAtLeastOneExists(week, wait)
         compose.onAllNodes(week).onFirst().performClick()
         compose.waitUntil(wait) { runCatching { compose.onAllNodes(week).onFirst().assertIsSelected() }.isSuccess }
-        processDeath(restore)
+        // Process death keeps only saved state: the range lives in it (rememberSaveable in the nav entry). Clearing
+        // the ViewModelStore here would run NavHost's onCleared, which drops the entry's saved state — Android never
+        // calls onCleared at process death, so this case restores the saved state alone (the data reloads from Room).
+        restore.emulateSavedInstanceStateRestore()
         compose.waitUntilAtLeastOneExists(week, wait)
         compose.onAllNodes(week).onFirst().assertIsSelected()
         compose.onAllNodes(hasText("Weight")).onFirst().assertExists() // the topic: Progress opens on Weight (A-7)

@@ -117,7 +117,7 @@ class T667AreaTileTest {
 
     private fun count(m: SemanticsMatcher) = compose.onAllNodes(m).fetchSemanticsNodes().size
 
-    @Test fun `F78_G3 A-10 J16 the water tile repeats the last drink - +330 with the 1_9_3 label, one tap`() {
+    @Test fun `F78_G3 F84_G3 A-10 J16 the water tile repeats the last drink - +330 with the 1_9_3 label, one tap`() {
         tiles(lunch)
         compose.onNodeWithContentDescription("Water, 1.3 of 2.5 L. Opens Water").assertExists()
         val pill = compose.onNode(hasContentDescription("Log again: Water · 330 ml") and hasClickAction())
@@ -129,7 +129,7 @@ class T667AreaTileTest {
         compose.onAllNodesWithText("Water").assertCountEquals(0)
     }
 
-    @Test fun `F78_G3 weigh-in and workout keep their words - Weigh in, + Workout`() {
+    @Test fun `F78_G3 F84_G3 weigh-in and workout keep their words - Weigh in, + Workout`() {
         tiles(lunch)
         compose.onNode(hasText("Weigh in") and hasClickAction()).performClick()
         compose.onNode(hasText("+ Workout") and hasClickAction()).performClick()

@@ -2,6 +2,69 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-158 T628's DataStore ran on GlobalScope and its view models were never stopped — S4 (test harness) — status: verified
+Flow: F68 (shape: interruption — teardown)  ·  Build: 1.9.4 T687 (since 1.9.2)
+Steps: `T628SleepLineTest` in a full run (it failed once under full-run load in T683–T686, green alone).
+Expected: a test ends what it starts.        Actual: `sleep()` opened its DataStore on `GlobalScope` (never cancelled,
+one per test) and the `SleepLineViewModel`s (a tick waiting for 14:00) were left running into the rest of the fork —
+the leak shape of BUG-155/156. Not reproduced in 5 rounds under CPU load; closed on the shape, not a red run.
+Fix: a test-owned `CoroutineScope(IO + SupervisorJob())` cancelled in `@After`, the view models registered and stopped
+(`stopViewModels`) before the database closes. Evidence: T628 green in the T687 stress rounds and both full runs; no
+assertion changed.
+### BUG-157 T629 FR-W52 checked the label gone before Food re-read the meal — S4 (test harness) — status: verified
+Flow: F69 / FR-W52 (shape: interruption — the screen one emission behind the database)  ·  Build: 1.9.4 T687 (since
+1.9.2)
+Steps: `T629FoodItemRowsTest` „FR-W52 the item editor's Delete …“ under load (T687 stress run b, round 1).
+Expected: after the database holds one item, the screen shows a plain meal row.        Actual: `until { items == [Hummus] }`
+waited on Room, then `assertDoesNotExist` ran at once — Food's flow had not re-emitted, the „From Claude · 13:00“ label
+was still on screen (line 237).
+Fix: wait for the label to go (`waitUntilDoesNotExist`, 10 s) — the same assertion, synchronised to the screen.
+Evidence: stress b round 1 red (line 237) → green in the three later rounds under load.
+### BUG-156 Four tests reset Main before their rig's view models stopped — S4 (test harness) — status: verified
+Flow: F65 / QA-23 family (shape: interruption — teardown under load)  ·  Build: 1.9.4 T687 (since 1.9.0)
+Steps: `R3OneUndoSurfaceTest` (also `F120RerunResultTest`, `F125LabelClosedDayTest`, `F124bMacroCapTest`) in a run
+with the other rig classes.
+Expected: each test ends its own work before it resets `Dispatchers.Main`.        Actual: `@After` called
+`resetMain()` first and `rig.close()` second; the rig's view models were still running on Main → „Dispatchers.Main is
+used concurrently with setting it“ in two R3 tests, and the next test's `setUp` failed on the same race.
+Fix: `rig.close()` (which stops the view models, QA-23 `stopViewModels`) before `resetMain()` in all four. Evidence:
+the T687 rig run (all 48 `TodayRig` classes + the 7 flaky ones) red (2 × R3) → green; no assertion changed. The
+same order was fixed in six view-model tests that stop theirs after `resetMain` (T671SaveMomentFlow, F110, ChangeBarVM,
+ChangesVM, T647SafetyCheck, T647SafetyPrivacy).
+### BUG-155 The clipboard banner tests left a Room read running past the database's close — S4 (test harness) — status: verified
+Flow: F05 G4 / B2 (shape: interruption — teardown under load)  ·  Build: 1.9.4 T687 (since 1.3.0)
+Steps: `ClaudeClipboardViewModelTest` then any `runTest`-based test in the same fork (Compose rules included), with the
+CPU busy (T687 stress run: 3 busy cores).
+Expected: a test's view models end before its database closes.        Actual: `vm.check()` launches `pending()`
+(`FoodRepository.importedEntry` on Room's thread); F05_B2 / E1 only `Thread.sleep(300)` after it, so under load the
+read was still running when `@After` closed the database → „connection pool has been closed“; kotlinx-coroutines kept
+the exception and failed the **next** class's test with `UncaughtExceptionsBeforeTest` — T608 F65_G4 in stress round
+2 (its stack is the clipboard view model's), and the T608 J15 / F05 full-run failures logged in T683–T686.
+Fix: the test registers each view model and DataStore scope it makes and ends them in `@After` (`stopViewModels`,
+`scope.cancel()`) before `resetMain()` and `t.close()`. Evidence: stress round 2 red (T608 F65_G4, stack above) →
+the T687 stress rounds green; no assertion changed, no timeout raised.
+### BUG-154 A tap on a home card still moving was lost (T647 A-32 / F75_E3, LoggingFlowTest F04_G1) — S4 (test harness) — status: verified
+Flow: F75 / F04 (shape: interruption — data arriving during a tap)  ·  Build: 1.9.4 T687 (A-32 since 1.9.3)
+Steps: T647 under load (stress round 1): home opens, the safety card shows → `performClick()` on it.
+Expected: the check opens.        Actual: „Does any of these apply to you?“ never came (10 s, line 139); the same lost
+tap as A-32's ✕ (T686 note). Home's cards arrive in several emissions from Room and DataStore on other threads, which
+`waitForIdle` does not wait for: a line landing above the card between the click's down and up moves it past the touch
+slop and Compose cancels the click. Add food's lists (F04_G1) arrive the same way.
+Fix: `clickWhenStill()` (`ui/Eventually.kt`): one click once the node kept the same bounds for 3 polls in a row;
+used by T647's taps and `TodayRig.tap()` (every rig tap-count test — selectors and counts unchanged, still one click).
+F04_G1 under load showed the row could leave composition after the scroll (bounds null): `scrollAndClickWhenStill`
+scrolls and clicks in one loop; a try that did not click scrolls again. Evidence: stress round 1 red (T647 F75_E3 at
+line 139), stress b round 2 red (F04_G1, the row gone) → green in three more rounds under load and both full runs.
+### BUG-153 The hero ring cut „kcal over the target“ at 200 % — S2 (a11y) — status: verified
+Flow: F78 E6 / FR-V02 (shape: edge — 200 % text, a big over)  ·  Build: 1.9.4 T687 (since T666)
+Steps: font 200 % → Today with 9,999 kcal eaten (8,049 over), English or Hebrew, light or dark.
+Expected: the number and its words fit in the ring, nothing cut.        Actual: the caption's second line („the
+target“ / „ליעד“) was clipped: the hero number was measured first and took the height (its sp line height kept
+growing with the font: 82 dp at 200 %), leaving the caption 21 dp for two lines.
+Fix: `KalilRing` measures the hero's number after the caption too (weighted, as BUG-147 did for the small rings), and
+the hero number's line height follows its capped size (em). Evidence: `T687TodayQaTest` „F78_E6 BUG-153 …“ en + he
+red („kcal over the target is taller than its box: 134 > 62 px“; picture checked) → green; 200 % hero goldens
+re-recorded.
 ### BUG-152 The quick exercise's button read only „+1“ to TalkBack — S2 (a11y) — status: verified
 Flow: F78 / design-system §Accessibility (shape: edge — TalkBack)  ·  Build: 1.9.4 T684 (since 1.0)
 Steps: Today with the micro-workout spotlight → TalkBack on its button.

@@ -79,7 +79,7 @@ class T678MoreTest {
     private fun top(item: MoreItem) = compose.onNodeWithTag(moreTag(item)).fetchSemanticsNode().boundsInRoot
 
     @Test
-    fun `F83_G5 FR-V24 the tiles - 3 per row in order, one 48 dp tap each, then the list in its ux 10 order`() {
+    fun `F83_G5 F84_G3 FR-V24 the tiles - 3 per row in order, one 48 dp tap each, then the list in its ux 10 order`() {
         var opened: MoreItem? = null
         show(MoreUi(claude = true, claudeUnread = true, med = true)) { opened = it }
         assertThat(moreTiles(MoreUi(claude = true, med = true))).containsExactly(

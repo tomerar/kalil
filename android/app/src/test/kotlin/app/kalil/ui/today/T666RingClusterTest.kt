@@ -114,7 +114,7 @@ class T666RingClusterTest {
         assertThat(counts.last()).isEqualTo(820f)
     }
 
-    @Test fun `SC-V3 reduce motion - the ring and its number snap, nothing spatial moves`() {
+    @Test fun `F84_G1 SC-V3 reduce motion - the ring and its number snap, nothing spatial moves`() {
         val frames = SpatialFrames(compose)
         frames.show { TodayScreen(lunch, {}) }
         val c = compose.onNode(SemanticsMatcher.keyIsDefined(RingFillKey)).fetchSemanticsNode().config
@@ -123,7 +123,7 @@ class T666RingClusterTest {
         frames.assertNoSpatialFrames { }
     }
 
-    @Test fun `A-2 F78_E2 the Food part in every hero variant - Opens Food and Add food at one tap`() {
+    @Test fun `A-2 F78_E2 F84_G3 the Food part in every hero variant - Opens Food and Add food at one tap`() {
         var food = 0
         var add = 0
         compose.setContent {
@@ -142,7 +142,7 @@ class T666RingClusterTest {
         compose.onNodeWithText("1,130 eaten", useUnmergedTree = true).assertExists()
     }
 
-    @Test fun `A-2 a closed day - Day closed and Reopen in the Food part of every variant`() {
+    @Test fun `A-2 F84_G3 a closed day - Day closed and Reopen in the Food part of every variant`() {
         val closed = app.kalil.core.day.DayStateKind.COMPLETE
         var reopened = 0
         compose.setContent { KalilTheme { TodayScreen(shown, {}, onReopenDay = { reopened++ }) } }
@@ -155,7 +155,7 @@ class T666RingClusterTest {
         }
     }
 
-    @Test fun `A-4 F78_G5 the week chip in the ring and fasting heroes, the legend at one tap in every variant`() {
+    @Test fun `A-4 F78_G5 F84_G3 the week chip in the ring and fasting heroes, the legend one tap in every variant`() {
         listOf(lunch, fasting, kitchenClosed, sick).forEach { s ->
             show(s)
             val chip = count(hasContentDescription("This week: logged on 3 of 3 days"))

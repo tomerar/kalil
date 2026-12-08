@@ -85,7 +85,12 @@ fun KalilRing(
         val valueStyle = if (hero && heroStyle != null) {
             // FR-V20: the hero number grows with the font to 56 sp at most (40 × 1.4).
             val heroCap = minOf(fontScale, MAX_HERO_NUMBER_SP / heroStyle.fontSize.value) / fontScale
-            heroStyle.copy(fontSize = heroStyle.fontSize * heroCap)
+            // BUG-153: its line height follows the capped size (an sp line height kept growing with the font, 82 dp
+            // at 200 %, taller than the room the caption leaves).
+            heroStyle.copy(
+                fontSize = heroStyle.fontSize * heroCap,
+                lineHeight = (heroStyle.lineHeight.value / heroStyle.fontSize.value).em,
+            )
         } else if (hero) {
             MaterialTheme.typography.displayMedium.let { it.copy(fontSize = it.fontSize * cap) }
         } else {
@@ -121,9 +126,9 @@ fun KalilRing(
             modifier = Modifier.padding(maxOf(strokeWidth + RING_TEXT_MARGIN, size * INSCRIBED_INSET)),
         ) {
             // T684 (BUG-147): the number takes what the caption leaves (weighted, so measured after it) and shrinks to
-            // fit — at 200 % „13:10“ and „6,240“ cut the caption or themselves in a small ring.
-            val valueRow = if (hero) Modifier else Modifier.weight(1f, fill = false)
-            Row(verticalAlignment = Alignment.Bottom, modifier = valueRow) {
+            // fit — at 200 % „13:10“ and „6,240“ cut the caption or themselves in a small ring. T687 (BUG-153): the
+            // hero too — at 200 % „8,049“ took the height and cut „kcal over the target“ to its first line.
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f, fill = false)) {
                 if (hero) {
                     // Measured after the unit, shrinking (never clipping) a long "+1,234" at 1.3× text.
                     androidx.compose.foundation.text.BasicText(

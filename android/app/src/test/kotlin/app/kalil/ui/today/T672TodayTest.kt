@@ -102,7 +102,7 @@ class T672TodayTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun `F78_G4 the ring - a tap opens the target, a long-press the day's timeline - and CalcLink is under the hero`() {
+    fun `F78_G4 F84_G3 the ring - a tap opens the target, a long-press the day's timeline, CalcLink under the hero`() {
         var target = 0
         compose.setContent {
             KalilTheme { TodayScreen(lunch, {}, onOpenTarget = { target++ }, onHowCalculated = {}) }

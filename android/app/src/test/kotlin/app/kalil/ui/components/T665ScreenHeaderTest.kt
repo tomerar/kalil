@@ -74,7 +74,7 @@ class T665ScreenHeaderTest(private val fontScale: Float) {
             val texts = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
                 n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
             texts.filter { T645BubblePlacementTest.banned(it) }.map { it to n.boundsInRoot }
-        }
+        }.filterNot { (_, r) -> r.isEmpty } // BUG-143: a node clipped out of the list (0 × 0) is not on screen
         if (requireNumbers) assertWithMessage("a screen with numbers to keep clear of").that(numbers).isNotEmpty()
         numbers.forEach { (text, r) ->
             assertWithMessage("„$text“ in the bubble's row").that(r.top < b.bottom && b.top < r.bottom).isFalse()
@@ -201,7 +201,7 @@ class T665ScreenHeaderTest(private val fontScale: Float) {
 
     // --- A-4: Today's header keeps every 1.9.3 control ---
 
-    @Test fun `A-4 Today's header - one-tap gear, the menu, the calendar and the day arrows`() {
+    @Test fun `F84_G3 A-4 Today's header - one-tap gear, the menu, the calendar and the day arrows`() {
         var settings = 0
         var calendar = 0
         show { TodayScreen(TodaySamples.lunchtime, { settings++ }, onOpenCalendar = { calendar++ }) }
@@ -216,7 +216,7 @@ class T665ScreenHeaderTest(private val fontScale: Float) {
             .forEach { compose.onAllNodes(hasText(str(it))).assertCountEquals(1) }
     }
 
-    @Test fun `A-4 Today's header - the life-mode chip and the planned-day words stay visible`() {
+    @Test fun `F84_G3 A-4 Today's header - the life-mode chip and the planned-day words stay visible`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.TRAVEL, dayOffset = -1), {}) }
         compose.onAllNodes(hasText(str(app.kalil.ui.lifemode.modeName(LifeMode.TRAVEL)))).assertCountEquals(1)
         compose.onAllNodes(hasText(str(R.string.today_ahead_tomorrow))).assertCountEquals(1)

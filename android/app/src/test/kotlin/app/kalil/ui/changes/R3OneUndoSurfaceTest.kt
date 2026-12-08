@@ -45,9 +45,13 @@ class R3OneUndoSurfaceTest {
         rig = TodayRig(tmp.newFolder())
     }
 
+    /**
+     * BUG-156: the rig's view models stop before Main is reset — resetting first raced their work on Main
+     * („Dispatchers.Main is used concurrently with setting it“, which then failed the next test's setUp too).
+     */
     @After fun close() {
+        if (::rig.isInitialized) rig.close()
         Dispatchers.resetMain()
-        rig.close()
     }
 
     private val rice = NewItem("Rice", 200.0, 260.0, 5.0, 56.0, 1.0, ItemOrigin.MANUAL)

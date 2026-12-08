@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -117,9 +119,9 @@ class T609AddFlowTest {
         assertThat(taps).isAtMost(9)
     }
 
-    /** T687 F80 G1: two „+“ → two items saved at once, two journal entries, the tray shows both; „סיום“ writes nothing. */
+    /** T687 F80 G1: two „+“ → two items saved, two journal entries, the tray shows both; „סיום“ writes nothing. */
     @Test
-    fun `F80_G1 two plus taps - two items saved at once, two journal groups, the tray shows both, Done writes nothing`() {
+    fun `F80_G1 two plus taps - two items saved, two journal groups, the tray shows both, Done writes nothing`() {
         saveFoods("Apple" to 52.0, "Rice" to 130.0)
         show(vm(SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))))
         val before = t.db.journalGroups().size
@@ -142,12 +144,16 @@ class T609AddFlowTest {
     @Test
     fun `F80_B1 no search results - the manual entry and the quick calories rows`() {
         show(vm(SavedStateHandle(mapOf("slot" to MealSlot.LUNCH.name))))
-        "Zqxj 250".forEach { search(it.toString()) }
+        "Zqxj".forEach { search(it.toString()) } // nothing in the bank or his foods: the manual entry row
+        compose.waitUntilAtLeastOneExists(hasTestTag("add-not-found"), 10_000)
+        compose.onNode(hasTestTag("add-not-found")).assert(hasText("Zqxj", substring = true)) // with the name he typed
+        compose.onAllNodes(hasTestTag("add-quick")).assertCountEquals(0)
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        "250".forEach { search(it.toString()) } // a number finds no food either: the quick calories row
         compose.waitUntilAtLeastOneExists(hasTestTag("add-quick"), 10_000)
         compose.onAllNodes(hasTestTag("add-quick")).assertCountEquals(1)
-        compose.onAllNodes(hasText("Enter manually", substring = true)).fetchSemanticsNodes().let {
-            assertThat(it).isNotEmpty()
-        }
+        compose.onNodeWithText("Log 250 kcal", substring = true).assertExists()
+        compose.onNode(hasTestTag("add-not-found")).assertExists() // the manual row stays as the last way out
         assertThat(live()).isEmpty()
     }
 

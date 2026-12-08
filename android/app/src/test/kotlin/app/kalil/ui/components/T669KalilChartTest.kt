@@ -349,7 +349,7 @@ class T669KalilChartTest {
     }
 
     @Test
-    fun `G8 reduce motion - the plot is drawn whole on the first frame`() {
+    fun `F84_G1 G8 reduce motion - the plot is drawn whole on the first frame`() {
         compose.mainClock.autoAdvance = false
         show(reduce = true)
         val first = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()

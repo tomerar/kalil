@@ -232,7 +232,7 @@ class T612NavigationTest {
      * sheet. D02 (round 4): Food's „+ הוסף“ on a meal opens Add food for that meal directly, no capture sheet between.
      */
     @Test
-    fun `D01 D02 the frame FAB on all four tabs opens the plus sheet - Food's Add to Lunch opens Add food for lunch`() {
+    fun `D01 D02 F84_G3 the frame FAB on all four tabs opens the plus sheet - Food's Add to Lunch opens Add`() {
         runBlocking {
             // his day's meals, as onboarding saves them
             val now = System.currentTimeMillis()

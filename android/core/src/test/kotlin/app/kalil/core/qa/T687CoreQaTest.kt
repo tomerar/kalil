@@ -42,8 +42,14 @@ class T687CoreQaTest {
         assertThat(mood(at(22, 30), 6, close)).isEqualTo(BubbleMood.SLEEPY)
         // The greeting is Greeting.forHour, unchanged by the bands (5 / 12 / 17 / 22).
         assertThat(listOf(4, 5, 11, 12, 16, 17, 21, 22).map { Greeting.forHour(it) }).containsExactly(
-            DayPart.NIGHT, DayPart.MORNING, DayPart.MORNING, DayPart.AFTERNOON,
-            DayPart.AFTERNOON, DayPart.EVENING, DayPart.EVENING, DayPart.NIGHT,
+            DayPart.NIGHT,
+            DayPart.MORNING,
+            DayPart.MORNING,
+            DayPart.AFTERNOON,
+            DayPart.AFTERNOON,
+            DayPart.EVENING,
+            DayPart.EVENING,
+            DayPart.NIGHT,
         ).inOrder()
     }
 

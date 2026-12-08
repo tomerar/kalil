@@ -29,7 +29,9 @@ import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -55,12 +57,22 @@ class T628SleepLineTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val reader = FakeHealthReader().apply { granted = setOf(HealthConnectSleep.SLEEP) }
 
-    @After fun close() = t.close()
+    /**
+     * BUG-158: the view models and the DataStore scope this test opens end here, before the database closes — they
+     * were left running (the DataStore on GlobalScope, never cancelled) into the next tests of the fork.
+     */
+    private val stores = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val made = mutableListOf<SleepLineViewModel>()
+
+    @After fun close() {
+        stopViewModels(made)
+        stores.cancel()
+        t.close()
+    }
 
     private val local by lazy { DeviceLocalStore(tmp.newFolder("local")) }
 
-    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-    private fun sleep(night: HealthReader.SleepRead = SHORT, scope: CoroutineScope = GlobalScope): HealthConnectSleep {
+    private fun sleep(night: HealthReader.SleepRead = SHORT, scope: CoroutineScope = stores): HealthConnectSleep {
         val settings = SettingsStore(
             PreferenceDataStoreFactory.create(scope = scope) { File(tmp.newFolder(), "s.preferences_pb") },
         )
@@ -89,7 +101,7 @@ class T628SleepLineTest {
     @Test
     fun `F68_G1 a 5_10 night - the view model shows the line, ✕ hides it for the day and writes only the day`() {
         val hc = sleep()
-        val vm = SleepLineViewModel(hc, t.dayClock)
+        val vm = SleepLineViewModel(hc, t.dayClock).also { made += it }
         compose.setContent {
             KalilTheme {
                 val m by vm.minutes.collectAsStateWithLifecycle()
@@ -110,7 +122,7 @@ class T628SleepLineTest {
     @Test
     fun `F68_I1 rotation with the line shown - still shown, and after ✕ still hidden across a rotation`() {
         val hc = sleep()
-        val vm = SleepLineViewModel(hc, t.dayClock) // a ViewModel outlives the rotation
+        val vm = SleepLineViewModel(hc, t.dayClock).also { made += it } // a ViewModel outlives the rotation
         val rotation = StateRestorationTester(compose)
         rotation.setContent {
             KalilTheme {

@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.dp
 import app.kalil.core.layout.LifeMode
 import app.kalil.screenshot.MedSamples
@@ -442,7 +444,10 @@ class T645BubblePlacementTest(private val fontScale: Float) {
                 medCard = { app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.DAY) },
             )
         }
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToKeyAction())
+        list.performScrollToKey("med") // the line sits below the fold: bring it in to prove it is there
         compose.onNode(androidx.compose.ui.test.hasText("You ate little today", substring = true)).assertExists()
+        list.performScrollToIndex(0) // back to the top, where a header or hero bubble would be
         assertPlaced(null)
     }
 

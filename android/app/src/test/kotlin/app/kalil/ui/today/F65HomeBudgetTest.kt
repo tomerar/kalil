@@ -330,16 +330,19 @@ class F65HomeBudgetTest {
         assertThat(rig.taps).isEqualTo(1)
     }
 
-    /** J16 (home half): the Water card's pill repeats his last amount, journaled as an app change. */
-    /** The hero's ring sentence for what is left now (FR-V20 TalkBack), from the view model's own numbers. */
+    /** The ring's sentence matches the state: „N kilocalories left of T“, or „… over the target of T“ past it. */
     private fun ringSaysLeft(): Boolean {
         val e = rig.vm.state.value.energy
         val n = java.text.NumberFormat.getIntegerInstance(java.util.Locale.US)
-        val cd = "${n.format(e.remainingKcal)} kilocalories left of ${n.format(e.targetKcal)}"
+        val cd = if (e.overKcal > 0) {
+            "${n.format(e.overKcal)} kilocalories over the target of ${n.format(e.targetKcal)}"
+        } else {
+            "${n.format(e.remainingKcal)} kilocalories left of ${n.format(e.targetKcal)}"
+        }
         return compose.onAllNodes(hasContentDescription(cd, substring = true)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** T687 F78 R1 / F80 R1: each item undone from the change bar takes its calories off the ring, one step at a time. */
+    /** T687 F78 R1 / F80 R1: each item undone from the change bar takes its calories off the ring, step by step. */
     @Test
     fun `F78_R1 F80_R1 undo each item from the bar - the ring and its numbers go back step by step`() {
         rig.log("Toast", 160.0, MealSlot.BREAKFAST)
@@ -377,6 +380,7 @@ class F65HomeBudgetTest {
         assertThat(runBlocking { rig.t.db.waterEntryDao().all() }.count { it.deletedAt == null }).isEqualTo(1)
     }
 
+    /** J16 (home half): the Water card's pill repeats his last amount, journaled as an app change. */
     @Test
     fun `J16 the home Water pill repeats the last amount - +330 in 1 tap, journaled with source APP`() {
         runBlocking { rig.food.logDrink(DrinkRequest("water", 330, "Water")) }

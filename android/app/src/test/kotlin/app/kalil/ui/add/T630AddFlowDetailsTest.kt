@@ -245,10 +245,15 @@ class T630AddFlowDetailsTest {
             show(vm())
             compose.waitUntilAtLeastOneExists(hasContentDescription("Scan a barcode"), 10_000)
             val long = "Greek yogurt 5% with honey and granola · יוגורט יווני עם דבש וגרנולה"
-            repeat(29) { i -> stepLogs(FoodSource.LIBRARY, "$long $i") }
-            compose.waitUntilAtLeastOneExists(hasText("Lunch: 29 added", substring = true), 10_000)
             scanIcon().tap()
-            stepLogs(FoodSource.BARCODE, "$long scanned")
+            stepLogs(FoodSource.BARCODE, "$long 1")
+            (2..30).forEach { n ->
+                // scan after scan, as at the shelf: each lands in the same tray
+                compose.waitUntilAtLeastOneExists(hasText("Lunch: ${n - 1} added", substring = true), 10_000)
+                compose.waitUntilAtLeastOneExists(hasText("Scan another"), 10_000)
+                compose.onNodeWithText("Scan another").tap()
+                stepLogs(FoodSource.BARCODE, "$long $n")
+            }
             compose.waitUntilAtLeastOneExists(hasText("Lunch: 30 added", substring = true), 10_000)
             compose.waitUntilAtLeastOneExists(hasText("Scan another"), 10_000)
             val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
