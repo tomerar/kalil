@@ -195,6 +195,7 @@ fun ChartFullScreen(
                     onRangeChange = { range = it },
                     plotHeight = FULL_PLOT,
                     lastTrend = weight.lastTrend(range).takeIf { topic == ChartTopic.WEIGHT },
+                    fullView = true,
                 )
             }
             item(key = "tiles") { SummaryTiles(topic, points, firstWeek) }
@@ -521,4 +522,4 @@ private const val HOW_TARGET_INDEX = 3
 private const val TABLE_ROWS = 31
 private const val LIGHT_FILL = 0.6f
 private val ON_LIGHT_FILL = Color(0xFF1B1B1B)
-private val FULL_PLOT = 220.dp
+private val FULL_PLOT = 300.dp

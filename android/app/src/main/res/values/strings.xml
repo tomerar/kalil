@@ -18,6 +18,9 @@
     <string name="unit_kcal">kcal</string>
     <string name="unit_g">g</string>
     <string name="unit_ml">ml</string>
+    <string name="unit_steps">steps</string>
+    <string name="unit_times">times</string>
+    <string name="chart_band">Target range ±10%</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->

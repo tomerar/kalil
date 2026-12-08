@@ -1,6 +1,7 @@
 package app.kalil.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -54,6 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -134,7 +137,13 @@ internal const val DIM_ALPHA = 0.3f
 private fun ChartPoint.plotted(topic: ChartTopic): Double? = if (topic == ChartTopic.WEIGHT) trend else value
 
 /** 014 FR-G02: the value axis — bars from 0, weight on a padded min–max (the goal only when near). */
-internal fun chartTicks(points: List<ChartPoint>, topic: ChartTopic, goal: Double?): List<Double> {
+internal fun chartTicks(
+    points: List<ChartPoint>,
+    topic: ChartTopic,
+    goal: Double?,
+    /** 015 FR-D02: the card 4, the full view 5. */
+    maxTicks: Int = CARD_TICKS,
+): List<Double> {
     val values =
         points.mapNotNull { it.plotted(topic) } +
             points.mapNotNull { p -> p.value.takeIf { topic == ChartTopic.WEIGHT } }
@@ -147,13 +156,17 @@ internal fun chartTicks(points: List<ChartPoint>, topic: ChartTopic, goal: Doubl
                             g in values.min() - GOAL_NEAR..values.max() + GOAL_NEAR
                     },
                 )
-        if (all.isEmpty()) listOf(0.0, 1.0) else ChartSeries.ticks(all.min(), all.max(), startAtZero = false)
+        if (all.isEmpty()) listOf(0.0, 1.0) else ChartSeries.ticks(all.min(), all.max(), false, maxTicks)
     } else {
-        ChartSeries.ticks(0.0, (values + listOfNotNull(goal)).maxOrNull() ?: 0.0, startAtZero = true)
+        // A-6: on CALORIES the axis reaches the band's top (1.1 × the goal), so the band is never clipped.
+        val top = goal?.let { if (topic == ChartTopic.CALORIES) it * BAND_HIGH else it }
+        ChartSeries.ticks(0.0, (values + listOfNotNull(top)).maxOrNull() ?: 0.0, true, maxTicks)
     }
 }
 
 private const val GOAL_NEAR = 5.0
+private const val CARD_TICKS = 4
+private const val FULL_TICKS = 5
 
 /**
  * 014 T669 `KalilChart` (FR-G01…G03, G05, G06, G08; plan §3.2; A-6, A-12, A-30, A-31): one chart for every topic.
@@ -179,6 +192,8 @@ fun KalilChart(
     onOpenFull: (() -> Unit)? = null,
     /** Weight only (BUG-181): [ChartSeries.lastTrend] — the readout names it when the range has no trend. */
     lastTrend: LastTrend? = null,
+    /** 015 FR-D02, A-28: the full view — up to 5 ticks and the legend row; the card names the band in its readout. */
+    fullView: Boolean = false,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -194,7 +209,8 @@ fun KalilChart(
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, Modifier.weight(1f))
+            val bandLine = !fullView && topic == ChartTopic.CALORIES && goal != null
+            ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, bandLine, Modifier.weight(1f))
             if (onOpenFull != null) {
                 FilledTonalIconButton(onClick = onOpenFull, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.OpenInFull, contentDescription = stringResource(R.string.chart_full_open))
@@ -252,8 +268,36 @@ fun KalilChart(
                         )
                     }
                     .testTag(CHART_TAG),
-            ) { ChartPlot(topic, range, points, goal, selected, select, plotHeight) }
+            ) {
+                val maxTicks = if (fullView) FULL_TICKS else CARD_TICKS
+                ChartPlot(topic, range, points, goal, selected, select, plotHeight, maxTicks)
+            }
+            if (fullView && topic == ChartTopic.CALORIES && goal != null) ChartLegend()
         }
+    }
+}
+
+/** 015 A-28: under the CALORIES full-view plot — the goal line and the ±10 % band, each with its drawn swatch. */
+@Composable
+private fun ChartLegend() {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val band = KalilTheme.area.food.container.copy(alpha = BAND_ALPHA)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        LegendItem(stringResource(R.string.axis_goal), muted) {
+            Box(Modifier.size(width = 16.dp, height = 1.5.dp).background(ink.copy(alpha = 0.55f)))
+        }
+        LegendItem(stringResource(R.string.chart_band), muted) {
+            Box(Modifier.size(width = 16.dp, height = 10.dp).background(band, RoundedCornerShape(2.dp)))
+        }
+    }
+}
+
+@Composable
+private fun LegendItem(text: String, color: Color, swatch: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        swatch()
+        Text(text, fontSize = 12.sp, color = color)
     }
 }
 
@@ -267,10 +311,11 @@ private fun ChartPlot(
     selected: Int?,
     select: (Int?) -> Unit,
     plotHeight: Dp,
+    maxTicks: Int,
 ) {
     val reduced = rememberReduceMotion()
     val n = points.size
-    val ticks = remember(points, topic, goal) { chartTicks(points, topic, goal) }
+    val ticks = remember(points, topic, goal, maxTicks) { chartTicks(points, topic, goal, maxTicks) }
     val marks = remember(points, topic) { chartMarks(points, topic) }
     // FR-G08 (A-12): bars grow from the base, staggered left → right; the line draws in. Value spring (A-30), never
     // overshoots; reduce motion → everything at once. Only entering or a new range / topic grows — a saved value (a
@@ -346,7 +391,15 @@ private fun ChartPlot(
         }
     }
     val axisLabel = rememberTextComponent(style = KalilTheme.type.axis.copy(color = muted))
-    val grid = rememberLineComponent(fill = Fill(hairline), thickness = 1.dp)
+    // 015 FR-D02 (A-17): guidelines at 50 %; the time-axis line (the base) stays whole.
+    val grid = rememberLineComponent(fill = Fill(hairline.copy(alpha = GRID_ALPHA)), thickness = 1.dp)
+    val baseLine = rememberLineComponent(fill = Fill(hairline), thickness = 1.dp)
+    // 015 FR-D04 (A-24): the calorie target band, under the grid and the bars.
+    val bandBox = rememberShapeComponent(fill = Fill(KalilTheme.area.food.container.copy(alpha = BAND_ALPHA)))
+    val band = remember(goal, topic, bandBox) {
+        goal?.takeIf { topic == ChartTopic.CALORIES }?.let { g -> BandDecoration(g * BAND_LOW, g * BAND_HIGH, bandBox) }
+    }
+    val goalOnAxis = goal?.takeIf { g -> g in ticks.first()..ticks.last() }
     val valueFormatter = remember(ticks, locale) {
         CartesianValueFormatter { _, v, _ -> axisNumber(v, ticks, locale) }
     }
@@ -356,13 +409,21 @@ private fun ChartPlot(
         style = KalilTheme.type.axis.copy(color = muted),
         margins = com.patrykandpatrick.vico.compose.common.Insets(start = VALUE_LABEL_GAP),
     )
+    // 015 FR-D03 (A-25): the unit above the axis, upright, in the axis label's muted 12 sp.
+    val unit = axisUnitOf(topic)
+    val unitTitle = rememberTextComponent(style = KalilTheme.type.axis.copy(color = muted))
     val endAxis = VerticalAxis.rememberEnd(
         line = null,
         label = valueLabel,
         valueFormatter = valueFormatter,
         tick = null,
         guideline = grid,
-        itemPlacer = remember(step) { VerticalAxis.ItemPlacer.step({ step }, false) },
+        itemPlacer = remember(step, goalOnAxis) {
+            ClearOfGoal(VerticalAxis.ItemPlacer.step({ step }, false), goalOnAxis)
+        },
+        titleComponent = unitTitle,
+        title = remember(unit) { { _: ExtraStore -> unit } },
+        titlePosition = com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis.TitlePosition.End,
     )
     val spacing = labelSpacing(range)
     val timeFormatter = remember(points, range, locale, todayWord) {
@@ -372,7 +433,7 @@ private fun ChartPlot(
         }
     }
     val bottomAxis = HorizontalAxis.rememberBottom(
-        line = grid,
+        line = baseLine,
         label = axisLabel,
         valueFormatter = timeFormatter,
         tick = null,
@@ -484,19 +545,15 @@ private fun ChartPlot(
         val capHeight = with(density) { CAP.toPx() }
         val dotSize = with(density) { DOT.toPx() }
         val barPx = with(density) { thickness.toPx() }
-        val decorations = remember(goalLine, plotMarks, capHeight, dotSize, barPx) {
-            listOfNotNull(goalLine, plotMarks.decoration(capHeight, dotSize, barPx))
+        val decorations = remember(band, goalLine, plotMarks, capHeight, dotSize, barPx) {
+            // 015 FR-D05: the crosshair on every topic, last (over the bars).
+            listOfNotNull(
+                band,
+                goalLine,
+                plotMarks.decoration(capHeight, dotSize, barPx),
+                plotMarks.crosshairDecoration,
+            )
         }
-        val persistent: (
-            com.patrykandpatrick.vico.compose.cartesian.CartesianChart.PersistentMarkerScope.(ExtraStore) -> Unit
-        )? =
-            remember(topic, plotMarks) {
-                if (topic == ChartTopic.WEIGHT) {
-                    { _ -> selectedState.value?.let { plotMarks.crosshairMarker.at(it) } }
-                } else {
-                    null
-                }
-            }
         val xStep = remember { { _: CartesianChartModel -> 1.0 } }
         // R-02 (D-106): the chart is LTR inside RTL screens — time runs left → right, today on the right.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -508,7 +565,6 @@ private fun ChartPlot(
                     marker = noMarker,
                     markerVisibilityListener = listener,
                     decorations = decorations,
-                    persistentMarkers = persistent,
                     getXStep = xStep,
                     markerController = scrub,
                 ),
@@ -594,7 +650,7 @@ private class BarProvider(
     override fun getWidestSeriesColumn(seriesIndex: Int, extraStore: ExtraStore): LineComponent = full
 }
 
-/** The marks Vico has no layer for: the missing-day dot, the FASTED cap and the weight crosshair (A-12). */
+/** The marks Vico has no layer for: the missing-day dot, the FASTED cap and the crosshair (A-12, FR-D05). */
 private class PlotMarks(
     private val marks: List<ChartMark>,
     private val selection: androidx.compose.runtime.State<Int?>,
@@ -603,9 +659,14 @@ private class PlotMarks(
     crosshair: LineComponent,
     private val line: Boolean,
 ) {
-    val crosshairMarker: CartesianMarker = object : CartesianMarker {
-        override fun drawOverLayers(context: CartesianDrawingContext, targets: List<CartesianMarker.Target>) {
-            val x = targets.firstOrNull()?.canvasX ?: return
+    /**
+     * 015 FR-D05: a decoration, not a Vico persistent marker — Vico updates `persistentMarkers` while measuring, and on
+     * bar topics it drew no crosshair after a tap (T706 test). The selection is read here, while drawing.
+     */
+    val crosshairDecoration: Decoration = object : Decoration {
+        override fun drawOverLayers(context: CartesianDrawingContext) {
+            val i = selection.value ?: return
+            val x = canvasX(context, i)
             crosshair.drawVertical(context, x, context.layerBounds.top, context.layerBounds.bottom)
         }
     }
@@ -631,6 +692,60 @@ private class PlotMarks(
             }
         }
     }
+}
+
+/** The y of [value] on the canvas (the end axis's range), as Vico's `HorizontalBox` computes it. */
+private fun canvasY(context: CartesianDrawingContext, value: Double): Float {
+    val r = context.ranges.getYRange(Axis.Position.Vertical.End)
+    return context.layerBounds.bottom - ((value - r.minY) / r.length).toFloat() * context.layerBounds.height
+}
+
+/**
+ * 015 FR-D04 (A-24): the calorie target band. Under the layers — Vico's `HorizontalBox` draws over them and would
+ * tint the bars; underlays are drawn before the guidelines too.
+ */
+private class BandDecoration(
+    private val low: Double,
+    private val high: Double,
+    private val box: ShapeComponent,
+) : Decoration {
+    override fun drawUnderLayers(context: CartesianDrawingContext) {
+        val b = context.layerBounds
+        val top = canvasY(context, high).coerceIn(b.top, b.bottom)
+        val bottom = canvasY(context, low).coerceIn(b.top, b.bottom)
+        if (bottom > top) box.draw(context, b.left, top, b.right, bottom)
+    }
+}
+
+/** 015 FR-D02 (A-25): no guideline within 8 dp of the goal line, so the goal never sits on one; the label stays. */
+private class ClearOfGoal(
+    private val base: VerticalAxis.ItemPlacer,
+    private val goal: Double?,
+) : VerticalAxis.ItemPlacer by base {
+    override fun getLineValues(
+        context: CartesianDrawingContext,
+        axisHeight: Float,
+        maxLabelHeight: Float,
+        axisPosition: Axis.Position.Vertical,
+    ): List<Double>? {
+        val labels = base.getLabelValues(context, axisHeight, maxLabelHeight, axisPosition)
+        if (goal == null) return labels
+        val r = context.ranges.getYRange(axisPosition)
+        val pxPerUnit = context.layerBounds.height / r.length.toFloat()
+        return clearOfGoal(labels, goal, pxPerUnit, with(context.density) { GOAL_CLEAR.toPx() })
+    }
+}
+
+/** 015 FR-D02: the guideline values at least [clearPx] from [goal] (y is linear in the value). */
+internal fun clearOfGoal(values: List<Double>, goal: Double, pxPerUnit: Float, clearPx: Float): List<Double> =
+    values.filter { kotlin.math.abs(it - goal) * pxPerUnit >= clearPx }
+
+/** 015 FR-D03: the axis unit — counts get a word too („צעדים“, „פעמים“). */
+@Composable
+private fun axisUnitOf(topic: ChartTopic): String = when (topic) {
+    ChartTopic.STEPS -> stringResource(R.string.unit_steps)
+    ChartTopic.MICRO -> stringResource(R.string.unit_times)
+    else -> unitOf(topic).orEmpty()
 }
 
 /** The x of day [index] on the canvas (x step 1, from 0). */
@@ -769,8 +884,15 @@ private const val STEP_EPSILON = 1e-6
 
 internal const val PLOT_TAG = "kalil_chart_plot"
 const val CHART_TAG = "kalil_chart"
-private val PLOT_HEIGHT = 170.dp
+private val PLOT_HEIGHT = 220.dp
 private val LABEL_BAND = 24.dp
+
+/** 015 FR-D02, FR-D04: guidelines at 50 %, none within 8 dp of the goal; the band ±[ChartSeries.NEAR_TARGET]. */
+private const val GRID_ALPHA = 0.5f
+private val GOAL_CLEAR = 8.dp
+internal const val BAND_ALPHA = 0.6f
+private const val BAND_LOW = 1 - ChartSeries.NEAR_TARGET
+private const val BAND_HIGH = 1 + ChartSeries.NEAR_TARGET
 
 /** T684: the least room between two time labels. */
 private val LABEL_GAP = 8.dp
@@ -836,6 +958,8 @@ private fun ChartReadout(
     selected: Int?,
     firstWeek: Boolean,
     lastTrend: LastTrend?,
+    /** 015 FR-D04: CALORIES card — the band named under the summary (the full view has its legend row). */
+    bandLine: Boolean,
     modifier: Modifier,
 ) {
     val text = readoutText(topic, range, points, goal, selected, firstWeek, lastTrend)
@@ -866,6 +990,16 @@ private fun ChartReadout(
             text.unit?.let { Text(it, fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp)) }
         }
         text.detail?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (bandLine) {
+            // The line keeps its room while a day is selected: the plot must not jump under the finger mid-scrub.
+            val shown = selected == null && text.number != null
+            Text(
+                stringResource(R.string.chart_band),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = if (shown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+            )
+        }
     }
 }
 

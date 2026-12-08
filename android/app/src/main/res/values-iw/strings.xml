@@ -13,6 +13,9 @@
     <string name="unit_kcal">קק״ל</string>
     <string name="unit_g">גרם</string>
     <string name="unit_ml">מ״ל</string>
+    <string name="unit_steps">צעדים</string>
+    <string name="unit_times">פעמים</string>
+    <string name="chart_band">טווח היעד ±10%</string>
     <string name="unit_kg">ק״ג</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>

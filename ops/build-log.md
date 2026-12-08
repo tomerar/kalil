@@ -4030,3 +4030,14 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   slower pace same date, the cap, Far at 105 / a date at 104, NotDown flat/gain/−0.1 boundary, NotEnough, Reached
   equal/below/before the pace, None ×3, read 6 days later same date, a past day → this Sunday, the snap incl. the year
   end). A-16: `GoalDate.MOVING_KG` / `FAR_WEEKS` rows + §3 "The projected date" (P18).
+- **BUG-205 verified:** three full `:app:testDebugUnitTest` runs at 731d0667 in the gate clone, each 2977/2977 green
+  (11.1, 10.6, 10.8 min; runs 2 and 3 with `--rerun --no-build-cache` — a first try of runs 2–3 took 0.1 min from the
+  build cache and was not counted). `ops/qa/bugs.md` BUG-205 → verified.
+- **T706 look** (FR-D01…D05, A-6, A-17, A-24, A-25, A-28, A-33): plot 220 dp (full 300 dp), guidelines at 50 % with
+  none within 8 dp of the goal (`clearOfGoal`), the base line whole, the unit above the value axis (`axisUnitOf`:
+  steps/times words), the calorie band ±10 % under the layers (`BandDecoration`), named in the card's readout and in the
+  full view's legend row; calorie ticks reach goal × 1.1 (A-6). The crosshair is now our own decoration on every topic
+  (Vico's persistent marker drew none on bars after a tap). The readout's band line keeps its room while a day is
+  selected (alpha 0), so the plot doesn't jump mid-scrub (the T669 scrub lost a tick otherwise). A-33: the band reads
+  on the dark card — alpha unchanged. Tests: T706ChartLookTest (7), T669 22/22, chart/progress packages green;
+  goldens re-recorded.

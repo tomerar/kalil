@@ -63,7 +63,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - Test-first, every case listed in plan §4.2, including the snap, the cap and the date counted from the last weigh-in (A-29).
 
 ## Phase 2 — look (every chart)
-- [ ] **T706 Look: height, grid, unit, band, crosshair** (FR-D01…D05, plan §2.1–2.2)
+- [x] **T706 Look: height, grid, unit, band, crosshair** (FR-D01…D05, plan §2.1–2.2)
   - Card 220 dp and full view 300 dp. The band as an underlay `Decoration` (A-24), the full-view legend row (A-28), the dark check (A-33).
   - Grid at 50 %, with none near the goal.
   - The unit over the axis; the calories band; the crosshair on every topic.
