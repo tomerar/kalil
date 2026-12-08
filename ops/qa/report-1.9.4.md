@@ -17,7 +17,7 @@ Flows F77–F84 from `specs/014-pro-redesign/qa-flows.md` in seven shapes, regis
 | SC-V5 | F78_M1 ×2 |
 | SC-V6 | T645 F77_E2, T665 F77_E4; 1.9.5 BUG-187: BUG187AreaNamesTest (every area screen's heading and every home tile names its area, en + he) |
 | SC-V7 | MigrationTest v6 schema frozen; F46_R1 Replace and Merge round trips of a v4 backup |
-| SC-V8 | F84_G3 walk by row group: T665, T666, T667, T672, T673, T675 (P rows), T678, T612, T676 |
+| SC-V8 | F84_G3 walk by row group: T665, T666, T667, T672, T673, T675 (P rows), T678, T612, T676; 1.9.5 BUG-193: ScreenMapLedgerTest names a test for each of the 111 rows, BUG193ScreenMapTapsTest taps the rows that had none (T6, T11, T31, T32, P8, P15, M1–M12, W9) |
 | SC-V9 | T692WalkWritesNothingAppTest; T692 F78_U2 |
 | SC-G1 | ChartSeriesTest F81_* |
 | SC-G2 | T670 F81_G3 ×5; T669 F81_I1 |

@@ -52,11 +52,11 @@ Flow: SC-V3 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: T666's test.
 Expected: The assert runs over a real interaction.        Actual: It proves nothing (acceptance #20).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-193 SC-V8 tap counts asserted on some screen-map rows only — S4 — status: open
+### BUG-193 SC-V8 tap counts asserted on some screen-map rows only — S4 — status: verified
 Flow: SC-V8 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: `screen-map.md` rows.
 Expected: Every row's tap count asserted.        Actual: Some rows only (acceptance #19).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `ScreenMapLedgerTest` parses `screen-map.md` §3 (111 rows) and names, for every row, the test that reaches its 1.9.4 place at its tap count and asserts the outcome; it fails when a row has no test or a named test is renamed or gone. No row is device-only. The rows no test tapped get `BUG193ScreenMapTapsTest`: T6/T11 life mode (chip 1, ⋮ › „מצב חיים“ 2), T31 „Back to today“, T32 the spotlight's three actions, P8 „Switch to maintenance“, P15 the week's summary under Calories, M1–M12 every More tile and row, W9 the Water header's ‹ ›. Evidence: ScreenMapLedgerTest red on a wrong test name (T26) → green; BUG193ScreenMapTapsTest ×6 green (behaviour already right); goldens none.
 ### BUG-192 A Health Connect weigh-in got the device's current zone, not its own — S4 — status: verified
 Flow: F08 / F66 (shape: edge — travel)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A scale weigh-in recorded at +03:00, read at +02:00 near the day start.
