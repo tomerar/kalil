@@ -58,6 +58,17 @@ class T707ChartWindowTest {
     }
 
     @Test
+    fun `BUG-102 RR3 a NaN or zero pinch, or a NaN position, leaves the window as it was - never throws`() {
+        val w = ChartWindow(29, 30)
+        assertThat(w.zoomed(Float.NaN, 0.5f, 30, 7)).isEqualTo(w)
+        assertThat(w.zoomed(0f, 0.5f, 30, 7)).isEqualTo(w)
+        assertThat(w.zoomed(Float.POSITIVE_INFINITY, 0.5f, 30, 7)).isEqualTo(w)
+        assertThat(w.zoomed(2f, Float.NaN, 30, 7)).isEqualTo(w)
+        val g = PlotGeometry().apply { spacing = 0f }
+        assertThat(g.slotAt(4f, 10)).isIn(0..9)
+    }
+
+    @Test
     fun `minCount - 7 days for daily points, 4 buckets otherwise`() {
         assertThat(ChartWindow.minCount(daily = true)).isEqualTo(7)
         assertThat(ChartWindow.minCount(daily = false)).isEqualTo(4)

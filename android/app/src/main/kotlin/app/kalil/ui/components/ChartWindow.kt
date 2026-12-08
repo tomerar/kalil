@@ -3,7 +3,6 @@ package app.kalil.ui.components
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
-import kotlin.math.roundToInt
 
 /**
  * 015 FR-D10 (A-22, A-40): the days a full-view plot shows — indices into the full series, [count] days ending at
@@ -18,9 +17,11 @@ data class ChartWindow(val end: Int, val count: Int) {
 
     /** A pinch by [factor] (> 1 = in) around [fraction] (0 = the plot's left edge, 1 = its right edge). */
     fun zoomed(factor: Float, fraction: Float, n: Int, minCount: Int): ChartWindow {
-        val newCount = (count / factor).roundToInt().coerceIn(minOf(minCount, n), n)
+        if (!factor.isFinite() || factor <= 0f || !fraction.isFinite()) return this
+        // Math.round, not roundToInt: never throws (BUG-102 RR3).
+        val newCount = Math.round(count / factor).coerceIn(minOf(minCount, n), n)
         val day = start + fraction * count
-        val newStart = (day - fraction * newCount).roundToInt()
+        val newStart = Math.round(day - fraction * newCount)
         return ChartWindow((newStart + newCount - 1).coerceIn(newCount - 1, n - 1), newCount)
     }
 

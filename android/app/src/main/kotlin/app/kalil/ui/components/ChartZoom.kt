@@ -13,7 +13,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import app.kalil.ui.haptics.KalilHaptic
 import app.kalil.ui.haptics.KalilHaptics
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * Where the plot's slots are on the canvas, written by a decoration while Vico draws (so the gestures use Vico's own
@@ -24,7 +23,7 @@ internal class PlotGeometry {
     var spacing = 1f
 
     /** The slot (0 … [count] − 1) under [x]. */
-    fun slotAt(x: Float, count: Int): Int = ((x - x0) / spacing).roundToInt().coerceIn(0, count - 1)
+    fun slotAt(x: Float, count: Int): Int = Math.round((x - x0) / spacing).coerceIn(0, count - 1)
 
     /** Where [x] falls along [count] slots: 0 = the first slot's left edge, 1 = the last slot's right edge. */
     fun fraction(x: Float, count: Int): Float = (((x - x0) / spacing + HALF) / count).coerceIn(0f, 1f)
