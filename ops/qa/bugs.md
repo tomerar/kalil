@@ -58,7 +58,7 @@ Steps: Settings › Workouts and quick exercises → a planned workout, font 200
 Expected: „30 min“ readable beside − and +.        Actual: the time button, the text and three icon buttons share one
 row; the text got 22 dp and was cut („30 דק׳“ broke in Hebrew).
 Fix: from 150 % the time button takes its own line. Evidence: `A11ySweepTest.movementSettings` red → green.
-### BUG-145 F20 F05_G1 fails when Food shows the empty-day page („Snap a meal“) — S4 (test vs T680) — status: open → T687
+### BUG-145 F20 F05_G1 fails when Food shows the empty-day page („Snap a meal“) — S4 (test vs T680) — status: verified (T687)
 Flow: F05 / F83 (shape: first-time)  ·  Build: 1.9.4 T680 (found in the T683 gate; fails the same on T682 `8e44f790`)
 Steps: `F20FirstRunAppTest.F05_G1` — a fresh app, the Food tab, „+“ (Log something).
 Expected (test): no "Snap a meal" anywhere (1.3 removed the in-app photo AI).        Actual: Food's empty-day page
@@ -66,6 +66,15 @@ Expected (test): no "Snap a meal" anywhere (1.3 removed the in-app photo AI).   
 assertion meets a legitimate button. The page shows by the real clock's band, so the test passes or fails by the hour.
 Not changed in T683/T685: the assertion is a 1.3 rule, and changing it needs the coordinator's ruling (T687 QA): either
 scope it to the logging sheet or rename the page's action. The app is not wrong.
+Ruling (T687): the case's intent is the 1.3 rule (D-52: Gemini removed) that the **logging sheet** has no in-app photo
+or text AI („Snap a meal“ was the old Gemini camera, „Write what you ate“ its text box). The empty page's „צלם ארוחה“ is
+FR-V41/T680's spec'd D-71 photo-for-later capture (A-24/A-34; no AI), a different action — the app is right. Fix
+(harness): the class runs on a fixed clock (`@UninstallModules(TimeModule)`, Bangkok 2026-12-08, 13:00 by default) and
+F05_G1 runs once per band (08:00 morning, 13:00 noon, 22:00 evening). The check "no Snap a meal" now skips only nodes
+inside `EMPTY_DAY_TAG` and still covers the sheet and the rest of the screen; a new assertion proves the empty page's
+button is there in the morning/noon bands (count 1) and not in the evening (count 0), so the narrowing is never vacuous.
+Evidence: `F20FirstRunAppTest` F05_G1 morning / noon / evening green; the morning and noon cases count 1 empty-page
+„Snap a meal“, which the old unscoped `assertDoesNotExist` failed on (red at 08:00–21:00 on the real clock). Question #58.
 ### BUG-144 Predictive back shrank the screen to 70 % — under reduce motion too — and the full view shrank instead of leaving — S2 — status: verified
 Flow: F84 / FR-V50, SC-V3 (shape: edge — reduce motion; interruption — the back gesture)  ·  Build: 1.9.4 T683
 Steps: Reduce motion on (or the system's animations off) → open an area or the full chart view → start the back

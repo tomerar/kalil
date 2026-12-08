@@ -2138,3 +2138,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     ink (light) / mint (dark) with its label in `onPrimary`, like Progress's topic pill; it was a 1.1:1 mint tint.
     (a) As built. (b) Keep the tint and bring back M3's check icon (the labels then shrink or wrap at 100 %).
     — status: assumed (a), to confirm.
+58. **BUG-145: F20 F05_G1 vs the empty Food day's „צלם ארוחה“ (T687).** The 1.3 check "no Snap a meal" guards the
+    logging sheet (no in-app photo/text AI, D-52); the empty day's „צלם ארוחה“ is the D-71 photo-for-later capture
+    (FR-V41/T680, A-24). (a) As built: the check skips only the empty-day page's node (still covers the sheet and the
+    rest of the screen) and the case runs on a fixed clock in all three bands. (b) Rename the empty page's button
+    (e.g. „צלם לאחר כך“) so the unscoped check holds — copy.md change. — status: assumed (a), to confirm.

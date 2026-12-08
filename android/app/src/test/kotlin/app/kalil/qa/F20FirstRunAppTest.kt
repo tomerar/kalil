@@ -5,10 +5,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,9 +28,14 @@ import app.kalil.ui.navigation.SettingsSection
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.toFoodTab
 import com.google.common.truth.Truth.assertThat
+import app.kalil.data.repo.ZoneProvider
+import app.kalil.di.TimeModule
+import app.kalil.ui.food.EMPTY_DAY_TAG
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.android.testing.UninstallModules
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -35,11 +43,20 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import javax.inject.Inject
 
-/** F20 (003 US-E1, US-E3, US-E4): the first day works — or each missing piece says how to fix it, in one tap. */
+/**
+ * F20 (003 US-E1, US-E3, US-E4): the first day works — or each missing piece says how to fix it, in one tap.
+ * BUG-145 (T687): the app's clock is fixed (Bangkok, 2026-12-08, an empty day after the seed's 2026-11-07), 13:00 unless
+ * a case moves it before `setContent` — no case depends on the wall clock any more.
+ */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
+@UninstallModules(TimeModule::class)
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class, qualifiers = "w411dp-h891dp-xxhdpi")
 class F20FirstRunAppTest {
@@ -48,6 +65,23 @@ class F20FirstRunAppTest {
 
     @get:Rule(order = 1)
     val compose = createHiltComposeRule()
+
+    private val bangkok = ZoneId.of("Asia/Bangkok")
+    private var now: Instant = at(13, 0)
+
+    private fun at(hour: Int, minute: Int): Instant = ZonedDateTime.of(2026, 12, 8, hour, minute, 0, 0, bangkok).toInstant()
+
+    @BindValue @JvmField
+    val clock: Clock = object : Clock() {
+        override fun getZone(): ZoneId = bangkok
+
+        override fun withZone(zone: ZoneId?): Clock = Clock.fixed(now, zone ?: bangkok)
+
+        override fun instant(): Instant = now
+    }
+
+    @BindValue @JvmField
+    val zone: ZoneProvider = ZoneProvider { bangkok }
 
     @Inject lateinit var db: KalilDatabase
 
@@ -59,8 +93,8 @@ class F20FirstRunAppTest {
         hilt.inject()
         runBlocking {
             BackupSeed.seed(db)
-            // These cases run on the real clock: the seed's fasting plan would ask
-            // "Break the fast now?" first at night (time-of-day flake) — no fast here.
+            // The seed's fasting plan would ask "Break the fast now?" first at night (the time-of-day flake these
+            // cases had on the real clock) — no fast here.
             db.fastingConfigDao().clear()
         }
     }
@@ -120,10 +154,32 @@ class F20FirstRunAppTest {
         compose.onNodeWithText("Log food with Claude").assertDoesNotExist() // no steps the second time
     }
 
+    /*
+     * BUG-145 (T687): the case guards the 1.3 rule (D-52) that the logging sheet has no in-app photo or text AI — no
+     * "Write what you ate", no "Snap a meal" camera. 1.9.4's empty Food day (T680, FR-V41, A-24) has its own
+     * „צלם ארוחה“ / "Snap a meal" = the D-71 photo-for-later capture (no AI), shown by the time band; the check skips
+     * only that page's node and still covers the sheet and everything else on screen. One case per band (fixed clock).
+     */
     @Test
-    fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI`() {
+    fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI - morning`() =
+        loggingSheetHasNoInAppAi(at(8, 0), emptyPageSnap = true)
+
+    @Test
+    fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI - noon`() =
+        loggingSheetHasNoInAppAi(at(13, 0), emptyPageSnap = true)
+
+    @Test
+    fun `F05_G1 the logging sheet - Snap in Claude first, Paste from Claude next, no in-app photo or text AI - evening`() =
+        loggingSheetHasNoInAppAi(at(22, 0), emptyPageSnap = false)
+
+    private fun loggingSheetHasNoInAppAi(time: Instant, emptyPageSnap: Boolean) {
+        now = time
         compose.setContent { KalilTheme { KalilApp(startInOnboarding = false) } }
         compose.toFoodTab()
+        compose.waitUntilAtLeastOneExists(hasTestTag(EMPTY_DAY_TAG), 10_000) // the empty day page, every band
+        // The empty page's D-71 capture is there in the morning and noon bands (so the narrowed check below is real).
+        compose.onAllNodes(hasText("Snap a meal") and hasAnyAncestor(hasTestTag(EMPTY_DAY_TAG)))
+            .assertCountEquals(if (emptyPageSnap) 1 else 0)
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.waitUntilAtLeastOneExists(hasContentDescription("Paste from Claude"), 10_000)
         // 007 T526: one split row — Snap at start, Paste at its end (same row)
@@ -132,7 +188,7 @@ class F20FirstRunAppTest {
         assertThat(paste.top).isLessThan(snap.bottom)
         assertThat(snap.left).isLessThan(paste.left)
         compose.onNodeWithText("Write what you ate").assertDoesNotExist()
-        compose.onNodeWithText("Snap a meal").assertDoesNotExist()
+        compose.onAllNodes(hasText("Snap a meal") and !hasAnyAncestor(hasTestTag(EMPTY_DAY_TAG))).assertCountEquals(0)
         compose.onNodeWithContentDescription("Paste from Claude").performTouchInput { click() } // empty clipboard
         waitFor("Nothing to import")
         compose.onNodeWithText("Enter manually").assertIsDisplayed()
