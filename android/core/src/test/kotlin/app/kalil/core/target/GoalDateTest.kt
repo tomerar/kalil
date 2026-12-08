@@ -1,0 +1,97 @@
+package app.kalil.core.target
+
+import app.kalil.core.trend.Pace
+import com.google.common.truth.Truth.assertThat
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+
+/**
+ * 015 T705 (FR-D22, A-2, A-29; SC-D2): the projected date — None → Reached → NotEnough → NotDown → the weeks at the
+ * capped pace → Far → OnDate, counted from the last weigh-in and snapped to the Sunday on or after it.
+ */
+class GoalDateTest {
+    private val today = LocalDate.of(2026, 12, 9) // Wednesday
+
+    private fun known(kgPerWeek: Double, trendNow: Double = 90.0, lastWeighIn: LocalDate = today) =
+        Pace.Known(kgPerWeek, kgPerWeek / trendNow * 100, trendNow, lastWeighIn)
+
+    private fun of(
+        pace: Pace,
+        goal: Double? = 80.0,
+        trendNow: Double? = (pace as? Pace.Known)?.trendNow ?: 90.0,
+        mode: Mode = Mode.LOSS,
+        on: LocalDate = today,
+    ) = GoalDate.of(pace, trendNow, goal, mode, on)
+
+    @Test
+    fun `F88_G1 losing 0_5 kg a week, 10 kg to go - 20 weeks, the Sunday on or after`() {
+        // today + 140 days = Wednesday 28 April 2027 → Sunday 2 May.
+        assertThat(of(known(-0.5))).isEqualTo(GoalDate.OnDate(LocalDate.of(2027, 5, 2), 20.0, capped = false))
+    }
+
+    @Test
+    fun `F88_G1 a pace 2 percent slower in the same week - the same date`() {
+        val slower = of(known(-0.49)) as GoalDate.OnDate // 143 days → Friday 30 April
+        assertThat(slower.day).isEqualTo(LocalDate.of(2027, 5, 2))
+    }
+
+    @Test
+    fun `F88_M1 faster than 1 percent a week - the date uses 1 percent and says it was capped`() {
+        val date = of(known(-1.5, trendNow = 100.0), goal = 90.0) as GoalDate.OnDate
+        assertThat(date.weeks).isWithin(1e-9).of(10.0) // 10 kg at 1 kg (1 % of 100) a week
+        assertThat(date.capped).isTrue()
+        assertThat(date.day).isEqualTo(GoalDate.snap(today.plusDays(70)))
+    }
+
+    @Test
+    fun `F88_E1 more than 104 weeks - Far, exactly 104 still a date`() {
+        assertThat(of(known(-0.5, trendNow = 100.0), goal = 47.5)).isEqualTo(GoalDate.Far) // 105 weeks
+        assertThat(of(known(-0.5, trendNow = 100.0), goal = 48.0)).isInstanceOf(GoalDate.OnDate::class.java)
+    }
+
+    @Test
+    fun `F88_B1 flat or gaining - NotDown, 0_1 kg a week down is a date`() {
+        assertThat(of(known(-0.05))).isEqualTo(GoalDate.NotDown)
+        assertThat(of(known(0.3))).isEqualTo(GoalDate.NotDown)
+        assertThat(of(known(-0.1))).isInstanceOf(GoalDate.OnDate::class.java)
+    }
+
+    @Test
+    fun `F88_B1 thin data - NotEnough carries what is missing`() {
+        assertThat(of(Pace.NotEnough(2, 5))).isEqualTo(GoalDate.NotEnough(2, 5))
+    }
+
+    @Test
+    fun `F88_B2 reached - equal and below, before any pace question`() {
+        assertThat(of(known(-0.5, trendNow = 80.0))).isEqualTo(GoalDate.Reached)
+        assertThat(of(known(0.2, trendNow = 79.0))).isEqualTo(GoalDate.Reached)
+        assertThat(of(Pace.NotEnough(3, 0), trendNow = 79.5)).isEqualTo(GoalDate.Reached)
+    }
+
+    @Test
+    fun `F88_B2 maintenance, no goal, no trend - None`() {
+        assertThat(of(known(-0.5), mode = Mode.MAINTENANCE)).isEqualTo(GoalDate.None)
+        assertThat(of(known(-0.5), goal = null)).isEqualTo(GoalDate.None)
+        assertThat(of(Pace.NotEnough(6, 14), trendNow = null)).isEqualTo(GoalDate.None)
+    }
+
+    @Test
+    fun `A-29 counted from the last weigh-in - the same data read 6 days later gives the same date`() {
+        val pace = known(-0.5, lastWeighIn = today.minusDays(3))
+        assertThat(of(pace, on = today.plusDays(6))).isEqualTo(of(pace))
+        assertThat((of(pace) as GoalDate.OnDate).day).isEqualTo(GoalDate.snap(today.minusDays(3).plusDays(140)))
+    }
+
+    @Test
+    fun `A-29 a day already past - the Sunday on or after today`() {
+        val pace = known(-0.5, trendNow = 80.1, lastWeighIn = today.minusDays(10)) // 0.2 weeks → 9 days ago
+        assertThat((of(pace) as GoalDate.OnDate).day).isEqualTo(LocalDate.of(2026, 12, 13))
+    }
+
+    @Test
+    fun `the snap - a Sunday stays, a Saturday moves a day, across the year end`() {
+        assertThat(GoalDate.snap(LocalDate.of(2026, 12, 13))).isEqualTo(LocalDate.of(2026, 12, 13))
+        assertThat(GoalDate.snap(LocalDate.of(2026, 12, 12))).isEqualTo(LocalDate.of(2026, 12, 13))
+        assertThat(GoalDate.snap(LocalDate.of(2026, 12, 30))).isEqualTo(LocalDate.of(2027, 1, 3))
+    }
+}

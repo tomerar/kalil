@@ -56,6 +56,8 @@ class MethodConstantsTest {
         "SafetyCheck.BF_MIN_FLOOR" to SafetyCheck.BF_MIN_FLOOR,
         "WeightPace.MIN_WEIGH_INS" to WeightPace.MIN_WEIGH_INS,
         "WeightPace.MIN_SPREAD_DAYS" to WeightPace.MIN_SPREAD_DAYS,
+        "GoalDate.MOVING_KG" to GoalDate.MOVING_KG,
+        "GoalDate.FAR_WEEKS" to GoalDate.FAR_WEEKS,
     ) + ActivityLevel.entries.associate { "ActivityLevel.${it.name}" to it.factor }
 
     /** Date constants (D13-02): the value cell is an ISO date. */

@@ -59,7 +59,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
 - [x] **T704 `WeightPace`** (FR-D20, D23, plan §4.1)
   - Test-first: thin data; 6 weigh-ins in 14 days; gaps; a flat tail after 1.9.5 #7; the slope sign; percent; `tooFast` with both windows.
   - Assert `WINDOW_DAYS == AdaptiveTdee.WINDOW_DAYS`.
-- [ ] **T705 `GoalDate`** (FR-D22, plan §4.2)
+- [x] **T705 `GoalDate`** (FR-D22, plan §4.2)
   - Test-first, every case listed in plan §4.2, including the snap, the cap and the date counted from the last weigh-in (A-29).
 
 ## Phase 2 — look (every chart)

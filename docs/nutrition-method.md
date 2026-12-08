@@ -60,6 +60,10 @@ Daily weight jumps with water, salt and the scale.
   real weigh-ins (not set aside, not filled in) at least 14 days apart; until then Kalil says how many more are
   needed. When the loss is faster than 1 % of the body weight a week in both the last 21 days and the 21 days before
   last week, a calm line says you may eat a little more. Nothing changes by itself.
+- **The projected date (since 1.9.6):** in weight-loss mode, (trend − goal) ÷ the pace gives the weeks left, counted
+  from the last real weigh-in. The pace is never taken faster than 1 % of the body weight a week. The date is moved to
+  the Sunday on or after it, so small daily changes do not move it. No date when the trend is not going down by at
+  least 0.1 kg a week, or when it is more than 104 weeks away. It is an estimate at the pace so far, not a promise.
 
 ## 4. Protein
 - **The starting rule:** 1.6 g per kg of *goal* weight, rounded to 5 g, set once when the profile is made.
@@ -123,6 +127,8 @@ Daily weight jumps with water, salt and the scale.
 | trend outlier kg | 2.0 | `WeightTrend.OUTLIER_KG` |
 | pace: min real weigh-ins in 21 days | 6 | `WeightPace.MIN_WEIGH_INS` (new in 1.9.6) |
 | pace: min days between first and last | 14 | `WeightPace.MIN_SPREAD_DAYS` (new in 1.9.6) |
+| goal date: losing at least kg a week | 0.1 | `GoalDate.MOVING_KG` (new in 1.9.6) |
+| goal date: no date beyond weeks | 104 | `GoalDate.FAR_WEEKS` (new in 1.9.6) |
 | brisk steps per minute | 100 | `WalkMinutes.BRISK_STEPS` |
 | walk suggestion max minutes | 90 | `WalkMinutes.MAX_SUGGESTION_MIN` (new in 1.9.4) |
 | chart: near the calorie target (share) | 0.1 | `ChartSeries.NEAR_TARGET` (new in 1.9.4) |

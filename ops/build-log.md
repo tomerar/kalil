@@ -4024,3 +4024,9 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   `WeightPace.MIN_WEIGH_INS` / `MIN_SPREAD_DAYS` in `docs/nutrition-method.md` + `MethodConstantsTest`; §3 says how the
   pace is made (P18). Test data note: daily data faster than ~1.3 kg a week sits > 2 kg from the lagging trend
   (outliers), so the fast cases build trend points directly.
+- **T705** (the commit after 2854e2c6): `core/target/GoalDate.kt` — None → Reached → NotEnough → NotDown → the weeks
+  at the capped pace (`TargetCalculator.maxPaceKgPerWeek`) → Far (> 104) → OnDate; the day = last weigh-in +
+  round(weeks × 7), Sunday on or after, never before today (A-29). Red → green: `GoalDateTest` (11: 20 weeks, a 2 %
+  slower pace same date, the cap, Far at 105 / a date at 104, NotDown flat/gain/−0.1 boundary, NotEnough, Reached
+  equal/below/before the pace, None ×3, read 6 days later same date, a past day → this Sunday, the snap incl. the year
+  end). A-16: `GoalDate.MOVING_KG` / `FAR_WEEKS` rows + §3 "The projected date" (P18).
