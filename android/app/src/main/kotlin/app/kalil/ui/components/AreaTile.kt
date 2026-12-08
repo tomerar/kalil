@@ -28,11 +28,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -296,7 +298,16 @@ fun AreaHero(
  * screenshot harness (014 plan §6, SC-V3). Decorative: the tile's sentence says the amount.
  */
 @Composable
-fun WaterWave(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+fun WaterWave(
+    fraction: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    /**
+     * 014 T684 (BUG-149): what is drawn again, clipped to the water — the glass's words in their on-the-wave colour,
+     * so they read on the wave and above it. Decorative for TalkBack (the glass says the amount).
+     */
+    onWave: (@Composable () -> Unit)? = null,
+) {
     val reduced = rememberReduceMotion()
     val level by animateFloatAsState(
         fraction.coerceIn(0f, 1f),
@@ -304,24 +315,43 @@ fun WaterWave(fraction: Float, color: Color, modifier: Modifier = Modifier) {
         label = "water level",
     )
     val loop = rememberIdleLoop(WAVE_CYCLE_MILLIS)
-    Canvas(modifier.fillMaxSize().trackOnScreen(loop)) {
-        if (level <= 0f) return@Canvas
-        val amplitude = WAVE_AMPLITUDE.toPx()
-        val top = size.height * (1f - level) + amplitude
-        val shift = loop.phase * size.width
-        val path = Path().apply {
-            moveTo(0f, size.height)
-            var x = 0f
-            val step = size.width / WAVE_STEPS
-            while (x <= size.width + step) {
-                val y = top + amplitude * sin(2 * PI * (x + shift) / size.width).toFloat()
-                lineTo(x, y)
-                x += step
-            }
-            lineTo(size.width, size.height)
-            close()
+    Box(modifier.fillMaxSize().trackOnScreen(loop), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            if (level <= 0f) return@Canvas
+            drawPath(wavePath(size, level, loop.phase, WAVE_AMPLITUDE.toPx()), color)
         }
-        drawPath(path, color)
+        if (onWave != null) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clearAndSetSemantics { }
+                    .drawWithContent {
+                        if (level <= 0f) return@drawWithContent
+                        clipPath(wavePath(size, level, loop.phase, WAVE_AMPLITUDE.toPx())) {
+                            this@drawWithContent.drawContent()
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) { onWave() }
+        }
+    }
+}
+
+/** The water's outline: the level ([level] of the height) with a soft wave on top, shifted by [phase] (0…1). */
+private fun wavePath(size: androidx.compose.ui.geometry.Size, level: Float, phase: Float, amplitude: Float): Path {
+    val top = size.height * (1f - level) + amplitude
+    val shift = phase * size.width
+    return Path().apply {
+        moveTo(0f, size.height)
+        var x = 0f
+        val step = size.width / WAVE_STEPS
+        while (x <= size.width + step) {
+            val y = top + amplitude * sin(2 * PI * (x + shift) / size.width).toFloat()
+            lineTo(x, y)
+            x += step
+        }
+        lineTo(size.width, size.height)
+        close()
     }
 }
 

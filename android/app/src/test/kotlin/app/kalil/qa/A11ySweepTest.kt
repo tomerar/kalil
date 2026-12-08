@@ -30,6 +30,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * T091 a11y pass, extended by 014 T684 to every redesigned screen: on each one (LTR and RTL, at 100 % and 200 % text)
@@ -40,6 +41,7 @@ import org.robolectric.annotation.Config
  * [A11ySweepHebrewTest] runs the same screens in Hebrew.
  */
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measurement, so a cut or a broken word is real
 @Config(qualifiers = "w411dp-h2400dp") // tall, so long screens compose fully
 open class A11ySweepTest {
     @get:Rule val compose = createComposeRule()
@@ -48,9 +50,15 @@ open class A11ySweepTest {
     private var fontScale by mutableFloatStateOf(1f)
 
     /** The directions a screen is swept in: both for English (RTL catches mirroring bugs), RTL only for Hebrew. */
+    private companion object {
+        const val SETTLE_MS = 3_000L
+    }
+
     protected open val directions: List<Boolean> = listOf(false, true)
 
     private fun sweep(name: String) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(SETTLE_MS) // a layout change (stacked header, 200 %) animates its size
         compose.waitForIdle()
         val minPx = with(compose.density) { 48.dp.toPx() } - 1f
         val clickable = compose.onAllNodes(
@@ -83,8 +91,12 @@ open class A11ySweepTest {
             val text = layout.layoutInput.text.text
             if (text.isBlank() || node.config.getOrNull(SemanticsProperties.EditableText) != null) continue
             val ellipsized = (0 until layout.lineCount).any { layout.isLineEllipsized(it) }
+            val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
+            val cut = layout.multiParagraph.didExceedMaxLines ||
+                widest > layout.size.width + 1f ||
+                layout.multiParagraph.height > layout.size.height + 1f
             assertWithMessage("$name: \"$text\" is cut at ${fontScale}× text (bounds ${node.boundsInRoot})")
-                .that(layout.didOverflowWidth && !ellipsized).isFalse()
+                .that(cut && !ellipsized).isFalse()
             for (line in 0 until layout.lineCount - 1) {
                 val end = layout.getLineEnd(line)
                 if (end <= 0 || end >= text.length) continue

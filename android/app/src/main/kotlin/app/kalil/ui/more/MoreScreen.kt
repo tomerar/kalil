@@ -337,7 +337,7 @@ private fun MoreTile(item: MoreItem, unread: Boolean, off: Boolean, modifier: Mo
                 Icon(item.icon(), contentDescription = null, tint = colors.content, modifier = Modifier.size(22.dp))
             }
             Column(Modifier.padding(top = 12.dp)) {
-                Text(
+                app.kalil.ui.components.WholeWordText(
                     label,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.label,

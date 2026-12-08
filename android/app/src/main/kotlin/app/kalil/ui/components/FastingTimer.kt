@@ -2,7 +2,7 @@ package app.kalil.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +59,11 @@ fun FastingTimer(
         val started = stringResource(R.string.fasting_started, ltr(startTime))
         val ends = stringResource(R.string.fasting_ends, ltr(endTime))
         if (onEditStart == null && onEditEnd == null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            // T684 (BUG-147): the two times wrap as wholes at large text („Started –“ over „Ends –“), never „End / s“.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
                 Text(started, style = MaterialTheme.typography.bodyMedium)
                 Text(ends, style = MaterialTheme.typography.bodyMedium)
             }

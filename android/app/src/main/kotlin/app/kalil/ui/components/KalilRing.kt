@@ -89,12 +89,17 @@ fun KalilRing(
         } else if (hero) {
             MaterialTheme.typography.displayMedium.let { it.copy(fontSize = it.fontSize * cap) }
         } else {
-            MaterialTheme.typography.displaySmall.let { it.copy(fontSize = it.fontSize * factor) }
+            // T684: the line height follows the size, so the autosize below can fit the number in a small ring.
+            MaterialTheme.typography.displaySmall.let {
+                it.copy(fontSize = it.fontSize * factor, lineHeight = (it.lineHeight.value / it.fontSize.value).em)
+            }
         }
-        // 014 FR-V02: the unit scales with the ring but never below labelSmall's 12 sp.
+        // 014 FR-V02: the unit scales with the ring but never below 12 sp — as he sees it, capped like the ring's other
+        // text (T684, BUG-147: an uncapped 12 sp floor made „kcal“ 24 sp at 200 % and pushed „820“ out of a small ring).
+        val unitFloor = MIN_TEXT_SP * cap
         val unitStyle = MaterialTheme.typography.labelSmall.let {
             val scaled = it.fontSize * factor
-            it.copy(fontSize = if (scaled < it.fontSize) it.fontSize else scaled)
+            it.copy(fontSize = if (scaled.value < unitFloor) unitFloor.sp else scaled)
         }
         // 014 T666 (FR-V02): the caption scales with the ring but never below 12 sp — not even to fit (autosize floor).
         // The floor is 12 sp as he sees it at his font size, capped like the ring's text (1.3×): at 200 % 12 × 1.3 on
@@ -114,7 +119,9 @@ fun KalilRing(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(maxOf(strokeWidth + RING_TEXT_MARGIN, size * INSCRIBED_INSET)),
         ) {
-            Row(verticalAlignment = Alignment.Bottom) {
+            // T684 (BUG-147): the number takes what the caption leaves (weighted, so measured after it) and shrinks to
+            // fit — at 200 % „13:10“ and „6,240“ cut the caption or themselves in a small ring.
+            Row(verticalAlignment = Alignment.Bottom, modifier = if (hero) Modifier else Modifier.weight(1f, fill = false)) {
                 if (hero) {
                     // Measured after the unit, shrinking (never clipping) a long "+1,234" at 1.3× text.
                     androidx.compose.foundation.text.BasicText(
@@ -129,12 +136,16 @@ fun KalilRing(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 } else {
-                    Text(
+                    androidx.compose.foundation.text.BasicText(
                         ltr(value),
-                        style = valueStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = valueStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                         maxLines = 1,
                         softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                            minFontSize = valueStyle.fontSize * MIN_HERO_SHRINK,
+                            maxFontSize = valueStyle.fontSize,
+                        ),
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
                 if (unit.isNotEmpty()) {

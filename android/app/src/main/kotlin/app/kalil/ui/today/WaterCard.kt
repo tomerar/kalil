@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -284,25 +285,31 @@ private fun WaterGlass(waterMl: Int, goalMl: Int) {
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .testTag(GLASS_TAG),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            app.kalil.ui.components.WaterWave(
-                if (goalMl > 0) waterMl.toFloat() / goalMl else 0f,
-                roles.accent,
-                Modifier.matchParentSize(),
-            )
+        // T684 (BUG-149): the water is the area's button role and the words on it its onButton (≥ 4.5:1 in light and
+        // dark); above the water they stay onSurface. The words are drawn twice, the second copy clipped to the wave.
+        val words: @Composable (Color) -> Unit = { color ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     ltr(litres(waterMl, locale)),
                     fontSize = 60.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = color,
                 )
                 Text(
                     stringResource(R.string.water_of, ltr(litres(goalMl, locale))),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = color,
                 )
             }
+        }
+        Box(contentAlignment = Alignment.Center) {
+            words(MaterialTheme.colorScheme.onSurface)
+            app.kalil.ui.components.WaterWave(
+                if (goalMl > 0) waterMl.toFloat() / goalMl else 0f,
+                roles.button,
+                Modifier.matchParentSize(),
+                onWave = { words(roles.onButton) },
+            )
         }
     }
 }

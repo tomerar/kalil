@@ -369,6 +369,14 @@ private fun ChartPlot(
             val aligned = HorizontalAxis.ItemPlacer.aligned(spacing = { spacing }, offset = { first })
             val skip = if (first < spacing / 2) first else -1
             object : HorizontalAxis.ItemPlacer by aligned {
+                // T684 (BUG-151): measure every label, not the aligned placer's sample — in Hebrew the sample („היום“,
+                // a short date) was narrower than „17.10“, so at 200 % the month labels ran into each other.
+                override fun getWidthMeasurementLabelValues(
+                    context: com.patrykandpatrick.vico.compose.cartesian.CartesianMeasuringContext,
+                    layerDimensions: com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerDimensions,
+                    fullXRange: ClosedFloatingPointRange<Double>,
+                ): List<Double> = (0 until n).map { it.toDouble() }
+
                 override fun getLabelValues(
                     context: CartesianDrawingContext,
                     visibleXRange: ClosedFloatingPointRange<Double>,
@@ -757,6 +765,12 @@ private fun RangeRow(range: ChartRange, onRangeChange: (ChartRange) -> Unit) {
                         onClick = { if (r != range) onRangeChange(r) },
                         shape = SegmentedButtonDefaults.itemShape(i, row.size),
                         icon = {},
+                        // T684 (BUG-150): the chosen range in ink / mint like Progress's topics — a 1.1:1 tint was
+                        // the only sign of it (a state needs 3:1, WCAG 1.4.11).
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = MaterialTheme.colorScheme.primary,
+                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
                         modifier = Modifier.fillMaxHeight().heightIn(min = 48.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(
                             horizontal = 4.dp,
