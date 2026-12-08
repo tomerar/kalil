@@ -102,11 +102,11 @@ Flow: F81 / BUG-167 class (shape: edge — the 04:00 crossing)  ·  Build: 1.9.4
 Steps: Keep Progress / Steps open across the day start.
 Expected: Both move to the new day.        Actual: They keep the old day until a DB change (acceptance #10, F3).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-183 A meal reminder left in the shade logged into the next day — S3 — status: open
+### BUG-183 A meal reminder left in the shade logged into the next day — S3 — status: verified
 Flow: F10 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Meal reminder on day D, tapped after the 04:00 day start.
 Expected: Logs on D, or the reminder is gone.        Actual: Logs on the new day (acceptance #9, F2).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: the meal reminder's „כמו אתמול“ / favorite actions carry the logical day they were posted for (`EXTRA_DAY`); `ReminderActionReceiver` writes nothing for a reminder from another day and takes it away (one posted before 1.9.5 has no day: today, as before). Evidence: T418MealReminderActionsTest › BUG-183 a meal reminder from an earlier day writes nothing when tapped after the day start, and leaves red → green.
 ### BUG-182 A crafted close-day intent crashed Kalil — S3 — status: verified
 Flow: F42 / FR-L52 (shape: bad — a foreign intent)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: `am start … -a app.kalil.CLOSE_DAY --es day x`.

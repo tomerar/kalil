@@ -277,6 +277,23 @@ class T418MealReminderActionsTest {
         assertThat(liveLunchToday()).hasSize(2)
     }
 
+    @Test
+    fun `BUG-183 a meal reminder from an earlier day writes nothing when tapped after the day start, and leaves`() {
+        yesterdayLunch()
+        fireLunch()
+        val posted = shadowOf(action("Log same as yesterday")).savedIntent
+        assertThat(posted.getStringExtra(CloseDayPlanner.EXTRA_DAY)).isEqualTo("2026-11-07") // its logical day
+        // The same reminder, posted on 6.11 and left in the shade, tapped on 7.11 (after the 04:00 day start).
+        val stale = listOf(posted, shadowOf(action("Log ⁨Greek salad⁩")).savedIntent).map {
+            Intent(it).putExtra(CloseDayPlanner.EXTRA_DAY, "2026-11-06")
+        }
+        stale.forEach { ctx.sendBroadcast(it) } // explicit: the real receiver, as the tap delivers it
+        awaitTrue { notifications().none { it.channelId == ReminderScheduler.CHANNEL_MEALS } }
+        settle()
+        assertThat(liveLunchToday()).isEmpty()
+        assertThat(runBlocking { db.foodEntryDao().all().count { it.logicalDay == "2026-11-06" } }).isEqualTo(1)
+    }
+
     private companion object {
         const val TIMEOUT_MS = 10_000L
         const val POLL_MS = 50L
