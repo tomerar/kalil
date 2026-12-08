@@ -2089,6 +2089,8 @@
     <string name="change_reverted_add">Removed again: %1$s</string>
     <string name="change_restored">Back: %1$s</string>
     <string name="change_generic">A change was made</string>
+    <!-- BUG-196: a snap-later photo entry in the change bar („נוסף: תמונה“) -->
+    <string name="change_photo">photo</string>
     <string name="change_more_names">%1$s +%2$d</string>
     <string name="change_undo">Undo</string>
     <string name="change_redo_delete">Delete again</string>

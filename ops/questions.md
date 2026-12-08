@@ -2214,7 +2214,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    after a water add, its undo, or a two-item add keeps the bar's own sentence in the Robolectric app test; the bar
    reads everything from the journal. (a) Keep the regression test and close it; reopen with the exact steps if it is
    seen again on the phone (what the bar said before, which change, how the mode was switched). (b) Hold 1.9.5 until
-   it is found on the emulator. — status: assumed (a), to confirm.
+   it is found on the emulator. — status: answered by the cause: the last change was a „צלם לאחר כך“ photo, whose
+   sentence had no words (not the recreation); fixed — „נוסף: תמונה“ (BUG-196 verified).
 7. **BUG-199: the hero's 244 dp minimum.** It is the fasting split hero's own height (measured at 100 %: the cards
    under the hero sit at 644 dp with the rings, 730 dp with a fast, 590 dp calm, without the minimum). It keeps the
    cards still when the hero switches between rings and a fast (002 US-D3 #2, F15_G2). (a) As built: keep the 244 dp

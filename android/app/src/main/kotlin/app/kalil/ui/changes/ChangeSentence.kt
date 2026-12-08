@@ -81,7 +81,7 @@ object ChangeSentence {
 
     private fun sentence(res: Resources, s: ChangeSummary): String {
         val amount = amount(res, s)
-        val subject = names(res, s) ?: amount
+        val subject = names(res, s) ?: amount.ifBlank { photo(res, s) }
         part(res, s, subject, amount)?.let { return it }
         return when (s.kind) {
             Kind.ADD -> added(res, s, subject, amount)
@@ -187,6 +187,17 @@ object ChangeSentence {
                 else -> res.getString(R.string.change_generic)
             }
             else -> res.getString(R.string.change_generic)
+        }
+
+    /**
+     * BUG-196: a meal entry with no items and no kcal is a photo („צלם לאחר כך“, FoodRepository.snap) — its add,
+     * delete, move or undo names the photo. An edit is left out: an entry-only edit of any meal looks the same.
+     */
+    private fun photo(res: Resources, s: ChangeSummary): String =
+        if (s.area == Area.FOOD && s.kcal == null && s.kind != Kind.EDIT && s.revertsKind != Kind.EDIT) {
+            res.getString(R.string.change_photo)
+        } else {
+            ""
         }
 
     /** „נוסף: X · 150 קק״ל“, or without the second part when there is none. */
