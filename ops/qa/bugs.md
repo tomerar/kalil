@@ -2,6 +2,18 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-205 Full :app runs on this Windows PC fail one DataStore write now and then (host) — S4 — status: open (host)
+Flow: — (test host)  ·  Build: 1.9.5 gate runs 2, 5 (2026-12-08)
+Steps: the full `:app:testDebugUnitTest` (2974 tests) on the owner's Windows PC.
+Expected: 0 failed.        Actual: 1–2 failed per run, a different test each time (F01_B1, F171 RX1, F1-19), all
+`IOException: Unable to rename …settings.preferences_pb.tmp` inside DataStore's own write.
+Cause: Windows cannot replace a file another process holds open; something on the host (AVG real-time scan or the
+indexer) briefly opens the fresh file in the Robolectric temp folder. Each test has one Hilt `SettingsStore` (one
+DataStore instance, `SettingsModule` @Singleton), so this is not the "multiple instances" case; Linux and the phone
+replace an open file without error. The failing tests pass when re-run (4/4).
+Not fixed here: the rename is inside androidx.datastore (no Robolectric shadow), and the owner's rule is to leave AVG as
+it is. To confirm with the owner: exclude the Robolectric temp folder from AVG, or keep re-running the failed test.
+
 ### BUG-204 T462 R3-06 failed once on the full Windows run (test harness) — S4 — status: verified
 Flow: F28 (shape: interruption)  ·  Build: 1.9.5 gate run 3 (2026-12-08)
 Steps: the full :app run; R3-06 holds the first safety-copy list, a delete starts a second one.

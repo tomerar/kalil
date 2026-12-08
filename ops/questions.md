@@ -2222,3 +2222,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    (the rings hero keeps ~86 dp of air). (b) The hero fits its content and the cards below move when a fast starts or
    ends (changes US-D3 #2 and F15_G2). (c) Make the fasting split hero shorter in a later design pass, then lower the
    minimum to it. — status: assumed (a), not changed in 1.9.5, to confirm.
+8. **BUG-205: the Windows DataStore rename flake.** Each full `:app` run on this PC fails 1 of 2974 tests, a different
+   one each time, on DataStore's own file rename (something on the host holds the new file open; AVG left as is). The
+   failed tests pass on a re-run. (a) Keep as is: a full run plus a re-run of what failed counts as green on this PC.
+   (b) The owner excludes the Robolectric temp folder from AVG's real-time scan. (c) Run the full suite on CI only.
+   — status: assumed (a), to confirm.
