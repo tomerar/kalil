@@ -160,7 +160,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
     - the weigh-in: the existing `WeightDialog` (already typed) restyled, ± steppers added;
     - the outlier flow unchanged;
     - all the weight states.
-- [ ] **T691 Fasting area `FastingDest`** (Amendments A-5, A-8, A-17, A-22, A-28) (FR-V23; ux-flows §9; D-110).
+- [x] **T691 Fasting area `FastingDest`** (Amendments A-5, A-8, A-17, A-22, A-28) (FR-V23; ux-flows §9; D-110).
   - A new route built from `FastingSplitHero`/`FastingCard`/`FastingTimer`, `FastWeek`, „צומות קודמים“, the Live Update row and „הגדרות צום“ (→ `SettingsSection.MY_DAY`; there is no fasting section).
   - The fasting tile opens it.
   - Fasting off → no route; More › צום still opens Settings › MY_DAY.

@@ -60,7 +60,13 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 /** What More shows: Claude once it is set up (003 FR-E10), its unread mark, Medication while the module is on (P13). */
-data class MoreUi(val claude: Boolean = false, val claudeUnread: Boolean = false, val med: Boolean = false)
+data class MoreUi(
+    val claude: Boolean = false,
+    val claudeUnread: Boolean = false,
+    val med: Boolean = false,
+    /** 014 T691 (A-8): a fasting plan is on → צום opens the fasting area (off → Settings › My day). */
+    val fasting: Boolean = false,
+)
 
 /** ux §8, in order. */
 enum class MoreItem { CLAUDE, WATER, WEIGHT, MOVEMENT, MED, FASTING, CHANGES, DELETED, MY_FOODS, SETTINGS, ABOUT }
@@ -153,9 +159,14 @@ private fun MoreRow(item: MoreItem, unread: Boolean, onClick: () -> Unit) {
 
 /** The More tab with its data; 013 A-6: About opens „על קליל“ (AboutDest) like every other row. */
 @Composable
-fun MoreRoute(claudeVisible: Boolean, onOpen: (MoreItem) -> Unit, viewModel: MoreViewModel = hiltViewModel()) {
+fun MoreRoute(
+    claudeVisible: Boolean,
+    /** The item, and whether a fasting plan is on (A-8: צום's place depends on it). */
+    onOpen: (MoreItem, Boolean) -> Unit,
+    viewModel: MoreViewModel = hiltViewModel(),
+) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    MoreScreen(ui.copy(claude = claudeVisible), onOpen)
+    MoreScreen(ui.copy(claude = claudeVisible)) { onOpen(it, ui.fasting) }
 }
 
 @HiltViewModel
@@ -167,11 +178,19 @@ class MoreViewModel
         private val clock: DayClock,
     ) : ViewModel() {
         /** Claude's unread mark (the Today note's rule, DR-28) and the module switch; `claude` comes from the app. */
-        fun observe(): Flow<MoreUi> = combine(claudeMessages.observeAll(), db.medSettingsDao().observe()) { all, med ->
+        fun observe(): Flow<MoreUi> = combine(
+            claudeMessages.observeAll(),
+            db.medSettingsDao().observe(),
+            db.fastingConfigDao().observe(),
+        ) { all, med, fasting ->
             val refs = all.map { NoteRef(it.id, it.type, it.state, it.deliverAt, it.expiresAt, it.title) }
             MoreUi(
                 claudeUnread = TodayRules.latestUnread(refs, clock.nowMillis()) != null,
                 med = med?.takeIf { it.deletedAt == null }?.enabled == true,
+                // The plan's own rule (HabitsRepository.toPlan): a live row whose mode is not OFF.
+                fasting = fasting?.takeIf { it.deletedAt == null }?.mode.let {
+                    it != null && it != app.kalil.core.model.FastingMode.OFF
+                },
             )
         }.distinctUntilChanged()
 

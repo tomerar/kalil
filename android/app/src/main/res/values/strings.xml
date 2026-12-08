@@ -2359,4 +2359,18 @@
     <string name="weight_road_done">%1$d%% of the way</string>
     <string name="weight_maintain">Maintaining weight</string>
     <string name="all_weighins">All weigh-ins</string>
+    <!-- 014 T691 (ux §9): the fasting area -->
+    <string name="fast_until_close">until it closes</string>
+    <string name="fast_until_open">until it opens</string>
+    <string name="fast_week_line">%1$s, %2$s. That\'s fine.</string>
+    <plurals name="fast_full_count">
+        <item quantity="one">1 full fast</item>
+        <item quantity="other">%1$d full fasts</item>
+    </plurals>
+    <plurals name="fast_short_count">
+        <item quantity="one">1 shorter</item>
+        <item quantity="other">%1$d shorter</item>
+    </plurals>
+    <string name="fast_lock">On the lock screen</string>
+    <string name="fast_settings">Fasting settings</string>
 </resources>

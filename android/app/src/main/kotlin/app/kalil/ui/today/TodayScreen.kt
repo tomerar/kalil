@@ -113,6 +113,8 @@ fun TodayRoute(
     onOpenWaterArea: (() -> Unit)? = null,
     onOpenWeight: () -> Unit = {},
     onOpenMovement: () -> Unit = {},
+    /** 014 T691 (D-110): the fasting tile opens the fasting area; null = Settings › My day (1.9.3). */
+    onOpenFasting: (() -> Unit)? = null,
     /** 005 T473 (A-10 rule 7): the craving sheet opened by his tap (the chip, + › בא לי לנשנש) — a loop stat. */
     onCravingOpen: () -> Unit = {},
     /** 013 FR-C03 (A-32): the one-time safety card opens the check. */
@@ -337,6 +339,7 @@ fun TodayRoute(
             onOpenFood = onOpenFood,
             onOpenWeight = onOpenWeight,
             onOpenMovement = onOpenMovement,
+            onOpenFasting = onOpenFasting,
             onCloseDay = { closeDaySheet = state.day },
             onReopenDay = viewModel::reopenDay,
             morning = MorningActions({ closeDaySheet = it }, viewModel::hideMorning),
@@ -473,6 +476,8 @@ fun TodayScreen(
     onOpenFood: () -> Unit = {},
     onOpenWeight: () -> Unit = {},
     onOpenMovement: () -> Unit = {},
+    /** 014 T691 (D-110): the fasting tile → `FastingDest`; null = Settings › My day (screen tests, 1.9.3). */
+    onOpenFasting: (() -> Unit)? = null,
     /** A-14: whether the Claude app is on the phone (the next step's small „צלם ב-Claude“); null = ask the phone. */
     claudeInstalled: Boolean? = null,
     /** 008 FR-E04: the footer row „לסגור את היום“ and „+ N תמונות ממתינות“ open the close-day sheet. */
@@ -741,8 +746,9 @@ fun TodayScreen(
                             onWeigh = { onCapture(CaptureMethod.WEIGHT, null) }.takeIf { state.dayOffset == 0 },
                             onOpenMovement = onOpenMovement,
                             onWorkout = { onCapture(CaptureMethod.WORKOUT, null) }.takeIf { state.dayOffset == 0 },
-                            // 014 T667: the fasting tile; its place is Settings › My day until T691 (FastingDest).
-                            onOpenFasting = { onOpenSection(app.kalil.ui.navigation.SettingsSection.MY_DAY) },
+                            // 014 T691 (D-110): the fasting tile opens the fasting area.
+                            onOpenFasting = onOpenFasting
+                                ?: { onOpenSection(app.kalil.ui.navigation.SettingsSection.MY_DAY) },
                             fast = FastActions(startFast, endFast).takeIf { state.dayOffset == 0 },
                         ),
                         columns = plan.columns,

@@ -27,6 +27,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object MovementDest
 
+/** 014 T691 (D-110, A-8): the fasting area — only while a fasting plan is on (it leaves at once when off). */
+@Serializable data object FastingDest
+
 /** P13: only while the medication module is on (the destination leaves at once when it is off). */
 @Serializable data object MedDest
 

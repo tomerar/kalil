@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** 011 T610 (ux §4, A-26), 014 T676: the Water, Movement and Weight areas — light/dark × en/he × 100/200 %. */
+/** 011 T610 (ux §4, A-26), 014 T676: the Water, Movement, Weight and Fasting areas — light/dark × en/he × 100/200 %. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -23,6 +23,24 @@ class AreasScreenshotTest {
     @Test
     fun movementArea() = captureMatrix("area_movement", MATRIX.filter { it.fontScale == 1f }) {
         MovementAreaScreen(MovementSamples.week, {}, {}, {}) { _, _, _, _ -> }
+    }
+
+    /** 014 T691 (ux §9): the fasting area — the ring clock in the eating window, the week, the rows, the pill. */
+    @Test
+    fun fastingArea() = captureMatrix("area_fasting") {
+        app.kalil.ui.fasting.FastingAreaScreen(
+            app.kalil.ui.fasting.FastingSamples.eating,
+            app.kalil.ui.fasting.FastingAreaActions(),
+        )
+    }
+
+    /** 014 T691: fasting — the running fast's editable times, today's pill dashed, „סיים צום“. */
+    @Test
+    fun fastingAreaFasting() = captureMatrix("area_fasting_fast", MATRIX.filter { it.fontScale == 1f }) {
+        app.kalil.ui.fasting.FastingAreaScreen(
+            app.kalil.ui.fasting.FastingSamples.fasting,
+            app.kalil.ui.fasting.FastingAreaActions(),
+        )
     }
 
     /** P5-07 (BUG-084): the Weight area had no golden — the chart, „שקילה“ and the weigh-ins with their signed days. */

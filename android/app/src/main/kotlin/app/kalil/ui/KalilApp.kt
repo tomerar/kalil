@@ -553,6 +553,12 @@ fun KalilApp(
                                                 navController.navigate(app.kalil.ui.navigation.MovementDest)
                                             }
                                         },
+                                        // 014 T691 (D-110): the fasting tile → the fasting area.
+                                        onOpenFasting = {
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.FastingDest)
+                                            }
+                                        },
                                     )
                                 }
                             }
@@ -732,6 +738,25 @@ fun KalilApp(
                             },
                         )
                     }
+                    // 014 T691 (D-110, A-5): the fasting area; „הגדרות צום“ → Settings › My day.
+                    composable<app.kalil.ui.navigation.FastingDest> {
+                        val todayVm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
+                            viewModelStoreOwner = androidx.activity.compose.LocalActivity.current
+                                as androidx.lifecycle.ViewModelStoreOwner,
+                            key = "frame_fab",
+                        )
+                        val today by todayVm.state.collectAsStateWithLifecycle()
+                        app.kalil.ui.fasting.FastingAreaRoute(
+                            onBack = { navController.popBackStack() },
+                            onOpenChanges = { openChanges(null, null) },
+                            onOpenSettings = {
+                                navController.navigate(
+                                    SettingsRoute(app.kalil.ui.navigation.SettingsSection.MY_DAY.name),
+                                )
+                            },
+                            lifted = today.dayOffset == 0 && today.fastLiftedToday,
+                        )
+                    }
                     composable<app.kalil.ui.navigation.MedDest> {
                         app.kalil.ui.areas.MedAreaRoute(
                             onBack = { navController.popBackStack() },
@@ -740,8 +765,8 @@ fun KalilApp(
                     }
                     composable<app.kalil.ui.navigation.MoreRoute> {
                         // 011 T612 (ux §8): each row opens its place; areas return here with Back.
-                        app.kalil.ui.more.MoreRoute(claudeVisible = claudeVisible, onOpen = { item ->
-                            navController.openMoreItem(item) { openChanges(null, null) }
+                        app.kalil.ui.more.MoreRoute(claudeVisible = claudeVisible, onOpen = { item, fastingOn ->
+                            navController.openMoreItem(item, fastingOn) { openChanges(null, null) }
                         })
                         TodayFab(TopLevelDestination.MORE, frameCapture, frameCraving, coachClaude)
                     }
@@ -1004,7 +1029,11 @@ private fun NavHostController.openCalc(section: app.kalil.ui.about.CalcSection) 
     }
 
 /** 011 T612 (ux §8): a More row opens its place on top of More. */
-private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, openChanges: () -> Unit) {
+private fun NavHostController.openMoreItem(
+    item: app.kalil.ui.more.MoreItem,
+    fastingOn: Boolean,
+    openChanges: () -> Unit,
+) {
     val section = app.kalil.ui.navigation.SettingsSection.MY_DAY.name // „צום“: fasting is under „היום שלי“
     when (item) {
         app.kalil.ui.more.MoreItem.CLAUDE -> navigate(ClaudeRoute) { launchSingleTop = true }
@@ -1012,7 +1041,9 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
         app.kalil.ui.more.MoreItem.WEIGHT -> navigate(app.kalil.ui.navigation.WeightDest)
         app.kalil.ui.more.MoreItem.MOVEMENT -> navigate(app.kalil.ui.navigation.MovementDest)
         app.kalil.ui.more.MoreItem.MED -> navigate(app.kalil.ui.navigation.MedDest)
-        app.kalil.ui.more.MoreItem.FASTING -> navigate(SettingsRoute(section))
+        // A-8: on → the fasting area; off → Settings › My day (1.9.3).
+        app.kalil.ui.more.MoreItem.FASTING ->
+            if (fastingOn) navigate(app.kalil.ui.navigation.FastingDest) else navigate(SettingsRoute(section))
         app.kalil.ui.more.MoreItem.CHANGES -> openChanges()
         app.kalil.ui.more.MoreItem.DELETED -> navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
         app.kalil.ui.more.MoreItem.MY_FOODS -> navigate(MyFoodsDest())

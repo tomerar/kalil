@@ -2048,3 +2048,18 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 38. **The Water header keeps the area's name `area_water` (T676, ux §6).** Hebrew „שתייה“ as ux §6; English "Water"
     (the home tile's word) — the 1.9.3 card title "Drinks" is gone (the header names the area). (a) As built.
     (b) English "Drinks". — status: assumed (a), to confirm.
+39. **The fasting area always shows the fast now (T691, D-110).** `FastingDest` reads the plan and the fast log for now
+    (its own small view model), not Today's chosen day — Today on yesterday never empties it. Start/end/edit call what
+    Today's controls call (not journaled, A-5). (a) As built. (b) Follow Today's day. — status: assumed (a), to confirm.
+40. **The week line's words when nothing was shorter (T691, copy `fast_week_line`).** Shorter fasts → „5 צומות מלאים,
+    אחד קצר יותר. זה בסדר.“; only full fasts → the count alone („5 צומות מלאים“); no fasts → no line (no new string).
+    The card's heading reuses `readout_range_week` („7 הימים האחרונים“, no new key). (a) As built. (b) A new line for
+    "all full" (new copy). — status: assumed (a), to confirm.
+41. **„במסך הנעילה“ shows the phone's own switch (T691, ux §9).** There is no Kalil setting for the ongoing fast
+    notification (no new DataStore key, brief); the row shows whether the `fasting_live` channel is on and opens its
+    system page (the 010 FR-L32 hand-off). The line under it reuses the channel's name „צום פעיל“. (a) As built.
+    (b) A Kalil switch (a new stored setting). — status: assumed (a), to confirm.
+42. **The ring's two times (T691, ux §9).** Eating: „התחיל 12:00“ / „מסתיים 20:00“ (the window, plain text); fasting with
+    a running fast: its start and end as buttons (DR-33 edit, as Today's hero). The existing `fasting_started` /
+    `fasting_ends` words, no new „נפתח/נסגר“ keys. The FR-035 floor note („the fast is off for today“) shows under the
+    ring while Today is on today. (a) As built. (b) „נפתח“ / „נסגר“ labels (new copy). — status: assumed (a), to confirm.
