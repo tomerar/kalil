@@ -14,7 +14,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,7 +70,7 @@ fun StatusLine(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun StatusSheet(items: List<StatusItem>, onDismiss: () -> Unit) {
     LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) onDismiss() }
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(STATUS_SHEET_TAG)) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(STATUS_SHEET_TAG)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(bottom = 16.dp),

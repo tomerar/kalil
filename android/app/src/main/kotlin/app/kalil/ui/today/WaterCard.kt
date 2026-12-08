@@ -20,7 +20,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -79,7 +78,7 @@ class DrinksActions(
 @Composable
 fun WaterSheet(state: TodayUiState, actions: DrinksActions, onDismiss: () -> Unit) {
     val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Box(Modifier.verticalScroll(rememberScrollState())) { DrinksCard(state, actions) }
     }
 }

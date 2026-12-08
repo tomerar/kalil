@@ -25,7 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,7 +80,7 @@ fun SnapSourceSheet(
     onCopy: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss) {
         SnapSourceList(copyFirst, onCamera, onGallery, onCopy, Modifier.navigationBarsPadding())
     }
 }

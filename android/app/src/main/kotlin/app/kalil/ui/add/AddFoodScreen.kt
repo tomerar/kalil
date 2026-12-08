@@ -210,7 +210,7 @@ fun AddFoodScreen(
     onMethod: (CaptureMethod, MealSlot?) -> Unit,
 ) {
     state.step?.let { step ->
-        androidx.compose.material3.ModalBottomSheet(
+        app.kalil.ui.components.KalilSheet(
             onDismissRequest = { more.onStep(app.kalil.ui.library.MyFoodsEvent.Dismiss) },
             sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
@@ -239,7 +239,7 @@ fun AddFoodScreen(
     // nav stays absent and the tray floats in its place. Logic unchanged (D-90: each „+“ saves at once).
     androidx.compose.foundation.layout.Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = SCRIM_ALPHA)),
+            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = app.kalil.ui.components.SHEET_SCRIM_ALPHA)),
     ) {
         androidx.compose.material3.Surface(
             shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
@@ -419,7 +419,6 @@ private fun Ways(
 const val ADD_SHEET_TAG = "add_sheet"
 const val ADD_SNAP_LATER_TAG = "add_snap_later"
 private val SHEET_TOP = 70.dp
-private const val SCRIM_ALPHA = 0.45f
 private const val HANDLE_ALPHA = 0.4f
 
 const val SEARCH_SCAN_TAG = "add_search_scan"

@@ -2387,4 +2387,6 @@
         <item quantity="other">Last backup %1$d days ago</item>
     </plurals>
     <string name="backup_row_never">No backup yet</string>
+    <!-- 014 T679 (FR-V32, ux §11): the close-day button and its closed moment -->
+    <string name="close_done">Day closed ✓</string>
 </resources>

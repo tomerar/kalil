@@ -220,7 +220,7 @@ private fun DoseSheet(
         onClose()
         actions.onAnswer(dose, status, at, siteOf(site).takeIf { status == DoseStatus.TAKEN })
     }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onClose) {
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).testTag("med_dose_sheet"),
             verticalArrangement = Arrangement.spacedBy(8.dp),

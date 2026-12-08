@@ -13,7 +13,6 @@ import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -91,7 +90,7 @@ fun ConsistencyChip(week: WeekCount, onClick: () -> Unit, modifier: Modifier = M
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConsistencySheet(bars: List<WeekBar>, onDismiss: () -> Unit) {
-    ModalBottomSheet(
+    app.kalil.ui.components.KalilSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {

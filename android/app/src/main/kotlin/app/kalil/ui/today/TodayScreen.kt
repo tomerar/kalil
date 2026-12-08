@@ -1452,7 +1452,7 @@ internal fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
         val (h, m) = time.split(":").map { it.toIntOrNull() ?: 0 }
         Math.floorMod(h * MINUTES_PER_HOUR + m - DAY_START_MIN, MINUTES_PER_DAY_UI)
     }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleLarge)
             if (rows.isEmpty()) {

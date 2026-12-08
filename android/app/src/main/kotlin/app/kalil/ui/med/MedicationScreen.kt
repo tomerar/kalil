@@ -414,7 +414,7 @@ private fun DoseEditSheet(
     }
     val future = at != null && at > now
     val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    androidx.compose.material3.ModalBottomSheet(
+    app.kalil.ui.components.KalilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
         modifier = Modifier.testTag("med_dose_edit"),

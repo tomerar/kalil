@@ -1639,7 +1639,7 @@
     <string name="close_day_photo_more_cd">עוד לתמונה מ-%1$s</string>
     <string name="close_day_open_photo">פתח לפרטים</string>
     <string name="close_day_move_to">העבר ל%1$s</string>
-    <string name="close_day_close">סגור את היום</string>
+    <string name="close_day_close">לסגור את היום</string>
     <string name="close_day_partial">סגור כחלקי</string>
     <string name="close_day_partial_note">ימים חלקיים לא נכנסים לחישוב היעד</string>
     <string name="close_day_fasted">לא אכלתי היום בכלל</string>
@@ -2441,4 +2441,6 @@
         <item quantity="other">הגיבוי האחרון לפני %1$d ימים</item>
     </plurals>
     <string name="backup_row_never">עוד לא היה גיבוי</string>
+    <!-- 014 T679 (FR-V32, ux §11): כפתור סגירת היום ורגע הסגירה -->
+    <string name="close_done">היום נסגר ✓</string>
 </resources>

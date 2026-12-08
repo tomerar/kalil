@@ -68,7 +68,7 @@ fun CaptureFab(
     if (expanded) {
         val sheet = androidx.compose.material3.rememberModalBottomSheetState()
         app.kalil.ui.haptics.SheetSettleHaptics(sheet)
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = {
+        app.kalil.ui.components.KalilSheet(onDismissRequest = {
             onExpandedChange(false)
         }, sheetState = sheet) {
             // A-08: at 200 % text the rows scroll instead of falling off the sheet.

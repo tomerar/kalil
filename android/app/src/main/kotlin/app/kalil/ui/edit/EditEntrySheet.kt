@@ -25,7 +25,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -149,7 +148,7 @@ fun EditEntrySheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // FT-05 (P9): a swipe down, a tap outside or Back keeps his changes — saved with "Meal updated · Undo". FT2-01:
     // the sheet never bounces back; FT2-16: a save already running finishes first.
-    ModalBottomSheet(
+    app.kalil.ui.components.KalilSheet(
         onDismissRequest = { viewModel.dismiss() },
         sheetState = sheet,
     ) {

@@ -1,5 +1,7 @@
 package app.kalil.ui.closeday
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,9 +27,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,11 +39,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -49,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,10 +76,13 @@ import app.kalil.ui.components.isolate
 import app.kalil.ui.haptics.KalilHaptic
 import app.kalil.ui.haptics.rememberKalilHaptics
 import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.KalilMotion
+import app.kalil.ui.theme.rememberReduceMotion
 import app.kalil.ui.today.showUndo
 import app.kalil.ui.today.slotName
 import app.kalil.ui.today.talkBackOn
 import coil3.compose.rememberAsyncImagePainter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -117,7 +130,9 @@ fun CloseDayRoute(
     val context = LocalContext.current
     val resources = LocalResources.current
     val undoLabel = stringResource(R.string.action_undo)
-    CloseDayClosedHaptic(viewModel.closed, onDismiss)
+    // 014 FR-V32: once closed, the button reads „היום נסגר ✓“ until the sheet leaves.
+    var done by rememberSaveable(day) { mutableStateOf(false) }
+    CloseDayClosedHaptic(viewModel.closed, onDismiss, onClosed = { done = true })
     LaunchedEffect(viewModel) {
         viewModel.undo.collect { u ->
             if (snackbar.showUndo(sheetUndoText(resources, u), undoLabel, talkBackOn(context))) viewModel.undo(u.event)
@@ -145,21 +160,31 @@ fun CloseDayRoute(
         round,
         header,
         bubble,
+        done,
     )
 }
 
-/** 014 FR-V04: closing the day (complete, partial or fasted) plays CONFIRM once, then the sheet goes. */
+/**
+ * 014 FR-V04 / FR-V32: closing the day (complete, partial or fasted) plays CONFIRM once, the button turns into
+ * „היום נסגר ✓“ ([onClosed]), and the sheet goes [CLOSE_HOLD_MILLIS] later.
+ */
 @Composable
-internal fun CloseDayClosedHaptic(closed: Flow<Unit>, onDismiss: () -> Unit) {
+internal fun CloseDayClosedHaptic(closed: Flow<Unit>, onDismiss: () -> Unit, onClosed: () -> Unit = {}) {
     val haptics = rememberKalilHaptics()
     val dismiss by rememberUpdatedState(onDismiss)
+    val shown by rememberUpdatedState(onClosed)
     LaunchedEffect(closed) {
         closed.collect {
             haptics.perform(KalilHaptic.CONFIRM)
+            shown()
+            delay(CLOSE_HOLD_MILLIS)
             dismiss()
         }
     }
 }
+
+/** ux §11: the sheet leaves 900 ms after the day closed (the button says so meanwhile). */
+const val CLOSE_HOLD_MILLIS = 900L
 
 private fun sheetUndoText(res: android.content.res.Resources, u: SheetUndo): String {
     val meal = u.slot?.let { res.getString(slotName(it)) }.orEmpty()
@@ -210,15 +235,16 @@ fun CloseDaySheet(
     round: @Composable (CloseDayData) -> Unit = {},
     header: @Composable (CloseDayData) -> Unit = {},
     bubble: Boolean = true,
+    done: Boolean = false,
 ) {
-    ModalBottomSheet(
+    app.kalil.ui.components.KalilSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Box {
             val d = state.data
             if (d != null) {
-                CloseDayContent(d, state.confirmFasted, actions, round, header, bubble)
+                CloseDayContent(d, state.confirmFasted, actions, round, header, bubble, done)
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
         }
@@ -235,28 +261,19 @@ fun CloseDayContent(
     header: @Composable (CloseDayData) -> Unit = {},
     /** 013 A-16: false while the medication module can add its line (P13). */
     bubble: Boolean = true,
+    /** 014 FR-V32: the day was just closed — the button reads „היום נסגר ✓“ until the sheet leaves. */
+    done: Boolean = false,
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val complete = d.open.isEmpty() && d.pending.isEmpty()
         // 013 A-16: CLOSED at the title's start only when everything is logged — no size chips with kcal, no photos.
-        val allLogged = bubble && d.open.isEmpty() && d.pending.isEmpty()
-        app.kalil.ui.components.BubbleTitle(
-            closeDayTitle(d.day, d.today, d.yesterday),
-            app.kalil.ui.components.BubbleKind.CLOSED.takeIf { allLogged },
-            Modifier.padding(horizontal = 16.dp),
-            size = app.kalil.ui.components.BubbleSize.MEDIUM,
-            style = MaterialTheme.typography.titleLarge,
-            heading = true,
-        )
-        Text(
-            summaryLine(d),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        CloseDayHeader(d, complete, bubble = bubble && complete)
         header(d)
+        // ux §11: the meals already answered, each with its mint ✓ (drawn one by one); no calories (FR-V32).
+        LoggedMeals(d)
         d.open.forEach { meal -> OpenMealRow(meal, actions) }
         if (d.pending.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -269,7 +286,119 @@ fun CloseDayContent(
             d.pending.forEach { p -> PendingRow(p, d.windowSlots, actions) }
         }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-        Footer(d, confirmFasted, actions)
+        Footer(d, confirmFasted, actions, done)
+    }
+}
+
+/**
+ * ux §11: everything logged → „הכל רשום“ 24/800 with the CLOSED bubble (popping in; MEDIUM 72) and the sheet's own
+ * title under it; otherwise the title and the missing / photos line, as 008.
+ */
+@Composable
+private fun CloseDayHeader(d: CloseDayData, complete: Boolean, bubble: Boolean) {
+    val title = closeDayTitle(d.day, d.today, d.yesterday)
+    Row(
+        Modifier.padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (bubble) PoppingBubble()
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (complete) stringResource(R.string.close_day_all_logged) else title,
+                style = if (complete) {
+                    MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold)
+                } else {
+                    MaterialTheme.typography.titleLarge
+                },
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                if (complete) title else summaryLine(d),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // The sheet's own name stays a heading („לסגור את היום“), whatever the big words say.
+                modifier = if (complete) Modifier.semantics { heading() } else Modifier,
+            )
+        }
+    }
+}
+
+/** The CLOSED bubble pops in once (scale from 60 %, the spatial default spec); reduce motion → there at once. */
+@Composable
+private fun PoppingBubble() {
+    val reduced = rememberReduceMotion()
+    val scale = remember { Animatable(if (reduced) 1f else POP_FROM) }
+    LaunchedEffect(Unit) { if (!reduced) scale.animateTo(1f, KalilMotion.Spatial.default()) }
+    Box(Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) {
+        app.kalil.ui.components.KalilBubble(
+            app.kalil.ui.components.BubbleKind.CLOSED,
+            app.kalil.ui.components.BubbleSize.MEDIUM,
+        )
+    }
+}
+
+/** ux §11: the window's meals that are answered (logged, or „לא אכלתי“), with no photo waiting — each with a ✓. */
+@Composable
+private fun LoggedMeals(d: CloseDayData) {
+    val open = d.open.map { it.slot }.toSet() + d.pending.map { it.slot }
+    val done = d.windowSlots.filter { it !in open }
+    if (done.isEmpty()) return
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = CardShape,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) {
+        Column {
+            done.forEachIndexed { i, slot ->
+                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                val name = stringResource(slotName(slot))
+                val line = if (slot in d.reading.skipped) {
+                    stringResource(R.string.close_day_photo_line, name, stringResource(R.string.close_day_skipped_line))
+                } else {
+                    name
+                }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp)
+                        .semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        line,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DrawnTick(i)
+                }
+            }
+        }
+    }
+}
+
+/** A mint ✓ 30 that draws its stroke [index] × 120 ms after the sheet shows (ux §11); reduce motion → drawn. */
+@Composable
+private fun DrawnTick(index: Int) {
+    val reduced = rememberReduceMotion()
+    val drawn = remember { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (!reduced) {
+            delay(index * TICK_STEP_MILLIS)
+            drawn.animateTo(1f, KalilMotion.Tween.reveal())
+        }
+    }
+    val circle = MaterialTheme.colorScheme.primaryContainer
+    val ink = MaterialTheme.colorScheme.onPrimaryContainer
+    Canvas(Modifier.size(TICK)) {
+        drawCircle(circle)
+        val path = Path().apply {
+            moveTo(size.width * TICK_A.first, size.height * TICK_A.second)
+            lineTo(size.width * TICK_B.first, size.height * TICK_B.second)
+            lineTo(size.width * TICK_C.first, size.height * TICK_C.second)
+        }
+        val measure = PathMeasure().apply { setPath(path, false) }
+        val part = Path()
+        measure.getSegment(0f, measure.length * drawn.value, part, true)
+        drawPath(part, ink, style = Stroke(width = TICK_STROKE.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -429,8 +558,15 @@ private fun PendingMenu(p: PendingItem, time: String, slots: Set<MealSlot>, acti
 
 /** FR-E09 + A-5: close / close as partial (with its note) / „לא אכלתי היום בכלל“ (inline confirm) / reopen. */
 @Composable
-private fun Footer(d: CloseDayData, confirmFasted: Boolean, actions: CloseDayActions) {
+private fun Footer(d: CloseDayData, confirmFasted: Boolean, actions: CloseDayActions, done: Boolean = false) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (done) {
+            // FR-V32: the button turns into „היום נסגר ✓“ for the moment before the sheet leaves; it does nothing.
+            Button(onClick = {}, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.close_done))
+            }
+            return@Column
+        }
         val state = d.reading.state
         if (state != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -483,5 +619,12 @@ fun closedText(state: DayStateKind) = when (state) {
 }
 
 private val THUMB = 56.dp
+private val TICK = 30.dp
+private val TICK_STROKE = 3.dp
+private const val TICK_STEP_MILLIS = 120L
+private const val POP_FROM = 0.6f
+private val TICK_A = 0.28f to 0.52f
+private val TICK_B = 0.44f to 0.68f
+private val TICK_C = 0.73f to 0.36f
 private const val MINUTES_PER_HOUR = 60
 private const val HOURS = 24

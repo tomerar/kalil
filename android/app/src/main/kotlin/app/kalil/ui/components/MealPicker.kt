@@ -11,7 +11,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -81,7 +80,7 @@ fun MealPickerCompact(selected: MealSlot?, onSlot: (MealSlot) -> Unit, modifier:
         Icon(Icons.Rounded.ArrowDropDown, contentDescription = stringResource(R.string.meal_picker_change))
     }
     if (open) {
-        ModalBottomSheet(
+        app.kalil.ui.components.KalilSheet(
             onDismissRequest = { open = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {

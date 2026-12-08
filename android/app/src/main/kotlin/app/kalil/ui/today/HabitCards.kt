@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -148,7 +147,7 @@ internal fun fastDuration(minutes: Int): String =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckInSheet(onAnswer: (CheckInReason?) -> Unit) {
-    ModalBottomSheet(onDismissRequest = { onAnswer(null) }) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = { onAnswer(null) }) {
         Column(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -204,7 +203,7 @@ fun SnackSheet(
     /** 007 T527: each snack's kcal at its usual amount (a recipe's share); missing = its stored kcal. */
     kcal: Map<String, Int> = emptyMap(),
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss) {
         SnackContent(
             remainingKcal,
             snacks,
