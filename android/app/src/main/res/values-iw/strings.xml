@@ -1138,6 +1138,7 @@
     <string name="topic_weight">משקל</string>
     <string name="topic_steps">צעדים</string>
     <string name="topic_protein">חלבון</string>
+    <string name="topic_micro">תרגילים קצרים</string>
     <string name="readout_avg">ממוצע יומי · %s</string>
     <string name="readout_range_week">7 הימים האחרונים</string>
     <string name="readout_range_month">30 הימים האחרונים</string>

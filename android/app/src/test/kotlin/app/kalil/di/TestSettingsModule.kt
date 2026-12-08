@@ -34,7 +34,10 @@ object TestSettingsModule {
     fun settingsStore(store: InMemoryPreferencesDataStore): SettingsStore = SettingsStore(store)
 }
 
-/** DataStore's contract without a file: one writer at a time, a failed transform changes nothing, readers see the latest. */
+/**
+ * DataStore's contract without a file: one writer at a time, a failed transform changes nothing, readers see the
+ * latest.
+ */
 class InMemoryPreferencesDataStore(initial: Preferences = emptyPreferences()) : DataStore<Preferences> {
     private val state = MutableStateFlow(initial)
     private val writer = Mutex()

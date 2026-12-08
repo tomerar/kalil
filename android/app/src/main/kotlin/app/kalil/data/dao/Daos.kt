@@ -499,6 +499,14 @@ interface MicroWorkoutLogDao : BaseDao<MicroWorkoutLogEntity> {
     @Query("DELETE FROM micro_workout_log")
     suspend fun clear()
 
+    /** 015 A-11(a): the live logs from [since] (the MICRO chart counts the DONE ones). Read-only, no schema change. */
+    @Query("SELECT * FROM micro_workout_log WHERE logicalDay >= :since AND deletedAt IS NULL")
+    fun observeSince(since: String): Flow<List<MicroWorkoutLogEntity>>
+
+    /** 015 A-43: the day of his first live micro log of any status — before it a MICRO day is unknown. */
+    @Query("SELECT MIN(logicalDay) FROM micro_workout_log WHERE deletedAt IS NULL")
+    fun observeFirstDay(): Flow<String?>
+
     /** F1-28: a row whose id already exists is left as it is (-1); one prompt's Done / Skip writes once. */
     @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(row: MicroWorkoutLogEntity): Long

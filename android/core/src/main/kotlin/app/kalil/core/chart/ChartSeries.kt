@@ -17,8 +17,8 @@ import kotlin.math.roundToLong
 /** 014 FR-G04: שבוע · חודש · 3 חודשים · שנה — 7 days, 30 days, 13 rolling weeks, the last 12 calendar months. */
 enum class ChartRange { WEEK, MONTH, QUARTER, YEAR }
 
-/** 014 D-107 (FR-V22): Progress's topics, plus water for the Water area (FR-V23). */
-enum class ChartTopic { CALORIES, WEIGHT, STEPS, PROTEIN, WATER }
+/** 014 D-107 (FR-V22): Progress's topics, plus water for the Water area (FR-V23) and 015 MICRO (FR-D40). */
+enum class ChartTopic { CALORIES, WEIGHT, STEPS, PROTEIN, WATER, MICRO }
 
 /** 014 FR-G03: how a day is drawn. `core/day/DayKind` is the day reading's own enum — this one is the chart's. */
 enum class ChartDayKind { LOGGED, FASTED, PARTIAL, PENDING, TODAY, EMPTY }
@@ -205,6 +205,24 @@ object ChartSeries {
             totalDays = 1,
             trend = trend[day],
         )
+    }
+
+    /**
+     * 015 FR-D40 (A-11(d), A-43): micro-workouts as day inputs from [since] to [today] — [done] holds one day per DONE
+     * log. A count, not a measurement: from [firstLog] (his first micro log of any status) on, a day with none is a
+     * real 0; before it the day is unknown (no input → EMPTY). No goal.
+     */
+    fun micro(
+        done: List<LocalDate>,
+        firstLog: LocalDate?,
+        today: LocalDate,
+        since: LocalDate,
+    ): Map<LocalDate, DayInput> {
+        if (firstLog == null) return emptyMap()
+        val counts = done.groupingBy { it }.eachCount()
+        val from = maxOf(firstLog, since)
+        return (0..ChronoUnit.DAYS.between(from, today)).map { from.plusDays(it) }
+            .associateWith { DayInput.measured((counts[it] ?: 0).toDouble(), target = null) }
     }
 
     /**

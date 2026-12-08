@@ -708,6 +708,7 @@ private fun topicColor(topic: ChartTopic): Color = when (topic) {
     ChartTopic.STEPS -> KalilTheme.area.movement.accent
     ChartTopic.PROTEIN -> KalilTheme.data.protein
     ChartTopic.WATER -> KalilTheme.area.water.accent
+    ChartTopic.MICRO -> KalilTheme.area.movement.accent
 }
 
 fun rangeLabelRes(r: ChartRange): Int = when (r) {
@@ -978,7 +979,7 @@ fun okRule(topic: ChartTopic): (Double, Double?) -> Boolean = when (topic) {
     ChartTopic.CALORIES -> ChartSeries::okCalories
     ChartTopic.STEPS, ChartTopic.WATER -> ChartSeries::okSteps
     ChartTopic.PROTEIN -> ChartSeries::okProtein
-    ChartTopic.WEIGHT -> { _, _ -> false }
+    ChartTopic.WEIGHT, ChartTopic.MICRO -> { _, _ -> false } // MICRO has no goal (A-11(e))
 }
 
 @Composable
@@ -987,7 +988,7 @@ fun unitOf(topic: ChartTopic): String? = when (topic) {
     ChartTopic.WEIGHT -> stringResource(R.string.unit_kg)
     ChartTopic.PROTEIN -> stringResource(R.string.unit_g)
     ChartTopic.WATER -> stringResource(R.string.unit_ml)
-    ChartTopic.STEPS -> null
+    ChartTopic.STEPS, ChartTopic.MICRO -> null // A-61: counts, no unit
 }
 
 fun topicLabelRes(topic: ChartTopic): Int = when (topic) {
@@ -996,6 +997,7 @@ fun topicLabelRes(topic: ChartTopic): Int = when (topic) {
     ChartTopic.STEPS -> R.string.topic_steps
     ChartTopic.PROTEIN -> R.string.topic_protein
     ChartTopic.WATER -> R.string.area_water
+    ChartTopic.MICRO -> R.string.topic_micro
 }
 
 private fun rangeTextRes(r: ChartRange): Int = when (r) {
@@ -1017,7 +1019,8 @@ fun weekday(day: LocalDate, locale: Locale): String = day.dayOfWeek.getDisplayNa
 /** A topic's value as the readout and table write it: weight one decimal, everything else whole with grouping. */
 fun formatValue(v: Double, topic: ChartTopic, locale: Locale): String {
     val f = java.text.NumberFormat.getNumberInstance(locale)
-    f.maximumFractionDigits = if (topic == ChartTopic.WEIGHT) 1 else 0
+    // A-61: a MICRO average reads to 0.1 („1.4“); its days are whole counts, shown without a decimal.
+    f.maximumFractionDigits = if (topic == ChartTopic.WEIGHT || topic == ChartTopic.MICRO) 1 else 0
     f.minimumFractionDigits = if (topic == ChartTopic.WEIGHT) 1 else 0
     return f.format(v)
 }

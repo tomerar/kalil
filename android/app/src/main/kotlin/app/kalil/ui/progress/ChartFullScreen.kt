@@ -267,7 +267,7 @@ private fun rowTap(
     ChartTopic.WATER -> ({ actions.onOpenWater(p.start) })
     ChartTopic.WEIGHT -> weighIns.filter { it.deletedAt == null && it.logicalDay == p.start.toString() }
         .maxByOrNull { it.updatedAt }?.let { row -> { edit(row.id) } }
-    ChartTopic.STEPS -> null
+    ChartTopic.STEPS, ChartTopic.MICRO -> null
 }
 
 @Composable
@@ -294,12 +294,14 @@ private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek:
             ChartTopic.PROTEIN -> R.string.full_ok_protein
             else -> R.string.full_ok_steps
         }
-        listOf(
+        listOfNotNull(
             // T680 (FR-V41): no average in the first week — the readout says „אחרי שבוע אראה ממוצע“.
             stringResource(R.string.full_avg) to v(s.average.takeUnless { firstWeek }),
             stringResource(R.string.full_min) to v(s.min),
             stringResource(R.string.full_max) to v(s.max),
-            stringResource(ok) to stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted),
+            // A-11(e): MICRO has no goal, so no "days at the goal" tile.
+            (stringResource(ok) to stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted))
+                .takeUnless { topic == ChartTopic.MICRO },
         )
     }
     // ux §Full view: a 2×2 grid, corner 20.

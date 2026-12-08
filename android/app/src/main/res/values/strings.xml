@@ -1133,6 +1133,7 @@
     <string name="topic_weight">Weight</string>
     <string name="topic_steps">Steps</string>
     <string name="topic_protein">Protein</string>
+    <string name="topic_micro">Quick exercises</string>
     <string name="readout_avg">Daily average · %s</string>
     <string name="readout_range_week">the last 7 days</string>
     <string name="readout_range_month">the last 30 days</string>

@@ -140,7 +140,24 @@ class ChartFullViewModel
                     goal = goal,
                 )
             }
+            ChartTopic.MICRO -> micro(today, since)
             ChartTopic.WEIGHT -> kotlinx.coroutines.flow.flowOf(ChartFullData())
+        }
+
+        /** 015 T702b (A-11, A-43): done micro-workouts per day from his first micro log; no goal. */
+        private fun micro(today: LocalDate, since: String): Flow<ChartFullData> = combine(
+            db.microWorkoutLogDao().observeSince(since),
+            db.microWorkoutLogDao().observeFirstDay(),
+        ) { rows, first ->
+            ChartFullData(
+                days = app.kalil.core.chart.ChartSeries.micro(
+                    done = rows.filter { it.status == app.kalil.core.model.MicroStatus.DONE }
+                        .mapNotNull { parse(it.logicalDay) },
+                    firstLog = first?.let(::parse),
+                    today = today,
+                    since = LocalDate.parse(since),
+                ),
+            )
         }
 
         private fun parse(day: String): LocalDate? = runCatching { LocalDate.parse(day) }.getOrNull()
