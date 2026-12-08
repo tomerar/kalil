@@ -2074,3 +2074,7 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 45. **Movement shows no ring or chart with steps off (T677, ux §8).** Without steps there is no number to draw: the
     1.9.3 „חבר צעדים מהטלפון“ link stays, then the workouts and „+ אימון“. At or past the goal the ring is full and no
     line or suggestion shows. (a) As built. (b) An empty ring with the link. — status: assumed (a), to confirm.
+46. **More's backup row when the last backup was before today's date but within the day (T678, copy `backup_last`).**
+    copy.md has only „היום ב-%s“; a backup from 22:00 yesterday is neither stale nor "today", so the row shows the
+    phone's short date and time („6.11.26, 22:00“). (a) As built. (b) A new „אתמול ב-%s“ string. — status: assumed (a),
+    to confirm.

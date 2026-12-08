@@ -302,7 +302,8 @@
  {
   "release": "1.9.4",
   "task": "T678",
-  "status": "todo"
+  "status": "done",
+  "evidence": "MoreScreen tiles/list/backup row (BackupAge.broken shared with Today), T678MoreTest 8 + BackupRowTest 4; verify 2770 green after goldens; lint green"
  },
  {
   "release": "1.9.4",

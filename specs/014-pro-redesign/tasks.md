@@ -170,7 +170,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The chart.
   - Workouts („מהשעון“) and „+ אימון“.
   - No calories burned (D-97).
-- [ ] **T678 More** (Amendments A-1, A-8, A-25) (FR-V24; ux-flows §10).
+- [x] **T678 More** (Amendments A-1, A-8, A-25) (FR-V24; ux-flows §10).
   - The 3×2 tiles, the list with „צומות קודמים“, and the backup row: `backupBroken` (`BackupAge.stale` or a failed backup) → the `BackupBanner` style, the same rule as Today.
   - The medication tile only with the module on, with no bubble.
 - [ ] **T679 Sheets: close day + weigh-in + others** (FR-V30, V32; ux-flows §11).
