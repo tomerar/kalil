@@ -72,6 +72,10 @@
     <string name="compare_value">%1$s %2$s ליום</string>
     <string name="compare_before">לפני: %1$s</string>
     <string name="compare_not_enough">אין מספיק ימים לפני</string>
+    <string name="pair_title">קלוריות ומשקל יחד</string>
+    <string name="pair_readout_range">ממוצע %1$s קק״ל · שינוי במגמה %2$s ק״ג</string>
+    <string name="pair_readout_day">%1$s · %2$s קק״ל · מגמה %3$s ק״ג</string>
+    <string name="pair_a11y">קלוריות ומשקל, %1$s. ממוצע %2$s קק״ל, המגמה של המשקל השתנתה ב-%3$s ק״ג.</string>
     <string name="unit_kg">ק״ג</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>

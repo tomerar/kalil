@@ -352,6 +352,32 @@ object ChartSeries {
     private const val SHARE_NUM = 2 // 40 % = 2/5, in integers so 12 of 30 is exactly enough
     private const val SHARE_DEN = 5
 
+    /**
+     * 015 FR-D33 (plan §3.4): the weight plot under [points] (calories) at the same x positions. A day point takes
+     * that day's weight point ([weight] = daily, [weight]); a bucket takes the trend on its last day that has one, with
+     * no weigh-in dot (a bucket is not a weigh-in).
+     */
+    fun weightAt(points: List<ChartPoint>, weight: List<ChartPoint>): List<ChartPoint> {
+        val byDay = weight.associateBy { it.start }
+        return points.map { p ->
+            val inside = weight.filter { it.start in p.start..p.end }
+            val last = inside.lastOrNull { it.trend != null }
+            when {
+                p.start == p.end -> byDay[p.start] ?: ChartPoint(p.start, p.end, null, ChartDayKind.EMPTY, null, 0, 1)
+                else -> ChartPoint(
+                    start = p.start,
+                    end = p.end,
+                    value = null,
+                    kind = if (last != null) ChartDayKind.LOGGED else ChartDayKind.EMPTY,
+                    target = null,
+                    loggedDays = inside.count { it.value != null },
+                    totalDays = p.totalDays,
+                    trend = last?.trend,
+                )
+            }
+        }
+    }
+
     /** Calories: within ±[NEAR_TARGET] of that day's own target. */
     fun okCalories(value: Double, target: Double?): Boolean =
         target != null && target > 0 && abs(value - target) <= target * NEAR_TARGET + EPSILON

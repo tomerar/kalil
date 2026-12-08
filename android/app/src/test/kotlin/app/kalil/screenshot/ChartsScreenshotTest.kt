@@ -138,6 +138,27 @@ class ChartsScreenshotTest {
         }
     }
 
+    /** 015 T714 (FR-D33, SC-D4): the pair — week and quarter, he/en, light/dark, 100 % and 200 %; a day selected. */
+    @Test
+    fun `F89_G1 calories and weight together - week and quarter`() {
+        for (range in listOf(ChartRange.WEEK, ChartRange.QUARTER)) {
+            captureMatrix("chart_pair_${range.name.lowercase()}", MATRIX) {
+                val cal = ChartSeries.series(calories, today, range)
+                CompositionLocalProvider(LocalReduceMotion provides true) {
+                    app.kalil.ui.components.KalilChartPair(
+                        range,
+                        cal,
+                        ChartSeries.weightAt(cal, ChartSeries.weight(weighIns, trend, today, range)),
+                        1950.0,
+                        null,
+                        {},
+                        Modifier.padding(16.dp),
+                    )
+                }
+            }
+        }
+    }
+
     private fun bars(range: ChartRange) =
         captureMatrix("chart_calories_${range.name.lowercase()}", variants) { chart(ChartTopic.CALORIES, range) }
 

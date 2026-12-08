@@ -4109,3 +4109,18 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   Weight has none (pace). `HISTORY_DAYS` 400 → 800. Load measured on the JVM: 801 inputs + the YEAR compare 0.6 ms
   (plan §3.3 budget 50 ms; the device number comes with the T716 benchmark). Tests: CompareTest (6), T713CompareTest
   (5). Goldens re-recorded on purpose: chart_full_calories_*_100pct (the new tile).
+  T713 commit: 5c4f0f7b.
+- **T714 calories and weight together** (FR-D33, D-114, plan §2.5, §3.4; F89 G1, G2, B1): `:core`
+  `ChartSeries.weightAt` (test-first: a day takes its own trend and weigh-in; a QUARTER / YEAR bucket the trend on its
+  last day with one, no dot). `KalilChartPair` (new file): the pair title, the range line and one readout
+  (`pair_readout_range` / `pair_readout_day`), the calories plot (200 dp, goal line, no band, no time labels) over the
+  weight plot (160 dp), both with the same value-axis width (`BaseAxis.Size.Text`) so a day sits at the same x; one
+  selection and one haptic tick for both, one `ChartWindow` with the pinch/pan on a Box around both plots. `ChartPlot`
+  became internal with three switches (`timeAxis`, `axisSize`, `showBand`), so `KalilChart` and every caller are
+  unchanged. Simpler than plan §2.5: no `ChartSelection` class — the pair owns its selection and hands it to both
+  plots (the same effect, no change to `KalilChart`). The Calories full view uses its own data; the Weight full view
+  loads the calories through a second `ChartFullViewModel` (`key = "pair"`, A-10). In the Calories view after the
+  split, in the Weight view after the tiles. SC-D2: the calories plot is `fullPoints` (the table's list) and the weight
+  plot is `weightAt` over the same days (WeightAtTest). Found on the way: BUG-206 (a fake weigh-in dot on weight YEAR),
+  fixed in the shared plot. Tests: WeightAtTest (3), T714PairTest (6). Goldens: chart_pair_week_* / chart_pair_quarter_*
+  (new, he/en, light/dark, 100 / 200 %); chart_weight_year_* re-recorded on purpose (BUG-206).

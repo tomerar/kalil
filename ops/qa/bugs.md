@@ -2,6 +2,17 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-206 A weigh-in dot at the bottom left of the weight YEAR chart — S3 — status: verified (1.9.6)
+Flow: F81 (weight chart, YEAR)  ·  Build: 1.9.4–1.9.5 (seen 2026-12-09 on the T714 pair goldens)
+Steps: Progress › Weight › Year (or any weight plot whose range has no weigh-in, or a pair QUARTER / YEAR).
+Expected: dots only where he weighed in.        Actual: one weigh-in dot on the first day, at the axis minimum.
+Cause: a Vico line series needs at least one entry, so `buildModel` put an empty series at the axis minimum as
+"invisible" — but `PointProvider.single` drew its point (weigh-ins are left out on YEAR, so YEAR always showed it; the
+today ring the same when today has no trend).
+Fix: `EmptyHides` draws no point while its series is empty; `hasWeighInDots` / `hasTodayRing` decide both the model and
+the flag. Evidence: T714PairTest › BUG-206 (the rules); goldens chart_weight_year_* (the dot gone, changed on purpose)
+and chart_pair_quarter_*.
+
 ### BUG-205 Full :app runs on this Windows PC fail one DataStore write now and then (host) — S4 — status: verified (1.9.6)
 Flow: — (test host)  ·  Build: 1.9.5 gate runs 2, 5 (2026-12-08)
 Steps: the full `:app:testDebugUnitTest` (2974 tests) on the owner's Windows PC.
@@ -19,6 +30,9 @@ persistence, encryption and migration keep their own file DataStore. T692 and T4
 the injected store (changed on purpose). The app is unchanged. Verified: three full `:app` runs at 731d0667, each
 2977/2977 green (11.1, 10.6, 10.8 min; runs 2–3 with `--rerun`, the cache bypassed). Gate run 1 at 01cd5059 found
 the T473 file assertion (2975/2976), fixed in 731d0667.
+Seen once more (2026-12-08, the T712 full run): F01_I1. The F01 flow tests run on the real `KalilApplication`
+(`@Config(application = …)`), not the Hilt test module, so they keep the file DataStore; the re-run was green. To
+watch at the T716 gate; if it repeats, F01 moves to the test module too.
 
 ### BUG-204 T462 R3-06 failed once on the full Windows run (test harness) — S4 — status: verified
 Flow: F28 (shape: interruption)  ·  Build: 1.9.5 gate run 3 (2026-12-08)

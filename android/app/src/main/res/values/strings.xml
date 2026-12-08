@@ -73,6 +73,10 @@
     <string name="compare_value">%1$s %2$s a day</string>
     <string name="compare_before">Before: %1$s</string>
     <string name="compare_not_enough">Not enough days before</string>
+    <string name="pair_title">Calories and weight together</string>
+    <string name="pair_readout_range">Average %1$s kcal · trend change %2$s kg</string>
+    <string name="pair_readout_day">%1$s · %2$s kcal · trend %3$s kg</string>
+    <string name="pair_a11y">Calories and weight, %1$s. Average %2$s kcal, weight trend changed %3$s kg.</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->

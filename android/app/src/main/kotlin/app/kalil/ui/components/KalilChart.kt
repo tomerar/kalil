@@ -83,6 +83,7 @@ import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
+import com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
@@ -169,7 +170,7 @@ internal fun chartTicks(
 
 private const val GOAL_NEAR = 5.0
 private const val CARD_TICKS = 4
-private const val FULL_TICKS = 5
+internal const val FULL_TICKS = 5
 
 /**
  * 014 T669 `KalilChart` (FR-G01…G03, G05, G06, G08; plan §3.2; A-6, A-12, A-30, A-31): one chart for every topic.
@@ -383,7 +384,7 @@ private fun LegendItem(text: String, color: Color, swatch: @Composable () -> Uni
 
 @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
 @Composable
-private fun ChartPlot(
+internal fun ChartPlot(
     topic: ChartTopic,
     range: ChartRange,
     points: List<ChartPoint>,
@@ -394,6 +395,12 @@ private fun ChartPlot(
     maxTicks: Int,
     zoom: PlotZoom,
     energy: List<Double?>?,
+    /** 015 FR-D33: the pair's upper plot has no time labels (the lower one carries them). */
+    timeAxis: Boolean = true,
+    /** 015 FR-D33: both plots of the pair reserve the same value-axis width, so their days line up. */
+    axisSize: BaseAxis.Size = BaseAxis.Size.Auto(),
+    /** 015 FR-D33: the pair's calories plot draws no band. */
+    showBand: Boolean = true,
 ) {
     val reduced = rememberReduceMotion()
     val n = points.size
@@ -499,8 +506,9 @@ private fun ChartPlot(
     val baseLine = rememberLineComponent(fill = Fill(hairline), thickness = 1.dp)
     // 015 FR-D04 (A-24): the calorie target band, under the grid and the bars.
     val bandBox = rememberShapeComponent(fill = Fill(KalilTheme.area.food.container.copy(alpha = BAND_ALPHA)))
-    val band = remember(goal, topic, bandBox) {
-        goal?.takeIf { topic == ChartTopic.CALORIES }?.let { g -> BandDecoration(g * BAND_LOW, g * BAND_HIGH, bandBox) }
+    val band = remember(goal, topic, bandBox, showBand) {
+        goal?.takeIf { topic == ChartTopic.CALORIES && showBand }
+            ?.let { g -> BandDecoration(g * BAND_LOW, g * BAND_HIGH, bandBox) }
     }
     val goalOnAxis = goal?.takeIf { g -> g in ticks.first()..ticks.last() }
     val valueFormatter = remember(ticks, locale) {
@@ -527,6 +535,7 @@ private fun ChartPlot(
         titleComponent = unitTitle,
         title = remember(unit) { { _: ExtraStore -> unit } },
         titlePosition = com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis.TitlePosition.End,
+        size = axisSize,
     )
     // 015 FR-D13, A-32: zoomed, about 4 labels over the window (at least 3 in 7 slots); daily points by date.
     val spacing = if (zoom.zoomed) (n + ZOOM_LABELS - 1) / ZOOM_LABELS else labelSpacing(range)
@@ -610,9 +619,9 @@ private fun ChartPlot(
             )
             val dots = LineCartesianLayer.rememberLine(
                 fill = remember { LineCartesianLayer.LineFill.single(Fill(Color.Transparent)) },
-                pointProvider = LineCartesianLayer.PointProvider.single(
-                    LineCartesianLayer.Point(weighInDot, size = WEIGH_IN_DOT + WEIGH_IN_RING * 2),
-                ),
+                pointProvider = remember(weighInDot) {
+                    EmptyHides(LineCartesianLayer.Point(weighInDot, size = WEIGH_IN_DOT + WEIGH_IN_RING * 2))
+                }.also { it.empty = !hasWeighInDots(points, range) },
             )
             val ring = rememberShapeComponent(
                 fill = Fill(accent),
@@ -622,7 +631,8 @@ private fun ChartPlot(
             )
             val todayPoint = LineCartesianLayer.rememberLine(
                 fill = remember { LineCartesianLayer.LineFill.single(Fill(Color.Transparent)) },
-                pointProvider = LineCartesianLayer.PointProvider.single(LineCartesianLayer.Point(ring, size = 10.dp)),
+                pointProvider = remember(ring) { EmptyHides(LineCartesianLayer.Point(ring, size = 10.dp)) }
+                    .also { it.empty = !hasTodayRing(points, zoom.endsToday) },
             )
             // Every day is a marker target (an invisible series at the axis minimum), so any day can be selected.
             val anchors = LineCartesianLayer.rememberLine(
@@ -671,7 +681,7 @@ private fun ChartPlot(
                 chart = rememberCartesianChart(
                     *layers.toTypedArray(),
                     endAxis = endAxis,
-                    bottomAxis = bottomAxis,
+                    bottomAxis = bottomAxis.takeIf { timeAxis },
                     marker = noMarker,
                     markerVisibilityListener = listener,
                     decorations = decorations,
@@ -681,7 +691,10 @@ private fun ChartPlot(
                 model = model,
                 scrollState = rememberVicoScrollState(scrollEnabled = false),
                 zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
-                modifier = Modifier.fillMaxWidth().height(plotHeight + LABEL_BAND).testTag(PLOT_TAG),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(plotHeight + if (timeAxis) LABEL_BAND else 0.dp)
+                    .testTag(PLOT_TAG),
             )
         }
     }
@@ -832,7 +845,7 @@ private class BandDecoration(
 }
 
 /** 015 FR-D10: how the plot's slice sits in the series, and where the gestures read the slot geometry. */
-private class PlotZoom(val zoomed: Boolean, val endsToday: Boolean, val geometry: PlotGeometry)
+internal class PlotZoom(val zoomed: Boolean, val endsToday: Boolean, val geometry: PlotGeometry)
 
 /**
  * 015 FR-D31 (A-26): the estimated burn as a dashed step line — each slot flat at its value, a vertical join where the
@@ -952,6 +965,31 @@ private fun canvasX(context: CartesianDrawingContext, index: Int): Float =
 /** 015 T703 (FR-D07): models built so far; a test proves a scrub, a selection or a pan builds none. */
 internal var modelBuilds = 0
 
+/** BUG-206: the weigh-in dots — never on YEAR (FR-G04), and none when the range has none. */
+internal fun hasWeighInDots(points: List<ChartPoint>, range: ChartRange): Boolean =
+    range != ChartRange.YEAR && points.any { it.value != null }
+
+/** BUG-206: the ring on today's trend — only when the plot ends today and today has a trend. */
+internal fun hasTodayRing(points: List<ChartPoint>, endsToday: Boolean): Boolean =
+    endsToday && points.lastOrNull()?.trend != null
+
+/**
+ * BUG-206: a line series needs at least one entry, so an empty one is a placeholder at the axis minimum — and
+ * [LineCartesianLayer.PointProvider.single] drew it, a dot that looked like a weigh-in at the bottom left. This one
+ * draws nothing while [empty].
+ */
+private class EmptyHides(private val point: LineCartesianLayer.Point) : LineCartesianLayer.PointProvider {
+    var empty = false
+
+    override fun getPoint(
+        entry: com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel.Entry,
+        seriesIndex: Int,
+        extraStore: ExtraStore,
+    ): LineCartesianLayer.Point? = point.takeUnless { empty }
+
+    override fun getLargestPoint(extraStore: ExtraStore): LineCartesianLayer.Point = point
+}
+
 /** FR-G08: the model at [grow] (0 → 1); bars by column with a left → right stagger, the line drawn in. */
 private fun buildModel(
     points: List<ChartPoint>,
@@ -967,8 +1005,9 @@ private fun buildModel(
     return if (topic == ChartTopic.WEIGHT) {
         val shown = kotlin.math.ceil(grow * n).toInt().coerceIn(1, n)
         val trend = points.withIndex().filter { (i, p) -> i < shown && p.trend != null }
-        val weighIns = points.withIndex().filter { (_, p) -> p.value != null && range != ChartRange.YEAR }
-        val today = points.withIndex().filter { (i, p) -> endsToday && i == n - 1 && p.trend != null && i < shown }
+        val weighIns = points.withIndex().filter { it.value.value != null && hasWeighInDots(points, range) }
+        val ring = hasTodayRing(points, endsToday) && n - 1 < shown
+        val today = if (ring) listOf(IndexedValue(n - 1, points.last())) else emptyList()
         CartesianChartModel(
             LineCartesianLayerModel.build {
                 // A series needs at least one point: an empty one sits at the axis minimum, invisible.

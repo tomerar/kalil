@@ -73,6 +73,7 @@ import app.kalil.core.chart.MacroSplit
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.ui.components.ChartWindow
 import app.kalil.ui.components.KalilChart
+import app.kalil.ui.components.KalilChartPair
 import app.kalil.ui.components.formatValue
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
@@ -109,8 +110,12 @@ fun ChartFullRoute(
     viewModel: ChartFullViewModel = hiltViewModel(),
     progress: ProgressViewModel = hiltViewModel(),
     weighIns: WeighInsViewModel = hiltViewModel(),
+    // 015 FR-D33 (A-10): the pair's calories in the Weight full view (the Calories one has them already).
+    pair: ChartFullViewModel = hiltViewModel(key = "pair"),
 ) {
     LaunchedEffect(topic) { viewModel.show(topic) }
+    LaunchedEffect(topic) { if (topic == ChartTopic.WEIGHT) pair.show(ChartTopic.CALORIES) }
+    val pairData by pair.state.collectAsStateWithLifecycle()
     val data by viewModel.state.collectAsStateWithLifecycle()
     val weight by progress.state.collectAsStateWithLifecycle()
     val rows by weighIns.rows.collectAsStateWithLifecycle()
@@ -135,6 +140,7 @@ fun ChartFullRoute(
         ),
         onEditWeighIn = weighIns::edit,
         onDeleteWeighIn = weighIns::delete,
+        pairData = pairData.takeIf { topic == ChartTopic.WEIGHT },
     )
 }
 
@@ -156,6 +162,8 @@ fun ChartFullScreen(
     actions: ChartFullActions,
     onEditWeighIn: (WeightEntryEntity, Double) -> Unit = { _, _ -> },
     onDeleteWeighIn: (String) -> Unit = {},
+    /** 015 FR-D33: the calories for the pair in the Weight full view; the Calories one uses [data]. */
+    pairData: ChartFullData? = null,
 ) {
     var range by rememberSaveable { mutableStateOf(initialRange) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -246,8 +254,10 @@ fun ChartFullScreen(
                         scope.launch { list.scrollToKey(HOW_TARGET_KEY) }
                     }
                 }
+                if (topic == ChartTopic.WEIGHT) pairItem(range, pairData, weight)
                 if (topic == ChartTopic.CALORIES) {
                     item(key = "split") { SplitCard(macroSplit(points, data)) }
+                    pairItem(range, data, weight)
                     howTarget(weight, actions.onHowCalculated)
                 }
                 table(topic, range, points, goal) { p -> rowTap(topic, p, weighIns, actions) { editingId = it } }
@@ -258,6 +268,28 @@ fun ChartFullScreen(
         WeighInEditor(row, onSave = { onEditWeighIn(row, it) }, onDelete = { onDeleteWeighIn(row.id) }) {
             editingId = null
         }
+    }
+}
+
+/**
+ * 015 FR-D33: „קלוריות ומשקל יחד“ — the range's calories over the weight trend at the same x positions
+ * ([ChartSeries.weightAt]). Its own zoom window (one for both plots), reset by a new range. Nothing until the calories
+ * have loaded.
+ */
+private fun LazyListScope.pairItem(range: ChartRange, cal: ChartFullData?, weight: ProgressUiState) {
+    if (cal?.today == null || cal.loading) return
+    item(key = PAIR_KEY) {
+        var window by rememberSaveable(range, stateSaver = ChartWindow.Saver) { mutableStateOf<ChartWindow?>(null) }
+        val calories = remember(range, cal, weight) { fullPoints(ChartTopic.CALORIES, range, cal, weight) }
+        val kg = remember(calories, weight, range) { ChartSeries.weightAt(calories, weight.weightPoints(range)) }
+        KalilChartPair(
+            range,
+            calories,
+            kg,
+            fullGoal(ChartTopic.CALORIES, calories, cal, weight),
+            window,
+            { window = it },
+        )
     }
 }
 
@@ -616,6 +648,7 @@ internal const val TABLE_ROW_TAG = "chart_full_row"
 internal const val TABLE_DAY_TAG = "chart_full_day"
 internal const val HOW_TARGET_KEY = "how_target"
 internal const val HOW_ENERGY_TAG = "how_energy"
+internal const val PAIR_KEY = "pair"
 internal const val TABLE_KEY = "table_title"
 private const val TABLE_ROWS = 31
 private const val LIGHT_FILL = 0.6f

@@ -110,7 +110,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - `ChartSeries.previous` / `compare` test-first: each range; YEAR across January; NotEnough at the 40 % edge.
   - `HISTORY_DAYS` 800, with the load time measured (plan §3.3).
   - T713 owns every compare tile: CALORIES, PROTEIN, STEPS, WATER and MICRO.
-- [ ] **T714 Calories and weight together** (FR-D33, plan §2.5, §3.4)
+- [x] **T714 Calories and weight together** (FR-D33, plan §2.5, §3.4)
   - `ChartSeries.weightAt` test-first.
   - `ChartSelection` lifted, with no caller change.
   - `KalilChartPair`; one haptic per day; shared zoom.
