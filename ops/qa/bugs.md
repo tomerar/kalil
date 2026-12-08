@@ -127,11 +127,11 @@ Flow: F84 / P9 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Add an item → edit it from the tray → „בטל“.
 Expected: The item is undone, or a message says why not.        Actual: Nothing happens, no message (acceptance #5, W-1).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-178 The recovery screen's one-tap restore could pick another app's backup — S3 — status: open
+### BUG-178 The recovery screen's one-tap restore could pick another app's backup — S3 — status: verified
 Flow: F70 (shape: mixed — a shared folder)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A shared backup folder holds a newer `app.kalil.beta` file → recovery screen.
 Expected: This install's own newest file is preselected.        Actual: The other app's newer file (acceptance #4, BH-2).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `RestoreList.Entry` carries the envelope `appId`/`installId`; `RestoreList.preselect` takes this app's id and installId and picks from this install's files, else this app's, else (none ours) all as before; `CorruptRecovery.latest()` passes them (Settings' list unchanged). Evidence: RestoreListTest › BUG-178 this app's own backup is pre-selected over another app's newer one, others only when none is ours red → green.
 ### BUG-177 „התחל מחדש“ kept the GitHub link: the empty phone overwrote the snapshot — S3 — status: verified
 Flow: F70 (shape: recovery)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A damaged database → „התחל מחדש“ → onboarding → the next due push.

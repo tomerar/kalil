@@ -734,5 +734,7 @@ data class RestoreChoice(val key: String, val meta: BackupMeta, val records: Int
             newerFormat,
             meta.checksum.ifEmpty { null },
             kind,
+            meta.appId.ifEmpty { null },
+            meta.installId,
         )
 }

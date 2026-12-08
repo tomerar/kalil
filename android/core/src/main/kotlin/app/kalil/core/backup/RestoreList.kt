@@ -22,6 +22,9 @@ object RestoreList {
         val newerFormat: Boolean,
         val checksum: String?,
         val kind: Kind = Kind.REGULAR,
+        /** BUG-178: who wrote it (envelope `appId` / `installId`); null = not known (older files). */
+        val appId: String? = null,
+        val installId: String? = null,
     )
 
     /** Newest first; equal times keep the given order (the caller lists latest, daily, previous, safety). */
@@ -34,11 +37,21 @@ object RestoreList {
     /**
      * The key to pre-select in an [order]ed list: its first restorable [Kind.REGULAR] entry, else its first
      * restorable one (only copies there); null = nothing can be restored. 012 A-2 (e): with [atOrBefore] (the time
-     * the database was found damaged), only backups exported at or before it can be pre-selected.
+     * the database was found damaged), only backups exported at or before it can be pre-selected. BUG-178: with
+     * [appId] / [installId], this install's own files win, then this app's, and another app's only when none is ours.
      */
-    fun preselect(ordered: List<Entry>, atOrBefore: Long? = null): String? = ordered.filterNot { it.newerFormat }
-        .filter { atOrBefore == null || it.exportedAtMillis <= atOrBefore }
-        .let { ok -> ok.firstOrNull { it.kind == Kind.REGULAR } ?: ok.firstOrNull() }?.key
+    fun preselect(
+        ordered: List<Entry>,
+        atOrBefore: Long? = null,
+        appId: String? = null,
+        installId: String? = null,
+    ): String? {
+        val ok = ordered.filterNot { it.newerFormat }.filter { atOrBefore == null || it.exportedAtMillis <= atOrBefore }
+        val ours = ok.filter { appId != null && it.appId == appId }
+        val mine = ours.filter { installId != null && it.installId == installId }
+        val pool = mine.ifEmpty { ours.ifEmpty { ok } }
+        return (pool.firstOrNull { it.kind == Kind.REGULAR } ?: pool.firstOrNull())?.key
+    }
 
     /** `exportedAt` (ISO-8601 with an offset) as epoch millis; unreadable = oldest of all. */
     fun millis(exportedAt: String): Long =

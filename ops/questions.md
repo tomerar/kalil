@@ -2185,3 +2185,12 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     weight readout's second line wraps inside the change („… • −1.6“ / „ק״ג ב-30 יום“): readable, but the number and its
     unit sit on two lines (golden `area_weight_light_he_200pct`). (a) Leave as is. (b) In 1.9.5 keep each part of the
     line whole (a no-break space between number and unit, or one part per line at large text). — status: open, 1.9.5.
+
+## 2026-12-08 — v1.9.5 fix pass: assumed, to confirm
+
+1. **BUG-178: the recovery screen when no backup in the folder is ours.** The one-tap restore now takes this install's
+   newest file, else this app's, and another app's (e.g. `app.kalil.beta`) only when the folder holds none of ours. The
+   recovery screen does not name the file it restores, so that last fallback is silent. (a) As built: keep the fallback
+   (one tap still restores something; Replace keeps a pre-restore safety copy). (b) Add a label „גיבוי של אפליקציה
+   אחרת“ under the button in that case. (c) No one-tap restore from another app's file; only Settings › Restore. —
+   status: assumed (a), to confirm.
