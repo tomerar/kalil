@@ -229,8 +229,8 @@ fun FoodDayScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // 014 FR-V12 (D-104): one bubble per screen — the empty day's own bubble wins over the header's.
-                val empty = state.meals.all { it.entries.isEmpty() }
-                item(key = "top") { FoodTopBar(state, onOpenChanges, onOpenCalendar, bubble = !empty) }
+                val emptyBand = emptyBand(state, locked)
+                item(key = "top") { FoodTopBar(state, onOpenChanges, onOpenCalendar, bubble = emptyBand == null) }
                 item(key = "day") { FoodDaySummary(state, onPreviousDay, onNextDay) }
                 if (locked) item(key = "locked") { DayLockedLine(onReopenDay) }
                 val rows = MealRows(
@@ -281,16 +281,15 @@ fun FoodDayScreen(
                         )
                     }
                 }
-                // 013 A-3 (E7): a day with nothing logged — FOOD after the meals,
-                // 48 dp clear of the kcal above and below.
-                if (empty) {
+                // 014 T680 (FR-V41, supersedes 013 A-3 E7): a day with nothing logged — the band's page after the
+                // meals (every meal keeps its 1.9.3 taps), 48 dp clear of the kcal above and below.
+                emptyBand?.let { band ->
                     item(key = "empty_bubble") {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-                            app.kalil.ui.components.KalilBubble(
-                                app.kalil.ui.components.BubbleKind.FOOD,
-                                app.kalil.ui.components.BubbleSize.MEDIUM,
-                            )
-                        }
+                        EmptyDayPage(
+                            band,
+                            emptyActions(state, capture, entryActions, onCloseDay),
+                            Modifier.padding(vertical = 48.dp),
+                        )
                     }
                 }
                 // D-94: a closed day says so once, on top (the locked line); the footer is for closing.
@@ -315,6 +314,46 @@ fun FoodDayScreen(
     app.kalil.ui.components.FrameFab(
         app.kalil.ui.navigation.TopLevelDestination.FOOD,
         capture.takeIf { !selecting && !ahead && !locked },
+    )
+}
+
+/**
+ * 014 T680 (FR-V41, A-16): the empty page's band — nothing logged, not closed (D-94), no day state, not a day ahead;
+ * the header bubble's clock ([app.kalil.ui.components.LocalBubbleClock]: 12:30 in previews and screen tests).
+ */
+@Composable
+private fun emptyBand(state: TodayUiState, locked: Boolean): app.kalil.core.brand.EmptyBand? {
+    if (locked || state.meals.any { it.entries.isNotEmpty() }) return null
+    val c = app.kalil.ui.components.LocalBubbleClock.current
+    return app.kalil.core.brand.EmptyDay.of(
+        c.minuteOfDay,
+        c.dayStartHour,
+        c.closeDayMinute,
+        state.dayOffset,
+        hasState = state.dayState != null,
+    )
+}
+
+/**
+ * A-24: the empty page's actions are the existing doors — the now card's „צלם לאחר כך“ (Claude's photo where the
+ * D-71 capture is not wired), T406 "כמו אתמול" for BREAKFAST (one journaled COPY group), Add, and the close-day sheet.
+ */
+private fun emptyActions(
+    state: TodayUiState,
+    capture: (CaptureMethod, MealSlot?) -> Unit,
+    actions: TodayEntryActions,
+    onCloseDay: () -> Unit,
+): EmptyDayActions {
+    val now = state.meals.firstOrNull { it.state == app.kalil.core.today.SlotState.NOW }?.slot
+    val breakfast = state.meals.firstOrNull { it.slot == MealSlot.BREAKFAST }
+    return EmptyDayActions(
+        onSnap = {
+            actions.onSnapNow?.invoke(now ?: MealSlot.OTHER) ?: capture(CaptureMethod.CLAUDE, now)
+        },
+        onLikeYesterday = { actions.onSameAsYesterday(MealSlot.BREAKFAST) }
+            .takeIf { state.dayOffset == 0 && breakfast?.yesterdayIds.orEmpty().isNotEmpty() },
+        onAdd = { capture(CaptureMethod.FAVORITE, now) },
+        onRough = onCloseDay,
     )
 }
 

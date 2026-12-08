@@ -194,6 +194,15 @@ object ChartSeries {
         )
     }
 
+    /**
+     * 014 FR-V41 (T680): the chart's first week — fewer than 7 days from the first point with data to the last point.
+     * The chart shows the days that exist and the readout says „אחרי שבוע אראה ממוצע“ instead of an average.
+     */
+    fun firstWeek(points: List<ChartPoint>): Boolean {
+        val first = points.firstOrNull { it.value != null || it.loggedDays > 0 } ?: return true
+        return ChronoUnit.DAYS.between(first.start, points.last().end) + 1 < WEEK
+    }
+
     /** FR-G07's tiles: averages count LOGGED and FASTED points only (today, PARTIAL and PENDING never). */
     fun summary(points: List<ChartPoint>, ok: (value: Double, target: Double?) -> Boolean): ChartSummary {
         val counted = points.filter { it.counted && it.value != null }

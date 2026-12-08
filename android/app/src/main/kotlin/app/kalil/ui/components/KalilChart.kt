@@ -837,7 +837,10 @@ fun readoutText(
     if (topic == ChartTopic.WEIGHT) return weightReadout(range, points, p, unit)
     if (p == null) {
         val s = ChartSeries.summary(points, okRule(topic))
-        if (s.average == null) return Readout(stringResource(R.string.readout_first_week), null, null, null)
+        // 014 T680 (FR-V41): the first week shows the days that exist, and no average until a week of data.
+        if (s.average == null || ChartSeries.firstWeek(points)) {
+            return Readout(stringResource(R.string.readout_first_week), null, null, null)
+        }
         val dates = ltr("${shortDate(points.first().start)}–${shortDate(points.last().end)}")
         return Readout(
             stringResource(R.string.readout_avg, stringResource(rangeTextRes(range))),

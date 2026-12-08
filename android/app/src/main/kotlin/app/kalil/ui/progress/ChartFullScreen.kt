@@ -285,7 +285,8 @@ private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>) {
             else -> R.string.full_ok_steps
         }
         listOf(
-            stringResource(R.string.full_avg) to v(s.average),
+            // T680 (FR-V41): no average in the first week — the readout says „אחרי שבוע אראה ממוצע“.
+            stringResource(R.string.full_avg) to v(s.average.takeUnless { ChartSeries.firstWeek(points) }),
             stringResource(R.string.full_min) to v(s.min),
             stringResource(R.string.full_max) to v(s.max),
             stringResource(ok) to stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted),

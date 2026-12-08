@@ -2443,4 +2443,14 @@
     <string name="backup_row_never">עוד לא היה גיבוי</string>
     <!-- 014 T679 (FR-V32, ux §11): כפתור סגירת היום ורגע הסגירה -->
     <string name="close_done">היום נסגר ✓</string>
+    <!-- 014 T680 (FR-V41, ux §12): יום אוכל ריק, לפי שעות היום -->
+    <string name="empty_morning">יום חדש, דף נקי</string>
+    <string name="empty_morning_sub">מה אכלת בבוקר? אפשר לצלם, לחפש, או לחזור על אתמול.</string>
+    <string name="empty_noon">מה אכלת היום?</string>
+    <string name="empty_noon_sub">צילום אחד מספיק. את השאר נשלים אחר כך.</string>
+    <string name="empty_evening">עוד לא רשמת היום. אפשר בקירוב</string>
+    <string name="empty_evening_sub">הערכה גסה עדיפה על יום ריק.</string>
+    <string name="empty_rough">הערכה גסה</string>
+    <string name="empty_snap">צלם ארוחה</string>
+    <string name="empty_like_yesterday">כמו אתמול בבוקר</string>
 </resources>

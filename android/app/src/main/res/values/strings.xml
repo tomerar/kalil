@@ -2389,4 +2389,14 @@
     <string name="backup_row_never">No backup yet</string>
     <!-- 014 T679 (FR-V32, ux §11): the close-day button and its closed moment -->
     <string name="close_done">Day closed ✓</string>
+    <!-- 014 T680 (FR-V41, ux §12): an empty Food day, by the time band -->
+    <string name="empty_morning">A new day, a clean page</string>
+    <string name="empty_morning_sub">What did you have this morning? Snap, search, or repeat yesterday.</string>
+    <string name="empty_noon">What did you eat today?</string>
+    <string name="empty_noon_sub">One photo is enough. The rest can wait.</string>
+    <string name="empty_evening">Nothing logged yet today. Rough is fine</string>
+    <string name="empty_evening_sub">A rough guess beats an empty day.</string>
+    <string name="empty_rough">Rough guess</string>
+    <string name="empty_snap">Snap a meal</string>
+    <string name="empty_like_yesterday">Like yesterday morning</string>
 </resources>

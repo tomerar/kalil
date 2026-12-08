@@ -413,4 +413,31 @@ class ChartSeriesTest {
         }
         assertThat(y.sumOf { it.loggedDays }).isEqualTo(counted)
     }
+
+    // ---- the first week (T680, FR-V41) -------------------------------------------------------------------------
+
+    @Test
+    fun `FR-V41 the first week - the days that exist, no average until a week of data`() {
+        val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
+        val d = { n: Long -> today.minusDays(n) }
+        val nothing = ChartSeries.series(emptyMap(), today, ChartRange.WEEK)
+        assertThat(ChartSeries.firstWeek(nothing)).isTrue()
+        val day1 = ChartSeries.series(mapOf(today to cal(totals(today, kcal = 400))), today, ChartRange.MONTH)
+        assertThat(ChartSeries.firstWeek(day1)).isTrue()
+        val six = mapOf(d(5) to cal(totals(d(5))), d(1) to cal(totals(d(1))))
+        assertThat(ChartSeries.firstWeek(ChartSeries.series(six, today, ChartRange.MONTH))).isTrue()
+        val seven = mapOf(d(6) to cal(totals(d(6))), d(1) to cal(totals(d(1))))
+        assertThat(ChartSeries.firstWeek(ChartSeries.series(seven, today, ChartRange.WEEK))).isFalse()
+        assertThat(ChartSeries.firstWeek(ChartSeries.series(seven, today, ChartRange.MONTH))).isFalse()
+    }
+
+    @Test
+    fun `FR-V41 a fasted first day counts as a day that exists - and an empty gap does not`() {
+        val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
+        val d = { n: Long -> today.minusDays(n) }
+        val fasted = mapOf(d(9) to cal(totals(d(9), kcal = 0, entries = 0, state = DayStateKind.FASTED)))
+        assertThat(ChartSeries.firstWeek(ChartSeries.series(fasted, today, ChartRange.MONTH))).isFalse()
+        assertThat(ChartSeries.firstWeek(ChartSeries.series(ChartFixtures.days60(today), today, ChartRange.YEAR)))
+            .isFalse()
+    }
 }
