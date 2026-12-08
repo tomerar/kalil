@@ -349,7 +349,8 @@
  {
   "release": "1.9.4",
   "task": "T686",
-  "status": "todo"
+  "status": "done",
+  "evidence": "whats_new 1.9.4 three lines + walk offer (whats_new_seen, no new key); T692WalkTest T686 x3, FT2-07/F46_U1 updated on purpose"
  },
  {
   "release": "1.9.4",

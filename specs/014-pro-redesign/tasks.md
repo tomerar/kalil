@@ -206,7 +206,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - Infinite transitions pause off-screen.
   - Today renders in < 300 ms; log → UI in < 100 ms.
   - The APK delta is noted.
-- [ ] **T686 What's new:** `whats_new_version` → 1.9.4 and three `whats_new_items` lines (copy.md §What's new: the new look, charts you can open, the save moment), shown by the existing `ui/settings/WhatsNew.kt` with the `:core` `WhatsNew.shouldShow` rule unchanged. Plus the walk offer („להראות לך איפה הכל?“) as its action (T692).
+- [x] **T686 What's new:** `whats_new_version` → 1.9.4 and three `whats_new_items` lines (copy.md §What's new: the new look, charts you can open, the save moment), shown by the existing `ui/settings/WhatsNew.kt` with the `:core` `WhatsNew.shouldShow` rule unchanged. Plus the walk offer („להראות לך איפה הכל?“) as its action (T692).
 
 - [ ] **T692 „הראה לי“ walk** (Amendments A-2, A-11) (FR-V51, D12-01; plan §5.1; after T686).
   - `WhatMovedCard`'s „הראה לי“ starts a three-step `WalkOverlay` on Today: the hero's „+ הוסף“, the „אוכל“ nav item, a demo change bar.
