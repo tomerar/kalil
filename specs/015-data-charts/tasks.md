@@ -56,7 +56,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
 - [x] **T703 The grow: measure first** (FR-D07, A-23, plan §2.4)
   - From the T700 grow baseline: under 5 % janky → keep the 1.9.4 grow; else the clip reveal (logged). Either way a `buildModel` counter test: no per-frame rebuild on scrub, selection or pan.
   - T669 reduce motion, BUG-162 and the stagger stay green.
-- [ ] **T704 `WeightPace`** (FR-D20, D23, plan §4.1)
+- [x] **T704 `WeightPace`** (FR-D20, D23, plan §4.1)
   - Test-first: thin data; 6 weigh-ins in 14 days; gaps; a flat tail after 1.9.5 #7; the slope sign; percent; `tooFast` with both windows.
   - Assert `WINDOW_DAYS == AdaptiveTdee.WINDOW_DAYS`.
 - [ ] **T705 `GoalDate`** (FR-D22, plan §4.2)

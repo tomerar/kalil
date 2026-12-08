@@ -4017,3 +4017,10 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
 - **T703** (next commit after 731d0667): no baseline (question #9) → the 1.9.4 grow stays (A-23). `modelBuilds`
   counter + `T669KalilChartTest` "T703 FR-D07 a tap, a scrub and clearing the selection build no new model" (the pan
   case joins in T707); T669 reduce motion, BUG-162 and the stagger green (22/22).
+- **T704** (see the commit after 0c7bf10e): `core/trend/WeightPace.kt` — `Pace.Known(kgPerWeek, percentPerWeek,
+  trendNow, lastWeighIn)` / `Pace.NotEnough(weighInsNeeded, daysNeeded)`; OLS of the trend over the 21 days ending on
+  a day, fitted to the last real weigh-in (A-1); `tooFast` = both windows (ending today and 7 days ago) losing > 1 %
+  a week (A-52, reuses `TargetCalculator.MAX_WEEKLY_LOSS_FRACTION`). Red → green: `WeightPaceTest` (13). A-16: rows
+  `WeightPace.MIN_WEIGH_INS` / `MIN_SPREAD_DAYS` in `docs/nutrition-method.md` + `MethodConstantsTest`; §3 says how the
+  pace is made (P18). Test data note: daily data faster than ~1.3 kg a week sits > 2 kg from the lagging trend
+  (outliers), so the fast cases build trend points directly.

@@ -54,7 +54,12 @@ Daily weight jumps with water, salt and the scale.
 - **The road to the goal (since 1.9.4):** in weight-loss mode the Weight area shows how much of the way is done:
   (start − trend) ÷ (start − goal), between 0 and 100 %, rounded down to a whole percent (it never shows 100 % before
   the goal). The start is the first confirmed weigh-in on record (an unconfirmed outlier is never the start). In
-  maintenance it shows no percentage. No date, no forecast and no pace claim.
+  maintenance it shows no percentage.
+- **The pace (since 1.9.6):** the slope of the trend over the last 21 days (an ordinary least-squares line through
+  the daily trend, up to the last real weigh-in), in kg a week and as a percent of the trend. It shows only from 6
+  real weigh-ins (not set aside, not filled in) at least 14 days apart; until then Kalil says how many more are
+  needed. When the loss is faster than 1 % of the body weight a week in both the last 21 days and the 21 days before
+  last week, a calm line says you may eat a little more. Nothing changes by itself.
 
 ## 4. Protein
 - **The starting rule:** 1.6 g per kg of *goal* weight, rounded to 5 g, set once when the profile is made.
@@ -116,6 +121,8 @@ Daily weight jumps with water, salt and the scale.
 | early weeks from (plan day 0 on or after) | 2026-12-07 | `AdaptiveTdee.EARLY_WEEKS_FROM` (new in 1.9.3) |
 | trend alpha | 0.1 | `WeightTrend.ALPHA` |
 | trend outlier kg | 2.0 | `WeightTrend.OUTLIER_KG` |
+| pace: min real weigh-ins in 21 days | 6 | `WeightPace.MIN_WEIGH_INS` (new in 1.9.6) |
+| pace: min days between first and last | 14 | `WeightPace.MIN_SPREAD_DAYS` (new in 1.9.6) |
 | brisk steps per minute | 100 | `WalkMinutes.BRISK_STEPS` |
 | walk suggestion max minutes | 90 | `WalkMinutes.MAX_SUGGESTION_MIN` (new in 1.9.4) |
 | chart: near the calorie target (share) | 0.1 | `ChartSeries.NEAR_TARGET` (new in 1.9.4) |

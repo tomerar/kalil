@@ -1,6 +1,7 @@
 package app.kalil.core.target
 
 import app.kalil.core.habits.WalkMinutes
+import app.kalil.core.trend.WeightPace
 import app.kalil.core.trend.WeightTrend
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -53,6 +54,8 @@ class MethodConstantsTest {
         "SafetyCheck.KIDNEY_PROTEIN_G_PER_KG" to SafetyCheck.KIDNEY_PROTEIN_G_PER_KG,
         "SafetyCheck.BF_MAX_PACE" to SafetyCheck.BF_MAX_PACE,
         "SafetyCheck.BF_MIN_FLOOR" to SafetyCheck.BF_MIN_FLOOR,
+        "WeightPace.MIN_WEIGH_INS" to WeightPace.MIN_WEIGH_INS,
+        "WeightPace.MIN_SPREAD_DAYS" to WeightPace.MIN_SPREAD_DAYS,
     ) + ActivityLevel.entries.associate { "ActivityLevel.${it.name}" to it.factor }
 
     /** Date constants (D13-02): the value cell is an ISO date. */
