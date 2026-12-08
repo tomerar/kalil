@@ -180,7 +180,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The three time bands with the LARGE 160 bubble; on Food it replaces the MEDIUM `empty_bubble` and the header bubble is dropped while it shows.
   - „כמו אתמול בבוקר“ only when it applies.
   - The charts' first week.
-- [ ] **T681 Claude screen** (FR-V42; ux-flows §13).
+- [x] **T681 Claude screen** (FR-V42; ux-flows §13).
   - The chips; cards keep their actions, quick replies and feedback.
   - Data chips from `cardJson` only.
   - The typing state and the stale line.
