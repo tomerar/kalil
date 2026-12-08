@@ -70,7 +70,7 @@ class T662FoundationsTest {
         val files = root.walkTopDown().filter { it.extension == "kt" }
         val found = files.flatMap { f ->
             small.findAll(f.readText()).filter { it.groupValues[1].toDouble() < 12 }
-                .map { "${f.relativeTo(root).path}: ${it.value}" }
+                .map { "${f.relativeTo(root).invariantSeparatorsPath}: ${it.value}" }
         }.toList()
         assertWithMessage("12 sp is the floor (FR-V02)").that(found).isEmpty()
     }

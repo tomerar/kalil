@@ -36,7 +36,7 @@ class I06OutsideSourceRuleTest {
         ).forEach { assertSource(it, "NOTIFICATION") }
         // Every BroadcastReceiver that can write is one of the above (AlarmTriggers only re-arms and posts).
         val receivers = main.walkTopDown().filter { it.extension == "kt" && "BroadcastReceiver()" in it.readText() }
-            .map { it.relativeTo(main).path }.toSet()
+            .map { it.relativeTo(main).invariantSeparatorsPath }.toSet()
         assertWithMessage("receivers").that(receivers).containsExactly(
             "notify/AlarmTriggers.kt",
             "notify/ReminderActionReceiver.kt",

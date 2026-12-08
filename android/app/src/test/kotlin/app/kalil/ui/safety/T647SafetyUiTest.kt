@@ -280,10 +280,10 @@ class T647SafetyUiTest {
         }
         // Nothing that leaves the phone or outlives the screen reads the check.
         val elsewhere = root.walkTopDown().filter { it.extension == "kt" }
-            .filterNot { it.path.contains("/ui/safety/") || it.name == "SafetyApplier.kt" }
+            .filterNot { it.invariantSeparatorsPath.contains("/ui/safety/") || it.name == "SafetyApplier.kt" }
             .filter { f ->
                 listOf("backup", "sync", "coach", "diagnostics", "widget", "data", "claude", "notify")
-                    .any { f.path.contains("/kalil/$it/") }
+                    .any { f.invariantSeparatorsPath.contains("/kalil/$it/") }
             }
             .toList()
         assertThat(elsewhere.size).isAtLeast(20)

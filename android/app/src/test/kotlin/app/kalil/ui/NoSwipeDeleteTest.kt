@@ -11,7 +11,7 @@ import java.io.File
  */
 class NoSwipeDeleteTest {
     private val root = File("src/main/kotlin/app/kalil/ui")
-    private val sources = root.walkTopDown().filter { it.extension == "kt" }.associateBy { it.relativeTo(root).path }
+    private val sources = root.walkTopDown().filter { it.extension == "kt" }.associateBy { it.relativeTo(root).invariantSeparatorsPath }
 
     private val swipe =
         Regex("""\bSwipeToDismissBox\b|rememberSwipeToDismissBoxState|\.swipeable\(|anchoredDraggable""")

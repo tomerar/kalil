@@ -18,7 +18,7 @@ class Q07OfflineRuleTest {
     fun `Q07 only the barcode lookup and the sync reach the network - each has its offline case`() {
         val net = Regex("""okhttp3|java\.net\.(URL|HttpURLConnection|Socket)|HttpsURLConnection|ktor|retrofit""")
         val users = main.walkTopDown().filter { it.extension == "kt" && net.containsMatchIn(it.readText()) }
-            .map { it.relativeTo(main).path }.toSet()
+            .map { it.relativeTo(main).invariantSeparatorsPath }.toSet()
         assertWithMessage("network users").that(users).containsExactly(
             "di/NetworkModule.kt",
             "food/barcode/OpenFoodFacts.kt",

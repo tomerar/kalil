@@ -39,7 +39,7 @@ import java.io.File
 /** T547 (FR-E20, FR-E21, FR-E24, A-7, A-8): „צלם לאחר כך“ on Today. TestDb: Sat 2026-11-07 13:00 (lunch NOW). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "w411dp-h891dp-xxhdpi", shadows = [app.kalil.WindowsNativeBitmapFactory::class]) // BUG-201
 class F42SnapNowTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
