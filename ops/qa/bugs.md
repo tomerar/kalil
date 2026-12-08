@@ -67,11 +67,11 @@ Flow: F78 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: „הראה לי“ → rotate.
 Expected: The walk continues.        Actual: The walk ends silently (acceptance #17, H-6).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-190 A Water full-view row pushed another Water screen — S4 — status: open
+### BUG-190 A Water full-view row pushed another Water screen — S4 — status: verified
 Flow: F82 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Water › ⤢ › a row → Back.
 Expected: Back returns to the full view.        Actual: Another Water screen on the stack (acceptance #16, H-5).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: a Water full-view row pops back to the Water area under it (`openWaterFromFull`: `popBackStack<WaterDest>(inclusive = false)`, else navigate as before), the `editInFood` pattern; the row's day is already the shown day (BUG-169). Evidence: BUG190WaterFullRowTest › BUG-190 a Water full-view row returns to the one Water area red (3 Water screens) → green; goldens none.
 ### BUG-189 A bucket's „N מתוך M“ counted today in M but never in N — S4 — status: verified
 Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: The current week's bucket.

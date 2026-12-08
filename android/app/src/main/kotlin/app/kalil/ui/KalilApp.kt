@@ -825,7 +825,7 @@ fun KalilApp(
                         val actions = app.kalil.ui.progress.ChartFullActions(
                             onBack = { navController.popBackStack() },
                             onOpenFood = { navController.openFood() },
-                            onOpenWater = { navController.navigate(app.kalil.ui.navigation.WaterDest) },
+                            onOpenWater = { navController.openWaterFromFull() },
                             onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
                         )
                         // 014 T672 (A-15): the ring → target shared element lands on „איך נקבע היעד“.
@@ -1091,6 +1091,11 @@ private fun NavHostController.openFood() = navigate(app.kalil.ui.navigation.Food
     popUpToToday(save = true)
     launchSingleTop = true
     restoreState = true
+}
+
+/** BUG-190: a Water full-view row goes back to the Water area under it, never a second Water screen. */
+private fun NavHostController.openWaterFromFull() {
+    if (!popBackStack<app.kalil.ui.navigation.WaterDest>(inclusive = false)) navigate(app.kalil.ui.navigation.WaterDest)
 }
 
 /** 011 FR-H22 / T611: a meal is edited in Food's sheet — Review „הזן ידנית“, Claude „פתח“, a „שינויים“ row. */
