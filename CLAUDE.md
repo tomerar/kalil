@@ -245,6 +245,9 @@ Android project lives in `android/`.
   exist, qa-flows in the `qa_coverage.py` format. New FR-V51 / T692 („הראה לי“ walk, writes nothing; D12-01). Owner
   confirmed #6 header bubble on Food/Weight/Progress, #7 Today header controls, #8 the walk offered from What's new.
   Ready to build: `ops/redesign-prompt.md`.
+- 2026-12-08: Owner: 1.9.4 gets an acceptance gate before the public release (`ops/acceptance-1.9.4.md`): the architect's
+  independent check (tests real, data safety, SC → tests, `:core` run, risk spots, look), the owner's 15-minute phone
+  check, then 2–3 days on the beta; only then Actions › release.
 - 2026-12-08: 014 pro redesign → v1.9.4 (T660–T692, P17, D-103…D-110, Amendments A-1…A-37; owner answers R-02 today on
   the right, „+“ tap = the full sheet, a bubble on every header, the walk from What's new): one colour per area (data
   colours the same in every theme, never the only cue; darker text tones, `colors.xml`), floating nav + the „+“ FAB on
