@@ -42,11 +42,11 @@ Flow: F64 (shape: interruption — dark mode / font change)  ·  Build: 1.9.4 (a
 Steps: A change → switch dark mode.
 Expected: The same specific label.        Actual: The generic „בוצע שינוי“ (acceptance #22).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-195 The change bar said „1500 מ״ל“ while the pill said „+1,500“ — S4 — status: open
+### BUG-195 The change bar said „1500 מ״ל“ while the pill said „+1,500“ — S4 — status: verified
 Flow: F82 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Water pill „+1,500“.
 Expected: The same grouped number.        Actual: „1500 מ״ל“ (acceptance #21).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `ChangeSentence.amount` writes a drink's ml with the locale's integer grouping (ICU `NumberFormat.getIntegerInstance`, as `formatNumber` on the pill), still bidi-isolated; the bar and „שינויים“ share it. Evidence: ChangeSentenceTest › BUG-195 en / he - a water amount is grouped as on the pill red → green; goldens none.
 ### BUG-194 T666 called assertNoSpatialFrames with an empty action — S4 — status: open
 Flow: SC-V3 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: T666's test.

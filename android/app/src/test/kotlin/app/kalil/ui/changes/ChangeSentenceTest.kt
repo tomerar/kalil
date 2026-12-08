@@ -218,4 +218,18 @@ class ChangeSentenceTest {
         )
         assertThat(on(copy)).isEqualTo("הועתקו 2 פריטים להיום · לארוחת צהריים")
     }
+
+    /** BUG-195 (acceptance #21): the bar writes a drink's amount as the water pill does — „+1,500“ → „1,500 ml“. */
+    @Test
+    fun `BUG-195 en - a water amount is grouped as on the pill`() {
+        assertThat(plain(ChangeSummary(area = Area.WATER, kind = Kind.ADD, names = listOf("water"), ml = 1500)))
+            .isEqualTo("Added: Water · 1,500 ml")
+    }
+
+    @Test
+    @Config(qualifiers = "iw")
+    fun `BUG-195 he - a water amount is grouped as on the pill`() {
+        assertThat(plain(ChangeSummary(area = Area.WATER, kind = Kind.ADD, names = listOf("water"), ml = 1500)))
+            .isEqualTo("נוסף: מים · 1,500 מ״ל")
+    }
 }

@@ -213,7 +213,11 @@ object ChangeSentence {
 
     private fun amount(res: Resources, s: ChangeSummary): String = when {
         s.kcal != null -> kcal(res, s.kcal!!)
-        s.ml != null -> isolate("${s.ml} ${res.getString(R.string.unit_ml)}")
+        // BUG-195: grouped as the water pill writes it (formatNumber) — „1,500“, not „1500“.
+        s.ml != null -> isolate(
+            "${android.icu.text.NumberFormat.getIntegerInstance(res.configuration.locales[0]).format(s.ml)} " +
+                res.getString(R.string.unit_ml),
+        )
         s.kg != null -> isolate("${String.format(Locale.ROOT, "%.1f", s.kg)} ${res.getString(R.string.unit_kg)}")
         s.minutes != null -> isolate(res.getString(R.string.movement_minutes, s.minutes))
         else -> ""
