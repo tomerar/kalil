@@ -2194,3 +2194,10 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    (one tap still restores something; Replace keeps a pre-restore safety copy). (b) Add a label „גיבוי של אפליקציה
    אחרת“ under the button in that case. (c) No one-tap restore from another app's file; only Settings › Restore. —
    status: assumed (a), to confirm.
+2. **BUG-183: a meal reminder tapped on a later day.** „כמו אתמול“ / the favorite on a reminder posted for an earlier
+   logical day now writes nothing and takes the reminder away. (a) As built (never logs onto a day other than the
+   reminder's). (b) Log it on the reminder's own day instead. — status: assumed (a), to confirm.
+3. **BUG-182: the close-day tap needs Kalil's token.** The question's tap now carries Kalil's internal token; a question
+   already in the shade from before 1.9.5 has none, so its tap opens Kalil without the sheet (once; the next evening's
+   question has it). (a) As built. (b) Also trust a token-less tap when its day is a real date. — status: assumed (a),
+   to confirm.
