@@ -92,6 +92,7 @@ class T669KalilChartTest {
         rtl: Boolean = false,
         reduce: Boolean = true,
         scroll: androidx.compose.foundation.ScrollState? = null,
+        firstWeek: Boolean = false,
     ) {
         compose.setContent {
             CompositionLocalProvider(
@@ -112,6 +113,7 @@ class T669KalilChartTest {
                             } else {
                                 1950.0
                             },
+                            firstWeek,
                             { range = it },
                         )
                     }

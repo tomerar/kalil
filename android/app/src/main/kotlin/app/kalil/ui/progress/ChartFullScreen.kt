@@ -150,6 +150,7 @@ fun ChartFullScreen(
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val points = remember(topic, range, data, weight) { fullPoints(topic, range, data, weight) }
     val goal = fullGoal(topic, points, data, weight)
+    val firstWeek = fullFirstWeek(topic, data)
     val list = rememberLazyListState()
     var scrolled by rememberSaveable { mutableStateOf(false) }
     val target = section == app.kalil.ui.navigation.ChartFullDest.TARGET && topic == ChartTopic.CALORIES
@@ -185,9 +186,17 @@ fun ChartFullScreen(
             modifier = Modifier.fillMaxSize().testTag(FULL_TAG),
         ) {
             item(key = "chart") {
-                KalilChart(topic, range, points, goal, onRangeChange = { range = it }, plotHeight = FULL_PLOT)
+                KalilChart(
+                    topic,
+                    range,
+                    points,
+                    goal,
+                    firstWeek = firstWeek,
+                    onRangeChange = { range = it },
+                    plotHeight = FULL_PLOT,
+                )
             }
-            item(key = "tiles") { SummaryTiles(topic, points) }
+            item(key = "tiles") { SummaryTiles(topic, points, firstWeek) }
             if (topic == ChartTopic.CALORIES) {
                 item(key = "split") { SplitCard(macroSplit(points, data)) }
                 howTarget(weight, actions.onHowCalculated)
@@ -214,6 +223,10 @@ internal fun fullPoints(
         data.today == null -> emptyList()
         else -> ChartSeries.series(data.days, data.today, range)
     }
+
+/** FR-V41 (BUG-176): the first week from his stored days, not the range; weight has its own readout. */
+internal fun fullFirstWeek(topic: ChartTopic, data: ChartFullData): Boolean =
+    topic != ChartTopic.WEIGHT && (data.today == null || ChartSeries.firstWeek(data.days, data.today))
 
 internal fun fullGoal(
     topic: ChartTopic,
@@ -257,7 +270,7 @@ private fun rowTap(
 }
 
 @Composable
-private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>) {
+private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
 
@@ -282,7 +295,7 @@ private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>) {
         }
         listOf(
             // T680 (FR-V41): no average in the first week — the readout says „אחרי שבוע אראה ממוצע“.
-            stringResource(R.string.full_avg) to v(s.average.takeUnless { ChartSeries.firstWeek(points) }),
+            stringResource(R.string.full_avg) to v(s.average.takeUnless { firstWeek }),
             stringResource(R.string.full_min) to v(s.min),
             stringResource(R.string.full_max) to v(s.max),
             stringResource(ok) to stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted),

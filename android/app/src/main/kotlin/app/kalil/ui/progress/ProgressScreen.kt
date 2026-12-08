@@ -324,6 +324,7 @@ private fun TopicChartCard(
                 range = range,
                 points = points,
                 goal = fullGoal(topic, points, data ?: ChartFullData(), state),
+                firstWeek = fullFirstWeek(topic, data ?: ChartFullData()),
                 onRangeChange = onRange,
                 onOpenFull = onOpenFull(),
             )
@@ -481,6 +482,7 @@ private fun WeightChartContent(
         range = range,
         points = points,
         goal = full.goalKg?.takeIf { goalNear(it, shown) },
+        firstWeek = false, // weight has its own readout (FR-G04)
         onRangeChange = { range = it },
         onOpenFull = onOpenChart?.let { open ->
             { open(app.kalil.ui.navigation.ChartFullDest(app.kalil.core.chart.ChartTopic.WEIGHT.name, range.name)) }

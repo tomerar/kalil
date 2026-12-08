@@ -89,7 +89,7 @@ class O2WeightChartTest {
         var range by mutableStateOf(ChartRange.WEEK)
         compose.setContent {
             CompositionLocalProvider(LocalReduceMotion provides true) {
-                KalilTheme { KalilChart(ChartTopic.WEIGHT, range, state.weightPoints(range), null, { range = it }) }
+                KalilTheme { KalilChart(ChartTopic.WEIGHT, range, state.weightPoints(range), null, false, { range = it }) }
             }
         }
         compose.waitForIdle()

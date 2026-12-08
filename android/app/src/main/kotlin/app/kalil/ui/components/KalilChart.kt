@@ -169,6 +169,8 @@ fun KalilChart(
     range: ChartRange,
     points: List<ChartPoint>,
     goal: Double?,
+    /** FR-V41: [ChartSeries.firstWeek] over his stored history (BUG-176) — never decided from [points]. */
+    firstWeek: Boolean,
     onRangeChange: (ChartRange) -> Unit,
     modifier: Modifier = Modifier,
     plotHeight: Dp = PLOT_HEIGHT,
@@ -188,7 +190,7 @@ fun KalilChart(
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            ChartReadout(topic, range, points, goal, selected, Modifier.weight(1f))
+            ChartReadout(topic, range, points, goal, selected, firstWeek, Modifier.weight(1f))
             if (onOpenFull != null) {
                 FilledTonalIconButton(onClick = onOpenFull, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.OpenInFull, contentDescription = stringResource(R.string.chart_full_open))
@@ -202,7 +204,7 @@ fun KalilChart(
             val last = points.lastIndex
             val older = { select(((selected ?: (last + 1)) - 1).coerceAtLeast(0)) }
             val newer = { select(((selected ?: -1) + 1).coerceAtMost(last)) }
-            val summary = readoutText(topic, range, points, goal, null)
+            val summary = readoutText(topic, range, points, goal, null, firstWeek)
             val day = selected?.let { readoutText(topic, range, points, goal, it) }
             val locale = LocalConfiguration.current.locales[0]
             val a11y = stringResource(
@@ -817,9 +819,10 @@ private fun ChartReadout(
     points: List<ChartPoint>,
     goal: Double?,
     selected: Int?,
+    firstWeek: Boolean,
     modifier: Modifier,
 ) {
-    val text = readoutText(topic, range, points, goal, selected)
+    val text = readoutText(topic, range, points, goal, selected, firstWeek)
     val reduced = rememberReduceMotion()
     val shown = remember { Animatable(text.number?.toFloat() ?: 0f) }
     LaunchedEffect(text.number) {
@@ -862,6 +865,8 @@ fun readoutText(
     points: List<ChartPoint>,
     goal: Double?,
     selected: Int?,
+    /** Read only for the range summary ([selected] = null): [ChartSeries.firstWeek] over his history. */
+    firstWeek: Boolean = false,
 ): Readout {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
@@ -871,7 +876,7 @@ fun readoutText(
     if (p == null) {
         val s = ChartSeries.summary(points, okRule(topic))
         // 014 T680 (FR-V41): the first week shows the days that exist, and no average until a week of data.
-        if (s.average == null || ChartSeries.firstWeek(points)) {
+        if (s.average == null || firstWeek) {
             return Readout(stringResource(R.string.readout_first_week), null, null, null)
         }
         val dates = ltr("${shortDate(points.first().start)}–${shortDate(points.last().end)}")

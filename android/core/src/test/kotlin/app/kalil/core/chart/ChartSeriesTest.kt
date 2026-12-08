@@ -460,17 +460,15 @@ class ChartSeriesTest {
 
     @Test
     fun `FR-V41 the first week - the days that exist, no average until a week of data`() {
+        // on purpose (BUG-176): firstWeek reads his stored days, not a range's points — same cases, same answers.
         val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
         val d = { n: Long -> today.minusDays(n) }
-        val nothing = ChartSeries.series(emptyMap(), today, ChartRange.WEEK)
-        assertThat(ChartSeries.firstWeek(nothing)).isTrue()
-        val day1 = ChartSeries.series(mapOf(today to cal(totals(today, kcal = 400))), today, ChartRange.MONTH)
-        assertThat(ChartSeries.firstWeek(day1)).isTrue()
+        assertThat(ChartSeries.firstWeek(emptyMap(), today)).isTrue()
+        assertThat(ChartSeries.firstWeek(mapOf(today to cal(totals(today, kcal = 400))), today)).isTrue()
         val six = mapOf(d(5) to cal(totals(d(5))), d(1) to cal(totals(d(1))))
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(six, today, ChartRange.MONTH))).isTrue()
+        assertThat(ChartSeries.firstWeek(six, today)).isTrue()
         val seven = mapOf(d(6) to cal(totals(d(6))), d(1) to cal(totals(d(1))))
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(seven, today, ChartRange.WEEK))).isFalse()
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(seven, today, ChartRange.MONTH))).isFalse()
+        assertThat(ChartSeries.firstWeek(seven, today)).isFalse()
     }
 
     @Test
@@ -478,8 +476,23 @@ class ChartSeriesTest {
         val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
         val d = { n: Long -> today.minusDays(n) }
         val fasted = mapOf(d(9) to cal(totals(d(9), kcal = 0, entries = 0, state = DayStateKind.FASTED)))
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(fasted, today, ChartRange.MONTH))).isFalse()
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(ChartFixtures.days60(today), today, ChartRange.YEAR)))
-            .isFalse()
+        assertThat(ChartSeries.firstWeek(fasted, today)).isFalse()
+        assertThat(ChartSeries.firstWeek(ChartFixtures.days60(today), today)).isFalse()
+    }
+
+    @Test
+    fun `BUG-176 a gap in the last week is not a first week - and 3 days of history on a year is`() {
+        val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
+        val d = { n: Long -> today.minusDays(n) }
+        // A month of history, nothing on today-6 (the week's first day) nor today-2: still an average.
+        val month = (1L..30L).filter { it != 6L && it != 2L }.associate { d(it) to cal(totals(d(it))) }
+        assertThat(ChartSeries.firstWeek(month, today)).isFalse()
+        assertThat(ChartSeries.summary(ChartSeries.series(month, today, ChartRange.WEEK), ChartSeries::okCalories).average)
+            .isNotNull()
+        // A 3-day-old install on the year range: no average yet.
+        val three = (0L..2L).associate { d(it) to cal(totals(d(it))) }
+        assertThat(ChartSeries.firstWeek(three, today)).isTrue()
+        // Days stored after today (planned) never start the history.
+        assertThat(ChartSeries.firstWeek(mapOf(today.plusDays(3) to cal(totals(today.plusDays(3)))), today)).isTrue()
     }
 }

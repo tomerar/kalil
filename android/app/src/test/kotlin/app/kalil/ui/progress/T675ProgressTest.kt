@@ -199,6 +199,17 @@ class T675ProgressTest {
     }
 
     @Test
+    fun `BUG-176 a month of history with the week's first day unlogged - the week shows its average`() {
+        val today = ProgressSamples.calories.today!!
+        val gap = ProgressSamples.calories.copy(
+            days = ProgressSamples.calories.days - today.minusDays(6) - today.minusDays(5),
+        )
+        show(topic = ChartTopic.CALORIES, data = gap)
+        compose.onNodeWithText("Daily average", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("After a week I'll show an average").assertDoesNotExist()
+    }
+
+    @Test
     fun `F81_B3 FR-V41 a bar topic with no days yet - the first-week line, no empty axes`() {
         show(topic = ChartTopic.PROTEIN, data = ChartFullData(loading = false, today = LocalDate.of(2026, 11, 7)))
         compose.onNodeWithText("After a week I'll show an average").assertIsDisplayed()

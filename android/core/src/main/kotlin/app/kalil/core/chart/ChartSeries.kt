@@ -205,12 +205,16 @@ object ChartSeries {
     }
 
     /**
-     * 014 FR-V41 (T680): the chart's first week — fewer than 7 days from the first point with data to the last point.
-     * The chart shows the days that exist and the readout says „אחרי שבוע אראה ממוצע“ instead of an average.
+     * 014 FR-V41 (T680): the chart's first week — fewer than 7 days from the first day with data in his stored
+     * history ([days], up to today) to today. The chart shows the days that exist and the readout says
+     * „אחרי שבוע אראה ממוצע“ instead of an average. BUG-176 (acceptance #2): decided from the history,
+     * never from the range on screen — a gap in the last week is not a first week, and 3 days of data on a year is.
      */
-    fun firstWeek(points: List<ChartPoint>): Boolean {
-        val first = points.firstOrNull { it.value != null || it.loggedDays > 0 } ?: return true
-        return ChronoUnit.DAYS.between(first.start, points.last().end) + 1 < WEEK
+    fun firstWeek(days: Map<LocalDate, DayInput>, today: LocalDate): Boolean {
+        val first = days.keys.filter { it <= today }.sorted().firstOrNull { day ->
+            dayPoint(day, days[day], today).let { it.value != null || it.loggedDays > 0 }
+        } ?: return true
+        return ChronoUnit.DAYS.between(first, today) + 1 < WEEK
     }
 
     /**
