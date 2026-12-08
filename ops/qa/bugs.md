@@ -2,6 +2,151 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-203 At 200 % in Hebrew the weight readout split a number from its unit — S4 — status: open
+Flow: F81 (shape: edge — 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Weight area at 200 %, he.
+Expected: Number and unit on one line.        Actual: „… • −1.6“ / „ק״ג ב-30 יום“ (questions #66).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-202 Rewritten tests without an „on purpose“ line in the commit body — S4 (process) — status: open
+Flow: — (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: T668/T675 rewrote ChartRangeTest and ProgressTabsTest.
+Expected: Every rewritten test says why in its commit.        Actual: No line (acceptance #28).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-201 50 :app tests failed on Windows (test harness) — S4 (test harness) — status: open
+Flow: — (process: the local gate)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: `:app:testDebugUnitTest` on the Windows PC.
+Expected: Green as on Linux.        Actual: Path separators, the FileProvider root, file locks, MigrationTest's DB name, bash, the host zone (acceptance #27).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-200 „היום“ touched „117“ in the O-2 golden — S4 — status: open
+Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Golden `chart_weight_o2_*`.
+Expected: A gap between the x label and the axis labels.        Actual: They touch (acceptance #26).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-199 The hero card's 244 dp minimum left empty space — S4 — status: open
+Flow: F77 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Today with two meals.
+Expected: The hero fits its content.        Actual: Empty space under the content (acceptance #25).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-198 The Today header used three rows — S4 — status: open
+Flow: F77 / ux (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Today, 100 % font.
+Expected: Two rows as in the mockup.        Actual: The gear alone on a third row (acceptance #24).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-197 Two first-run cards stacked after a restore — S4 — status: open
+Flow: F01 / F78 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Restore a backup → Today.
+Expected: One first-run card at a time.        Actual: Two stacked (acceptance #23).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-196 The change bar's label became „בוצע שינוי“ after a configuration change — S4 — status: open
+Flow: F64 (shape: interruption — dark mode / font change)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A change → switch dark mode.
+Expected: The same specific label.        Actual: The generic „בוצע שינוי“ (acceptance #22).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-195 The change bar said „1500 מ״ל“ while the pill said „+1,500“ — S4 — status: open
+Flow: F82 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Water pill „+1,500“.
+Expected: The same grouped number.        Actual: „1500 מ״ל“ (acceptance #21).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-194 T666 called assertNoSpatialFrames with an empty action — S4 — status: open
+Flow: SC-V3 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: T666's test.
+Expected: The assert runs over a real interaction.        Actual: It proves nothing (acceptance #20).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-193 SC-V8 tap counts asserted on some screen-map rows only — S4 — status: open
+Flow: SC-V8 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: `screen-map.md` rows.
+Expected: Every row's tap count asserted.        Actual: Some rows only (acceptance #19).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-192 A Health Connect weigh-in got the device's current zone, not its own — S4 — status: open
+Flow: F08 / F66 (shape: edge — travel)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A scale weigh-in recorded at +03:00, read at +02:00 near the day start.
+Expected: The day of the record's own zone.        Actual: The day of the current zone (acceptance #18, F4).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-191 Rotating the phone ended the walk — S4 — status: open
+Flow: F78 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: „הראה לי“ → rotate.
+Expected: The walk continues.        Actual: The walk ends silently (acceptance #17, H-6).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-190 A Water full-view row pushed another Water screen — S4 — status: open
+Flow: F82 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Water › ⤢ › a row → Back.
+Expected: Back returns to the full view.        Actual: Another Water screen on the stack (acceptance #16, H-5).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-189 A bucket's „N מתוך M“ counted today in M but never in N — S4 — status: open
+Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: The current week's bucket.
+Expected: M and N count the same days.        Actual: M includes today, N leaves it out (acceptance #15, H-2).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-188 „1 ימים“ in a bucket readout — S4 — status: open
+Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A bucket with one logged day.
+Expected: „יום אחד“ / "1 day".        Actual: „1 ימים“ — `readout_bucket` is not a plurals resource (acceptance #14, R5-2).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-187 SC-V6 had no test that each area shows its name; SC-V4 had no numbers — S3 — status: open
+Flow: SC-V4, SC-V6 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: The SC map in `ops/qa/report-1.9.4.md`.
+Expected: Each SC asserted, or a device item with numbers.        Actual: SC-V6 untested, SC-V4 unmeasured (acceptance #13).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-186 „ימים עם רישום“: newest on the left in Hebrew, pre-history zeros, labels broken at 200 % — S3 — status: open
+Flow: F81 / R-02 (shape: edge — RTL, 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Progress › „ימים עם רישום“, he, 200 %.
+Expected: Today on the right (as the chart above), only weeks since the first log, each label on one line.        Actual: Newest-left, 0 bars before the first log, „25/1 / 0“ (acceptance #12).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-185 The „הראה לי“ walk's first step: card under the status bar, anchor off screen, two cards — S3 — status: open
+Flow: F78 / FR-V51 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: What's new › „הראה לי“ on a long Today.
+Expected: Step 1 highlights the Food part on screen; one card, below the status bar.        Actual: Nothing highlighted, the card under the status bar, two „1 מתוך 3“ cards (acceptance #11).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-184 Progress' logged-days bars and the Steps area did not move at the day start — S3 — status: open
+Flow: F81 / BUG-167 class (shape: edge — the 04:00 crossing)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Keep Progress / Steps open across the day start.
+Expected: Both move to the new day.        Actual: They keep the old day until a DB change (acceptance #10, F3).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-183 A meal reminder left in the shade logged into the next day — S3 — status: open
+Flow: F10 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Meal reminder on day D, tapped after the 04:00 day start.
+Expected: Logs on D, or the reminder is gone.        Actual: Logs on the new day (acceptance #9, F2).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-182 A crafted close-day intent crashed Kalil — S3 — status: open
+Flow: F42 / FR-L52 (shape: bad — a foreign intent)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: `am start … -a app.kalil.CLOSE_DAY --es day x`.
+Expected: Ignored or today; no crash.        Actual: DateTimeParseException, FATAL (acceptance #8, F1; confirmed on the emulator).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-181 The weight chart was blank with „—“ when the last weigh-in was older than the range — S3 — status: open
+Flow: F81 / FR-G02 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Last weigh-in 10 days ago → Weight › week.
+Expected: The trend that is known (the last one) is shown.        Actual: An empty chart and „—“ (acceptance #7, H-4).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-180 Restoring a deleted Claude meal could count it twice — S3 — status: open
+Flow: F37 / R9, A-20 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Delete a Claude meal → share the same answer again → Recently deleted › restore.
+Expected: One live copy (the clash is caught).        Actual: Two live copies (acceptance #6, W-2).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-179 The tray's „בטל“ did nothing after a tray edit — S3 — status: open
+Flow: F84 / P9 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Add an item → edit it from the tray → „בטל“.
+Expected: The item is undone, or a message says why not.        Actual: Nothing happens, no message (acceptance #5, W-1).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-178 The recovery screen's one-tap restore could pick another app's backup — S3 — status: open
+Flow: F70 (shape: mixed — a shared folder)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A shared backup folder holds a newer `app.kalil.beta` file → recovery screen.
+Expected: This install's own newest file is preselected.        Actual: The other app's newer file (acceptance #4, BH-2).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-177 „התחל מחדש“ kept the GitHub link: the empty phone overwrote the snapshot — S3 — status: open
+Flow: F70 (shape: recovery)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A damaged database → „התחל מחדש“ → onboarding → the next due push.
+Expected: No push until he links the data repo again.        Actual: A near-empty `snapshot/latest.json` over the good one (acceptance #3, BH-1).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-176 „אחרי שבוע אראה ממוצע“ with a month of history — S2 — status: open
+Flow: F81 / FR-G02 (shape: edge — a gap in the last 7 days)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A month of history, 2.12 unlogged → Progress › Calories (or Steps, Protein) › week.
+Expected: The week's average.        Actual: The first-week line and „—“; the opposite on 3 months/year: a 3-day-old install gets an average (acceptance #2, H-1).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
+### BUG-175 The „+“ off Today/Food used the day Today/Food was showing, not today — S2 — status: open
+Flow: F77 / A-18 (shape: mixed — another day selected)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Today on 7.12 → Progress › „+“ › „בא לי לנשנש“.
+Expected: „נשארו“ = today's 1,370; snack ideas, the break-fast check, the D-94 ask and Fasting's lifted flag read today.        Actual: „נשארו 965 קק״ל היום“ (7.12's figure); the closed-today ask skipped when another day is shown (acceptance #1, H-3).
+Fix: see `ops/qa/fix-1.9.5-plan.md`.
 ### BUG-174 The weight chart could not be read with sparse weigh-ins and a 3 kg jump — S2 — status: verified
 Flow: F81 / FR-G02, FR-G04 (shape: edge — sparse weigh-ins, an unconfirmed jump)  ·  Build: 1.9.3 (owner screenshots 2026-12-08, acceptance O-2), checked on 1.9.4
 Steps: Weigh-ins 117.0 (8.11), 120.0 (5.12, from the scale — 3 kg off the trend, so waiting for his OK) and 117.5 (8.12 = today) → Weight / Progress chart, week and month.
