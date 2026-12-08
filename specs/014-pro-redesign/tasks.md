@@ -224,7 +224,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - `/egm:egm-drift-report` (docs vs code). Fix every accepted finding with a regression test.
   - `/ponytail-review`.
   - Update `docs/design-system.md` §R with any value that changed during the build.
-- [ ] **T689 Release 1.9.4** (kalil-checkpoint + kalil-release).
+- [x] **T689 Release 1.9.4** (kalil-checkpoint + kalil-release). *(2026-12-08: version, changelog, README, current state, gate and local beta 118 done; the PR/merge to `main`, the owner's Actions › release run and the questions round are pending — done by the coordinator.)*
   - Version bump, changelog, README status, merge to `main` after green.
   - The owner runs Actions › release (D-92).
   - Ask the open questions from `ops/questions.md` in one round.

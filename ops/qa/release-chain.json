@@ -374,6 +374,7 @@
  {
   "release": "1.9.4",
   "task": "T689",
-  "status": "todo"
+  "status": "done",
+  "evidence": "version 1.9.4, CHANGELOG/README/CLAUDE.md, SC-V7 proof (schemas/fixtures diff empty, FROZEN_V6 unchanged), gate green core 1121 app 2910, QA 1077/1077, beta 1.9.4-beta.118 sha256 a6aafbef…22e0acab smoke OK cert 3f247ba3…13d11684; PR/merge pending"
  }
 ]

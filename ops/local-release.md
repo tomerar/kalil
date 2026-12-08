@@ -67,7 +67,10 @@ fixed key 3F:24:7B…, smoke OK (20.3 MB); sha256 0f4332dc…2e950327; schema 6 
 **v1.9.3 (2026-12-07):** the Kalil bubble (013), beta 1.9.3 run **117**, `app.kalil.beta` 1.9.3-beta.117 (code 10903117),
 fixed key 3F:24:7B…, smoke OK (20.8 MB; 21,758,204 bytes, +522,008 vs 1.9.2-beta.116); sha256 a0dc6cf5…0442e082f8;
 schema 6 / backup format 4; a chat file only.
-**Next run number: 118.**
+**v1.9.4 (2026-12-08):** the pro redesign (014), beta 1.9.4 run **118**, `app.kalil.beta` 1.9.4-beta.118 (code 10904118),
+fixed key 3F:24:7B…, smoke OK (21.1 MB; 22,081,332 bytes, +323,128 vs 1.9.3-beta.117); sha256 a6aafbef…22e0acab;
+schema 6 / backup format 4; built on `014-pro-redesign` before the merge; a chat file only.
+**Next run number: 119.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

@@ -245,6 +245,19 @@ Android project lives in `android/`.
   exist, qa-flows in the `qa_coverage.py` format. New FR-V51 / T692 („הראה לי“ walk, writes nothing; D12-01). Owner
   confirmed #6 header bubble on Food/Weight/Progress, #7 Today header controls, #8 the walk offered from What's new.
   Ready to build: `ops/redesign-prompt.md`.
+- 2026-12-08: 014 pro redesign → v1.9.4 (T660–T692, P17, D-103…D-110, Amendments A-1…A-37; owner answers R-02 today on
+  the right, „+“ tap = the full sheet, a bubble on every header, the walk from What's new): one colour per area (data
+  colours the same in every theme, never the only cue; darker text tones, `colors.xml`), floating nav + the „+“ FAB on
+  all four tabs, `RingCluster` (calorie + protein ring only with a protein target, no carbs/fat, A-3), `AreaTile`/
+  `AreaHero`, `:core` `ChartSeries` (`ChartDayKind`, 008 A-4 FASTED rules) + one `KalilChart` on Vico (axis right, goal
+  line, scrub, a missing day = a dot) + `ChartFullDest` (tiles, macro split, table = plot), Progress topics Calories ·
+  Weight · Steps · Protein (opens on Weight), Food `MealTimeline`, Add as a sheet, the save moment (`SaveMoments`, writes
+  nothing, one CONFIRM haptic), Fasting area `FastingDest` (fast edits unjournaled, A-5), More tiles, `KalilSheet`,
+  empty states, Claude chips, tile → area shared elements, „הראה לי“ walk (memory only, writes nothing, SC-V9). Every
+  1.9.3 item keeps its place and tap count (`screen-map.md`, SC-V8). Goldfish (A-1…A-37) + fresh (11/11) + EGM drift
+  (D14-01…D14-11) + ponytail + design/a11y review (S2 7/7) fixed; BUG-133…172 (143, 145, 154–160, 172 test harness);
+  QA 1077/1077 incl. F77–F84, :core 1121, :app 2910. No schema/backup change (schema 6, `FROZEN_V6_SHA256` unchanged,
+  backup format 4, goldens byte-identical). Local beta 1.9.4-beta.118 as a chat file; next run number 119.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.
