@@ -57,11 +57,11 @@ Flow: SC-V8 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: `screen-map.md` rows.
 Expected: Every row's tap count asserted.        Actual: Some rows only (acceptance #19).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-192 A Health Connect weigh-in got the device's current zone, not its own — S4 — status: open
+### BUG-192 A Health Connect weigh-in got the device's current zone, not its own — S4 — status: verified
 Flow: F08 / F66 (shape: edge — travel)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A scale weigh-in recorded at +03:00, read at +02:00 near the day start.
 Expected: The day of the record's own zone.        Actual: The day of the current zone (acceptance #18, F4).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `HealthConnectWeights.dayOf` files a weigh-in on the logical day of its own `WeightRecord.zoneOffset` (the profile's day start), else the device's zone as before. `FastWeek` left as is: a fast stores no offset (`FastLogEntity`), so there is no record zone to use without a schema change. The stored row's offset still comes from the import time (`WeightRepository.logDays`; the day is what matters). Evidence: BUG192WeighInZoneTest › BUG-192 a weigh-in at 03-30 in its own zone belongs to the day before, whatever the device zone red → green.
 ### BUG-191 Rotating the phone ended the walk — S4 — status: open
 Flow: F78 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: „הראה לי“ → rotate.
