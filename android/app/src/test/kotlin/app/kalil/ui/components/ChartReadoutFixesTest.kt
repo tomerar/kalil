@@ -1,11 +1,14 @@
 package app.kalil.ui.components
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.chart.ChartDayKind
 import app.kalil.core.chart.ChartPoint
 import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartTopic
+import app.kalil.ui.progress.lastTrend
+import app.kalil.ui.progress.weightPoints
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -54,4 +57,55 @@ class ChartReadoutFixesTest {
         assertThat(six).contains("6 ימים")
         listOf(one, two, six).forEach { assertThat(it).doesNotContainMatch("\\b[12] ימים") }
     }
+
+    // ---- BUG-181: the last weigh-in older than the range -----------------------------------------------------------
+
+    /** Weigh-ins from today-20 to today-10: the trend ends 10 days ago, before the week. */
+    private val oldWeighIns = (0..10).map { it to 82.0 - it / 10.0 }.let { w ->
+        app.kalil.ui.progress.ProgressUiState(
+            loading = false,
+            weighIns = w,
+            trend = w.map { it.second },
+            firstDay = today.minusDays(20),
+            latestTrendKg = 81.0,
+            today = today,
+        )
+    }
+
+    @Test
+    fun `BUG-181 en - a weigh-in 10 days ago on the week shows the last trend and when, never a bare dash`() =
+        showsLastTrend("Last trend", "10 days ago")
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `BUG-181 he - מגמה אחרונה, לפני 10 ימים`() = showsLastTrend("מגמה אחרונה", "לפני 10 ימים")
+
+    private fun showsLastTrend(label: String, ago: String) {
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.theme.LocalReduceMotion provides true) {
+                app.kalil.ui.theme.KalilTheme {
+                    KalilChart(
+                        ChartTopic.WEIGHT,
+                        ChartRange.WEEK,
+                        oldWeighIns.weightPoints(ChartRange.WEEK),
+                        null,
+                        false,
+                        {},
+                        lastTrend = oldWeighIns.lastTrend(ChartRange.WEEK),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val locale = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .resources.configuration.locales[0]
+        text(label).assertExists()
+        text(formatValue(81.0, ChartTopic.WEIGHT, locale)).assertExists()
+        text(ago).assertExists()
+        compose.onAllNodes(androidx.compose.ui.test.hasText("—", substring = true), useUnmergedTree = true)
+            .assertCountEquals(0)
+    }
+
+    private fun text(s: String) =
+        compose.onNode(androidx.compose.ui.test.hasText(s, substring = true), useUnmergedTree = true)
 }

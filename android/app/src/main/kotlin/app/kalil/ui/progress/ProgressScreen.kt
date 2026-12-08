@@ -449,11 +449,21 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.targetCards(
  */
 internal fun ProgressUiState.weightPoints(range: ChartRange): List<app.kalil.core.chart.ChartPoint> {
     val first = firstDay ?: return emptyList()
-    val trendByDay = trend.withIndex().associate { (i, kg) -> first.plusDays(i.toLong()) to kg }
     val weighInsByDay = weighIns.associate { (i, kg) -> first.plusDays(i.toLong()) to kg }
-    val end = today ?: first.plusDays((trend.size - 1).coerceAtLeast(0).toLong())
-    return app.kalil.core.chart.ChartSeries.weight(weighInsByDay, trendByDay, end, range)
+    return app.kalil.core.chart.ChartSeries.weight(weighInsByDay, trendByDay(first), weightEnd(first), range)
 }
+
+/** BUG-181: the last trend when his last weigh-in is older than [range] — the readout names it (never plotted). */
+internal fun ProgressUiState.lastTrend(range: ChartRange): app.kalil.core.chart.LastTrend? {
+    val first = firstDay ?: return null
+    return app.kalil.core.chart.ChartSeries.lastTrend(trendByDay(first), weightEnd(first), range)
+}
+
+private fun ProgressUiState.trendByDay(first: java.time.LocalDate) =
+    trend.withIndex().associate { (i, kg) -> first.plusDays(i.toLong()) to kg }
+
+private fun ProgressUiState.weightEnd(first: java.time.LocalDate) =
+    today ?: first.plusDays((trend.size - 1).coerceAtLeast(0).toLong())
 
 @Composable
 internal fun WeightChart(
@@ -487,6 +497,7 @@ private fun WeightChartContent(
         onOpenFull = onOpenChart?.let { open ->
             { open(app.kalil.ui.navigation.ChartFullDest(app.kalil.core.chart.ChartTopic.WEIGHT.name, range.name)) }
         },
+        lastTrend = remember(full, range) { full.lastTrend(range) },
     )
     // Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data.
     val trend = points.mapNotNull { it.trend }

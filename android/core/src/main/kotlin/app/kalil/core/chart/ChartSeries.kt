@@ -95,6 +95,9 @@ data class ChartSummary(
     val daysCounted: Int,
 )
 
+/** BUG-181: the last known trend [kg] on [day], [daysAgo] days before today. */
+data class LastTrend(val day: LocalDate, val kg: Double, val daysAgo: Long)
+
 /** FR-G07's weight tiles: מגמה עכשיו, שינוי בתקופה, שקילות, השקילה הנמוכה. */
 data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIns: Int, val lowest: Double?)
 
@@ -202,6 +205,18 @@ object ChartSeries {
             totalDays = 1,
             trend = trend[day],
         )
+    }
+
+    /**
+     * BUG-181 (acceptance #7): the trend ends at his last weigh-in, so a range after it has no trend at all. Then the
+     * readout names the last trend before the range and how long ago it was; it is never plotted (no invented days).
+     * Null when a day of the range has a trend, or there is none.
+     */
+    fun lastTrend(trend: Map<LocalDate, Double>, today: LocalDate, range: ChartRange): LastTrend? {
+        val start = days(range, today).first()
+        if (trend.keys.any { it in start..today }) return null
+        val day = trend.keys.filter { it < start }.maxOrNull() ?: return null
+        return LastTrend(day, trend.getValue(day), ChronoUnit.DAYS.between(day, today))
     }
 
     /**

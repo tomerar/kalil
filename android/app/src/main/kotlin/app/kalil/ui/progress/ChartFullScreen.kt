@@ -194,6 +194,7 @@ fun ChartFullScreen(
                     firstWeek = firstWeek,
                     onRangeChange = { range = it },
                     plotHeight = FULL_PLOT,
+                    lastTrend = weight.lastTrend(range).takeIf { topic == ChartTopic.WEIGHT },
                 )
             }
             item(key = "tiles") { SummaryTiles(topic, points, firstWeek) }

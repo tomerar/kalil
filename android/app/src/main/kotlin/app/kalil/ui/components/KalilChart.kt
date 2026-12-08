@@ -69,6 +69,7 @@ import app.kalil.core.chart.ChartPoint
 import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartSeries
 import app.kalil.core.chart.ChartTopic
+import app.kalil.core.chart.LastTrend
 import app.kalil.ui.haptics.KalilHaptic
 import app.kalil.ui.haptics.rememberKalilHaptics
 import app.kalil.ui.theme.KalilMotion
@@ -176,6 +177,8 @@ fun KalilChart(
     modifier: Modifier = Modifier,
     plotHeight: Dp = PLOT_HEIGHT,
     onOpenFull: (() -> Unit)? = null,
+    /** Weight only (BUG-181): [ChartSeries.lastTrend] — the readout names it when the range has no trend. */
+    lastTrend: LastTrend? = null,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -191,7 +194,7 @@ fun KalilChart(
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            ChartReadout(topic, range, points, goal, selected, firstWeek, Modifier.weight(1f))
+            ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, Modifier.weight(1f))
             if (onOpenFull != null) {
                 FilledTonalIconButton(onClick = onOpenFull, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.OpenInFull, contentDescription = stringResource(R.string.chart_full_open))
@@ -205,7 +208,7 @@ fun KalilChart(
             val last = points.lastIndex
             val older = { select(((selected ?: (last + 1)) - 1).coerceAtLeast(0)) }
             val newer = { select(((selected ?: -1) + 1).coerceAtMost(last)) }
-            val summary = readoutText(topic, range, points, goal, null, firstWeek)
+            val summary = readoutText(topic, range, points, goal, null, firstWeek, lastTrend)
             val day = selected?.let { readoutText(topic, range, points, goal, it) }
             val locale = LocalConfiguration.current.locales[0]
             val a11y = stringResource(
@@ -821,9 +824,10 @@ private fun ChartReadout(
     goal: Double?,
     selected: Int?,
     firstWeek: Boolean,
+    lastTrend: LastTrend?,
     modifier: Modifier,
 ) {
-    val text = readoutText(topic, range, points, goal, selected, firstWeek)
+    val text = readoutText(topic, range, points, goal, selected, firstWeek, lastTrend)
     val reduced = rememberReduceMotion()
     val shown = remember { Animatable(text.number?.toFloat() ?: 0f) }
     LaunchedEffect(text.number) {
@@ -868,12 +872,14 @@ fun readoutText(
     selected: Int?,
     /** Read only for the range summary ([selected] = null): [ChartSeries.firstWeek] over his history. */
     firstWeek: Boolean = false,
+    /** Weight only, for the range summary: the last trend when the range has none (BUG-181). */
+    lastTrend: LastTrend? = null,
 ): Readout {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
     val p = selected?.let { points.getOrNull(it) }
     val bucket = range == ChartRange.QUARTER || range == ChartRange.YEAR
-    if (topic == ChartTopic.WEIGHT) return weightReadout(range, points, p, unit)
+    if (topic == ChartTopic.WEIGHT) return weightReadout(range, points, p, unit, lastTrend)
     if (p == null) {
         val s = ChartSeries.summary(points, okRule(topic))
         // 014 T680 (FR-V41): the first week shows the days that exist, and no average until a week of data.
@@ -914,10 +920,26 @@ fun readoutText(
 
 /** The weight readout: the trend now and its change over the range, or the selected day's trend and weigh-in. */
 @Composable
-private fun weightReadout(range: ChartRange, points: List<ChartPoint>, p: ChartPoint?, unit: String?): Readout {
+private fun weightReadout(
+    range: ChartRange,
+    points: List<ChartPoint>,
+    p: ChartPoint?,
+    unit: String?,
+    lastTrend: LastTrend?,
+): Readout {
     val locale = LocalConfiguration.current.locales[0]
     if (p == null) {
         val s = ChartSeries.weightSummary(points)
+        // BUG-181: no trend in the range (his last weigh-in is older) — the last trend and when, never a bare „—“.
+        if (s.trendNow == null && lastTrend != null) {
+            val ago = lastTrend.daysAgo.toInt()
+            return Readout(
+                stringResource(R.string.readout_trend_last),
+                lastTrend.kg,
+                unit,
+                pluralStringResource(R.plurals.readout_trend_ago, ago, ago),
+            )
+        }
         val change = s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '\u2212')) }
         // O-2 (BUG-174): the readout on open names the last weigh-in beside the trend („שקילה אחרונה 117.5“).
         val last = points.lastOrNull { it.value != null }?.value?.let { kg ->

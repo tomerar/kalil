@@ -112,11 +112,11 @@ Flow: F42 / FR-L52 (shape: bad — a foreign intent)  ·  Build: 1.9.4 (acceptan
 Steps: `am start … -a app.kalil.CLOSE_DAY --es day x`.
 Expected: Ignored or today; no crash.        Actual: DateTimeParseException, FATAL (acceptance #8, F1; confirmed on the emulator).
 Fix: the close-day sheet's day is kept only when `CloseDayPlanner.requestedDay` finds Kalil's own token (`InternalIntents`, now stamped on the question's tap, FR-L52/A-21) and a real date (`validDay`); the saved-state restore goes through `validDay` too. A foreign or malformed intent just opens Kalil, no sheet. Evidence: F41CloseDayNotificationTest › F41_B4 BUG-182 FR-L52 a foreign or malformed close-day intent opens no sheet - only Kalil's own day is kept red → green.
-### BUG-181 The weight chart was blank with „—“ when the last weigh-in was older than the range — S3 — status: open
+### BUG-181 The weight chart was blank with „—“ when the last weigh-in was older than the range — S3 — status: verified
 Flow: F81 / FR-G02 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Last weigh-in 10 days ago → Weight › week.
 Expected: The trend that is known (the last one) is shown.        Actual: An empty chart and „—“ (acceptance #7, H-4).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `:core` `ChartSeries.lastTrend` gives the last trend before the range (day, kg, days ago) when no day of the range has one; `KalilChart` (Progress and the full view, weight only) shows it on open as „מגמה אחרונה 81.0 ק״ג · לפני 10 ימים“ / "Last trend … · 10 days ago" instead of „—“. Nothing is plotted for those days (no invented weigh-ins). Evidence: ChartSeriesTest › BUG-181 the last trend before the range when no day in it has one - never when one does red (unresolved) → green; ChartReadoutFixesTest › BUG-181 en / he green; goldens none.
 ### BUG-180 Restoring a deleted Claude meal could count it twice — S3 — status: verified
 Flow: F37 / R9, A-20 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Delete a Claude meal → share the same answer again → Recently deleted › restore.

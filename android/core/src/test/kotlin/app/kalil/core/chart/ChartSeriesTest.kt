@@ -509,4 +509,17 @@ class ChartSeriesTest {
         assertThat(q.first().totalDays).isEqualTo(7) // a bucket without today keeps all its days
         assertThat(ChartSeries.series(input, today, ChartRange.YEAR).last().totalDays).isEqualTo(today.dayOfMonth - 1)
     }
+
+    @Test
+    fun `BUG-181 the last trend before the range when no day in it has one - never when one does`() {
+        // His last weigh-in was 10 days ago, so the trend ends there (WeightTrend ends at the last weigh-in).
+        val trend = (10L..20L).associate { today.minusDays(it) to 80.0 + it / 10.0 }
+        val last = ChartSeries.lastTrend(trend, today, ChartRange.WEEK)!!
+        assertThat(last.day).isEqualTo(today.minusDays(10))
+        assertThat(last.kg).isEqualTo(81.0)
+        assertThat(last.daysAgo).isEqualTo(10)
+        // The month covers today-10: its own points carry the trend, nothing extra.
+        assertThat(ChartSeries.lastTrend(trend, today, ChartRange.MONTH)).isNull()
+        assertThat(ChartSeries.lastTrend(emptyMap(), today, ChartRange.WEEK)).isNull()
+    }
 }
