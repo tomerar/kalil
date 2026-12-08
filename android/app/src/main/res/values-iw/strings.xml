@@ -1160,7 +1160,11 @@
     <string name="readout_protein_partial">חלק מהפריטים בלי חלבון</string>
     <string name="readout_weighin">שקילה %s · מגמה ביום הזה</string>
     <string name="readout_no_weighin">לא נשקלת ביום הזה · זו המגמה</string>
-    <string name="readout_bucket">ממוצע ליום · %1$d מתוך %2$d ימים רשומים</string>
+    <plurals name="readout_bucket">
+        <item quantity="one">ממוצע ליום · %1$d מתוך יום אחד רשום</item>
+        <item quantity="two">ממוצע ליום · %1$d מתוך יומיים רשומים</item>
+        <item quantity="other">ממוצע ליום · %1$d מתוך %2$d ימים רשומים</item>
+    </plurals>
     <string name="readout_first_week">אחרי שבוע אראה ממוצע</string>
     <string name="axis_goal">יעד</string>
     <string name="chart_full_open">פתח את הגרף במסך מלא</string>

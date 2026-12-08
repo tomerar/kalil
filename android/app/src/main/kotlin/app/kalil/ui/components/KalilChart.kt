@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -893,7 +894,7 @@ fun readoutText(
         stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))
     }
     val detail = when {
-        bucket -> stringResource(R.string.readout_bucket, p.loggedDays, p.totalDays)
+        bucket -> pluralStringResource(R.plurals.readout_bucket, p.totalDays, p.loggedDays, p.totalDays)
         p.kind == ChartDayKind.TODAY -> stringResource(R.string.readout_today_partial)
         p.kind == ChartDayKind.EMPTY -> stringResource(R.string.readout_not_logged)
         p.kind == ChartDayKind.FASTED -> stringResource(R.string.readout_fasted)

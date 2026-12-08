@@ -1155,7 +1155,10 @@
     <string name="readout_protein_partial">Some items have no protein</string>
     <string name="readout_weighin">Weigh-in %s · that day\'s trend</string>
     <string name="readout_no_weighin">No weigh-in that day · this is the trend</string>
-    <string name="readout_bucket">Daily average · %1$d of %2$d days logged</string>
+    <plurals name="readout_bucket">
+        <item quantity="one">Daily average · %1$d of %2$d day logged</item>
+        <item quantity="other">Daily average · %1$d of %2$d days logged</item>
+    </plurals>
     <string name="readout_first_week">After a week I\'ll show an average</string>
     <string name="axis_goal">Target</string>
     <string name="chart_full_open">Open the chart full screen</string>

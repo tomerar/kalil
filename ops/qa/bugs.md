@@ -77,11 +77,11 @@ Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: The current week's bucket.
 Expected: M and N count the same days.        Actual: M includes today, N leaves it out (acceptance #15, H-2).
 Fix: `ChartSeries.bucketed` counts M (`totalDays`) over the bucket's days before today, as N (`loggedDays`) does (today is never counted). Evidence: ChartSeriesTest › BUG-189 a bucket's M counts the days N can - today is in neither red → green; goldens none.
-### BUG-188 „1 ימים“ in a bucket readout — S4 — status: open
+### BUG-188 „1 ימים“ in a bucket readout — S4 — status: verified
 Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A bucket with one logged day.
 Expected: „יום אחד“ / "1 day".        Actual: „1 ימים“ — `readout_bucket` is not a plurals resource (acceptance #14, R5-2).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: `readout_bucket` is a `<plurals>` resource on M in en (one/other) and he (one „יום אחד“, two „יומיים“, other „%2$d ימים“); `KalilChart.readoutText` reads it with `pluralStringResource`. Evidence: ChartReadoutFixesTest › BUG-188 en - a bucket of one day says 1 day, not 1 days, and › BUG-188 he - יום אחד, יומיים and N ימים - never 1 ימים red → green; goldens none.
 ### BUG-187 SC-V6 had no test that each area shows its name; SC-V4 had no numbers — S3 — status: open
 Flow: SC-V4, SC-V6 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: The SC map in `ops/qa/report-1.9.4.md`.
