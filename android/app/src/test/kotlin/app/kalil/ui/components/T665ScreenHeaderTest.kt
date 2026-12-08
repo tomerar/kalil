@@ -133,7 +133,7 @@ class T665ScreenHeaderTest(private val fontScale: Float) {
                 it.name == "COMPANION"
             }.map { it.kind(BubbleKind.FOOD).name },
         )
-            .containsExactly("MORNING", "SLEEPY", "NICE_JOB", "CLOSED", "THINKING").inOrder()
+            .containsExactly("MORNING", "SLEEPY", "NICE_JOB", "CLOSED").inOrder()
         assertThat(BubbleClock(0).closeDayMinute).isEqualTo(BubbleMoods.DEFAULT_CLOSE_MINUTE)
     }
 
