@@ -59,6 +59,12 @@
     <string name="calc_pace">הקצב הוא שיפוע המגמה ב-21 הימים האחרונים, מ-6 שקילות שביניהן לפחות 14 ימים. התאריך המשוער מחלק את מה שנשאר עד היעד בקצב הזה, אף פעם לא מהר יותר מאחוז אחד מהמשקל בשבוע, ועובר ליום ראשון הבא.</string>
     <string name="calc_why_pace">קו ישר דרך שלושה שבועות של מגמה יציב מספיק כדי לתכנן לפיו, והתקרה דואגת שהתאריך לא יתגמל ירידה מהירה מדי.</string>
     <string name="calc_src_pace">השיטה של קליל: הערכה, לא הבטחה</string>
+    <string name="energy_line">הוצאה משוערת %1$s</string>
+    <string name="energy_title">מאזן משוער</string>
+    <string name="energy_value">%1$s ליום</string>
+    <string name="energy_detail">אכלת %1$s · הוצאה %2$s</string>
+    <string name="energy_needs">אחרי 4 שבועות של רישום ושקילות</string>
+    <string name="how_energy_note">זו הערכה שמסתכלת אחורה. קליל לא משתמש בקלוריות מהשעון.</string>
     <string name="unit_kg">ק״ג</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>

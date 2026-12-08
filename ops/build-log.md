@@ -4075,6 +4075,7 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   „הדרך ליעד“ card under the bar (nothing in MAINTENANCE: `GoalDate.None`). 014 FR-V23 now points to D-112. No test
   asserted "no date" on the road; T676 maintenance test adds "no date line". New test: T676AreasTest F87 FR-D22 (the
   line inside the road card). Area goldens unchanged (the sample has no goal date).
+  T710 commit: 002211cc.
 - **T711 „איך חישבתי“ + the Weight full view tiles** (FR-D24, D25, FR-D14, A-16, A-45): `Pace.Known.trendStart`
   (:core, test-first: the trend on the first fitted day). Under the date line a 48 dp „איך חישבתי“ (known pace + a
   date state) opens a `KalilSheet` with his numbers: from → to and the pace (0.01 kg), the division to the weeks (with
@@ -4088,3 +4089,14 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   on purpose: chart_full_weight_* (six/five tiles), chart_full_calories_*_200pct (tiles now stack), about_calc_weekly_*
   (the new section shows at the end), progress_pace_* (the „איך חישבתי“ button). No sheet golden (a dialog window).
   T711 commit: d4062ee3.
+- **T712 energy balance** (FR-D31, D32, A-5, A-27, A-57): `:core` `ChartSeries.energy` (each day takes the latest
+  learned week starting on or before it; a bucket averages its days) and `balance` (counted days with both an intake
+  and an estimate; the delta rounded to 10). Only `target_history` rows with `observed=` (live) count
+  (`learnedWeeks`): early weeks and not-enough rows never draw. The Calories full view draws a dashed step line
+  (food text tone, haloed) labelled „הוצאה משוערת N“, and the tile „מאזן משוער / ‎−570‎ ליום / אכלת · הוצאה“ („—“ +
+  „אחרי 4 שבועות של רישום ושקילות“ before the first learned week). Its „איך חישבתי“ scrolls to „איך נקבע היעד“, whose
+  new first line says it is a backward-looking estimate and never watch calories (A-57: no separate sheet). No Health
+  Connect read (T623 already bans calories burned). Tests: EnergyTest (5), T712EnergyTest (7, incl. SC-D3 en + he).
+  Goldens re-recorded on purpose: chart_full_calories_* (the line and the tile; the sample now has two learned weeks).
+  Also progress_target_calc_link_* (the note under â××× × ×§××¢ ×××¢×â). F01 I1 failed once on a Windows DataStore rename
+  (temp-file lock), passed on re-run.

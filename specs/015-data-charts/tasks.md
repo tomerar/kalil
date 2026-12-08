@@ -101,7 +101,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - The `chart_a11y_weight` summary.
 
 ## Phase 5 — bar topics
-- [ ] **T712 Energy balance** (FR-D31, D32, plan §4.3–4.4)
+- [x] **T712 Energy balance** (FR-D31, D32, plan §4.3–4.4)
   - `ChartSeries.energy` test-first.
   - Reuse `Reason.parse` (`WeeklyTarget.kt` ~224); no new parser (A-15).
   - The dashed step line with its card-coloured halo (A-26), from learned weeks only; the tile „מאזן משוער“ (A-27) and its sheet.

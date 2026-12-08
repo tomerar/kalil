@@ -144,6 +144,8 @@ internal fun chartTicks(
     goal: Double?,
     /** 015 FR-D02: the card 4, the full view 5. */
     maxTicks: Int = CARD_TICKS,
+    /** 015 FR-D31: the burn line's values — the axis reaches them too. */
+    extra: List<Double> = emptyList(),
 ): List<Double> {
     val values =
         points.mapNotNull { it.plotted(topic) } +
@@ -161,7 +163,7 @@ internal fun chartTicks(
     } else {
         // A-6: on CALORIES the axis reaches the band's top (1.1 × the goal), so the band is never clipped.
         val top = goal?.let { if (topic == ChartTopic.CALORIES) it * BAND_HIGH else it }
-        ChartSeries.ticks(0.0, (values + listOfNotNull(top)).maxOrNull() ?: 0.0, true, maxTicks)
+        ChartSeries.ticks(0.0, (values + extra + listOfNotNull(top)).maxOrNull() ?: 0.0, true, maxTicks)
     }
 }
 
@@ -202,6 +204,8 @@ fun KalilChart(
     wide: Boolean = false,
     /** 015 FR-D14: the spoken summary when the topic has its own (weight: pace and date); null = the generic. */
     summary: String? = null,
+    /** 015 FR-D31: the estimated burn per point (aligned with [points]); null = no line. Calories full view only. */
+    energy: List<Double?>? = null,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -344,6 +348,8 @@ fun KalilChart(
                     plotHeight,
                     maxTicks,
                     PlotZoom(zoomed = zoom != null, endsToday = zoom == null || zoom.end == points.lastIndex, geometry),
+                    energy?.takeIf { it.size == points.size }
+                        ?.let { e -> zoom?.let { e.subList(it.start, it.end + 1) } ?: e },
                 )
             }
             if (fullView && topic == ChartTopic.CALORIES && goal != null) ChartLegend()
@@ -387,10 +393,13 @@ private fun ChartPlot(
     plotHeight: Dp,
     maxTicks: Int,
     zoom: PlotZoom,
+    energy: List<Double?>?,
 ) {
     val reduced = rememberReduceMotion()
     val n = points.size
-    val ticks = remember(points, topic, goal, maxTicks) { chartTicks(points, topic, goal, maxTicks) }
+    val ticks = remember(points, topic, goal, maxTicks, energy) {
+        chartTicks(points, topic, goal, maxTicks, energy.orEmpty().filterNotNull())
+    }
     val marks = remember(points, topic) { chartMarks(points, topic) }
     // FR-G08 (A-12): bars grow from the base, staggered left → right; the line draws in. Value spring (A-30), never
     // overshoots; reduce motion → everything at once. Only entering or a new range / topic grows — a saved value (a
@@ -464,6 +473,25 @@ private fun ChartPlot(
                 verticalAxisPosition = Axis.Position.Vertical.End,
             )
         }
+    }
+    // 015 FR-D31 (A-26, A-27): the estimated burn — a dashed step line over the bars, with a halo in the page colour so
+    // it reads where it crosses a bar; its label at the plot's start, clear of the goal label at the end.
+    val energyTone = KalilTheme.area.food.text
+    val energyLabel = rememberTextComponent(
+        style = KalilTheme.type.axis.copy(color = energyTone, fontWeight = FontWeight.Bold),
+        margins = com.patrykandpatrick.vico.compose.common.Insets(start = 4.dp, bottom = 2.dp),
+        padding = com.patrykandpatrick.vico.compose.common.Insets(start = 4.dp, end = 4.dp),
+        background = rememberShapeComponent(
+            fill = Fill(MaterialTheme.colorScheme.background),
+            shape = RoundedCornerShape(4.dp),
+        ),
+    )
+    val energyText = energy?.lastOrNull { it != null }
+        ?.let { stringResource(R.string.energy_line, ltr(axisNumber(it, ticks, locale))) }
+    val halo = MaterialTheme.colorScheme.background
+    val energyLine = remember(energy, energyText, energyLabel, energyTone, halo) {
+        energy?.takeIf { e -> e.any { it != null } }
+            ?.let { EnergyDecoration(it, energyText.orEmpty(), energyLabel, energyTone, halo) }
     }
     val axisLabel = rememberTextComponent(style = KalilTheme.type.axis.copy(color = muted))
     // 015 FR-D02 (A-17): guidelines at 50 %; the time-axis line (the base) stays whole.
@@ -625,12 +653,13 @@ private fun ChartPlot(
         val capHeight = with(density) { CAP.toPx() }
         val dotSize = with(density) { DOT.toPx() }
         val barPx = with(density) { thickness.toPx() }
-        val decorations = remember(band, goalLine, plotMarks, capHeight, dotSize, barPx, zoom.geometry) {
+        val decorations = remember(band, goalLine, energyLine, plotMarks, capHeight, dotSize, barPx, zoom.geometry) {
             // 015 FR-D05: the crosshair on every topic, last (over the bars).
             listOfNotNull(
                 GeometryProbe(zoom.geometry),
                 band,
                 goalLine,
+                energyLine,
                 plotMarks.decoration(capHeight, dotSize, barPx),
                 plotMarks.crosshairDecoration,
             )
@@ -804,6 +833,71 @@ private class BandDecoration(
 
 /** 015 FR-D10: how the plot's slice sits in the series, and where the gestures read the slot geometry. */
 private class PlotZoom(val zoomed: Boolean, val endsToday: Boolean, val geometry: PlotGeometry)
+
+/**
+ * 015 FR-D31 (A-26): the estimated burn as a dashed step line — each slot flat at its value, a vertical join where the
+ * weekly estimate changes, no points; a gap where there is none. Drawn twice: a wide halo in [halo], then the dash.
+ */
+private class EnergyDecoration(
+    private val values: List<Double?>,
+    private val label: String,
+    private val labelComponent: com.patrykandpatrick.vico.compose.common.component.TextComponent,
+    private val tone: Color,
+    private val halo: Color,
+) : Decoration {
+    override fun drawOverLayers(context: CartesianDrawingContext) {
+        val half = context.layerDimensions.xSpacing / 2
+        val b = context.layerBounds
+        val path = androidx.compose.ui.graphics.Path()
+        var open = false
+        values.forEachIndexed { i, v ->
+            if (v == null) {
+                open = false
+                return@forEachIndexed
+            }
+            val x = canvasX(context, i)
+            val y = canvasY(context, v).coerceIn(b.top, b.bottom)
+            val left = (x - half).coerceIn(b.left, b.right)
+            if (open) path.lineTo(left, y) else path.moveTo(left, y)
+            path.lineTo((x + half).coerceIn(b.left, b.right), y)
+            open = true
+        }
+        val px = { d: androidx.compose.ui.unit.Dp -> with(context.density) { d.toPx() } }
+        val dash = androidx.compose.ui.graphics.PathEffect
+            .dashPathEffect(floatArrayOf(px(ENERGY_DASH), px(ENERGY_DASH)))
+
+        fun stroke(color: Color, width: Float) = androidx.compose.ui.graphics.Paint().apply {
+            this.color = color
+            style = androidx.compose.ui.graphics.PaintingStyle.Stroke
+            strokeWidth = width
+            pathEffect = dash
+        }
+        context.canvas.drawPath(path, stroke(halo, px(ENERGY_HALO)))
+        context.canvas.drawPath(path, stroke(tone, px(ENERGY_STROKE)))
+        val last = values.lastOrNull { it != null } ?: return
+        labelComponent.draw(
+            context,
+            label,
+            b.left,
+            canvasY(context, last).coerceIn(b.top, b.bottom),
+            Position.Horizontal.End,
+            Position.Vertical.Top,
+        )
+    }
+
+    override fun equals(other: Any?): Boolean =
+        other is EnergyDecoration &&
+            other.values == values &&
+            other.label == label &&
+            other.tone == tone &&
+            other.halo == halo
+
+    override fun hashCode(): Int = values.hashCode() * 31 + label.hashCode()
+}
+
+private val ENERGY_DASH = 4.dp
+private val ENERGY_STROKE = 1.5.dp
+private val ENERGY_HALO = 5.5.dp
 
 /** 015 FR-D10: copies Vico's slot geometry into [geometry] on every draw, for the zoom gestures. */
 private class GeometryProbe(private val geometry: PlotGeometry) : Decoration {

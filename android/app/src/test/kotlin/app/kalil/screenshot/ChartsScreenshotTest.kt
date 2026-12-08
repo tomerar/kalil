@@ -102,6 +102,8 @@ class ChartsScreenshotTest {
                     today = today,
                     days = calories,
                     macros = calories.keys.associateWith { app.kalil.core.chart.DayMacros(110.0, 190.0, 62.0) },
+                    // 015 T712: two learned weeks inside the month, so the dashed burn line steps once.
+                    learned = listOf(today.minusDays(40) to 2350, today.minusDays(13) to 2280),
                 ),
                 weight,
                 emptyList(),

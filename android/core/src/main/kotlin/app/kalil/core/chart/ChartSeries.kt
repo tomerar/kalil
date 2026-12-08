@@ -101,6 +101,9 @@ data class LastTrend(val day: LocalDate, val kg: Double, val daysAgo: Long)
 /** FR-G07's weight tiles: מגמה עכשיו, שינוי בתקופה, שקילות, השקילה הנמוכה. */
 data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIns: Int, val lowest: Double?)
 
+/** 015 FR-D32: the average intake and estimated burn over the same days, and intake − burn rounded to 10 kcal. */
+data class Balance(val intake: Double, val burn: Double, val delta: Int)
+
 /**
  * 014 T668 (FR-G03, FR-G04, plan §3.1): shapes stored days into chart points. It reads nothing itself — the day
  * totals, targets (`DayTarget.kcal`), water goal and trend come from their own owners; `today` is the logical day
@@ -279,6 +282,36 @@ object ChartSeries {
             lowest = weighIns.minOrNull(),
         )
     }
+
+    /**
+     * 015 FR-D31: the estimated burn on each point — a day takes the estimate of the latest learned week starting on
+     * or before it ([learned] = (week start, `estimatedTdee`) of the learned weeks only); a bucket the average of its
+     * days that have one. Null before the first learned week. Never a watch's calories (D-97).
+     */
+    fun energy(points: List<ChartPoint>, learned: List<Pair<LocalDate, Int>>): List<Double?> {
+        val weeks = learned.sortedBy { it.first }
+
+        fun on(day: LocalDate): Double? = weeks.lastOrNull { !it.first.isAfter(day) }?.second?.toDouble()
+        return points.map { p ->
+            if (p.days.isEmpty()) on(p.start) else p.days.mapNotNull { on(it.start) }.averageOrNull()
+        }
+    }
+
+    /**
+     * 015 FR-D32 (A-5, A-27): „מאזן משוער“ — the average intake and burn over the counted days that have an estimate,
+     * and intake − burn rounded to 10. Null when no day has both.
+     */
+    fun balance(points: List<ChartPoint>, learned: List<Pair<LocalDate, Int>>): Balance? {
+        val days = points.flatMap { it.days.ifEmpty { listOf(it) } }.filter { it.counted && it.value != null }
+        val burns = energy(days, learned)
+        val both = days.zip(burns).filter { it.second != null }
+        if (both.isEmpty()) return null
+        val intake = both.map { it.first.value!! }.average()
+        val burn = both.map { it.second!! }.average()
+        return Balance(intake, burn, (Math.round((intake - burn) / BALANCE_STEP) * BALANCE_STEP).toInt())
+    }
+
+    private const val BALANCE_STEP = 10.0
 
     /** Calories: within ±[NEAR_TARGET] of that day's own target. */
     fun okCalories(value: Double, target: Double?): Boolean =

@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,6 +84,7 @@ import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** What a full-view row does on a tap (plan §3.4); week and month rows expand instead. */
@@ -162,6 +164,11 @@ fun ChartFullScreen(
     val goal = fullGoal(topic, points, data, weight)
     val firstWeek = fullFirstWeek(topic, data)
     val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // 015 FR-D31: the learned weeks' burn, calories only (never a watch's calories, D-97).
+    val energy = remember(topic, points, data.learned) {
+        data.learned.takeIf { topic == ChartTopic.CALORIES && it.isNotEmpty() }?.let { ChartSeries.energy(points, it) }
+    }
     var scrolled by rememberSaveable { mutableStateOf(false) }
     val landing = when {
         section == ChartFullDest.TARGET && topic == ChartTopic.CALORIES -> HOW_TARGET_KEY
@@ -227,9 +234,15 @@ fun ChartFullScreen(
                         onWindowChange = { window = it },
                         wide = landscape,
                         summary = if (topic == ChartTopic.WEIGHT) weightA11y(weight, range, points) else null,
+                        energy = energy,
                     )
                 }
-                item(key = "tiles") { SummaryTiles(topic, points, firstWeek, weight) }
+                item(key = "tiles") {
+                    val learned = data.learned.takeIf { topic == ChartTopic.CALORIES }
+                    SummaryTiles(topic, points, firstWeek, weight, learned) {
+                        scope.launch { list.scrollToKey(HOW_TARGET_KEY) }
+                    }
+                }
                 if (topic == ChartTopic.CALORIES) {
                     item(key = "split") { SplitCard(macroSplit(points, data)) }
                     howTarget(weight, actions.onHowCalculated)
@@ -304,7 +317,15 @@ private fun rowTap(
 }
 
 @Composable
-private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek: Boolean, weight: ProgressUiState) {
+private fun SummaryTiles(
+    topic: ChartTopic,
+    points: List<ChartPoint>,
+    firstWeek: Boolean,
+    weight: ProgressUiState,
+    /** 015 FR-D32: calories' learned weeks (the „מאזן משוער“ tile); null = no tile. */
+    learned: List<Pair<LocalDate, Int>>? = null,
+    onHowEnergy: () -> Unit = {},
+) {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
 
@@ -327,6 +348,7 @@ private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek:
             // A-11(e): MICRO has no goal, so no "days at the goal" tile.
             Tile(stringResource(ok), stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted))
                 .takeUnless { topic == ChartTopic.MICRO },
+            learned?.let { energyTile(points, it, onHowEnergy) },
         )
     }
     // ux §Full view: a 2×2 grid, corner 20; 015 FR-D25: stacked at 150 % font.
@@ -349,6 +371,11 @@ private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek:
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                tile.onHow?.let { how ->
+                    TextButton(onClick = how, modifier = Modifier.heightIn(min = 48.dp).testTag(HOW_ENERGY_TAG)) {
+                        Text(stringResource(R.string.how_calculated))
+                    }
                 }
             }
         }
@@ -417,6 +444,14 @@ private fun LazyListScope.howTarget(weight: ProgressUiState, onHowCalculated: ((
             // 014 A-15: where the hero's ring lands (shared element; reduce motion → the route's fade).
             modifier = Modifier.padding(top = 8.dp).kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
                 .semantics { heading() }.testTag(HOW_TARGET_KEY),
+        )
+    }
+    // 015 FR-D32 (A-57): where „איך חישבתי“ on „מאזן משוער“ lands — each learned week's burn is listed below.
+    item(key = "how_energy_note") {
+        Text(
+            stringResource(R.string.how_energy_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     targetCards(weight, onHowCalculated)
@@ -543,6 +578,7 @@ internal const val SPLIT_TAG = "chart_full_split"
 internal const val TABLE_ROW_TAG = "chart_full_row"
 internal const val TABLE_DAY_TAG = "chart_full_day"
 internal const val HOW_TARGET_KEY = "how_target"
+internal const val HOW_ENERGY_TAG = "how_energy"
 internal const val TABLE_KEY = "table_title"
 private const val TABLE_ROWS = 31
 private const val LIGHT_FILL = 0.6f

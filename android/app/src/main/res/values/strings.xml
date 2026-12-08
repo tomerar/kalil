@@ -60,6 +60,12 @@
     <string name="calc_pace">The pace is the slope of the trend over the last 21 days, from 6 weigh-ins at least 14 days apart. The estimated date divides what is left to your goal by that pace, never faster than one percent of your weight a week, and moves to the next Sunday.</string>
     <string name="calc_why_pace">A straight line through three weeks of the trend is steady enough to plan by, and the limit keeps the date from rewarding a crash pace.</string>
     <string name="calc_src_pace">Kalil\'s own method: an estimate, not a promise</string>
+    <string name="energy_line">Estimated burn %1$s</string>
+    <string name="energy_title">Estimated balance</string>
+    <string name="energy_value">%1$s a day</string>
+    <string name="energy_detail">Ate %1$s · burn %2$s</string>
+    <string name="energy_needs">After 4 weeks of logging and weigh-ins</string>
+    <string name="how_energy_note">It\'s a backward-looking estimate. Kalil doesn\'t use calories from a watch.</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->

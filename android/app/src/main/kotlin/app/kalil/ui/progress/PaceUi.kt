@@ -46,7 +46,30 @@ import java.util.Locale
 import kotlin.math.abs
 
 /** A summary tile: its label, its value and an optional line under it. */
-internal class Tile(val label: String, val value: String, val detail: String? = null)
+internal class Tile(
+    val label: String,
+    val value: String,
+    val detail: String? = null,
+    /** 015 FR-D32: a „איך חישבתי“ button under the tile (the full view draws it). */
+    val onHow: (() -> Unit)? = null,
+)
+
+/** 015 FR-D32: „מאזן משוער“ — what he ate against the learned burn; „—“ before the first learned week. */
+@Composable
+internal fun energyTile(points: List<ChartPoint>, learned: List<Pair<LocalDate, Int>>, onHow: () -> Unit): Tile {
+    val label = stringResource(R.string.energy_title)
+    val b = ChartSeries.balance(points, learned)
+        ?: return Tile(label, "—", stringResource(R.string.energy_needs))
+    val delta = if (b.delta == 0) ltr("0") else signedLtr(String.format(locale(), "%+,d", b.delta).replace('-', '−'))
+    val eat = ltr(String.format(locale(), "%,d", Math.round(b.intake)))
+    val burn = ltr(String.format(locale(), "%,d", Math.round(b.burn)))
+    return Tile(
+        label,
+        stringResource(R.string.energy_value, delta),
+        stringResource(R.string.energy_detail, eat, burn),
+        onHow,
+    )
+}
 
 /** 015 FR-D21 (A-3): „קצב“ — the signed kg a week and the share of his weight; with no pace, what's still needed. */
 @Composable

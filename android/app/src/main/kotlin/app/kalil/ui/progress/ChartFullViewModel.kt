@@ -46,7 +46,20 @@ data class ChartFullData(
     /** 014 T675: whose days these are (null = any: previews, tests); Progress never draws one topic's days as
      * another's. */
     val topic: ChartTopic? = null,
+    /** 015 FR-D31: calories — (week start, estimated burn) of the learned weeks only ([learnedWeeks]). */
+    val learned: List<Pair<LocalDate, Int>> = emptyList(),
 )
+
+/**
+ * 015 FR-D31 (A-15): the learned weeks — live rows whose reason has an `observed=` part (the one `Reason.parse`),
+ * with their `estimatedTdee`. Formula-only weeks (early weeks, not enough data) never draw the line.
+ */
+internal fun learnedWeeks(history: List<app.kalil.data.entity.TargetHistoryEntity>): List<Pair<LocalDate, Int>> =
+    history.filter { it.deletedAt == null && "observed" in app.kalil.target.Reason.parse(it.reason).second }
+        .mapNotNull { row ->
+            runCatching { LocalDate.parse(row.weekStart) }.getOrNull()?.let { it to row.estimatedTdee }
+        }
+        .sortedBy { it.first }
 
 /** 014 T670 (plan §3.4): reads only; a row tap moves the app's [SelectedDay] as History does (T416). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,6 +121,7 @@ class ChartFullViewModel
                     macros = macros.mapNotNull { r ->
                         parse(r.logicalDay)?.let { it to DayMacros(r.proteinG, r.carbsG, r.fatG) }
                     }.toMap(),
+                    learned = learnedWeeks(history),
                 )
             }
             ChartTopic.PROTEIN -> combine(db.foodEntryDao().observeDayMacros(since), profiles.observe()) { rows, p ->
