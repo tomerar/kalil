@@ -179,7 +179,7 @@ internal fun CloseDayClosedHaptic(closed: Flow<Unit>, onClosed: () -> Unit = {},
         closed.collect {
             haptics.perform(KalilHaptic.CONFIRM)
             shown()
-            // The hold runs on the frame clock (an animation, not a bare delay), like every other timed thing on screen.
+            // The hold runs on the frame clock (an animation, not a bare delay), as every timed thing on screen.
             Animatable(0f).animateTo(1f, tween(CLOSE_HOLD_MILLIS.toInt(), easing = LinearEasing))
             dismiss()
         }
