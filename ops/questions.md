@@ -2020,7 +2020,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     „+“ (TalkBack „הוסף לארוחת ערב“) stays as its second way (P8). (a) As built. (b) The card only.
     — status: assumed (a), to confirm.
 29. **Food's opening stagger and the day-change slide (T673, ux §2 motion) are left to T683** (transitions map); T673
-    builds the now dot's pulse. (a) As built. (b) Build them in T673. — status: assumed (a), to confirm.
+    builds the now dot's pulse. (a) As built. (b) Build them in T673. — status: assumed (a), to confirm. Built in T683
+    (#52).
 30. **Add keeps the full meal picker row (T674, ux §3).** The mockup's compact „צהריים ▾“ chip in the header would move
     the meal change and break the 1.9.3 tap counts (T609, F65); the picker row stays under the header, restyled with
     the sheet. (a) As built. (b) The header chip (a tap-count change, needs a decision). — status: assumed (a), to confirm.
@@ -2099,3 +2100,17 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     the Accept rule (`CorrectionStaleness`) on open corrections, with `basedOn` or the arrival time. Not connected: the
     banner stays and the large THINKING page gains „חבר את Claude (2 דקות)“ (both → Settings › Claude). (a) As built.
     (b) Chips replace the rows they show. — status: assumed (a), to confirm.
+50. **The tile → area container's timing (T683, FR-V50 "500 ms").** The container grows on the design-system token for
+    shared elements, `spatial.slow` (spring 0.8 / 200, ~500 ms to the eye; design-system §C), and the area's content
+    fades in from 250 ms for 250 ms (ux §14). (a) As built. (b) An exact 500 ms tween. — status: assumed (a), to confirm.
+51. **Today's medication card keeps its fade (T683, FR-V50 "the med card → its route").** The card opens Settings ›
+    התרופה שלי (1.9.3, 1 tap, kept), which has no area hero to grow into, so it keeps the tab fade-through; More's
+    „התרופה שלי“ tile grows into the medication place (`AREA_MED`). Today's tiles and More's tiles have their own keys
+    (`@more`), so a tab switch never pairs them. (a) As built. (b) The card opens the medication place (a tap-path
+    change). — status: assumed (a), to confirm.
+52. **Entrances (T683, ux §1 "Cards enter", ux §2 "Opening", question #29).** Today's cards (hero, next step,
+    spotlight, tiles, medication card) and Food's meals rise 14 dp and fade in, 40 ms apart with the delay capped at the
+    sixth (`staggerDelay`), on the first open of each tab in the session (memory and instance state only); only what is
+    on screen in the first frame enters. A Food day change slides the day's content 24 dp in from the swipe's side and
+    fades it in (300 ms). Reduce motion: none of it. (a) As built. (b) Every open of the tab. — status: assumed (a),
+    to confirm.

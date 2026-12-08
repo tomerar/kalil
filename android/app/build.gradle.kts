@@ -187,6 +187,15 @@ android {
     }
 }
 
+// 014 T685 (SC-V4): `-PcomposeReports` writes the Compose compiler's stability reports and metrics to
+// build/compose-reports (which composables skip, which parameters are unstable). Off by default.
+if (providers.gradleProperty("composeReports").isPresent) {
+    composeCompiler {
+        reportsDestination = layout.buildDirectory.dir("compose-reports")
+        metricsDestination = layout.buildDirectory.dir("compose-reports")
+    }
+}
+
 // T460a (D-60): the instructions Snap copies, generated from skills/kalil-meal/SKILL.md (the single source) into
 // each variant's assets as kalil-instructions.txt. Never checked in; the generator lives in buildSrc.
 androidComponents {

@@ -1001,3 +1001,29 @@ navigation** (Settings › System › Gestures / Navigation mode), each at font 
    [Kalil's card in Recents is blank (FLAG_SECURE), no answer visible; a screenshot of that screen is refused]
 6. Leave the safety check (Back) and open Recents again.
    [Kalil's card shows the screen normally again — only the safety check is hidden]
+
+## Performance 1.9.4 (T685, SC-V4 [D]) · device only, ~40 min
+No device on the build machine: the frame times, Today's first render, log → UI and the APK size are measured here.
+Use the same phone for both versions. Set up the benchmark app once (restore a backup, so the runs measure Today and
+Food, not onboarding). Expected result in brackets.
+1. **Baseline on 1.9.3** (before the 1.9.4 beta is installed): from `android/`, on the 1.9.3 tag,
+   `./gradlew :benchmark:connectedBenchmarkAndroidTest -P android.testInstrumentationRunnerArguments.class=app.kalil.benchmark.TodayBenchmark`.
+   Note `frameDurationCpuMs` P50/P90/P99 and `frameOverrunMs` for `scrollToday`, and `timeToInitialDisplayMs` for
+   `startupToToday`. (1.9.3 has no Food scroll; scroll Food by hand with "Profile HWUI rendering" on as its baseline.)
+2. **1.9.4:** the same command on the 1.9.4 branch, then with `…class=app.kalil.benchmark.FoodBenchmark`.
+   [Today and Food scrolls: < 5 % janky frames (frameOverrunMs > 0), no frozen frame (> 700 ms); P90 not worse than
+   step 1 by more than 10 %; startup median < 1.5 s]
+3. **Today renders in < 300 ms:** cold start (`startupToToday`) — `timeToFullDisplayMs` minus `timeToInitialDisplayMs`,
+   or Perfetto: the first frame with Today's hero after the Activity starts. [< 300 ms]
+4. **Log → UI in < 100 ms:** Perfetto trace (System Tracing quick tile, "view" + "gfx" categories), tap the water „+N“
+   pill on Today, then a „+“ › usual item. Measure from the input event to the frame where the number changes.
+   [< 100 ms each]
+5. **Infinite transitions off-screen:** Food with the "now" meal, „פרופיל רינדור GPU“ (Profile HWUI rendering) on
+   screen bars; scroll the now meal and the header bubble out of view and wait 5 s; switch Reduce motion on and look
+   at Today's water tile. [no bars drawn while nothing on screen moves; none under reduce motion]
+6. **APK size:** the 1.9.4 release APK (Actions › release, D-92) vs the 1.9.3 beta 21,758,204 bytes. [note the delta
+   in the build log; under the 30 MB budget]
+7. **Transitions (T683) on the phone:** a Today tile and a More tile → its area, then back with the edge swipe held
+   halfway and released / cancelled; Progress › ⤢ full view, the same back swipe; repeat with Reduce motion on.
+   [the tile grows into the area and shrinks back with the finger; the full view slides out toward the end side (left in
+   Hebrew); with Reduce motion only fades — nothing slides or shrinks, also halfway through the swipe]

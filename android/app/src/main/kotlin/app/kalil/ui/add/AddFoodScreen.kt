@@ -302,8 +302,8 @@ private fun AddList(
 ) {
     LazyColumn(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // 006 A-12 → 007 A-24 → 014 FR-V31: MealPicker → search → the ways → „עכשיו בדרך כלל“ / results.
-        item { app.kalil.ui.components.MealPicker(state.slot, onSlot) }
-        item {
+        item(key = "picker") { app.kalil.ui.components.MealPicker(state.slot, onSlot) }
+        item(key = "search") {
             // T407 root cause: typed text is shown from local state, not the view model's late copy (caret jump).
             var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
             var cleared by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(clearKey) }
@@ -362,7 +362,7 @@ private fun AddList(
             }
             // FR-M20: one list of his foods („שלך“: ★ first, then recents); T477: none yet = one quiet line.
             if (state.mine.isEmpty()) {
-                item { NoFavoritesLine() }
+                item(key = "no-favorites") { NoFavoritesLine() }
             } else {
                 section(R.string.add_food_yours, state.mine, state.amounts, onLog, more.onOpen, tray.times)
             }
@@ -518,7 +518,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(
 ) {
     if (state.results.isEmpty() && state.bank.isEmpty()) {
         heading(R.string.add_food_results)
-        item {
+        item(key = "no-match") {
             Text(
                 stringResource(R.string.add_food_no_match),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -536,7 +536,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.results(
             }, times = times[p.key] ?: 0, query = state.query)
         }
         if (state.moreBank > 0) {
-            item {
+            item(key = "more-bank") {
                 androidx.compose.material3.TextButton(
                     onClick = more.onMoreBank,
                     modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp),

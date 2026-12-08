@@ -637,7 +637,9 @@ fun TodayScreen(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(BENTO_GAP), // design-system v2 §E (DR-B07)
             ) {
-                item {
+                // 014 T685 (SC-V4): every item has a stable key, so items above (the banner, a tip) never shift
+                // the others' state or the scroll position.
+                item(key = "header") {
                     Header(
                         state,
                         onOpenSettings,
@@ -662,7 +664,7 @@ fun TodayScreen(
                 if (sleepLine != null && state.dayOffset == 0) item(key = "sleep_line") { sleepLine() }
                 // A8: the first-Today tips, each next to what it explains.
                 if (state.coachMark == 0) {
-                    item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
+                    item(key = "coach_0") { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
                 if (whatMoved != null && state.dayOffset == 0) item(key = "what_moved") { whatMoved() }
                 if (safetyCard != null && state.dayOffset == 0) item(key = "safety_card") { safetyCard() }
@@ -690,7 +692,7 @@ fun TodayScreen(
                         )
                     }
                 }
-                if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
+                if (state.coachMark == 1) item(key = "coach_1") { CoachMark(1, onCoachNext, onCoachSkip) }
                 if (past) {
                     item(key = "past") {
                         Box(Modifier.staggerIn(entrance, 1)) {

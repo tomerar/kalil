@@ -2,6 +2,20 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-144 Predictive back shrank the screen to 70 % — under reduce motion too — and the full view shrank instead of leaving — S2 — status: verified
+Flow: F84 / FR-V50, SC-V3 (shape: edge — reduce motion; interruption — the back gesture)  ·  Build: 1.9.4 T683
+Steps: Reduce motion on (or the system's animations off) → open an area or the full chart view → start the back
+gesture from the edge and hold it halfway.
+Expected: with reduce motion nothing spatial moves; the full view slides toward the end side (FR-V50).
+Actual: Navigation's default predictive transitions (`predictivePopExitTransition` = `scaleOut(0.7)`) took over during
+the gesture, ignoring Kalil's pop transitions: the screen scaled down to 70 % even under reduce motion, and the full
+view shrank instead of sliding out.
+Fix: the NavHost passes `predictivePopEnterTransition` / `predictivePopExitTransition` (`KalilNavTransitions.navPopEnter`
+/ `navPredictivePopExit`): the same pop transitions, a fade under reduce motion, and for the full view a linear slide
+toward the end side (a seek maps the gesture onto the spec's time; a spring would be gone by halfway). Evidence:
+`T683TransitionsTest` „SC-V3 reduce motion - tile to area, back and predictive back move nothing“ red (area_list,
+fast_clock … moved: the 0.7 scale) → green; „BUG-144 predictive back on the full view slides it toward the end side“
+red (left 0 → off-screen at once with the spring) → green.
 ### BUG-143 The bubble-distance check counted off-screen text at the screen's corner — S4 (test harness) — status: verified
 Flow: F72 / FR-V12 (shape: edge — 200 % text)  ·  Build: 1.9.4 T675
 Steps: `T645BubblePlacementTest` row 19 at font 2 on the T675 Progress (the Weight topic's summary tiles stack, the
