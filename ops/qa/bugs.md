@@ -82,11 +82,11 @@ Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A bucket with one logged day.
 Expected: „יום אחד“ / "1 day".        Actual: „1 ימים“ — `readout_bucket` is not a plurals resource (acceptance #14, R5-2).
 Fix: `readout_bucket` is a `<plurals>` resource on M in en (one/other) and he (one „יום אחד“, two „יומיים“, other „%2$d ימים“); `KalilChart.readoutText` reads it with `pluralStringResource`. Evidence: ChartReadoutFixesTest › BUG-188 en - a bucket of one day says 1 day, not 1 days, and › BUG-188 he - יום אחד, יומיים and N ימים - never 1 ימים red → green; goldens none.
-### BUG-187 SC-V6 had no test that each area shows its name; SC-V4 had no numbers — S3 — status: open
+### BUG-187 SC-V6 had no test that each area shows its name; SC-V4 had no numbers — S3 — status: verified
 Flow: SC-V4, SC-V6 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: The SC map in `ops/qa/report-1.9.4.md`.
 Expected: Each SC asserted, or a device item with numbers.        Actual: SC-V6 untested, SC-V4 unmeasured (acceptance #13).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: SC-V6 — `BUG187AreaNamesTest`: every area screen's heading (Food, Water, Weight, Movement, Fasting, My medication) and every home tile's sentence (Water, Weight, Movement, Fasting) name the area, in en and he. SC-V4 can't be measured without a device: `ops/manual-tests.md` › Performance 1.9.4 now has a table of the numbers to record (frame P50/P90/P99, janky and frozen frames for Today and Food, startup, Today render, log → UI, APK size) and the SC map in `ops/qa/report-1.9.4.md` says it is still to measure. Evidence: BUG187AreaNamesTest ×4 green (behaviour already right); goldens none.
 ### BUG-186 „ימים עם רישום“: newest on the left in Hebrew, pre-history zeros, labels broken at 200 % — S3 — status: verified
 Flow: F81 / R-02 (shape: edge — RTL, 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Progress › „ימים עם רישום“, he, 200 %.

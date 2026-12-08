@@ -13,9 +13,9 @@ Flows F77–F84 from `specs/014-pro-redesign/qa-flows.md` in seven shapes, regis
 | SC-V1 | Tap-budget tests: F65HomeBudgetTest (18), T608 (20), T610 (3), F60 (8), T416 (10), T609 (9); counts and selectors unchanged |
 | SC-V2 | ThemeQualityTest SC-V2 F84_E3 ×2 |
 | SC-V3 | Reduce motion: F84_G1/F84_B1 in T666, T669, T671, T675, T680, T683 |
-| SC-V4 | T685 F84_E2 ×3; F84_E1 on a device only |
+| SC-V4 | T685 F84_E2 ×3; F84_E1 on a device only — numbers not measured yet: a device item with a table to fill in, `ops/manual-tests.md` › Performance 1.9.4 (1.9.5 BUG-187) |
 | SC-V5 | F78_M1 ×2 |
-| SC-V6 | T645 F77_E2, T665 F77_E4 |
+| SC-V6 | T645 F77_E2, T665 F77_E4; 1.9.5 BUG-187: BUG187AreaNamesTest (every area screen's heading and every home tile names its area, en + he) |
 | SC-V7 | MigrationTest v6 schema frozen; F46_R1 Replace and Merge round trips of a v4 backup |
 | SC-V8 | F84_G3 walk by row group: T665, T666, T667, T672, T673, T675 (P rows), T678, T612, T676 |
 | SC-V9 | T692WalkWritesNothingAppTest; T692 F78_U2 |

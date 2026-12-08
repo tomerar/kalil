@@ -1028,6 +1028,21 @@ Food, not onboarding). Expected result in brackets.
    [the tile grows into the area and shrinks back with the finger; the full view slides out toward the end side (left in
    Hebrew); with Reduce motion only fades — nothing slides or shrinks, also halfway through the swipe]
 
+**Record the numbers (BUG-187, SC-V4 — still to measure on the owner's phone; fill in, then copy the line into
+`ops/qa/report-1.9.4.md` › SC-V4):**
+
+| Measure (step) | Budget | 1.9.3 | 1.9.4 |
+|---|---|---|---|
+| `scrollToday` `frameDurationCpuMs` P50 / P90 / P99 (1, 2) | P90 ≤ 1.9.3 + 10 % | | |
+| `scrollToday` janky frames (`frameOverrunMs` > 0) / frozen (> 700 ms) (2) | < 5 % / 0 | | |
+| `FoodBenchmark` scroll P90, janky %, frozen (2) | < 5 % / 0 | (by hand) | |
+| `startupToToday` `timeToInitialDisplayMs` median (2) | < 1.5 s | | |
+| Today renders: full − initial display (3) | < 300 ms | | |
+| Log → UI: water „+N“ / „+“ › usual (4) | < 100 ms each | | |
+| Release APK size (6) | < 30 MB | 21,758,204 B | |
+
+Phone, Android version, build and date: ______
+
 ## QA pass 1.9.4 (F77–F84 [D], T687) · ~35 min
 The 1.9.4 build (alpha `app.kalil.dev` or the release `app.kalil`), a test phone with no real data (restore the 60-day
 fixture backup or log a few days by hand) unless a step says otherwise. "A stranger" = someone who has never seen Kalil,
