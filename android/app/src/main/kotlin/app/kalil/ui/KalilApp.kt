@@ -1050,11 +1050,10 @@ private fun NavHostController.openMoreItem(
         app.kalil.ui.more.MoreItem.CHANGES -> openChanges()
         app.kalil.ui.more.MoreItem.DELETED -> navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
         app.kalil.ui.more.MoreItem.MY_FOODS -> navigate(MyFoodsDest())
-        app.kalil.ui.more.MoreItem.SETTINGS -> navigate(SettingsRoute())
+        // 014 A-25: the backup row (and its „גבה עכשיו“) does what Today's BackupBanner does: Settings › Backup.
+        app.kalil.ui.more.MoreItem.SETTINGS, app.kalil.ui.more.MoreItem.BACKUP ->
+            navigate(SettingsRoute(app.kalil.ui.more.settingsSection(item)))
         app.kalil.ui.more.MoreItem.ABOUT -> navigate(app.kalil.ui.navigation.AboutDest())
-        // 014 A-25: the backup row (and its „גבה עכשיו“) does what Today's BackupBanner does.
-        app.kalil.ui.more.MoreItem.BACKUP ->
-            navigate(SettingsRoute(app.kalil.ui.navigation.SettingsSection.BACKUP.name))
         // A-25: „צומות קודמים“ opens its sheet over More (MoreScreen holds it); nothing to navigate.
         app.kalil.ui.more.MoreItem.PAST_FASTS -> Unit
     }

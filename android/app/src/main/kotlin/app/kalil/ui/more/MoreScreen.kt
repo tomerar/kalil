@@ -1,53 +1,29 @@
 package app.kalil.ui.more
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import app.kalil.core.backup.BackupLine
-import app.kalil.core.backup.BackupRow
-import app.kalil.ui.components.isolate
-import app.kalil.ui.theme.CardShape
-import app.kalil.ui.theme.KalilShapeScale
-import app.kalil.ui.theme.KalilTheme
-import app.kalil.ui.today.FastHistoryRow
-import app.kalil.ui.today.FastHistorySheet
-import kotlinx.coroutines.flow.map
-import java.text.DateFormat
-import java.util.Date
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Medication
@@ -55,43 +31,67 @@ import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.RestorePage
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.kalil.R
+import app.kalil.core.backup.BackupLine
+import app.kalil.core.backup.BackupRow
 import app.kalil.core.today.NoteRef
 import app.kalil.core.today.TodayRules
 import app.kalil.data.dao.ClaudeMessageDao
 import app.kalil.data.repo.DayClock
+import app.kalil.ui.components.isolate
+import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.KalilShapeScale
+import app.kalil.ui.theme.KalilTheme
+import app.kalil.ui.today.FastHistoryRow
+import app.kalil.ui.today.FastHistorySheet
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.text.DateFormat
+import java.util.Date
 import javax.inject.Inject
 
 /** What More shows: Claude once it is set up (003 FR-E10), its unread mark, Medication while the module is on (P13). */
@@ -108,8 +108,19 @@ data class MoreUi(
  * T678 adds the backup row and „צומות קודמים“ (A-25, M12–M13).
  */
 enum class MoreItem {
-    CLAUDE, WATER, WEIGHT, MOVEMENT, MED, FASTING, CHANGES, DELETED, MY_FOODS, SETTINGS, ABOUT,
-    BACKUP, PAST_FASTS,
+    CLAUDE,
+    WATER,
+    WEIGHT,
+    MOVEMENT,
+    MED,
+    FASTING,
+    CHANGES,
+    DELETED,
+    MY_FOODS,
+    SETTINGS,
+    ABOUT,
+    BACKUP,
+    PAST_FASTS,
 }
 
 /** The 1.9.3 places (ux §8 order): Claude once set up, Medication while the module is on. */
@@ -145,6 +156,10 @@ val MORE_ROWS = listOf(
     MoreItem.BACKUP,
     MoreItem.ABOUT,
 )
+
+/** The Settings section a row opens: the backup row → Settings › Backup (A-25, Today's banner), הגדרות → the hub. */
+fun settingsSection(item: MoreItem): String? =
+    app.kalil.ui.navigation.SettingsSection.BACKUP.name.takeIf { item == MoreItem.BACKUP }
 
 fun moreTag(item: MoreItem) = "more_${item.name.lowercase()}"
 
@@ -197,7 +212,11 @@ private fun MoreItem.tileColors(): TileColors {
     val scheme = MaterialTheme.colorScheme
     return when {
         roles != null -> TileColors(roles.container, roles.onContainer, roles.text)
-        this == MoreItem.CLAUDE -> TileColors(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.onPrimaryContainer)
+        this == MoreItem.CLAUDE -> TileColors(
+            scheme.primaryContainer,
+            scheme.onPrimaryContainer,
+            scheme.onPrimaryContainer,
+        )
         else -> TileColors(scheme.surfaceContainerHigh, scheme.onSurfaceVariant, scheme.onSurface)
     }
 }
@@ -259,7 +278,13 @@ fun MoreScreen(
                     Column {
                         MORE_ROWS.forEachIndexed { i, item ->
                             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                            if (item == MoreItem.BACKUP) BackupRow(backup) { open(item) } else MoreRow(item) { open(item) }
+                            if (item ==
+                                MoreItem.BACKUP
+                            ) {
+                                BackupRow(backup) { open(item) }
+                            } else {
+                                MoreRow(item) { open(item) }
+                            }
                         }
                     }
                 }

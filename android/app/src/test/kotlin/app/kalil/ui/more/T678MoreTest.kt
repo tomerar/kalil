@@ -65,7 +65,13 @@ class T678MoreTest {
     private val zone = ZoneId.systemDefault()
     private val at0310 = LocalDateTime.of(2026, 11, 7, 3, 10).atZone(zone).toInstant().toEpochMilli()
 
-    private fun show(ui: MoreUi = MoreUi(), backup: BackupLine? = BackupLine.Today(at0310), onOpen: (MoreItem) -> Unit) =
+    private fun show(
+        ui: MoreUi = MoreUi(),
+        backup: BackupLine? = BackupLine.Today(
+            at0310,
+        ),
+        onOpen: (MoreItem) -> Unit,
+    ) =
         compose.setContent { KalilTheme { MoreScreen(ui, backup) { onOpen(it) } } }
 
     private fun tile(item: MoreItem) = compose.onNodeWithTag(moreTag(item)).performScrollTo()
@@ -86,13 +92,17 @@ class T678MoreTest {
             MoreItem.MED,
         ).inOrder()
         // Row 1: water, weight, movement side by side; row 2 starts with fasting.
-        val (w, kg, mv, fast) = listOf(MoreItem.WATER, MoreItem.WEIGHT, MoreItem.MOVEMENT, MoreItem.FASTING).map(::top)
+        val (w, kg, mv) = listOf(MoreItem.WATER, MoreItem.WEIGHT, MoreItem.MOVEMENT).map(::top)
+        val fast = top(MoreItem.FASTING)
         assertThat(kg.top).isEqualTo(w.top)
         assertThat(mv.top).isEqualTo(w.top)
         assertThat(fast.top).isGreaterThan(w.bottom)
         assertThat(kg.left).isGreaterThan(w.left) // LTR: water first, at the start
         // The list: changes, deleted, past fasts, settings, backup, about — each under the one before.
-        val rows = MORE_ROWS.map { tile(it); top(it).top }
+        val rows = MORE_ROWS.map {
+            tile(it)
+            top(it).top
+        }
         assertThat(rows).isInOrder()
         assertThat(rows.first()).isGreaterThan(top(MoreItem.MED).bottom)
         (moreTiles(MoreUi(claude = true, med = true)) + MORE_ROWS).forEach {
@@ -129,7 +139,9 @@ class T678MoreTest {
         var opened: MoreItem? = null
         show { opened = it }
         tile(MoreItem.PAST_FASTS).performClick()
-        compose.eventually { compose.onAllNodes(hasText("Your fasts will show here.")).fetchSemanticsNodes().isNotEmpty() }
+        compose.eventually {
+            compose.onAllNodes(hasText("Your fasts will show here.")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNode(hasText("Your fasts")).assertExists()
         assertThat(opened).isNull()
     }
@@ -176,8 +188,19 @@ class T678MoreTest {
         assertThat(kg.top).isEqualTo(w.top)
         assertThat(mv.top).isGreaterThan(w.bottom)
         assertThat(w.left).isGreaterThan(kg.left) // RTL: water at the start (right)
-        listOf("שתייה", "משקל", "תנועה", "צום", "האוכל שלי", "התרופה שלי", "שינויים", "נמחקו לאחרונה",
-            "צומות קודמים", "הגדרות", "על קליל")
+        listOf(
+            "שתייה",
+            "משקל",
+            "תנועה",
+            "צום",
+            "האוכל שלי",
+            "התרופה שלי",
+            "שינויים",
+            "נמחקו לאחרונה",
+            "צומות קודמים",
+            "הגדרות",
+            "על קליל",
+        )
             .forEach { compose.onNode(hasContentDescription(it)).performScrollTo().assertExists() }
         compose.onNode(hasContentDescription("גיבוי אחרון, הגיבוי האחרון לפני יומיים")).performScrollTo()
             .assertExists()
@@ -192,6 +215,7 @@ class T678MoreTest {
         )
         val vm = MoreExtrasViewModel(settings, HabitsRepository(t.db, t.dayClock), t.dayClock)
         val now = t.dayClock.nowMillis()
+
         fun line() = runBlocking { vm.observeBackup().first() }
         assertThat(line()).isEqualTo(BackupLine.Paused) // no folder yet: Today's banner shows too
         runBlocking { settings.setBackupFolder("content://folder") }
