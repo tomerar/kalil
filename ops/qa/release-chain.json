@@ -362,7 +362,8 @@
  {
   "release": "1.9.4",
   "task": "T687",
-  "status": "todo"
+  "status": "done",
+  "evidence": "QA F77-F84 113 cases (106 A, 7 D), coverage 1077/1077; BUG-145, BUG-153..160 fixed; full runs 4+5 back to back green 2895/0 failed; core 1119; lint/detekt green"
  },
  {
   "release": "1.9.4",
