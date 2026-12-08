@@ -639,6 +639,8 @@ fun TodayScreen(
         .takeIf { !medicationShown && calmBubble(state.lifeMode, medicationShown) == null }
     // 014 T683 (ux §1 "Cards enter"): on Today's first open in the session the cards rise in, 40 ms apart (cap 6).
     val entrance = app.kalil.ui.components.rememberEntrance("today")
+    // BUG-185: one „1 מתוך 3“ card at a time — the first-Today tips wait while the walk shows.
+    val coachMark = state.coachMark.takeIf { (LocalWalk.current?.step ?: 0) == 0 }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             LazyColumn(
@@ -672,8 +674,8 @@ fun TodayScreen(
                 // 012 FR-W34: after a short night, one quiet line — below the backup banner (data safety first).
                 if (sleepLine != null && state.dayOffset == 0) item(key = "sleep_line") { sleepLine() }
                 // A8: the first-Today tips, each next to what it explains.
-                if (state.coachMark == 0) {
-                    item(key = "coach_0") { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
+                if (coachMark == 0) {
+                    item(key = "coach_0") { CoachMark(0, onCoachNext, onCoachSkip) }
                 }
                 if (whatMoved != null && state.dayOffset == 0) item(key = "what_moved") { whatMoved() }
                 if (safetyCard != null && state.dayOffset == 0) item(key = "safety_card") { safetyCard() }
@@ -701,7 +703,7 @@ fun TodayScreen(
                         )
                     }
                 }
-                if (state.coachMark == 1) item(key = "coach_1") { CoachMark(1, onCoachNext, onCoachSkip) }
+                if (coachMark == 1) item(key = "coach_1") { CoachMark(1, onCoachNext, onCoachSkip) }
                 if (past) {
                     item(key = "past") {
                         Box(Modifier.staggerIn(entrance, 1)) {
@@ -759,7 +761,7 @@ fun TodayScreen(
                     }
                 }
                 // 014 A-19: the third tip points at the frame „+“ (D-109); the key stays `coach_cards`.
-                if (state.coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
+                if (coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
                 item(key = "areas") {
                     Box(Modifier.staggerIn(entrance, 3)) {
                         HomeAreaCards(
