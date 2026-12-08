@@ -113,14 +113,9 @@ fun AreaCard(
                 pillButton()
             }
         } else {
-            Row(
-                padding,
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                body(Modifier.weight(1f))
-                pillButton()
-            }
+            // O-1 (BUG-173): a long pill („היום סגור ✓ · פתח מחדש“) goes under the words when beside it they would
+            // get < 60 % of the card.
+            WordsAndAction({ body(Modifier) }, pillButton, padding)
         }
     }
 }

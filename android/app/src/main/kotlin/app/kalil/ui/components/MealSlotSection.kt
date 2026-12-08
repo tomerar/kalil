@@ -170,13 +170,13 @@ private fun MissedLine(onSnap: () -> Unit, snapLabel: String?) {
             button()
         }
     } else {
-        Row(
+        // O-1 (BUG-173): under the line when beside the button it would get < 60 % of the row.
+        WordsAndAction(
+            { line(Modifier) },
+            button,
             Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            line(Modifier.weight(1f))
-            button()
-        }
+            gap = 0.dp,
+        )
     }
 }
 

@@ -47,4 +47,21 @@ class TodayStatesScreenshotTest {
     fun `A-21 another day - the date, no next step, no tile actions`() = captureMatrix("today_past") {
         TodayScreen(TodaySamples.lunchtime.copy(dayOffset = 1), {}, movement = MovementSamples.week)
     }
+
+    /** O-1 (BUG-173): an earlier closed day, four meals — the buttons under the words at 100 %, 360 and 411 dp. */
+    @Test
+    fun `O-1 an earlier closed day at 411 dp - the buttons under the words`() =
+        captureMatrix("today_past_closed", ONE_HUNDRED) {
+            TodayScreen(app.kalil.ui.today.O1WordsBesideButtonTest.closedPastDay, {})
+        }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun `O-1 an earlier closed day at 360 dp - the buttons under the words`() =
+        captureMatrix("today_past_closed_360", ONE_HUNDRED) {
+            TodayScreen(app.kalil.ui.today.O1WordsBesideButtonTest.closedPastDay, {})
+        }
 }
+
+/** light/dark × en/he at 100 % (O-1: the squeeze happened at 100 %; 200 % already stacks). */
+private val ONE_HUNDRED = MATRIX.filter { it.fontScale == 1f }

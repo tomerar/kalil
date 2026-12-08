@@ -48,6 +48,7 @@ import app.kalil.ui.components.CalorieRingUi
 import app.kalil.ui.components.MacroRingUi
 import app.kalil.ui.components.RingCluster
 import app.kalil.ui.components.STACK_FONT_SCALE
+import app.kalil.ui.components.WordsAndAction
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
 import app.kalil.ui.navigation.kalilShared
@@ -419,14 +420,8 @@ internal fun HeroFoodPart(state: TodayUiState, food: HeroFood, framed: Boolean, 
                 action()
             }
         } else {
-            Row(
-                padding,
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                body(Modifier.weight(1f))
-                action()
-            }
+            // O-1 (BUG-173): the action goes under the words whenever beside it they would get < 60 % of the width.
+            WordsAndAction({ body(Modifier) }, action, padding)
         }
     }
 }

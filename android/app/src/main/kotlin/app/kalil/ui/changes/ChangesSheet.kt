@@ -190,10 +190,13 @@ private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Uni
             buttons()
         }
     } else {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            text(Modifier.weight(1f))
-            buttons()
-        }
+        // O-1 (BUG-173): under the sentence when beside the button it would get < 60 % of the row.
+        app.kalil.ui.components.WordsAndAction(
+            { text(Modifier) },
+            buttons,
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            gap = 0.dp,
+        )
     }
 }
 

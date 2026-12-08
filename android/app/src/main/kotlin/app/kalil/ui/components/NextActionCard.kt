@@ -60,16 +60,19 @@ fun NextActionCard(
                 ) { Text(actionLabel) }
             }
         } else {
-            Row(
+            // O-1 (BUG-173): a long button („הוסף ארוחה ליום הזה“) goes under the words, at the end, whenever beside
+            // it the words would get < 60 % of the card.
+            WordsAndAction(
+                { body(Modifier) },
+                {
+                    Button(
+                        onClick = onAction,
+                        colors = nextStepButtonColors(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(actionLabel, maxLines = 1) }
+                },
                 Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                body(Modifier.weight(1f))
-                Button(onClick = onAction, colors = nextStepButtonColors(), modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(actionLabel)
-                }
-            }
+            )
         }
     }
 }
