@@ -710,7 +710,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 - ✅ **B1** [A] Nothing open and no photos at 21:00 → no notification (condition re-checked at fire). — CloseDayTest.F41_B1; F41CloseDayNotificationTest.F41_B1
 - ✅ **B2** [A] The day already has a state (closed at 20:40) → no notification at 21:00. — F41CloseDayNotificationTest.F41_B2
 - ✅ **B3** [A] Sick mode → no close-day notification; Travel → one is posted. — F41CloseDayNotificationTest.F41_B3
-- ✅ **B4** [A] (A-5) A day with no entries → „לא אכלתי היום בכלל“ opens the inline confirm „היום ייספר כ-0 קלוריות בחישוב — F41CloseDaySheetTest.F41_B4
+- ✅ **B4** [A] (A-5) A day with no entries → „לא אכלתי היום בכלל“ opens the inline confirm „היום ייספר כ-0 קלוריות בחישוב — F41CloseDayNotificationTest.F41_B4; F41CloseDaySheetTest.F41_B4
 - ✅ **M1** [A] Close-day on (default) → the dinner reminder (21:15) is not armed; breakfast/lunch/snack reminders are; — CloseDayTest.F41_M1; F41CloseDayNotificationTest.F41_M1
 - ✅ **M2** [A] Fake-clock evening 19:00 → quiet hours with defaults: exactly one food notification (close-day); with — CloseDayTest.F41_M2; F41CloseDayNotificationTest.F41_M2
 - ✅ **M3** [A] „לא אכלתי יותר“ with lunch and dinner open and one pending photo → both skipped, the photo stays pending, — F41CloseDayNotificationTest.F41_M3
@@ -1207,7 +1207,7 @@ test names (`F##_<shape><n>`) and `ops/manual-tests.md`. Do not edit by hand.
 ### F77 the frame (FR-V10, V11, V12)
 - ✅ **G1** [A] Tab routes are identical to 1.9.3 (route-table test). — F77FrameTest.F77_G1
 - ✅ **G2** [A] FAB tap opens the „+“ sheet with the 1.9.3 `captureActions` entries in the 1.9.3 order. A long-press starts `CaptureMethod.CLAUDE`. The FAB shows on all four tabs (Today included: `T612NavigationTest` D01 updated per D-109) and on no area screen. — F77FrameTest.F77_G2
-- ✅ **G3** [A] The FAB's day: on Food and Today a capture targets the day on screen (yesterday on screen → the D-94 question names yesterday); on Progress and More it targets today. — F77FrameTest.F77_G3
+- ✅ **G3** [A] The FAB's day: on Food and Today a capture targets the day on screen (yesterday on screen → the D-94 question names yesterday); on Progress and More it targets today. — BUG175FrameTodayTest.BUG-175; F77FrameTest.F77_G3
 - ✅ **G4** [A] Each tab header shows its bubble at HEADER 56 with the tab's companion in the 11:00 band. — T665ScreenHeaderTest.F77_G4
 - ✅ **B1** [A] A deep link into Water → the nav is absent on the area screen, back returns to the tab and the nav is there. — F77FrameTest.F77_E5
 - ✅ **M1** [A] A long scroll never hides the nav, with or without the change bar. — F77FrameTest.F77_M1
