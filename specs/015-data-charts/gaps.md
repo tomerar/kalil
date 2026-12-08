@@ -106,7 +106,7 @@
 - **Now:** `AdaptiveTdee` writes `target_history.estimatedTdee` every Sunday (`WeeklyTarget.kt` ~73-99; the reason string ~205, parsed by `Reason.parse` ~224). It appears only as text in „איך נקבע היעד“ (`ProgressScreen.kt` ~603-660, `burn(v)` ~745).
 - **015:**
   - a dashed step line „הוצאה משוערת“ on the Calories full view, from the first learned week;
-  - a tile „פער משוער“ (FR-D31, D32).
+  - a tile „מאזן משוער“ (FR-D31, D32; A-27).
 
 ### G-14 Calories and weight are never seen together
 - **Now:** the two charts are on separate topics; to compare a week you switch back and forth.
@@ -133,3 +133,15 @@
 - **G-17:** the milestone line „הכי נמוך עד עכשיו“ is built twice (`ProgressScreen.kt` ~393-403 and ~490-497). One function stays (T709).
 - **G-18:** the weekly summary's "days on target" means floor..target (`WeeklySummaryStats.kt` ~41), while the chart's means ±10 %. **Not changed in 015.** The two count different things and have different names on screen. Logged in Out.
 - **G-19:** the 014 spec FR-G03 says weigh-in dots are 35 %. The code draws solid 9 dp dots since BUG-174 (O-2, the owner's request). 015 corrects the spec text to the code, and the dots don't change.
+
+## Re-checked T700 (2026-12-08, on main 0d21c468 with 1.9.5)
+Every file:line below and in this document was re-checked against the 1.9.5 code (re-checked T700). Lines that moved
+more than ±10 (A-67): `chart_a11y` `KalilChart.kt:214-221`; `PLOT_HEIGHT` `:767`; the grid `:349`; the model build
+`:481`; `persistentMarkers` `:490-499`; `crosshairMarker` `:606-611`; `buildModel` `:643-693`; `FULL_PLOT`
+`ChartFullScreen.kt:522`; `HOW_TARGET_INDEX` `:518`; `SummaryTiles` `:273-328`; `HISTORY_DAYS`
+`ChartFullViewModel.kt:152`; `ChartSeries.summary` `:239-249`; `okCalories` `:264`; `ticks(maxTicks)` `:283`;
+`Summary` `ProgressScreen.kt:513-532`; `NewLow` `:393-404` and `:502-510`; `TopicChartCard` `:302-334`; `burn`
+`:758`; `GoalRoad` `AreaScreens.kt:419`; the area charts `:255`, `:574`; `Reason.parse` `WeeklyTarget.kt:224`; the
+estimate rows `:73-99`, the reason `:205`; `ChartFullDest` `Routes.kt:117`; `WeekSparklineTest` `:18-19`.
+1.9.5 on main: #2 = BUG-176 (`ChartSeries.firstWeek`), #7 = BUG-181 (`ChartSeries.lastTrend`, a readout; the trend
+still ends at the last weigh-in, A-35), #12 = BUG-186 (consistency bars) — all present.

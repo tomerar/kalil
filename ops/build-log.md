@@ -3987,3 +3987,20 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   weight readout stacked at 200 %.
 - Local beta 1.9.5-beta.119 (`app.kalil.beta`, code 10905119), fixed key 3F:24:7B…, smoke OK, 21.1 MB, sha256
   f27faa14…cfac243a; a chat file only. Next run number 120.
+
+## v1.9.6 (015)
+- 2026-12-08, builder clone `C:\dev\kalil-196` (core.autocrlf=false), branch `015-data-charts` from main 0d21c468
+  (1.9.5 merged). Baseline `:core:test` 1130/1130.
+- **BUG-205** (01cd5059): root cause = DataStore's atomic rename of `settings.preferences_pb.tmp` fails when the host
+  briefly holds the fresh file (Windows only). Fix in the test setup: `TestSettingsModule` (`@TestInstallIn` replacing
+  `SettingsModule`) gives every Hilt test an in-memory `DataStore<Preferences>`; tests of persistence, encryption and
+  migration keep their own file DataStore. Tests: `InMemoryPreferencesDataStoreTest`, `TestSettingsModuleTest` (no
+  settings file in a Hilt test). On purpose: T692 compares every stored key from the injected store, not the file
+  bytes. Three full `:app` runs: see the line below when they end.
+- **T700 STEP 0:** Goldfish review (3 fresh reviewers) → `docs/reviews/2026-12-08_015-step0-goldfish.md`, 33 findings
+  (4 High, 18 Medium, 11 Low); accepted → spec › Amendments A-35…A-67 (G0-2, G0-4 in part; G0-3, G0-24, G0-25
+  rejected: they undo a line of the builder prompt). gaps.md and plan.md re-checked against the 1.9.5 code (A-67
+  table, "Re-checked T700"); 1.9.5 #2 (BUG-176), #7 (BUG-181, a readout — A-35) and #12 (BUG-186) are on main.
+  Assumed #1–#6 and the new #7–#9 logged in `ops/questions.md`. **Baseline (SC-D5):** not measured — the benchmark
+  app has no data and a meaningful year-of-weight run needs a seeded device (question #9); the benchmarks are added in
+  T716. T703 therefore keeps the 1.9.4 grow (A-23's default) with the rebuild-counter test.

@@ -52,7 +52,7 @@ The 014 chart flows F81 (charts) and F84 (motion, accessibility, nothing lost) a
 
 ## F88 — comparison and energy balance (FR-D30…D32, SC-D3)
 - **G1** [A] Calories MONTH, with 30 full days before → the compare tile shows the signed delta and „לפני: …“. The same holds on Protein, Steps, Water and MICRO.
-- **G2** [A] With learned `target_history` rows → the dashed step line changes on each learned week start, and the tile shows the gap and „אכלת … · הוצאה ~…“.
+- **G2** [A] With learned `target_history` rows → the dashed step line changes on each learned week start, and the tile shows „מאזן משוער / ‎−570‎ ליום / אכלת 1,780 · הוצאה 2,350“, with no „~“ (A-27, A-41).
 - **G3** [A] The energy sheet lists the last three learned weeks with their estimates.
 - **B1** [A] Only `NotEnough` rows (no `observed=`) → no line; the tile shows „—“ and „אחרי 4 שבועות של רישום ושקילות“.
 - **B2** [A] The previous period has 11 of 30 counted days (below 40 %) → „—“ and „אין מספיק ימים לפני“.

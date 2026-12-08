@@ -2226,3 +2226,33 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    failed tests pass on a re-run. (a) Keep as is: a full run plus a re-run of what failed counts as green on this PC.
    (b) The owner excludes the Robolectric temp folder from AVG's real-time scan. (c) Run the full suite on CI only.
    — status: answered (a) by the owner 2026-12-08.
+
+## 2026-12-08 — v1.9.6 (015): assumed, to confirm (builder; recommended option taken)
+
+The spec's Assumed #1–#6 (spec › Clarifications), built as written; asked in the one round at the end.
+
+1. **The pace thresholds.** A pace shows after ≥ 6 real weigh-ins in the last 21 days, the first and last ≥ 14 days
+   apart; the trend counts as "moving" from −0.1 kg a week. (a) As built. (b) 8 weigh-ins (the research's number).
+   (c) 4 weigh-ins. — status: assumed (a), to confirm.
+2. **The date snap.** The estimated date is the Sunday on or after the computed day (the Sun–Sat weeks of D-73).
+   (a) As built. (b) No snap (the exact day). (c) The first of the month. — status: assumed (a), to confirm.
+3. **The calorie band.** A light ±10 % band behind the bars on Calories only. (a) As built. (b) Also on protein (90 %
+   and up). (c) No band. — status: assumed (a), to confirm.
+4. **The micro-workouts chart.** „תרגילים קצרים“ is a full `KalilChart(MICRO)` with ranges and a full view. (a) As
+   built. (b) A text line only („השבוע: 4 תרגילים“). — status: assumed (a), to confirm.
+5. **The pace above 1 % a week.** One neutral line („מותר לאכול קצת יותר…“) when both the last 21 days and the 21
+   days before last week are faster than 1 % a week; the date then uses 1 % a week. (a) As built. (b) No line, only
+   the capped date. — status: assumed (a), to confirm.
+6. **The too-fast line in a plan's first weeks.** Shown as in any week (the safer option: it only permits eating
+   more, changes nothing). (a) As built. (b) Hidden in the early weeks (`EARLY_WEEKS_DAYS`). — status: assumed (a),
+   to confirm.
+7. **Resetting the zoom (STEP 0 G0-22, A-56).** No double-tap: the „הכל“ chip (and its TalkBack action) or a range
+   change returns to the whole range, and a tap always selects at once. (a) As built. (b) Also a double-tap. —
+   status: assumed (a), to confirm.
+8. **„איך חישבתי“ on the energy tile (G0-23, A-57).** It scrolls to „איך נקבע היעד“ on the same screen, which already
+   lists each learned week's burn, with one line on top: „זו הערכה שמסתכלת אחורה. קליל לא משתמש בקלוריות מהשעון.“
+   (a) As built. (b) A separate sheet with the last three learned weeks. — status: assumed (a), to confirm.
+9. **The Macrobenchmark baseline (SC-D5, A-47).** The benchmark build is a separate app with no data; a meaningful run
+   needs a year of weigh-ins on the reference device. See the build log for what was measured here. (a) The owner
+   runs `ops/manual-tests.md` › "QA pass 1.9.6" › performance on the phone. (b) Accept the emulator numbers. —
+   status: assumed (a), to confirm.

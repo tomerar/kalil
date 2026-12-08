@@ -12,7 +12,7 @@
 - it is logged in `ops/questions.md` ("assumed, to confirm");
 - it is asked once, at the end.
 
-The open points are spec › Clarifications › Assumed #1–#5.
+The open points are spec › Clarifications › Assumed #1–#6.
 
 **Rules**
 - **No schema or backup change.** If a task seems to need one: stop, log it, and take the no-schema route. kalil-migration only proves nothing changed (F90).
@@ -40,7 +40,7 @@ The open points are spec › Clarifications › Assumed #1–#5.
     - #7 (the trend carried to today);
     - #12 (consistency bars) are on `main`.
   - **Baseline:** record the 1.9.5 Macrobenchmark numbers for scrub and Progress scroll (SC-D5).
-  - **Assumptions:** log spec Assumed #1–#5 in `ops/questions.md`.
+  - **Assumptions:** log spec Assumed #1–#6 in `ops/questions.md`.
 
 ## Phase 1 — library and `:core`
 - [ ] **T701 Vico 3.4.0** (plan §1)
@@ -132,6 +132,6 @@ The open points are spec › Clarifications › Assumed #1–#5.
   - **Docs:**
     - `docs/design-system.md` §R + P18;
     - CLAUDE.md Current state;
-    - `ops/questions.md` (ask Assumed #1–#5 in one round at the end);
+    - `ops/questions.md` (ask Assumed #1–#6 in one round at the end);
     - the roadmap.
   - **Release:** a local beta via kalil-release (`ops/local-release.md`). The public release only through Actions › release, by the owner (D-92).
