@@ -740,6 +740,7 @@ fun KalilApp(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.WEIGHT, null) },
                                 onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                                onOpenMethod = { navController.openCalc(app.kalil.ui.about.CalcSection.PACE) },
                             )
                         }
                     }
@@ -805,6 +806,7 @@ fun KalilApp(
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
                                 onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
                                 onOpenWorkouts = { navController.navigate(app.kalil.ui.navigation.MovementDest) },
+                                onOpenMethod = { navController.openCalc(app.kalil.ui.about.CalcSection.PACE) },
                             )
                             TodayFab(TopLevelDestination.PROGRESS, frameCapture, frameCraving, coachClaude)
                         }

@@ -76,7 +76,6 @@ import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.okRule
 import app.kalil.ui.components.readoutText
-import app.kalil.ui.components.signedLtr
 import app.kalil.ui.components.topicLabelRes
 import app.kalil.ui.components.unitOf
 import app.kalil.ui.navigation.ChartFullDest
@@ -227,9 +226,10 @@ fun ChartFullScreen(
                         window = window,
                         onWindowChange = { window = it },
                         wide = landscape,
+                        summary = if (topic == ChartTopic.WEIGHT) weightA11y(weight, range, points) else null,
                     )
                 }
-                item(key = "tiles") { SummaryTiles(topic, points, firstWeek) }
+                item(key = "tiles") { SummaryTiles(topic, points, firstWeek, weight) }
                 if (topic == ChartTopic.CALORIES) {
                     item(key = "split") { SplitCard(macroSplit(points, data)) }
                     howTarget(weight, actions.onHowCalculated)
@@ -304,22 +304,14 @@ private fun rowTap(
 }
 
 @Composable
-private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek: Boolean) {
+private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek: Boolean, weight: ProgressUiState) {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
 
     fun v(x: Double?) =
         x?.let { ltrIn(locale, formatValue(it, topic, locale)) + (unit?.let { u -> " $u" } ?: "") } ?: "—"
     val tiles = if (topic == ChartTopic.WEIGHT) {
-        val s = ChartSeries.weightSummary(points)
-        listOf(
-            stringResource(R.string.full_trend_now) to v(s.trendNow),
-            stringResource(R.string.full_change) to (
-                s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '−')) + " $unit" } ?: "—"
-            ),
-            stringResource(R.string.full_weighins) to ltr(s.weighIns.toString()),
-            stringResource(R.string.full_lowest) to v(s.lowest),
-        )
+        weightTiles(weight, points) // 015 FR-D25: six tiles (five with no date to give)
     } else {
         val s = ChartSeries.summary(points, okRule(topic))
         val ok = when (topic) {
@@ -329,33 +321,34 @@ private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>, firstWeek:
         }
         listOfNotNull(
             // T680 (FR-V41): no average in the first week — the readout says „אחרי שבוע אראה ממוצע“.
-            stringResource(R.string.full_avg) to v(s.average.takeUnless { firstWeek }),
-            stringResource(R.string.full_min) to v(s.min),
-            stringResource(R.string.full_max) to v(s.max),
+            Tile(stringResource(R.string.full_avg), v(s.average.takeUnless { firstWeek })),
+            Tile(stringResource(R.string.full_min), v(s.min)),
+            Tile(stringResource(R.string.full_max), v(s.max)),
             // A-11(e): MICRO has no goal, so no "days at the goal" tile.
-            (stringResource(ok) to stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted))
+            Tile(stringResource(ok), stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted))
                 .takeUnless { topic == ChartTopic.MICRO },
         )
     }
-    // ux §Full view: a 2×2 grid, corner 20.
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                pair.forEach { (label, value) ->
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    ) {
-                        Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
+    // ux §Full view: a 2×2 grid, corner 20; 015 FR-D25: stacked at 150 % font.
+    TileGrid(tiles) { tile, modifier ->
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = modifier,
+        ) {
+            Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
+                Text(
+                    tile.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(tile.value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                tile.detail?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

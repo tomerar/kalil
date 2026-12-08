@@ -56,6 +56,10 @@ Hebrew addresses the user in the masculine, as the existing strings do („נש�
 | `how_pace_2` | %1$s kg are left to your goal of %2$s. %1$s ÷ %3$s ≈ %4$s weeks. | עד היעד %2$s נשארו %1$s ק״ג. %1$s ÷ %3$s ≈ %4$s שבועות. | sheet |
 | `how_pace_capped` | For the date I used a pace of 1% a week, the most Kalil plans for. | לחישוב התאריך השתמשתי בקצב של 1% בשבוע, הקצב המרבי שקליל מתכנן. | sheet, when capped |
 | `how_pace_note` | It's an estimate. It updates with every weigh-in and is rounded to a week. | זו הערכה. היא מתעדכנת עם כל שקילה, ומעוגלת לשבוע. | sheet |
+| `calc_h_pace` | Pace and estimated date | קצב ותאריך משוער | method page section (T711, questions #10) |
+| `calc_pace` | The pace is the slope of the trend over the last 21 days, from 6 weigh-ins at least 14 days apart. The estimated date divides what is left to your goal by that pace, never faster than one percent of your weight a week, and moves to the next Sunday. | הקצב הוא שיפוע המגמה ב-21 הימים האחרונים, מ-6 שקילות שביניהן לפחות 14 ימים. התאריך המשוער מחלק את מה שנשאר עד היעד בקצב הזה, אף פעם לא מהר יותר מאחוז אחד מהמשקל בשבוע, ועובר ליום ראשון הבא. | section body (plain string: no „%“) |
+| `calc_why_pace` | A straight line through three weeks of the trend is steady enough to plan by, and the limit keeps the date from rewarding a crash pace. | קו ישר דרך שלושה שבועות של מגמה יציב מספיק כדי לתכנן לפיו, והתקרה דואגת שהתאריך לא יתגמל ירידה מהירה מדי. | „למה?“ |
+| `calc_src_pace` | Kalil's own method: an estimate, not a promise | השיטה של קליל: הערכה, לא הבטחה | source line |
 | `compare_week` | vs. the 7 days before | לעומת 7 הימים שלפני | tile label (FR-D30) |
 | `compare_month` | vs. the 30 days before | לעומת 30 הימים שלפני | |
 | `compare_quarter` | vs. the 13 weeks before | לעומת 13 השבועות שלפני | |

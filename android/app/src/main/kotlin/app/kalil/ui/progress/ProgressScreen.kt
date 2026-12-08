@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,6 +84,8 @@ fun ProgressRoute(
     onOpenChart: ((ChartFullDest) -> Unit)? = null,
     /** 014 T675 (D-110, A-7): „עוד“ › „אימונים“ opens Movement, where the workouts live. */
     onOpenWorkouts: (() -> Unit)? = null,
+    /** 015 FR-D24 (A-45): the „איך חישבתי“ sheet's link to the method page. */
+    onOpenMethod: (() -> Unit)? = null,
     storyViewModel: app.kalil.ui.story.StoryViewModel = hiltViewModel(),
     viewModel: ProgressViewModel = hiltViewModel(),
     /** 014 T675: the bar topics' days — the same reading as the full view, so the chart is the table (SC-G2). */
@@ -112,6 +113,7 @@ fun ProgressRoute(
         topicData = topicData,
         onTopic = topics::show,
         onOpenWorkouts = onOpenWorkouts,
+        onOpenMethod = onOpenMethod,
     )
     if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
@@ -154,6 +156,8 @@ fun ProgressScreen(
     onTopic: (ChartTopic) -> Unit = {},
     /** A-7: „אימונים“ → Movement; null = no row (previews). */
     onOpenWorkouts: (() -> Unit)? = null,
+    /** 015 FR-D24: the „איך חישבתי“ sheet's method link; null = no link. */
+    onOpenMethod: (() -> Unit)? = null,
 ) {
     var topic by rememberSaveable { mutableStateOf(initialTopic) }
     var ranges by rememberSaveable { mutableStateOf("") }
@@ -193,7 +197,7 @@ fun ProgressScreen(
                 }
             } else if (topic != ChartTopic.WEIGHT || state.trend.isNotEmpty()) {
                 item(key = "chart") {
-                    TopicChartCard(topic, range, points, state, data, onRange = {
+                    TopicChartCard(topic, range, points, state, data, onOpenMethod, onRange = {
                         ranges = withRange(ranges, topic, it)
                     }) {
                         onOpenChart?.let { open -> { open(ChartFullDest(topic.name, range.name)) } }
@@ -309,6 +313,7 @@ private fun TopicChartCard(
     points: List<ChartPoint>,
     state: ProgressUiState,
     data: ChartFullData?,
+    onOpenMethod: (() -> Unit)?,
     onRange: (ChartRange) -> Unit,
     onOpenFull: () -> (() -> Unit)?,
 ) {
@@ -328,10 +333,11 @@ private fun TopicChartCard(
                 firstWeek = fullFirstWeek(topic, data ?: ChartFullData()),
                 onRangeChange = onRange,
                 onOpenFull = onOpenFull(),
+                summary = if (topic == ChartTopic.WEIGHT) weightA11y(state, range, points) else null,
             )
             if (topic == ChartTopic.WEIGHT) {
                 NewLow(points, state)
-                GoalDateLines(state)
+                GoalDateLines(state, onOpenMethod = onOpenMethod)
             }
         }
     }
@@ -502,6 +508,7 @@ private fun WeightChartContent(
             { open(app.kalil.ui.navigation.ChartFullDest(app.kalil.core.chart.ChartTopic.WEIGHT.name, range.name)) }
         },
         lastTrend = remember(full, range) { full.lastTrend(range) },
+        summary = weightA11y(full, range, points),
     )
     NewLow(points, full)
 }
@@ -519,22 +526,7 @@ internal fun Summary(state: ProgressUiState) {
         paceTile(state.pace), // 015 FR-D21: the 4th tile, nothing lost (D-110)
     )
     // T479 (F32 E1, P5): at large text tiles side by side wrap to 4–5 lines; stacked, each stays short. 015: 2 × 2.
-    if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            tiles.forEach { Stat(it, Modifier.fillMaxWidth()) }
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            tiles.chunked(2).forEach { row ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
-                ) {
-                    row.forEach { Stat(it, Modifier.weight(1f).fillMaxHeight()) }
-                }
-            }
-        }
-    }
+    TileGrid(tiles) { tile, modifier -> Stat(tile, modifier) }
 }
 
 /** T479: a heading and rows that read as buttons (role Button, ≥ 48 dp, a chevron that mirrors in RTL). */
@@ -782,7 +774,7 @@ private fun weekLabel(weekStart: String): String {
 
 @Composable
 // Re-audit R-07: only the number is LTR-isolated, so in Hebrew it reads "91.4 ק״ג" (number first), like the tiles.
-private fun kg(value: Double) =
+internal fun kg(value: Double) =
     ltr(String.format(LocalConfiguration.current.locales[0], "%.1f", value)) + " " + stringResource(R.string.unit_kg)
 
 @Composable

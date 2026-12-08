@@ -300,6 +300,8 @@ fun WeightAreaRoute(
     onOpenChanges: () -> Unit,
     /** 014 T676: ⤢ opens the Weight full view. */
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
+    /** 015 FR-D24: the method page from the „איך חישבתי“ sheet. */
+    onOpenMethod: (() -> Unit)? = null,
     progress: ProgressViewModel = hiltViewModel(),
     weighIns: WeighInsViewModel = hiltViewModel(),
 ) {
@@ -314,6 +316,7 @@ fun WeightAreaRoute(
         onEdit = weighIns::edit,
         onDelete = weighIns::delete,
         onOpenChart = onOpenChart,
+        onOpenMethod = onOpenMethod,
     )
 }
 
@@ -333,6 +336,8 @@ fun WeightAreaScreen(
     onEdit: (WeightEntryEntity, Double) -> Unit,
     onDelete: (String) -> Unit,
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
+    /** 015 FR-D24: the â××× ×××©××ª×â sheet's method link. */
+    onOpenMethod: (() -> Unit)? = null,
 ) {
     // F1-36a: the open editor is kept by its row id, so a rotation keeps it open.
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -360,7 +365,7 @@ fun WeightAreaScreen(
                     sharedKey = app.kalil.ui.navigation.SharedKeys.AREA_WEIGHT,
                 ) { WeightChart(state, onOpenChart) }
             }
-            item(key = "road") { GoalRoad(state) }
+            item(key = "road") { GoalRoad(state, onOpenMethod) }
         }
         // 013 A-3 (E6): no weigh-ins yet — the WEIGHT bubble fills the empty place above „שקילה“ (no header bubble).
         if (empty) {
@@ -417,7 +422,7 @@ fun WeightAreaScreen(
  * projected date line (and the too-fast line) under it.
  */
 @Composable
-private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState) {
+private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState, onOpenMethod: (() -> Unit)?) {
     val roles = KalilTheme.area.weight
     val share = state.goalShare
     androidx.compose.material3.Surface(
@@ -467,7 +472,7 @@ private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState) {
                 )
             }
             // 015 T710 (FR-D22, D-112 amends FR-V23): the projected date or why there is none; nothing in MAINTENANCE.
-            app.kalil.ui.progress.GoalDateLines(state)
+            app.kalil.ui.progress.GoalDateLines(state, onOpenMethod = onOpenMethod)
         }
     }
 }

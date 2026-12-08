@@ -2256,3 +2256,10 @@ The spec's Assumed #1–#6 (spec › Clarifications), built as written; asked in
    needs a year of weigh-ins on the reference device. See the build log for what was measured here. (a) The owner
    runs `ops/manual-tests.md` › "QA pass 1.9.6" › performance on the phone. (b) Accept the emulator numbers. —
    status: assumed (a), to confirm.
+10. **Where „איך קליל מחשב“ lands from the pace sheet (T711, FR-D24).** The method page's trend text is 013 copy, locked
+    word for word, so the pace got its own section after it: „קצב ותאריך משוער“ (`CalcSection.PACE`, new copy
+    `calc_h_pace` / `calc_pace` / `calc_why_pace` / `calc_src_pace`, the text of `nutrition-method.md` §3). (a) As
+    built. (b) Land on „קו המגמה“ with no pace section. — status: assumed (a), to confirm.
+11. **When „איך חישבתי“ shows (T711).** Under the date line whenever the pace is known and a date state applies (LOSS
+    with a goal): the sheet needs his numbers. Line 2 (the division) only when there is a date. (a) As built. (b) Only
+    with a date. — status: assumed (a), to confirm.

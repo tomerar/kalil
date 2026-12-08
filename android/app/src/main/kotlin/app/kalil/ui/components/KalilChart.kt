@@ -200,6 +200,8 @@ fun KalilChart(
     onWindowChange: ((ChartWindow?) -> Unit)? = null,
     /** 015 FR-D11: the landscape full view — the readout and the range chips share one row. */
     wide: Boolean = false,
+    /** 015 FR-D14: the spoken summary when the topic has its own (weight: pace and date); null = the generic. */
+    summary: String? = null,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -251,15 +253,15 @@ fun KalilChart(
             val last = points.lastIndex
             val older = { select(((selected ?: (last + 1)) - 1).coerceAtLeast(0)) }
             val newer = { select(((selected ?: -1) + 1).coerceAtMost(last)) }
-            val summary = readoutText(topic, range, points, goal, null, firstWeek, lastTrend)
+            val readout = readoutText(topic, range, points, goal, null, firstWeek, lastTrend)
             val day = selected?.let { readoutText(topic, range, points, goal, it) }
             val locale = LocalConfiguration.current.locales[0]
-            val a11y = stringResource(
+            val a11y = summary ?: stringResource(
                 R.string.chart_a11y,
                 stringResource(topicLabelRes(topic)),
                 stringResource(rangeTextRes(range)),
-                summary.number?.let { formatValue(it, topic, locale) } ?: "—",
-                summary.unit.orEmpty(),
+                readout.number?.let { formatValue(it, topic, locale) } ?: "—",
+                readout.unit.orEmpty(),
                 goal?.let { formatValue(it, topic, locale) } ?: "—",
             )
             val prev = stringResource(R.string.day_prev)
@@ -1243,7 +1245,7 @@ fun topicLabelRes(topic: ChartTopic): Int = when (topic) {
     ChartTopic.MICRO -> R.string.topic_micro
 }
 
-private fun rangeTextRes(r: ChartRange): Int = when (r) {
+internal fun rangeTextRes(r: ChartRange): Int = when (r) {
     ChartRange.WEEK -> R.string.readout_range_week
     ChartRange.MONTH -> R.string.readout_range_month
     ChartRange.QUARTER -> R.string.readout_range_quarter

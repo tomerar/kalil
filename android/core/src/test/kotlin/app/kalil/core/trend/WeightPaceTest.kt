@@ -86,6 +86,15 @@ class WeightPaceTest {
     }
 
     @Test
+    fun `FR-D24 trendStart is the trend on the window's first day - the sheet's from`() {
+        val t = linear(40, -0.7, endBack = 3)
+        val pace = WeightPace.of(t, today) as Pace.Known
+        val first = today.minusDays(WeightPace.WINDOW_DAYS - 1L)
+        assertThat(pace.trendStart).isEqualTo(t.single { it.day == first }.trendKg)
+        assertThat(pace.trendStart).isGreaterThan(pace.trendNow)
+    }
+
+    @Test
     fun `F87_E4 an unconfirmed outlier and interpolated days don't count - a confirmed far weigh-in does`() {
         val base = arrayOf(20L to 90.0, 16L to 89.8, 12L to 89.7, 8L to 89.5, 4L to 89.4)
         val far = 0L to 85.0 // more than 2 kg off the trend: an outlier until confirmed

@@ -47,6 +47,18 @@
     </plurals>
     <string name="goal_date_reached">הגעת ליעד</string>
     <string name="pace_fast">אתה יורד יותר מ-%1$s%% בשבוע. מותר לאכול קצת יותר, וזה עוזר לשמור על התוצאה.</string>
+    <string name="goal_date_title">תאריך משוער</string>
+    <string name="how_calculated">איך חישבתי</string>
+    <string name="how_pace_1">המגמה שלך עברה מ-%1$s ל-%2$s ק״ג ב-21 הימים האחרונים: %3$s ק״ג בשבוע.</string>
+    <string name="how_pace_2">עד היעד %2$s נשארו %1$s ק״ג. %1$s ÷ %3$s ≈ %4$s שבועות.</string>
+    <string name="how_pace_capped">לחישוב התאריך השתמשתי בקצב של %1$s%% בשבוע, הקצב המרבי שקליל מתכנן.</string>
+    <string name="how_pace_note">זו הערכה. היא מתעדכנת עם כל שקילה, ומעוגלת לשבוע.</string>
+    <string name="pace_a11y">קצב %1$s ק״ג בשבוע.</string>
+    <string name="chart_a11y_weight">משקל, %1$s. מגמה %2$s, שינוי %3$s. %4$s %5$s</string>
+    <string name="calc_h_pace">קצב ותאריך משוער</string>
+    <string name="calc_pace">הקצב הוא שיפוע המגמה ב-21 הימים האחרונים, מ-6 שקילות שביניהן לפחות 14 ימים. התאריך המשוער מחלק את מה שנשאר עד היעד בקצב הזה, אף פעם לא מהר יותר מאחוז אחד מהמשקל בשבוע, ועובר ליום ראשון הבא.</string>
+    <string name="calc_why_pace">קו ישר דרך שלושה שבועות של מגמה יציב מספיק כדי לתכנן לפיו, והתקרה דואגת שהתאריך לא יתגמל ירידה מהירה מדי.</string>
+    <string name="calc_src_pace">השיטה של קליל: הערכה, לא הבטחה</string>
     <string name="unit_kg">ק״ג</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>

@@ -93,7 +93,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - The line under „הדרך ליעד“.
   - Update the FR-V23 text in 014 spec with a pointer to D-112.
   - Remove or adjust any test that asserted "no date" on the road; list it.
-- [ ] **T711 The „איך חישבתי“ sheet + the Weight full view tiles** (FR-D24, D25)
+- [x] **T711 The „איך חישבתי“ sheet + the Weight full view tiles** (FR-D24, D25)
   - The method page rows and `MethodConstantsTest` entries for the new constants (A-16).
   - The sheet with his numbers, and the capped line.
   - The link to „איך קליל מחשב“.

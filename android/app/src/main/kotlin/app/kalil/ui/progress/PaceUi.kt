@@ -2,19 +2,42 @@ package app.kalil.ui.progress
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kalil.R
+import app.kalil.core.chart.ChartPoint
+import app.kalil.core.chart.ChartRange
+import app.kalil.core.chart.ChartSeries
 import app.kalil.core.target.GoalDate
 import app.kalil.core.trend.Pace
+import app.kalil.ui.components.CalcLink
+import app.kalil.ui.components.KalilSheet
+import app.kalil.ui.components.STACK_FONT_SCALE
 import app.kalil.ui.components.ltr
+import app.kalil.ui.components.rangeTextRes
 import app.kalil.ui.components.signedLtr
 import app.kalil.ui.theme.KalilTheme
 import java.time.LocalDate
@@ -53,10 +76,17 @@ internal fun paceNumber(kgPerWeek: Double): String {
  * the too-fast line in the weight area's text colour (never red, no icon).
  */
 @Composable
-internal fun GoalDateLines(state: ProgressUiState, modifier: Modifier = Modifier) {
+internal fun GoalDateLines(
+    state: ProgressUiState,
+    modifier: Modifier = Modifier,
+    /** FR-D24 (A-45): the sheet's „איך קליל מחשב“ link; null = no link (previews, tests). */
+    onOpenMethod: (() -> Unit)? = null,
+) {
     val date = goalDateText(state.goalDate, state.goalKg, state.today)
     if (date == null && !state.paceTooFast) return
     val color = KalilTheme.area.weight.text
+    val pace = state.pace as? Pace.Known
+    var how by rememberSaveable { mutableStateOf(false) }
     Column(modifier.testTag(GOAL_DATE_TAG), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         date?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = color) }
         if (state.paceTooFast) {
@@ -66,8 +96,151 @@ internal fun GoalDateLines(state: ProgressUiState, modifier: Modifier = Modifier
                 color = color,
             )
         }
+        // FR-D24: the sheet needs his numbers, so the button shows only with a known pace.
+        if (pace != null && state.goalDate != GoalDate.None) {
+            TextButton(onClick = { how = true }, modifier = Modifier.heightIn(min = 48.dp).testTag(HOW_PACE_TAG)) {
+                Text(stringResource(R.string.how_calculated))
+            }
+        }
+    }
+    if (how && pace != null) HowPaceSheet(pace, state.goalDate, state.goalKg, onOpenMethod) { how = false }
+}
+
+/** FR-D24 (P18): „איך חישבתי“ — built from his own numbers; the capped line only when the date used the cap. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun HowPaceSheet(
+    pace: Pace.Known,
+    goalDate: GoalDate,
+    goalKg: Double?,
+    onOpenMethod: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    val body = MaterialTheme.typography.bodyLarge
+    KalilSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(HOW_SHEET_TAG)) {
+        Column(
+            Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.how_calculated),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                stringResource(
+                    R.string.how_pace_1,
+                    ltr(oneDecimal(pace.trendStart)),
+                    ltr(oneDecimal(pace.trendNow)),
+                    signedTwo(pace.kgPerWeek),
+                ),
+                style = body,
+            )
+            if (goalDate is GoalDate.OnDate && goalKg != null && goalDate.weeks > 0) {
+                val left = pace.trendNow - goalKg
+                Text(
+                    stringResource(
+                        R.string.how_pace_2,
+                        ltr(oneDecimal(left)),
+                        ltr(oneDecimal(goalKg)),
+                        ltr(String.format(locale(), "%.2f", left / goalDate.weeks)),
+                        ltr(oneDecimal(goalDate.weeks)),
+                    ),
+                    style = body,
+                )
+            }
+            if (goalDate is GoalDate.OnDate && goalDate.capped) {
+                Text(stringResource(R.string.how_pace_capped, ltr("1")), style = body)
+            }
+            Text(
+                stringResource(R.string.how_pace_note),
+                style = body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            onOpenMethod?.let { open ->
+                CalcLink({
+                    onDismiss()
+                    open()
+                })
+            }
+        }
     }
 }
+
+/** FR-D14 (`chart_a11y_weight`): range, trend now, the change, the pace (if any), the date line or its fallback. */
+@Composable
+internal fun weightA11y(state: ProgressUiState, range: ChartRange, points: List<ChartPoint>): String {
+    val s = ChartSeries.weightSummary(points)
+    val pace = (state.pace as? Pace.Known)?.let { stringResource(R.string.pace_a11y, paceNumber(it.kgPerWeek)) }
+    val date = goalDateText(state.goalDate, state.goalKg, state.today)?.let { "$it." }
+    return stringResource(
+        R.string.chart_a11y_weight,
+        stringResource(rangeTextRes(range)),
+        s.trendNow?.let { kg(it) } ?: "—",
+        s.change?.let { signedKg(it) } ?: "—",
+        pace.orEmpty(),
+        date.orEmpty(),
+    ).trim()
+}
+
+/**
+ * FR-D25: the Weight full view's six tiles — trend now, change in the range, „קצב“, „תאריך משוער“ (omitted when there
+ * is no date to give: MAINTENANCE, no goal, no trend), weigh-ins and the lowest.
+ */
+@Composable
+internal fun weightTiles(state: ProgressUiState, points: List<ChartPoint>): List<Tile> {
+    val s = ChartSeries.weightSummary(points)
+    val dateTile = when (val d = state.goalDate) {
+        GoalDate.None -> null
+        is GoalDate.OnDate -> Tile(
+            stringResource(R.string.goal_date_title),
+            goalDay(d.day, state.today ?: d.day, locale()), // words and numbers: the paragraph's direction
+        )
+        else -> Tile(stringResource(R.string.goal_date_title), "—", goalDateText(d, state.goalKg, state.today))
+    }
+    return listOfNotNull(
+        Tile(stringResource(R.string.full_trend_now), s.trendNow?.let { kg(it) } ?: "—"),
+        Tile(stringResource(R.string.full_change), s.change?.let { paceKg(it) } ?: "—"),
+        paceTile(state.pace),
+        dateTile,
+        Tile(stringResource(R.string.full_weighins), ltr(s.weighIns.toString())),
+        Tile(stringResource(R.string.full_lowest), s.lowest?.let { kg(it) } ?: "—"),
+    )
+}
+
+/** The change in the range, signed with U+2212, as the 1.9.4 tile had it. */
+@Composable
+private fun paceKg(v: Double): String =
+    signedLtr(String.format(locale(), "%+.1f", v).replace('-', '−')) + " " + stringResource(R.string.unit_kg)
+
+/**
+ * Tiles two by two, equal height in a row; one column at 150 % font and up (T479 F32 E1; 015 FR-D25: the full view
+ * stacks too now).
+ */
+@Composable
+internal fun TileGrid(tiles: List<Tile>, tile: @Composable (Tile, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+            tiles.forEach { tile(it, Modifier.fillMaxWidth()) }
+        } else {
+            tiles.chunked(2).forEach { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                ) {
+                    row.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
+                    // An odd last tile keeps its half width.
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** The pace to 0.01 kg, signed with U+2212, for the sheet's arithmetic. */
+@Composable
+private fun signedTwo(v: Double): String =
+    signedLtr(String.format(locale(), "%+.2f", v).replace('-', '−'))
 
 /** The line for each [GoalDate] state; null for [GoalDate.None] (no line). */
 @Composable
@@ -118,4 +291,6 @@ private fun locale(): Locale = LocalConfiguration.current.locales[0]
 private fun oneDecimal(v: Double) = String.format(locale(), "%.1f", v)
 
 internal const val GOAL_DATE_TAG = "goal_date_lines"
+internal const val HOW_PACE_TAG = "how_pace"
+internal const val HOW_SHEET_TAG = "how_pace_sheet"
 private const val TENTHS = 10.0

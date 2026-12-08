@@ -4075,3 +4075,15 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   „הדרך ליעד“ card under the bar (nothing in MAINTENANCE: `GoalDate.None`). 014 FR-V23 now points to D-112. No test
   asserted "no date" on the road; T676 maintenance test adds "no date line". New test: T676AreasTest F87 FR-D22 (the
   line inside the road card). Area goldens unchanged (the sample has no goal date).
+- **T711 „איך חישבתי“ + the Weight full view tiles** (FR-D24, D25, FR-D14, A-16, A-45): `Pace.Known.trendStart`
+  (:core, test-first: the trend on the first fitted day). Under the date line a 48 dp „איך חישבתי“ (known pace + a
+  date state) opens a `KalilSheet` with his numbers: from → to and the pace (0.01 kg), the division to the weeks (with
+  a date), the capped line only when capped, the note, and `CalcLink` → the method page's new section „קצב ותאריך
+  משוער“ (`CalcSection.PACE`; 013's trend copy is locked word for word, questions #10). Progress and the Weight area
+  pass `onOpenMethod`. The full view's weight tiles are six (five with `GoalDate.None`) through one `TileGrid` shared
+  with Progress, stacked at 150 % font (new for the full view). `KalilChart(summary)` speaks `chart_a11y_weight`
+  (range, trend, change, pace, date line) on Progress, the area and the full view. `pace_fast` / `how_pace_capped`
+  take the 1 as an argument (a bare „1%“ breaks String.format). The A-16 method rows and `MethodConstantsTest` entries
+  were already in place (T701/T702). Tests: WeightPaceTest FR-D24 trendStart; T711HowPaceTest (8). Goldens re-recorded
+  on purpose: chart_full_weight_* (six/five tiles), chart_full_calories_*_200pct (tiles now stack), about_calc_weekly_*
+  (the new section shows at the end), progress_pace_* (the „איך חישבתי“ button). No sheet golden (a dialog window).

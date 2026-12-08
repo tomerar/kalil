@@ -15,6 +15,8 @@ sealed interface Pace {
         val percentPerWeek: Double,
         val trendNow: Double,
         val lastWeighIn: LocalDate,
+        /** FR-D24: the trend on the first fitted day — the sheet's „from“. */
+        val trendStart: Double = trendNow,
     ) : Pace
 
     data class NotEnough(val weighInsNeeded: Int, val daysNeeded: Int) : Pace
@@ -45,7 +47,7 @@ object WeightPace {
         val last = real.last()
         val fitted = window.filter { !it.day.isAfter(last.day) }
         val kgPerWeek = slopePerDay(fitted) * DAYS_PER_WEEK
-        return Pace.Known(kgPerWeek, kgPerWeek / last.trendKg * PERCENT, last.trendKg, last.day)
+        return Pace.Known(kgPerWeek, kgPerWeek / last.trendKg * PERCENT, last.trendKg, last.day, fitted.first().trendKg)
     }
 
     /**

@@ -48,6 +48,18 @@
     </plurals>
     <string name="goal_date_reached">You\'re at your goal</string>
     <string name="pace_fast">You\'re losing more than %1$s%% a week. Eating a little more is fine, and it helps keep the result.</string>
+    <string name="goal_date_title">Estimated date</string>
+    <string name="how_calculated">How I calculated</string>
+    <string name="how_pace_1">Your trend went from %1$s to %2$s kg in the last 21 days: %3$s kg a week.</string>
+    <string name="how_pace_2">%1$s kg are left to your goal of %2$s. %1$s ÷ %3$s ≈ %4$s weeks.</string>
+    <string name="how_pace_capped">For the date I used a pace of %1$s%% a week, the most Kalil plans for.</string>
+    <string name="how_pace_note">It\'s an estimate. It updates with every weigh-in and is rounded to a week.</string>
+    <string name="pace_a11y">Pace %1$s kg a week.</string>
+    <string name="chart_a11y_weight">Weight, %1$s. Trend %2$s, change %3$s. %4$s %5$s</string>
+    <string name="calc_h_pace">Pace and estimated date</string>
+    <string name="calc_pace">The pace is the slope of the trend over the last 21 days, from 6 weigh-ins at least 14 days apart. The estimated date divides what is left to your goal by that pace, never faster than one percent of your weight a week, and moves to the next Sunday.</string>
+    <string name="calc_why_pace">A straight line through three weeks of the trend is steady enough to plan by, and the limit keeps the date from rewarding a crash pace.</string>
+    <string name="calc_src_pace">Kalil\'s own method: an estimate, not a promise</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->
