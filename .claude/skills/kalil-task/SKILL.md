@@ -25,5 +25,7 @@ description: Implement exactly one task from specs/###/tasks.md the Kalil way â€
    or delete a test to pass.
 7. **Record**: tick `- [x]` in tasks.md, then commit `T###: <what>` with only the files
    for this task.
+   A rewritten test or a changed existing assertion carries `on purpose: <reason>` in the commit body,
+   one line per test file (BUG-202).
 8. If blocked after 3 genuine approaches: mark `- [~] T### â€¦ (blocked: reason)`, add an
    entry to `ops/questions.md`, move on.

@@ -264,6 +264,15 @@ fun TodayRoute(
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
     val walk = LocalWalk.current // 014 T692: the frame's walk (null alone in a test)
+    // BUG-191: a walk from „מה זז“ marks it done when it ends — also after a rotation
+    // (the walk's callback is not saved).
+    var walkFromMoved by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(walk?.step, walkFromMoved) {
+        if (walkFromMoved && walk?.step == 0) {
+            walkFromMoved = false
+            movedVm.done()
+        }
+    }
     // 013 FR-C03 (A-32): the one-time safety card for existing users — re-read on every return to home.
     val safetyVm = hiltViewModel<app.kalil.ui.safety.SafetyCardViewModel>()
     val safetyShown by safetyVm.show.collectAsStateWithLifecycle()
@@ -350,14 +359,25 @@ fun TodayRoute(
             mealMove = mealMove,
             onMealMove = viewModel::answerMealMove,
             medCard = medCard,
-            whatMoved = if (moved) {
+            // BUG-197: one first-run card at a time — „מה זז“ waits for the first-Today tips (they lead the list).
+            whatMoved = if (moved && state.coachMark == null) {
                 // T692 (FR-V51): „הראה לי“ starts the walk; its end is the card's „הבנתי“ (the one "seen" mark).
-                { WhatMovedCard(onDone = movedVm::done, onShowMe = walk?.let { w -> { w.start(movedVm::done) } }) }
+                {
+                    WhatMovedCard(
+                        onDone = movedVm::done,
+                        onShowMe = walk?.let { w ->
+                            {
+                                walkFromMoved = true
+                                w.start()
+                            }
+                        },
+                    )
+                }
             } else {
                 null
             },
-            // One card at a time: the safety card waits until „מה זז“ is done.
-            safetyCard = if (safetyShown && !moved) {
+            // One card at a time: the safety card waits until the tips and „מה זז“ are done.
+            safetyCard = if (safetyShown && !moved && state.coachMark == null) {
                 { app.kalil.ui.safety.SafetyCard(onOpen = onOpenSafetyCheck, onDismiss = safetyVm::dismiss) }
             } else {
                 null
@@ -639,6 +659,8 @@ fun TodayScreen(
         .takeIf { !medicationShown && calmBubble(state.lifeMode, medicationShown) == null }
     // 014 T683 (ux §1 "Cards enter"): on Today's first open in the session the cards rise in, 40 ms apart (cap 6).
     val entrance = app.kalil.ui.components.rememberEntrance("today")
+    // BUG-185: one „1 מתוך 3“ card at a time — the first-Today tips wait while the walk shows.
+    val coachMark = state.coachMark.takeIf { (LocalWalk.current?.step ?: 0) == 0 }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             LazyColumn(
@@ -672,8 +694,8 @@ fun TodayScreen(
                 // 012 FR-W34: after a short night, one quiet line — below the backup banner (data safety first).
                 if (sleepLine != null && state.dayOffset == 0) item(key = "sleep_line") { sleepLine() }
                 // A8: the first-Today tips, each next to what it explains.
-                if (state.coachMark == 0) {
-                    item(key = "coach_0") { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
+                if (coachMark == 0) {
+                    item(key = "coach_0") { CoachMark(0, onCoachNext, onCoachSkip) }
                 }
                 if (whatMoved != null && state.dayOffset == 0) item(key = "what_moved") { whatMoved() }
                 if (safetyCard != null && state.dayOffset == 0) item(key = "safety_card") { safetyCard() }
@@ -701,7 +723,7 @@ fun TodayScreen(
                         )
                     }
                 }
-                if (state.coachMark == 1) item(key = "coach_1") { CoachMark(1, onCoachNext, onCoachSkip) }
+                if (coachMark == 1) item(key = "coach_1") { CoachMark(1, onCoachNext, onCoachSkip) }
                 if (past) {
                     item(key = "past") {
                         Box(Modifier.staggerIn(entrance, 1)) {
@@ -759,7 +781,7 @@ fun TodayScreen(
                     }
                 }
                 // 014 A-19: the third tip points at the frame „+“ (D-109); the key stays `coach_cards`.
-                if (state.coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
+                if (coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
                 item(key = "areas") {
                     Box(Modifier.staggerIn(entrance, 3)) {
                         HomeAreaCards(
@@ -884,7 +906,7 @@ private fun Header(
 
 /**
  * 014 T665 (FR-V12, A-4): Today's `ScreenHeader` — the greeting (or the date on another day) with the HEADER bubble
- * and ⋮ (`cd_avatar_menu`: the avatar menu, each item at its 1.9.3 tap count); beside the bubble, under the title,
+ * and ⋮ (`cd_avatar_menu`: the avatar menu, each item at its 1.9.3 tap count); under that row, full width (BUG-198),
  * ‹ date › 📅, the visible ⚙ (1 tap, R-17 / A-09), the planned-day words and the life-mode chip. The week chip and the
  * rings' legend live in the hero's top row (T666, A-4).
  * No taller than the 1.9.3 header, so home's cards stay where the tap budgets found them (SC-H3/SC-H4).
@@ -907,8 +929,10 @@ private fun HeaderRow(
     app.kalil.ui.components.ScreenHeader(
         title = greeting ?: date,
         bubble = bubble,
-        subtitle = {
-            // One FlowRow beside the bubble (P5-01: at 200 % or on a narrow phone the parts wrap, never squeezed).
+        // BUG-198 (mockup: two rows): the date row is full width under the greeting row, so ‹ date › 📅 ⚙ fit on one
+        // row at 100 % (beside the bubble the ⚙ wrapped to a third row).
+        below = {
+            // One FlowRow (P5-01: at 200 % or on a narrow phone the parts wrap, never squeezed).
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.fillMaxWidth(),
                 itemVerticalAlignment = Alignment.CenterVertically,
@@ -920,7 +944,14 @@ private fun HeaderRow(
                         contentDescription = stringResource(R.string.cd_previous_day),
                     )
                 }
-                if (greeting != null) Text(date, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (greeting != null) {
+                    Text(
+                        date,
+                        style = MaterialTheme.typography.bodyMedium
+                            .copy(fontSize = app.kalil.ui.components.SUBTITLE_SP),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
                     IconButton(onClick = onNextDay) {
                         Icon(

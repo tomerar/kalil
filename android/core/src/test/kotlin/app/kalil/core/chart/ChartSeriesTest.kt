@@ -60,7 +60,8 @@ class ChartSeriesTest {
         assertThat(q.last().start).isEqualTo(today.minusDays(6))
         assertThat(q.first().start).isEqualTo(today.minusDays(90))
         q.zipWithNext().forEach { (a, b) -> assertThat(b.start).isEqualTo(a.end.plusDays(1)) }
-        assertThat(q.all { it.totalDays == 7 }).isTrue()
+        assertThat(q.dropLast(1).all { it.totalDays == 7 }).isTrue()
+        assertThat(q.last().totalDays).isEqualTo(6) // on purpose (BUG-189): today is not a day that can count
     }
 
     @Test
@@ -71,7 +72,7 @@ class ChartSeriesTest {
         assertThat(y.first().end).isEqualTo(LocalDate.of(2026, 1, 31))
         assertThat(y.last().start).isEqualTo(LocalDate.of(2026, 12, 1))
         assertThat(y.last().end).isEqualTo(today)
-        assertThat(y.last().totalDays).isEqualTo(9)
+        assertThat(y.last().totalDays).isEqualTo(8) // on purpose (BUG-189): 1-8 December, today (9th) left out
     }
 
     @Test
@@ -255,7 +256,7 @@ class ChartSeriesTest {
         assertThat(last.kind).isEqualTo(ChartDayKind.LOGGED)
         assertThat(last.value).isEqualTo(1000.0)
         assertThat(last.loggedDays).isEqualTo(2)
-        assertThat(last.totalDays).isEqualTo(7)
+        assertThat(last.totalDays).isEqualTo(6) // on purpose (BUG-189): today left out of M as of N
         val empty = ChartSeries.series(input, today, ChartRange.QUARTER).first()
         assertThat(empty.kind).isEqualTo(ChartDayKind.EMPTY)
         assertThat(empty.value).isNull()
@@ -449,7 +450,8 @@ class ChartSeriesTest {
         assertThat(f).hasSize(400)
         val y = ChartSeries.series(f, today, ChartRange.YEAR)
         assertThat(y).hasSize(12)
-        assertThat(y.sumOf { it.totalDays }).isEqualTo(ChartSeries.days(ChartRange.YEAR, today).size)
+        // on purpose (BUG-189): every day of the year but today, which never counts
+        assertThat(y.sumOf { it.totalDays }).isEqualTo(ChartSeries.days(ChartRange.YEAR, today).size - 1)
         val counted = ChartSeries.days(ChartRange.YEAR, today).count { d ->
             ChartSeries.kind(f[d], d, today) in setOf(ChartDayKind.LOGGED, ChartDayKind.FASTED)
         }
@@ -460,17 +462,15 @@ class ChartSeriesTest {
 
     @Test
     fun `FR-V41 the first week - the days that exist, no average until a week of data`() {
+        // on purpose (BUG-176): firstWeek reads his stored days, not a range's points — same cases, same answers.
         val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
         val d = { n: Long -> today.minusDays(n) }
-        val nothing = ChartSeries.series(emptyMap(), today, ChartRange.WEEK)
-        assertThat(ChartSeries.firstWeek(nothing)).isTrue()
-        val day1 = ChartSeries.series(mapOf(today to cal(totals(today, kcal = 400))), today, ChartRange.MONTH)
-        assertThat(ChartSeries.firstWeek(day1)).isTrue()
+        assertThat(ChartSeries.firstWeek(emptyMap(), today)).isTrue()
+        assertThat(ChartSeries.firstWeek(mapOf(today to cal(totals(today, kcal = 400))), today)).isTrue()
         val six = mapOf(d(5) to cal(totals(d(5))), d(1) to cal(totals(d(1))))
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(six, today, ChartRange.MONTH))).isTrue()
+        assertThat(ChartSeries.firstWeek(six, today)).isTrue()
         val seven = mapOf(d(6) to cal(totals(d(6))), d(1) to cal(totals(d(1))))
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(seven, today, ChartRange.WEEK))).isFalse()
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(seven, today, ChartRange.MONTH))).isFalse()
+        assertThat(ChartSeries.firstWeek(seven, today)).isFalse()
     }
 
     @Test
@@ -478,8 +478,50 @@ class ChartSeriesTest {
         val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
         val d = { n: Long -> today.minusDays(n) }
         val fasted = mapOf(d(9) to cal(totals(d(9), kcal = 0, entries = 0, state = DayStateKind.FASTED)))
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(fasted, today, ChartRange.MONTH))).isFalse()
-        assertThat(ChartSeries.firstWeek(ChartSeries.series(ChartFixtures.days60(today), today, ChartRange.YEAR)))
-            .isFalse()
+        assertThat(ChartSeries.firstWeek(fasted, today)).isFalse()
+        assertThat(ChartSeries.firstWeek(ChartFixtures.days60(today), today)).isFalse()
+    }
+
+    @Test
+    fun `BUG-176 a gap in the last week is not a first week - and 3 days of history on a year is`() {
+        val cal = { t: DayTotals -> DayInput.calories(t, 1950.0) }
+        val d = { n: Long -> today.minusDays(n) }
+        // A month of history, nothing on today-6 (the week's first day) nor today-2: still an average.
+        val month = (1L..30L).filter { it != 6L && it != 2L }.associate { d(it) to cal(totals(d(it))) }
+        assertThat(ChartSeries.firstWeek(month, today)).isFalse()
+        assertThat(
+            ChartSeries.summary(ChartSeries.series(month, today, ChartRange.WEEK), ChartSeries::okCalories).average,
+        )
+            .isNotNull()
+        // A 3-day-old install on the year range: no average yet.
+        val three = (0L..2L).associate { d(it) to cal(totals(d(it))) }
+        assertThat(ChartSeries.firstWeek(three, today)).isTrue()
+        // Days stored after today (planned) never start the history.
+        assertThat(ChartSeries.firstWeek(mapOf(today.plusDays(3) to cal(totals(today.plusDays(3)))), today)).isTrue()
+    }
+
+    @Test
+    fun `BUG-189 a bucket's M counts the days N can - today is in neither`() {
+        val d = { n: Long -> today.minusDays(n) }
+        val input = (1L..6L).associate { d(it) to cal(totals(d(it))) } + mapOf(today to cal(totals(today)))
+        val q = ChartSeries.series(input, today, ChartRange.QUARTER)
+        assertThat(q.last().end).isEqualTo(today)
+        assertThat(q.last().loggedDays).isEqualTo(6)
+        assertThat(q.last().totalDays).isEqualTo(6) // „6 מתוך 6“, never „6 מתוך 7“ with today left out of N
+        assertThat(q.first().totalDays).isEqualTo(7) // a bucket without today keeps all its days
+        assertThat(ChartSeries.series(input, today, ChartRange.YEAR).last().totalDays).isEqualTo(today.dayOfMonth - 1)
+    }
+
+    @Test
+    fun `BUG-181 the last trend before the range when no day in it has one - never when one does`() {
+        // His last weigh-in was 10 days ago, so the trend ends there (WeightTrend ends at the last weigh-in).
+        val trend = (10L..20L).associate { today.minusDays(it) to 80.0 + it / 10.0 }
+        val last = ChartSeries.lastTrend(trend, today, ChartRange.WEEK)!!
+        assertThat(last.day).isEqualTo(today.minusDays(10))
+        assertThat(last.kg).isEqualTo(81.0)
+        assertThat(last.daysAgo).isEqualTo(10)
+        // The month covers today-10: its own points carry the trend, nothing extra.
+        assertThat(ChartSeries.lastTrend(trend, today, ChartRange.MONTH)).isNull()
+        assertThat(ChartSeries.lastTrend(emptyMap(), today, ChartRange.WEEK)).isNull()
     }
 }

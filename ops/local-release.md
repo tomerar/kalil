@@ -72,7 +72,11 @@ fixed key 3F:24:7B…, smoke OK (21.1 MB; 22,081,332 bytes, +323,128 vs 1.9.3-be
 schema 6 / backup format 4; built on `014-pro-redesign` before the merge; a chat file only. **Rebuilt 2026-12-08** after
 acceptance O-1/O-2 (same run 118, never installed by the owner before): 22,081,800 bytes (21.1 MB); sha256
 210180a7…b9cb52c5; same fixed key, smoke OK.
-**Next run number: 119.**
+**v1.9.5 (2026-12-08):** fixes from the 1.9.4 acceptance check (T693, BUG-175…205), beta 1.9.5 run **119**,
+`app.kalil.beta` 1.9.5-beta.119 (code 10905119), fixed key 3F:24:7B…, smoke OK (21.1 MB; 22,099,152 bytes, +17,352 vs
+1.9.4-beta.118); sha256 f27faa14…cfac243a; schema 6 / backup format 4; built on `fix-1.9.5` before the merge; a chat file
+only.
+**Next run number: 120.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

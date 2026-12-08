@@ -114,6 +114,7 @@ class T684AccessibilityTest {
                                 today,
                                 ChartRange.MONTH,
                             ),
+                            firstWeek = false,
                             goal = 88.0,
                             onRangeChange = {},
                         )

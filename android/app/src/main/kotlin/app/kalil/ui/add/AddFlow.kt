@@ -6,6 +6,7 @@ import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
 import app.kalil.data.journal.ChangeJournalRepository
 import app.kalil.data.journal.DayClosedException
+import app.kalil.data.journal.RevertResult
 import app.kalil.data.repo.EntryWithItems
 import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.LogOutcome
@@ -191,13 +192,16 @@ class AddFlow(
      * Line 2's „בטל“: that change's group is reverted (an add goes, a removed item comes back). F1-37 (H2-8): line 2
      * stays until the revert is done (a double tap reverts once) — on a day closed since, the revert asks „לפתוח
      * ולהוסיף?“ and line 2 goes only once „פתח והוסף“ ran it; a „ביטול“ keeps it.
+     * BUG-179: an add edited since (the tray's editor) can't revert its group — its entries are deleted instead (a
+     * journaled delete, itself revertible), so „בטל“ never silently does nothing.
      */
     fun undoLast() = scope.launch {
         val change = last.value ?: return@launch
         val group = change.groupId ?: return@launch last.update { if (it == change) null else it }
         if (!undoing.compareAndSet(false, true)) return@launch
         val undo: suspend () -> Unit = {
-            journal.revert(group)
+            val result = journal.revert(group)
+            if (result is RevertResult.Changed && change is TrayChange.Added) food.softDeleteMany(change.entryIds)
             last.update { if (it == change) null else it }
         }
         try {

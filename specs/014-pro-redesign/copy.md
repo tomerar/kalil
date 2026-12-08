@@ -107,6 +107,8 @@
 | `readout_trend` | מגמה היום | Trend today |
 | `readout_trend_change` | %1$s ק״ג %2$s | %1$s kg %2$s |
 | `readout_last_weighin` | שקילה אחרונה %s | Last weigh-in %s |
+| `readout_trend_last` (BUG-181: no trend in the range) | מגמה אחרונה | Last trend |
+| `readout_trend_ago` *(plural)* | לפני יום אחד / לפני יומיים / לפני %d ימים | %d day ago / %d days ago |
 | `in_week` / `in_month` / `in_quarter` / `in_year` | ב-7 ימים / ב-30 יום / ב-13 שבועות / ב-12 חודשים | in 7 days / in 30 days / in 13 weeks / in 12 months |
 | `readout_day` | יום %1$s · %2$s | %1$s · %2$s |
 | `readout_today_partial` | היום, עד עכשיו | Today, so far |
@@ -117,7 +119,7 @@
 | `readout_protein_partial` | חלק מהפריטים בלי חלבון | Some items have no protein |
 | `readout_weighin` | שקילה %s · מגמה ביום הזה | Weigh-in %s · that day's trend |
 | `readout_no_weighin` | לא נשקלת ביום הזה · זו המגמה | No weigh-in that day · this is the trend |
-| `readout_bucket` | ממוצע ליום · %1$d מתוך %2$d ימים רשומים | Daily average · %1$d of %2$d days logged |
+| `readout_bucket` *(plural on M — BUG-188)* | ממוצע ליום · %1$d מתוך יום אחד רשום / … מתוך יומיים רשומים / … מתוך %2$d ימים רשומים | Daily average · %1$d of %2$d day logged / … days logged |
 | `readout_first_week` | אחרי שבוע אראה ממוצע | After a week I'll show an average |
 | `axis_goal` | יעד | Target |
 | `chart_full_open` (a11y) | פתח את הגרף במסך מלא | Open the chart full screen |

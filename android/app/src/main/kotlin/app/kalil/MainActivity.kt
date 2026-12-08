@@ -112,7 +112,7 @@ class MainActivity : AppCompatActivity() {
             }
             app.kalil.ui.closeday.SnapShortcut.ACTION -> snapNow.intValue += 1
             app.kalil.notify.CloseDayPlanner.ACTION_OPEN -> {
-                val day = intent.getStringExtra(app.kalil.notify.CloseDayPlanner.EXTRA_DAY)
+                val day = app.kalil.notify.CloseDayPlanner.requestedDay(this, intent) // BUG-182: no foreign day
                 closeDay.value = (closeDay.value.first + 1) to day
             }
             app.kalil.notify.ClaudeNotifier.ACTION_OPEN_FEED -> {
@@ -141,7 +141,8 @@ class MainActivity : AppCompatActivity() {
     private fun restoreRequests(saved: Bundle) {
         weight.intValue = saved.getInt(KEY_WEIGHT)
         snapNow.intValue = saved.getInt(KEY_SNAP_NOW)
-        closeDay.value = saved.getInt(KEY_CLOSE_DAY) to saved.getString(KEY_CLOSE_DAY_DAY)
+        closeDay.value = saved.getInt(KEY_CLOSE_DAY) to
+            app.kalil.notify.CloseDayPlanner.validDay(saved.getString(KEY_CLOSE_DAY_DAY))
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

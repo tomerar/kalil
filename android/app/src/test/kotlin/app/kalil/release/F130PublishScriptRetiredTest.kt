@@ -1,6 +1,7 @@
 package app.kalil.release
 
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -13,8 +14,18 @@ class F130PublishScriptRetiredTest {
     private val script = listOf(File("../scripts/publish_release.py"), File("scripts/publish_release.py"))
         .first { it.exists() }
 
+    // A host prerequisite: on Windows `python3` is often the Store stub (exit 9009) while `py -3` is the real one.
+    private val python: List<String>? = listOf(listOf("python3"), listOf("python"), listOf("py", "-3")).firstOrNull {
+        runCatching {
+            val p = ProcessBuilder(it + "--version").redirectErrorStream(true).start()
+            p.inputStream.readBytes()
+            p.waitFor(30, TimeUnit.SECONDS) && p.exitValue() == 0
+        }.getOrDefault(false)
+    }
+
     private fun run(vararg args: String): Pair<Int, String> {
-        val p = ProcessBuilder(listOf("python3", script.path) + args)
+        assumeTrue("no Python 3 on this host", python != null)
+        val p = ProcessBuilder(python!! + script.path + args)
             .redirectErrorStream(true)
             .apply {
                 // Nothing may reach the network: a call would fail fast here instead of publishing.

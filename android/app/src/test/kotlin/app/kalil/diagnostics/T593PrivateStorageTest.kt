@@ -30,6 +30,9 @@ class T593PrivateStorageTest {
     @Before fun clean() {
         File(context.filesDir, "crash").deleteRecursively()
         context.getDatabasePath(KalilDatabase.NAME).parentFile?.deleteRecursively()
+        // BUG-201: the token is cached per JVM, its file per test's data dir — a token another test cached is never
+        // in this test's file, so "a new process reads the same token" depended on the class order.
+        InternalIntents.forgetForTest()
     }
 
     @Test

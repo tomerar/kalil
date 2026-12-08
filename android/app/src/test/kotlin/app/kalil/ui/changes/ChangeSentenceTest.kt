@@ -218,4 +218,52 @@ class ChangeSentenceTest {
         )
         assertThat(on(copy)).isEqualTo("הועתקו 2 פריטים להיום · לארוחת צהריים")
     }
+
+    /** BUG-195 (acceptance #21): the bar writes a drink's amount as the water pill does — „+1,500“ → „1,500 ml“. */
+    @Test
+    fun `BUG-195 en - a water amount is grouped as on the pill`() {
+        assertThat(plain(ChangeSummary(area = Area.WATER, kind = Kind.ADD, names = listOf("water"), ml = 1500)))
+            .isEqualTo("Added: Water · 1,500 ml")
+    }
+
+    @Test
+    @Config(qualifiers = "iw")
+    fun `BUG-195 he - a water amount is grouped as on the pill`() {
+        assertThat(plain(ChangeSummary(area = Area.WATER, kind = Kind.ADD, names = listOf("water"), ml = 1500)))
+            .isEqualTo("נוסף: מים · 1,500 מ״ל")
+    }
+
+    /**
+     * BUG-196 (acceptance #22): „צלם לאחר כך“ journals a meal entry with no items (FoodRepository.snap) — no names, no
+     * kcal. Its sentence names the photo, never the generic „בוצע שינוי“.
+     */
+    private val snapRows = listOf(
+        app.kalil.core.journal.RowChange(
+            table = app.kalil.core.journal.JournalTables.FOOD_ENTRY,
+            rowId = "e1",
+            role = app.kalil.core.journal.Role.ROW,
+            before = null,
+            after = kotlinx.serialization.json.buildJsonObject {
+                put("mealSlot", kotlinx.serialization.json.JsonPrimitive("LUNCH"))
+                put("logicalDay", kotlinx.serialization.json.JsonPrimitive("2026-12-08"))
+                put("source", kotlinx.serialization.json.JsonPrimitive("PHOTO"))
+                put("aiStatus", kotlinx.serialization.json.JsonPrimitive("PENDING"))
+            },
+        ),
+    )
+
+    @Test
+    fun `BUG-196 en - a snap-later photo reads as a photo, its undo too`() {
+        val snap = app.kalil.core.journal.SummaryOf.rows(snapRows)
+        assertThat(plain(snap)).isEqualTo("Added: photo")
+        assertThat(plain(app.kalil.core.journal.SummaryOf.revertOf(snap))).isEqualTo("Removed again: photo")
+    }
+
+    @Test
+    @Config(qualifiers = "iw")
+    fun `BUG-196 he - a snap-later photo reads as a photo, its undo too`() {
+        val snap = app.kalil.core.journal.SummaryOf.rows(snapRows)
+        assertThat(plain(snap)).isEqualTo("נוסף: תמונה")
+        assertThat(plain(app.kalil.core.journal.SummaryOf.revertOf(snap))).isEqualTo("הוסר שוב: תמונה")
+    }
 }

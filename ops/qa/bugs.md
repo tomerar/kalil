@@ -2,6 +2,175 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-205 Full :app runs on this Windows PC fail one DataStore write now and then (host) — S4 — status: open (host)
+Flow: — (test host)  ·  Build: 1.9.5 gate runs 2, 5 (2026-12-08)
+Steps: the full `:app:testDebugUnitTest` (2974 tests) on the owner's Windows PC.
+Expected: 0 failed.        Actual: 1–2 failed per run, a different test each time (F01_B1, F171 RX1, F1-19), all
+`IOException: Unable to rename …settings.preferences_pb.tmp` inside DataStore's own write.
+Cause: Windows cannot replace a file another process holds open; something on the host (AVG real-time scan or the
+indexer) briefly opens the fresh file in the Robolectric temp folder. Each test has one Hilt `SettingsStore` (one
+DataStore instance, `SettingsModule` @Singleton), so this is not the "multiple instances" case; Linux and the phone
+replace an open file without error. The failing tests pass when re-run (4/4).
+Not fixed here: the rename is inside androidx.datastore (no Robolectric shadow), and the owner's rule is to leave AVG as
+it is. To confirm with the owner: exclude the Robolectric temp folder from AVG, or keep re-running the failed test.
+
+### BUG-204 T462 R3-06 failed once on the full Windows run (test harness) — S4 — status: verified
+Flow: F28 (shape: interruption)  ·  Build: 1.9.5 gate run 3 (2026-12-08)
+Steps: the full :app run; R3-06 holds the first safety-copy list, a delete starts a second one.
+Expected: the older refresh is cancelled.        Actual: `expected to be true` at the cancelled check, 1 of 2974.
+Cause: the cancel reaches the held list on Dispatchers.IO (`safetyCopies` runs `withContext(IO)`); `waitForIdle` waits
+for Main only, so the flag could still be unset. The app code is right (the job is cancelled before the newer launch).
+Fix: the test waits for the flag (`eventually`, 10 s, then fails) while the newer list is still held, so it still proves
+the older refresh cannot land after the newer one. Evidence: T462RestoreListTest › R3-06 green in the gate runs after it.
+
+### BUG-203 At 200 % in Hebrew the weight readout split a number from its unit — S4 — status: verified
+Flow: F81 (shape: edge — 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Weight area at 200 %, he.
+Expected: Number and unit on one line.        Actual: „… • −1.6“ / „ק״ג ב-30 יום“ (questions #66).
+Fix: the weight readout keeps each part whole — a no-break space (U+00A0) between the last weigh-in and its unit and inside the change („−1.6 ק״ג ב-30 יום“); at large text (≥ `STACK_FONT_SCALE`) one part per line, else the „·“ goes with the part after it („·“ + a no-break space), so it never dangles at a line end. Evidence: ChartReadoutFixesTest › BUG-203 he 200 percent - number and unit on one line, no line ends with the separator red → green; goldens area_weight_*_200pct, chart_full_weight_*_200pct, chart_weight_month_large_light_*_200pct.
+### BUG-202 Rewritten tests without an „on purpose“ line in the commit body — S4 (process) — status: verified
+Flow: — (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: T668/T675 rewrote ChartRangeTest and ProgressTabsTest.
+Expected: Every rewritten test says why in its commit.        Actual: No line (acceptance #28).
+Fix: history stays; the reasons are recorded here. `ChartRangeTest` (2e110d96, T668): the 1.9.3 `ChartRange` (2W/1M/3M/All) and `windowed` were replaced by `:core` `ChartSeries` (FR-G04, plan §3.1) — the range cases became week / month / quarter on `weightPoints`, and „a range longer than the data is unchanged“ became „the days before the data are empty, the data keeps its days“ (FR-G04: a missing day is a gap, never shifted); the chips' label moved from „2W“ to „3 months“. `ProgressTabsTest` (194eff6a, T675): the tabs Weight · Target · Workouts · Insights became the topics Calories · Weight · Steps · Protein (D-107); the Target and Workouts taps left this test because D-110 moved them (the Calories full view, „עוד“ › „אימונים“), asserted in T675ProgressTest (P10–P12). The rule „every rewritten test or changed assertion carries `on purpose: <reason>` in its commit body“ is now in `.claude/skills/kalil-checkpoint/SKILL.md` (5e) and `kalil-task/SKILL.md` (step 7). Evidence: the two commits read (`git show 2e110d96 194eff6a`); process only, no test.
+### BUG-201 50 :app tests failed on Windows (test harness) — S4 (test harness) — status: verified
+Flow: — (process: the local gate)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: `:app:testDebugUnitTest` on the Windows PC.
+Expected: Green as on Linux.        Actual: Path separators, the FileProvider root, file locks, MigrationTest's DB name, bash, the host zone (acceptance #27).
+Fix: test harness only, no app code and no assertion loosened. (1) Source-scan rules compared `relativeTo(root).path` (`\` on Windows) → `invariantSeparatorsPath` (10 tests, incl. T647's `/ui/safety/` filter, NoCaloriesOverTest, T662). (2) FileProvider: the cause is not an 8.3 temp path (a probe printed Robolectric's cacheDir already canonical, `C:\Users\tomer\AppData\Local\Temp\robolectric-…\cache`) but androidx `FileProvider$SimplePathStrategy.belongsToRoot`, which tests `rootPath + '/'` (bytecode: `bipush 47`) against a canonical `\` path, so no file ever matches a root on Windows. A project-wide Robolectric shadow (`WindowsFileProviderPaths`, `robolectric.properties` `shadows=`) calls the library unchanged where the separator is `/` and, on Windows, runs the same algorithm on `/` paths against the roots the library parsed from `file_paths.xml` (unchanged). (3) File locks: Robolectric NATIVE graphics' `BitmapFactory.decodeFile` keeps the file open on Windows (probe: decodeFile → `delete()` false; `decodeStream(FileInputStream)` → true); `WindowsNativeBitmapFactory` (on HandoffPhotosTest and F42SnapNowTest) decodes through a closed stream on Windows only. The app closes its streams; F42ClaudeRound, F119, F70Recovery were FileProvider failures (2). (4) MigrationTest: Room's `SupportSQLiteDriver.open` compares names after the last `/`; the helper now gets the DB's absolute path as its name (same file; Room still opens `migration-test.db`). (5) F130: `python3` is the Windows Store stub (exit 9009; the script is Python, not bash) → the first working of `python3` / `python` / `py -3`, `Assume` only if none. (6) ShellScreenshotTest: the default zone is UTC (the goldens' 07:20 = 1_762_500_000_000 in UTC), restored after. (7) T593: the install token is cached per JVM while its file is per test's data dir → `forgetForTest()` in `@Before` (class-order dependent). Evidence: full `:app:testDebugUnitTest` on Windows 2973 run, 0 failed, 1 skipped (BackupFixtureTest, as on Linux) — was 2960 run, 51 failed; `verifyRoborazziDebug --tests *ShellScreenshotTest` green; goldens none.
+### BUG-200 „היום“ touched „117“ in the O-2 golden — S4 — status: verified
+Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Golden `chart_weight_o2_*`.
+Expected: A gap between the x label and the axis labels.        Actual: They touch (acceptance #26).
+Fix: `KalilChart`'s value-axis labels get a 4 dp start margin (`VALUE_LABEL_GAP`), so the x label at today („היום“ / "Today") keeps a visible gap from the lowest value label (was 2.3 dp); the chart is LTR in both languages (R-02), checked in en and he. Evidence: ChartReadoutFixesTest › BUG-200 he / en - a gap between today's x label and the lowest value label red (7 / 10 px) → green; goldens chart_*, area_weight_*, area_movement_*, progress_* (80 PNGs, the plot 4 dp narrower).
+### BUG-199 The hero card's 244 dp minimum left empty space — S4 — status: deferred (owner)
+Flow: F77 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Today with two meals.
+Expected: The hero fits its content.        Actual: Empty space under the content (acceptance #25).
+Fix: not changed — needs the owner (questions 1.9.5 #7). Measured at 100 % (NATIVE text, 411 dp, the min height set to 0): the Water card's top is at 644 dp with the rings hero, 730 dp with the fasting split hero, 590 dp with the calm hero. The 244 dp minimum is the fasting hero's own height; it is what keeps the cards under the hero in place when the hero switches between rings and a fast (002 US-D3 #2, `F15BentoTodayTest › F15_G2`, starting from no fasting at all), so any smaller minimum moves the cards by up to 86 dp and fails F15_G2. Evidence: the measurement above; goldens none.
+### BUG-198 The Today header used three rows — S4 — status: verified
+Flow: F77 / ux (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Today, 100 % font.
+Expected: Two rows as in the mockup.        Actual: The gear alone on a third row (acceptance #24).
+Fix: Today's ‹ date › 📅 ⚙ row moved from `ScreenHeader`'s `subtitle` (beside the bubble, too narrow) to its full-width `below` slot, so at 100 % the header is two rows: bubble · greeting · ⋮, then ‹ date › 📅 ⚙ (the date keeps the subtitle's 13 sp, `SUBTITLE_SP` now internal). Same controls, same one tap each, 48 dp touch targets; at ≥ 150 % the FlowRow still wraps. Evidence: BUG198TodayHeaderTest › BUG-198 en / he 100 percent - the gear sits on the date row red (gear 144 px lower) → green, › BUG-198 200 percent - every header control stays 48 dp green; goldens home_*, today_* 100 % variants (90 PNGs).
+### BUG-197 Two first-run cards stacked after a restore — S4 — status: verified
+Flow: F01 / F78 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Restore a backup → Today.
+Expected: One first-run card at a time.        Actual: Two stacked (acceptance #23).
+Fix: a finished restore starts the first-Today tips (`RestoreViewModel` → `setCoachMark(0)`) and, for data from before 1.9, „מה זז“; Today now shows one: „מה זז“ waits while the tips run (`coachMark != null`), and the safety card waits for both (it already waited for „מה זז“) — the order of the list (tips first; questions 1.9.5 #5). Evidence: BUG197OneFirstRunCardTest › BUG-197 after a restore the first-Today tip shows alone, then What moved red → green; goldens none.
+### BUG-196 The change bar's label became „בוצע שינוי“ after a configuration change — S4 — status: verified
+Flow: F64 (shape: interruption — dark mode / font change)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A change → switch dark mode.
+Expected: The same specific label.        Actual: The generic „בוצע שינוי“ (acceptance #22).
+Fix: the real cause is the change, not the recreation: „צלם לאחר כך“ journals a meal entry with no items (`FoodRepository.snap`), so its summary has no names and no kcal, and `ChangeSentence` fell back to the generic „בוצע שינוי“ for it — on the first draw too; the acceptance saw it after a dark-mode switch because the snap-later photo was the last change. `ChangeSentence` now names a FOOD add / delete / move / undo with no names and no kcal „תמונה“ / "photo" (`change_photo`, en + iw; an entry-only edit keeps the general sentence). Evidence: ChangeSentenceTest › BUG-196 en / he - a snap-later photo reads as a photo, its undo too (the summary built by `SummaryOf.rows` from the snap's one food_entry row) red („A change was made“ / „בוצע שינוי“) → green („Added: photo“, „Removed again: photo“ / „נוסף: תמונה“, „הוסר שוב: תמונה“); BUG196BarAfterRecreateTest stays as the recreation guard; goldens none.
+### BUG-195 The change bar said „1500 מ״ל“ while the pill said „+1,500“ — S4 — status: verified
+Flow: F82 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Water pill „+1,500“.
+Expected: The same grouped number.        Actual: „1500 מ״ל“ (acceptance #21).
+Fix: `ChangeSentence.amount` writes a drink's ml with the locale's integer grouping (ICU `NumberFormat.getIntegerInstance`, as `formatNumber` on the pill), still bidi-isolated; the bar and „שינויים“ share it. Evidence: ChangeSentenceTest › BUG-195 en / he - a water amount is grouped as on the pill red → green; goldens none.
+### BUG-194 T666 called assertNoSpatialFrames with an empty action — S4 — status: verified
+Flow: SC-V3 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: T666's test.
+Expected: The assert runs over a real interaction.        Actual: It proves nothing (acceptance #20).
+Fix: T666's reduce-motion test now changes the day's value (a log: 820 → 450 left) inside `assertNoSpatialFrames`, then logs again and reads the ring frame by frame: every frame shows the old value or the new one, never one in between, and the last is the new one (fill and count). Evidence: T666RingClusterTest › F84_G1 SC-V3 reduce motion - the ring and its number snap, nothing spatial moves — red with the reduce-motion snap broken for a change (`RingCluster`: `if (still && !seen)`, temporary) („fill 0.773“ between 0.769 and 0.872) → green with the guard back; goldens none.
+### BUG-193 SC-V8 tap counts asserted on some screen-map rows only — S4 — status: verified
+Flow: SC-V8 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: `screen-map.md` rows.
+Expected: Every row's tap count asserted.        Actual: Some rows only (acceptance #19).
+Fix: `ScreenMapLedgerTest` parses `screen-map.md` §3 (111 rows) and names, for every row, the test that reaches its 1.9.4 place at its tap count and asserts the outcome; it fails when a row has no test or a named test is renamed or gone. No row is device-only. The rows no test tapped get `BUG193ScreenMapTapsTest`: T6/T11 life mode (chip 1, ⋮ › „מצב חיים“ 2), T31 „Back to today“, T32 the spotlight's three actions, P8 „Switch to maintenance“, P15 the week's summary under Calories, M1–M12 every More tile and row, W9 the Water header's ‹ ›. Evidence: ScreenMapLedgerTest red on a wrong test name (T26) → green; BUG193ScreenMapTapsTest ×6 green (behaviour already right); goldens none.
+### BUG-192 A Health Connect weigh-in got the device's current zone, not its own — S4 — status: verified
+Flow: F08 / F66 (shape: edge — travel)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A scale weigh-in recorded at +03:00, read at +02:00 near the day start.
+Expected: The day of the record's own zone.        Actual: The day of the current zone (acceptance #18, F4).
+Fix: `HealthConnectWeights.dayOf` files a weigh-in on the logical day of its own `WeightRecord.zoneOffset` (the profile's day start), else the device's zone as before. `FastWeek` left as is: a fast stores no offset (`FastLogEntity`), so there is no record zone to use without a schema change. The stored row's offset still comes from the import time (`WeightRepository.logDays`; the day is what matters). Evidence: BUG192WeighInZoneTest › BUG-192 a weigh-in at 03-30 in its own zone belongs to the day before, whatever the device zone red → green.
+### BUG-191 Rotating the phone ended the walk — S4 — status: verified
+Flow: F78 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: „הראה לי“ → rotate.
+Expected: The walk continues.        Actual: The walk ends silently (acceptance #17, H-6).
+Fix: the frame's walk is `rememberSaveable` with `WalkState.Saver` (the step only, still memory/saved-state, nothing written); a walk started from „מה זז“ is remembered by Today in a saveable flag, so its end marks the card done after a rotation too (was the unsaved `onEnd` callback). Evidence: BUG191WalkRotationTest › BUG-191 the walk stays on step 2 after a rotation (StateRestorationTester), BUG191WalkRotationAppTest › BUG-191 a recreate on step 2 keeps the walk, and its end still marks What moved done red → green; T692WalkTest, T692WalkWritesNothingAppTest, T613WhatMovedTest green unchanged; goldens none.
+### BUG-190 A Water full-view row pushed another Water screen — S4 — status: verified
+Flow: F82 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Water › ⤢ › a row → Back.
+Expected: Back returns to the full view.        Actual: Another Water screen on the stack (acceptance #16, H-5).
+Fix: a Water full-view row pops back to the Water area under it (`openWaterFromFull`: `popBackStack<WaterDest>(inclusive = false)`, else navigate as before), the `editInFood` pattern; the row's day is already the shown day (BUG-169). Evidence: BUG190WaterFullRowTest › BUG-190 a Water full-view row returns to the one Water area red (3 Water screens) → green; goldens none.
+### BUG-189 A bucket's „N מתוך M“ counted today in M but never in N — S4 — status: verified
+Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: The current week's bucket.
+Expected: M and N count the same days.        Actual: M includes today, N leaves it out (acceptance #15, H-2).
+Fix: `ChartSeries.bucketed` counts M (`totalDays`) over the bucket's days before today, as N (`loggedDays`) does (today is never counted). Evidence: ChartSeriesTest › BUG-189 a bucket's M counts the days N can - today is in neither red → green; goldens none.
+Review fix R2 (2026-12-08): a bucket with no counted day yet (YEAR on the 1st of a month) read „0 מתוך 0“ — `readoutText` now reads `readout_today_partial` when `totalDays == 0`. Evidence: ChartReadoutFixesTest › BUG-189 a bucket with no counted day yet reads Today so far, never 0 of 0.
+### BUG-188 „1 ימים“ in a bucket readout — S4 — status: verified
+Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A bucket with one logged day.
+Expected: „יום אחד“ / "1 day".        Actual: „1 ימים“ — `readout_bucket` is not a plurals resource (acceptance #14, R5-2).
+Fix: `readout_bucket` is a `<plurals>` resource on M in en (one/other) and he (one „יום אחד“, two „יומיים“, other „%2$d ימים“); `KalilChart.readoutText` reads it with `pluralStringResource`. Evidence: ChartReadoutFixesTest › BUG-188 en - a bucket of one day says 1 day, not 1 days, and › BUG-188 he - יום אחד, יומיים and N ימים - never 1 ימים red → green; goldens none.
+### BUG-187 SC-V6 had no test that each area shows its name; SC-V4 had no numbers — S3 — status: verified
+Flow: SC-V4, SC-V6 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: The SC map in `ops/qa/report-1.9.4.md`.
+Expected: Each SC asserted, or a device item with numbers.        Actual: SC-V6 untested, SC-V4 unmeasured (acceptance #13).
+Fix: SC-V6 — `BUG187AreaNamesTest`: every area screen's heading (Food, Water, Weight, Movement, Fasting, My medication) and every home tile's sentence (Water, Weight, Movement, Fasting) name the area, in en and he. SC-V4 can't be measured without a device: `ops/manual-tests.md` › Performance 1.9.4 now has a table of the numbers to record (frame P50/P90/P99, janky and frozen frames for Today and Food, startup, Today render, log → UI, APK size) and the SC map in `ops/qa/report-1.9.4.md` says it is still to measure. Evidence: BUG187AreaNamesTest ×4 green (behaviour already right); goldens none.
+### BUG-186 „ימים עם רישום“: newest on the left in Hebrew, pre-history zeros, labels broken at 200 % — S3 — status: verified
+Flow: F81 / R-02 (shape: edge — RTL, 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Progress › „ימים עם רישום“, he, 200 %.
+Expected: Today on the right (as the chart above), only weeks since the first log, each label on one line.        Actual: Newest-left, 0 bars before the first log, „25/1 / 0“ (acceptance #12).
+Fix: (a) `ConsistencyBars` lays its row out LTR (R-02, as the chart above): this week on the right in he and en; (b) `:core` `Consistency.bars` leaves out weeks that end before the first data day (G8-20: profile creation or first log; questions 1.9.5 #4); (c) each date and paused label is one line (`maxLines = 1`, no soft wrap), and above 115 % font every other date is shown, counted back from this week, spreading over its neighbour. Evidence: ConsistencyTest › BUG-186 the bars start at the week of the first data day red → green; BUG186ConsistencyBarsTest › BUG-186 he - the newest week is on the right too (R-02), › en / he 200 percent - each label stays on one line red → green; goldens components_consistency_{light,dark}_he_100pct, components_consistency_{light,dark}_{en,he}_200pct.
+### BUG-185 The „הראה לי“ walk's first step: card under the status bar, anchor off screen, two cards — S3 — status: verified
+Flow: F78 / FR-V51 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: What's new › „הראה לי“ on a long Today.
+Expected: Step 1 highlights the Food part on screen; one card, below the status bar.        Actual: Nothing highlighted, the card under the status bar, two „1 מתוך 3“ cards (acceptance #11).
+Fix: `walkAnchor` brings the step's anchor into view (`BringIntoViewRequester`, `WalkState.anchorOf(step)`) — on a long Today the list scrolls the Food part on screen, so its hole is drawn; the walk card is kept inside `WindowInsets.safeDrawing` (top and bottom) plus the 16 dp gutter; Today's first-Today tips (`CoachMark`, the other „1 מתוך 3“ card) wait while the walk shows. Evidence: BUG185WalkStepOneTest › BUG-185 step 1 brings the whole Food part on screen, above the bottom stack (anchor 0 px → whole), › BUG-185 the walk card stays below the status bar (48 → ≥ 120 px), › BUG-185 one walk card - the first-Today tip waits while the walk shows red → green; T692WalkTest, T692WalkWritesNothingAppTest, T613WhatMovedTest green unchanged; goldens none (home_walk_* verified unchanged).
+### BUG-184 Progress' logged-days bars and the Steps area did not move at the day start — S3 — status: verified
+Flow: F81 / BUG-167 class (shape: edge — the 04:00 crossing)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Keep Progress / Steps open across the day start.
+Expected: Both move to the new day.        Actual: They keep the old day until a DB change (acceptance #10, F3).
+Fix: Progress' `consistency` observes `clock.todays()` (was a one-shot `flow { emit(clock.today()) }`) and `MovementViewModel.state` combines `clock.todays()` and takes its today from it (was read only when a table changed), as BUG-167's `state`. Evidence: BUG184DayStartTest › BUG-184 Progress' logged-days bars move to the new week at the day start with no database change, and › BUG-184 the Steps area's today moves at the day start with no database change red → green.
+### BUG-183 A meal reminder left in the shade logged into the next day — S3 — status: verified
+Flow: F10 (shape: interruption)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Meal reminder on day D, tapped after the 04:00 day start.
+Expected: Logs on D, or the reminder is gone.        Actual: Logs on the new day (acceptance #9, F2).
+Fix: the meal reminder's „כמו אתמול“ / favorite actions carry the logical day they were posted for (`EXTRA_DAY`); `ReminderActionReceiver` writes nothing for a reminder from another day and takes it away (one posted before 1.9.5 has no day: today, as before). Evidence: T418MealReminderActionsTest › BUG-183 a meal reminder from an earlier day writes nothing when tapped after the day start, and leaves red → green.
+### BUG-182 A crafted close-day intent crashed Kalil — S3 — status: verified
+Flow: F42 / FR-L52 (shape: bad — a foreign intent)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: `am start … -a app.kalil.CLOSE_DAY --es day x`.
+Expected: Ignored or today; no crash.        Actual: DateTimeParseException, FATAL (acceptance #8, F1; confirmed on the emulator).
+Fix: the close-day sheet's day is kept only when `CloseDayPlanner.requestedDay` finds Kalil's own token (`InternalIntents`, now stamped on the question's tap, FR-L52/A-21) and a real date (`validDay`); the saved-state restore goes through `validDay` too. A foreign or malformed intent just opens Kalil, no sheet. Evidence: F41CloseDayNotificationTest › F41_B4 BUG-182 FR-L52 a foreign or malformed close-day intent opens no sheet - only Kalil's own day is kept red → green.
+### BUG-181 The weight chart was blank with „—“ when the last weigh-in was older than the range — S3 — status: verified
+Flow: F81 / FR-G02 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Last weigh-in 10 days ago → Weight › week.
+Expected: The trend that is known (the last one) is shown.        Actual: An empty chart and „—“ (acceptance #7, H-4).
+Fix: `:core` `ChartSeries.lastTrend` gives the last trend before the range (day, kg, days ago) when no day of the range has one; `KalilChart` (Progress and the full view, weight only) shows it on open as „מגמה אחרונה 81.0 ק״ג · לפני 10 ימים“ / "Last trend … · 10 days ago" instead of „—“. Nothing is plotted for those days (no invented weigh-ins). Evidence: ChartSeriesTest › BUG-181 the last trend before the range when no day in it has one - never when one does red (unresolved) → green; ChartReadoutFixesTest › BUG-181 en / he green; goldens none.
+### BUG-180 Restoring a deleted Claude meal could count it twice — S3 — status: verified
+Flow: F37 / R9, A-20 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Delete a Claude meal → share the same answer again → Recently deleted › restore.
+Expected: One live copy (the clash is caught).        Actual: Two live copies (acceptance #6, W-2).
+Fix: Recently deleted checks `FoodRepository.liveTwin` (the row's Claude fingerprint held by another live meal, `liveByFingerprint`, any age like the journal's `liveClash`) before both restore paths; a clash restores nothing and says „כבר הוספת את הארוחה הזו“ (`claude_problem_already`, reused). Evidence: T606RecentlyDeletedRevertTest › BUG-180 a deleted Claude meal whose answer was shared again is not restored as a second live copy red → green.
+### BUG-179 The tray's „בטל“ did nothing after a tray edit — S3 — status: verified
+Flow: F84 / P9 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Add an item → edit it from the tray → „בטל“.
+Expected: The item is undone, or a message says why not.        Actual: Nothing happens, no message (acceptance #5, W-1).
+Fix: `AddFlow.undoLast` reads the `RevertResult`: when an add's group can't revert (edited since), its entries are deleted instead (`food.softDeleteMany`, a journaled delete, itself revertible from the change bar), inside the same day-lock-aware undo. Evidence: F137DayLockPolishTest › BUG-179 the tray's Undo after a tray edit takes the item away - never a silent no-op red → green.
+Review fix R4 (2026-12-08): the delete fallback ran on any non-`Reverted` result, so a journal-missing revert (e.g. after a restore) soft-deleted a restored meal — it now runs only on `RevertResult.Changed`. Evidence: F137DayLockPolishTest › BUG-179 (the `Changed` path) stays green; no dedicated `Missing` test.
+### BUG-178 The recovery screen's one-tap restore could pick another app's backup — S3 — status: verified
+Flow: F70 (shape: mixed — a shared folder)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A shared backup folder holds a newer `app.kalil.beta` file → recovery screen.
+Expected: This install's own newest file is preselected.        Actual: The other app's newer file (acceptance #4, BH-2).
+Fix: `RestoreList.Entry` carries the envelope `appId`/`installId`; `RestoreList.preselect` takes this app's id and installId and picks from this install's files, else this app's, else (none ours) all as before; `CorruptRecovery.latest()` passes them (Settings' list unchanged). Evidence: RestoreListTest › BUG-178 this app's own backup is pre-selected over another app's newer one, others only when none is ours red → green.
+Review fix R1 (2026-12-08): a fresh install whose only own file was a safety copy got its near-empty pre-restore copy preselected over the app's regular backup — `preselect` now applies the owner tiers inside REGULAR first, copies only when no regular backup exists. Evidence: RestoreListTest › BUG-178 a regular backup of this app beats this install's own safety copy.
+### BUG-177 „התחל מחדש“ kept the GitHub link: the empty phone overwrote the snapshot — S3 — status: verified
+Flow: F70 (shape: recovery)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A damaged database → „התחל מחדש“ → onboarding → the next due push.
+Expected: No push until he links the data repo again.        Actual: A near-empty `snapshot/latest.json` over the good one (acceptance #3, BH-1).
+Fix: `CorruptRecovery.startOver()` unadopts the data repo (`DeviceLocalStore.unadoptAll()`; repo and key kept) and clears the push cursors, so the next push asks Restore/Replace (SM-D-05) instead of writing. Evidence: F70CorruptDatabaseTest › BUG-177 start over unadopts the data repo - the empty phone never pushes over GitHub's snapshot red → green.
+### BUG-176 „אחרי שבוע אראה ממוצע“ with a month of history — S2 — status: verified
+Flow: F81 / FR-G02 (shape: edge — a gap in the last 7 days)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: A month of history, 2.12 unlogged → Progress › Calories (or Steps, Protein) › week.
+Expected: The week's average.        Actual: The first-week line and „—“; the opposite on 3 months/year: a 3-day-old install gets an average (acceptance #2, H-1).
+Fix: `ChartSeries.firstWeek(days, today)` reads the stored history (the first day with data up to today), not the range's points; `KalilChart` takes `firstWeek` from every caller (`fullFirstWeek` in Progress / the full view, the area screens). Evidence: ChartSeriesTest „BUG-176 …“ (gap at today−6, 3 days on a year, planned days) and T675ProgressTest „BUG-176 …“ green; the two FR-V41 tests moved to the new signature on purpose.
+### BUG-175 The „+“ off Today/Food used the day Today/Food was showing, not today — S2 — status: verified
+Flow: F77 / A-18 (shape: mixed — another day selected)  ·  Build: 1.9.4 (acceptance 2026-12-08)
+Steps: Today on 7.12 → Progress › „+“ › „בא לי לנשנש“.
+Expected: „נשארו“ = today's 1,370; snack ideas, the break-fast check, the D-94 ask and Fasting's lifted flag read today.        Actual: „נשארו 965 קק״ל היום“ (7.12's figure); the closed-today ask skipped when another day is shown (acceptance #1, H-3).
+Fix: the activity-scoped `TodayViewModel` behind the frame's „+“ (Progress, More), the Fasting area and Add's snap-later is made by one helper `frameTodayViewModel()` and pinned to today (`TodayViewModel.pinToToday`: the shown day ignores `SelectedDay`); Today and Food keep the day they show. Evidence: BUG175FrameTodayTest „BUG-175 F77_G3 …“ red (timed out on 6.11) → green.
 ### BUG-174 The weight chart could not be read with sparse weigh-ins and a 3 kg jump — S2 — status: verified
 Flow: F81 / FR-G02, FR-G04 (shape: edge — sparse weigh-ins, an unconfirmed jump)  ·  Build: 1.9.3 (owner screenshots 2026-12-08, acceptance O-2), checked on 1.9.4
 Steps: Weigh-ins 117.0 (8.11), 120.0 (5.12, from the scale — 3 kg off the trend, so waiting for his OK) and 117.5 (8.12 = today) → Weight / Progress chart, week and month.

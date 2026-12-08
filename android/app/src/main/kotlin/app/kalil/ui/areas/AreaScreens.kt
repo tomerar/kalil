@@ -257,6 +257,7 @@ fun WaterAreaScreen(
                         range = range,
                         points = points,
                         goal = state.waterGoalMl.takeIf { it > 0 }?.toDouble() ?: data.goal,
+                        firstWeek = today == null || app.kalil.core.chart.ChartSeries.firstWeek(data.days, today),
                         onRangeChange = { range = it },
                         modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp),
                         onOpenFull = onOpenChart?.let { open ->
@@ -575,6 +576,7 @@ fun MovementAreaScreen(
                         range = range,
                         points = points,
                         goal = m.stepGoal.takeIf { it > 0 }?.toDouble() ?: data.goal,
+                        firstWeek = today == null || app.kalil.core.chart.ChartSeries.firstWeek(data.days, today),
                         onRangeChange = { range = it },
                         modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp),
                         onOpenFull = onOpenChart?.let { open ->

@@ -298,9 +298,9 @@ class TodayRound2FixesTest {
     fun `FT2-07 What's new lists the release's items - the module's only while it is on - and its list scrolls`() {
         assertThat(res().getStringArray(R.array.whats_new_items))
             .asList().containsExactly(
-                "מראה חדש: צבע לכל תחום, וקליל בכל מסך.",
-                "גרפים שאפשר לפתוח, לגעת בכל יום ולראות את כל הנתונים.",
-                "כל שמירה מקבלת רגע קטן. ביטול תמיד בפס למטה.",
+                "ה־+ תמיד רושם להיום, מכל לשונית.",
+                "הגרפים מראים ממוצע אחרי השבוע הראשון, גם כשחסר יום.",
+                "קל יותר לקרוא בטקסט גדול, ושחזור בטוח יותר.",
             ).inOrder()
         assertThat(res().getStringArray(R.array.whats_new_items_med)).isEmpty()
         compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}, moduleOn = true) } }
@@ -315,14 +315,14 @@ class TodayRound2FixesTest {
     fun `FT2-07 English has the same items, and nothing about the module while it is off (P13)`() {
         assertThat(res().getStringArray(R.array.whats_new_items))
             .asList().containsExactly(
-                "A new look: one colour per area, and Kalil on every screen.",
-                "Charts you can open, touch any day, and see every number.",
-                "Every save gets a small moment. Undo is always in the bar below.",
+                "The + button always logs for today, from any tab.",
+                "Charts show your average after the first week, even with a missing day.",
+                "Easier to read at large text, and safer restores.",
             ).inOrder()
         assertThat(res().getStringArray(R.array.whats_new_items_med)).isEmpty()
-        assertThat(res().getString(R.string.whats_new_version)).isEqualTo("1.9.4")
+        assertThat(res().getString(R.string.whats_new_version)).isEqualTo("1.9.5")
         compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}) } }
-        compose.onNodeWithText("A new look", substring = true).assertExists()
+        compose.onNodeWithText("always logs for today", substring = true).assertExists()
         compose.onNodeWithText("Medication", substring = true).assertDoesNotExist()
         compose.onNodeWithText("visit", substring = true).assertDoesNotExist()
     }

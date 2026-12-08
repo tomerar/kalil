@@ -25,6 +25,7 @@ import kotlin.random.Random
 /** 005 T471 (FR-P03, A-13, A-14, A-21): handoff photos are re-encoded, cache-only, swept, never logged or backed up. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@org.robolectric.annotation.Config(shadows = [app.kalil.WindowsNativeBitmapFactory::class]) // BUG-201
 class HandoffPhotosTest {
     @get:Rule val tmp = TemporaryFolder()
 

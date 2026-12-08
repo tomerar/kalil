@@ -89,6 +89,8 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
     @Inject lateinit var closeDay: CloseDayPlanner
 
+    @Inject lateinit var clock: app.kalil.data.repo.DayClock
+
     override fun onReceive(context: Context, intent: Intent) {
         val nm = NotificationManagerCompat.from(context)
         when (intent.action) {
@@ -100,7 +102,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_UNDO -> async { undo(intent, nm) }
             // T418 (US-L9, DR-B10): log the meal from the notification, once per firing (B7), "נשמר · בטל".
             ReminderScheduler.ACTION_SAME_AS_YESTERDAY, ReminderScheduler.ACTION_LOG_FAVORITE ->
-                intent.slot()?.let { slot -> async { quickMeal(intent, slot) } }
+                intent.slot()?.let { slot -> async { quickMeal(intent, slot, nm) } }
             ReminderScheduler.ACTION_MUTE -> intent.type()?.let { type ->
                 async { scheduler.muteToday(type, intent.slot()) }
             }
@@ -143,8 +145,13 @@ class ReminderActionReceiver : BroadcastReceiver() {
     }
 
     /** T418: "כמו אתמול" or his favorite, once per firing; a repeat tap (nothing new) changes nothing. */
-    private suspend fun quickMeal(intent: Intent, slot: MealSlot) {
+    private suspend fun quickMeal(intent: Intent, slot: MealSlot, nm: NotificationManagerCompat) {
         val firing = intent.getStringExtra(ReminderScheduler.EXTRA_ACTION_ID) ?: return
+        // BUG-183: a reminder left in the shade past the day start never logs onto another day; it just leaves.
+        val day = intent.getStringExtra(CloseDayPlanner.EXTRA_DAY) // none = posted before 1.9.5: today, as before
+        if (day != null && day != clock.today()) {
+            return nm.cancel(ReminderScheduler.notificationId(ReminderType.MEAL, slot))
+        }
         val ids = when (intent.action) {
             ReminderScheduler.ACTION_SAME_AS_YESTERDAY -> meals.sameAsYesterday(slot, firing)
             else -> intent.getStringExtra(ReminderScheduler.EXTRA_FOOD_ID)

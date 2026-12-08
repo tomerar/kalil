@@ -75,7 +75,7 @@ data class ChartPoint(
     val kind: ChartDayKind,
     /** That day's own target; a bucket's = the average of its days' targets. */
     val target: Double?,
-    /** Days counted (LOGGED or FASTED) and the days the point covers (up to today). */
+    /** Days counted (LOGGED or FASTED) and the days the point covers that could count (before today, BUG-189). */
     val loggedDays: Int,
     val totalDays: Int,
     /** Protein: some entries had no protein (A-32) — the readout says so. */
@@ -94,6 +94,9 @@ data class ChartSummary(
     val daysOk: Int,
     val daysCounted: Int,
 )
+
+/** BUG-181: the last known trend [kg] on [day], [daysAgo] days before today. */
+data class LastTrend(val day: LocalDate, val kg: Double, val daysAgo: Long)
 
 /** FR-G07's weight tiles: מגמה עכשיו, שינוי בתקופה, שקילות, השקילה הנמוכה. */
 data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIns: Int, val lowest: Double?)
@@ -170,7 +173,7 @@ object ChartSeries {
                 kind = if (counted.isEmpty()) ChartDayKind.EMPTY else ChartDayKind.LOGGED,
                 target = targets.averageOrNull(),
                 loggedDays = counted.size,
-                totalDays = group.size,
+                totalDays = group.count { it != today }, // BUG-189: today never counts in N, so never in M
                 partialData = counted.any { it.partialData },
                 days = points,
             )
@@ -205,12 +208,28 @@ object ChartSeries {
     }
 
     /**
-     * 014 FR-V41 (T680): the chart's first week — fewer than 7 days from the first point with data to the last point.
-     * The chart shows the days that exist and the readout says „אחרי שבוע אראה ממוצע“ instead of an average.
+     * BUG-181 (acceptance #7): the trend ends at his last weigh-in, so a range after it has no trend at all. Then the
+     * readout names the last trend before the range and how long ago it was; it is never plotted (no invented days).
+     * Null when a day of the range has a trend, or there is none.
      */
-    fun firstWeek(points: List<ChartPoint>): Boolean {
-        val first = points.firstOrNull { it.value != null || it.loggedDays > 0 } ?: return true
-        return ChronoUnit.DAYS.between(first.start, points.last().end) + 1 < WEEK
+    fun lastTrend(trend: Map<LocalDate, Double>, today: LocalDate, range: ChartRange): LastTrend? {
+        val start = days(range, today).first()
+        if (trend.keys.any { it in start..today }) return null
+        val day = trend.keys.filter { it < start }.maxOrNull() ?: return null
+        return LastTrend(day, trend.getValue(day), ChronoUnit.DAYS.between(day, today))
+    }
+
+    /**
+     * 014 FR-V41 (T680): the chart's first week — fewer than 7 days from the first day with data in his stored
+     * history ([days], up to today) to today. The chart shows the days that exist and the readout says
+     * „אחרי שבוע אראה ממוצע“ instead of an average. BUG-176 (acceptance #2): decided from the history,
+     * never from the range on screen — a gap in the last week is not a first week, and 3 days of data on a year is.
+     */
+    fun firstWeek(days: Map<LocalDate, DayInput>, today: LocalDate): Boolean {
+        val first = days.keys.filter { it <= today }.sorted().firstOrNull { day ->
+            dayPoint(day, days[day], today).let { it.value != null || it.loggedDays > 0 }
+        } ?: return true
+        return ChronoUnit.DAYS.between(first, today) + 1 < WEEK
     }
 
     /**

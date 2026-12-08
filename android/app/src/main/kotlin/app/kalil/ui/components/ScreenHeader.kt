@@ -161,4 +161,4 @@ private const val PREVIEW_MINUTE = 12 * 60 + 30
 private const val MINUTES = 60
 private const val TICK_MS = 60_000L
 private const val STOP_MS = 5_000L
-private val SUBTITLE_SP = 13.sp
+internal val SUBTITLE_SP = 13.sp

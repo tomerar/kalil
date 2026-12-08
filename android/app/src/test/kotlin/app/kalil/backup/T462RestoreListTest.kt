@@ -409,8 +409,10 @@ class T462RestoreListTest {
         compose.eventually { calls.get() == 1 } // the refresh at init waits
         vm.deleteSafetyCopy("kalil-before-restore-20261112-120000.json") // a second refresh
         compose.eventually { calls.get() == 2 }
-        compose.waitForIdle()
-        assertThat(cancelled.get()).isTrue() // conflated: the older refresh can't land after the newer one
+        // BUG-204: the cancel reaches the older list on Dispatchers.IO, which waitForIdle does not wait for; the newer
+        // one is still held, so the older refresh is cancelled before the newer can land (conflated).
+        compose.eventually { cancelled.get() }
+        assertThat(cancelled.get()).isTrue()
         second.complete(Unit)
         compose.eventually { !vm.state.value.busy }
         first.complete(Unit)

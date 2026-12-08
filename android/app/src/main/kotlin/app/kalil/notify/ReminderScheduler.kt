@@ -404,6 +404,7 @@ class ReminderScheduler
          */
         private suspend fun meal(slot: MealSlot): NotificationCompat.Builder {
             val firing = java.util.UUID.randomUUID().toString()
+            val day = clock.today()
             val yesterday = yesterdayMealIds(db, clock, slot).isNotEmpty()
             // 007 T527 (FR-M19, A-12): his usual food for this meal, else the 1.5.0 favorite — never a bank basic
             val usual = usualNow?.let { runCatching { it.mine(slot, limit = 1).firstOrNull() }.getOrNull() }
@@ -422,10 +423,10 @@ class ReminderScheduler
                 val (label, intent) = when (a) {
                     SmartReminders.MealAction.SAME_AS_YESTERDAY ->
                         context.getString(R.string.reminder_same_as_yesterday) to
-                            quickMeal(ACTION_SAME_AS_YESTERDAY, slot, firing)
+                            quickMeal(ACTION_SAME_AS_YESTERDAY, slot, firing, day)
                     SmartReminders.MealAction.LOG_FAVORITE ->
                         context.getString(R.string.reminder_log_favorite, "\u2068${favorite?.name.orEmpty()}\u2069") to
-                            quickMeal(ACTION_LOG_FAVORITE, slot, firing, favorite?.id)
+                            quickMeal(ACTION_LOG_FAVORITE, slot, firing, day, favorite?.id)
                     SmartReminders.MealAction.SNAP_IN_CLAUDE -> context.getString(R.string.reminder_snap) to snap(slot)
                     SmartReminders.MealAction.LATER ->
                         context.getString(R.string.reminder_later) to later(ReminderType.MEAL, slot)
@@ -438,13 +439,13 @@ class ReminderScheduler
         }
 
         /** T418: "כמו אתמול" / favorite for [slot]; the firing's id makes it log once (B7, NEW-13). */
-        private fun quickMeal(action: String, slot: MealSlot, firing: String, foodId: String? = null) =
+        private fun quickMeal(action: String, slot: MealSlot, firing: String, day: String, foodId: String? = null) =
             PendingIntent.getBroadcast(
                 context,
                 REQUEST_MEAL_ACTION + slot.ordinal * 2 + if (action == ACTION_LOG_FAVORITE) 1 else 0,
                 Intent(context, ReminderActionReceiver::class.java).setAction(action)
                     .putExtra(EXTRA_SLOT, slot.name).putExtra(EXTRA_ACTION_ID, firing)
-                    .putExtra(EXTRA_FOOD_ID, foodId),
+                    .putExtra(EXTRA_FOOD_ID, foodId).putExtra(CloseDayPlanner.EXTRA_DAY, day), // BUG-183: its own day
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 

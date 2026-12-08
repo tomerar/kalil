@@ -1,5 +1,9 @@
 package app.kalil.data
 
+import android.app.Instrumentation
+import android.content.Context
+import android.content.ContextWrapper
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
@@ -32,8 +36,31 @@ import java.time.ZoneId
 class MigrationTest {
     private val dbName = "migration-test.db"
 
+    /**
+     * BUG-201: Room's `SupportSQLiteDriver.open` compares the configured name and the requested path after their last
+     * `/`. On Windows the helper requests `getDatabasePath(name).absolutePath` (backslashes), so a plain name never
+     * matches. The helper gets the same file's absolute path as its name (identical on Linux): the driver sees one
+     * string on both sides, and Room below still opens [dbName] — the same file.
+     */
+    private val helperName: String =
+        ApplicationProvider.getApplicationContext<Context>().getDatabasePath(dbName).absolutePath
+
+    private val real = InstrumentationRegistry.getInstrumentation()
+
+    private val instrumentation = object : Instrumentation() {
+        override fun getContext(): Context = real.context
+
+        override fun getTargetContext(): Context = object : ContextWrapper(real.targetContext) {
+            override fun getDatabasePath(name: String): File =
+                File(name).takeIf { it.isAbsolute } ?: super.getDatabasePath(name)
+
+            override fun deleteDatabase(name: String): Boolean =
+                if (File(name).isAbsolute) SQLiteDatabase.deleteDatabase(File(name)) else super.deleteDatabase(name)
+        }
+    }
+
     @get:Rule
-    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), KalilDatabase::class.java)
+    val helper = MigrationTestHelper(instrumentation, KalilDatabase::class.java)
 
     @Test
     fun everySchemaVersionIsExportedAndMigrationsChainToCurrent() {
@@ -46,7 +73,7 @@ class MigrationTest {
 
     @Test
     fun v1_rowsSurviveOpeningWithCurrentSchema() = runTest {
-        helper.createDatabase(dbName, 1).use { db ->
+        helper.createDatabase(helperName, 1).use { db ->
             db.execSQL(
                 "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
                     "mealSlot, source, photoPath, aiStatus, offSchedule, note) VALUES " +
@@ -64,7 +91,7 @@ class MigrationTest {
             )
         }
         // Validates the v1 → current chain and that the resulting schema matches the entities.
-        helper.runMigrationsAndValidate(dbName, KalilDatabase.VERSION, true, *ALL_MIGRATIONS.toTypedArray()).close()
+        helper.runMigrationsAndValidate(helperName, KalilDatabase.VERSION, true, *ALL_MIGRATIONS.toTypedArray()).close()
 
         val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), KalilDatabase::class.java, dbName)
             .apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }
@@ -85,7 +112,7 @@ class MigrationTest {
 
     @Test
     fun v1_to_v2_everyRowSurvives_andTheNewTablesWork() = runTest {
-        helper.createDatabase(dbName, 1).use { db ->
+        helper.createDatabase(helperName, 1).use { db ->
             db.execSQL(
                 "INSERT INTO weight_entry (id, createdAt, updatedAt, deletedAt, logicalDay, kg, source) " +
                     "VALUES ('w1', 1, 2, NULL, '2026-11-07', 92.4, 'MANUAL'), " +
@@ -97,7 +124,7 @@ class MigrationTest {
                     "VALUES ('f1', 1, 2, NULL, 100, 200, NULL, 'ACTIVE')",
             )
         }
-        helper.runMigrationsAndValidate(dbName, 2, true, MIGRATION_1_2).use { db ->
+        helper.runMigrationsAndValidate(helperName, 2, true, MIGRATION_1_2).use { db ->
             db.query("SELECT id, kg, deletedAt FROM weight_entry ORDER BY id").use { c ->
                 assertThat(c.count).isEqualTo(2)
                 c.moveToFirst()
@@ -123,7 +150,7 @@ class MigrationTest {
 
     @Test
     fun v2_to_v3_everyRowSurvives_newColumnsHaveTheirDefaults() = runTest {
-        helper.createDatabase(dbName, 2).use { db ->
+        helper.createDatabase(helperName, 2).use { db ->
             db.execSQL(
                 "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
                     "mealSlot, source, photoPath, aiStatus, offSchedule, note) VALUES " +
@@ -155,7 +182,7 @@ class MigrationTest {
                     "generatedAt) VALUES ('s1', 1, 2, NULL, '2026-11-01', '{}', 'old narrative', 7)",
             )
         }
-        helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3).close()
+        helper.runMigrationsAndValidate(helperName, 3, true, MIGRATION_2_3).close()
 
         val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), KalilDatabase::class.java, dbName)
             .apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }
@@ -196,7 +223,7 @@ class MigrationTest {
 
     @Test
     fun `T417 a 1_3 database file - v2 to v3, then the 1_4 features, backup v2 and restore keep every row`() = runTest {
-        helper.createDatabase(dbName, 2).use { db ->
+        helper.createDatabase(helperName, 2).use { db ->
             // As 1.3.0 wrote it: a Claude import (TEXT, no ref), a manual meal, a tombstone, water, a learned food.
             db.execSQL(
                 "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
@@ -225,7 +252,7 @@ class MigrationTest {
                     "logicalDay, ml) VALUES ('w1', 1, 2, NULL, 1794020400000, 420, '2026-11-07', 500)",
             )
         }
-        helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3).close()
+        helper.runMigrationsAndValidate(helperName, 3, true, MIGRATION_2_3).close()
 
         val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), KalilDatabase::class.java, dbName)
             .apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }
@@ -272,7 +299,7 @@ class MigrationTest {
     @Test
     fun `F45_E1 v3 to v4 - every real-shaped row and value survives, the new day_status columns at their defaults`() =
         runTest {
-            helper.createDatabase(dbName, 3).use { db ->
+            helper.createDatabase(helperName, 3).use { db ->
                 // As 1.6 writes them: a manual meal, a PENDING and a FAILED photo entry (≤ 1.2), a tombstone.
                 db.execSQL(
                     "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
@@ -305,7 +332,7 @@ class MigrationTest {
                         "('r2', 1, 2, NULL, 'MEAL', 0, '{}', 1350, 420)",
                 )
             }
-            helper.runMigrationsAndValidate(dbName, 4, true, MIGRATION_3_4).use { db ->
+            helper.runMigrationsAndValidate(helperName, 4, true, MIGRATION_3_4).use { db ->
                 db.query("SELECT id, markedComplete, deletedAt, state, skippedSlots FROM day_status ORDER BY id").use {
                     assertThat(it.count).isEqualTo(3)
                     val rows = buildList {
@@ -376,7 +403,7 @@ class MigrationTest {
 
     @Test
     fun `F46_R2 v4 to v5 - every real-shaped v4 row and value survives, the module tables are empty`() = runTest {
-        helper.createDatabase(dbName, 4).use { db ->
+        helper.createDatabase(helperName, 4).use { db ->
             // As 1.7 writes them: an ESTIMATE meal, a PENDING photo, a tombstone, day states, CLOSE_DAY, steps.
             db.execSQL(
                 "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
@@ -405,7 +432,7 @@ class MigrationTest {
                     "('s1', 1, 2, NULL, '2026-12-01', 8123), ('s2', 3, 4, 5, '2026-11-30', 100)",
             )
         }
-        helper.runMigrationsAndValidate(dbName, 5, true, MIGRATION_4_5).use { db ->
+        helper.runMigrationsAndValidate(helperName, 5, true, MIGRATION_4_5).use { db ->
             MED_TABLES.forEach { table ->
                 db.query("SELECT COUNT(*) FROM $table").use {
                     it.moveToFirst()
@@ -462,7 +489,7 @@ class MigrationTest {
 
     @Test
     fun `F62_R2 v5 to v6 - every real-shaped v5 row survives, the change journal is new and empty`() = runTest {
-        helper.createDatabase(dbName, 5).use { db ->
+        helper.createDatabase(helperName, 5).use { db ->
             db.execSQL(
                 "INSERT INTO food_entry (id, createdAt, updatedAt, deletedAt, loggedAt, tzOffsetMin, logicalDay, " +
                     "mealSlot, source, photoPath, aiStatus, offSchedule, note, claudeRef, claudeFingerprint, " +
@@ -492,7 +519,7 @@ class MigrationTest {
                     "('s1', 1, 2, NULL, '2026-12-01', 8123, 31)",
             )
         }
-        helper.runMigrationsAndValidate(dbName, 6, true, MIGRATION_5_6).use { db ->
+        helper.runMigrationsAndValidate(helperName, 6, true, MIGRATION_5_6).use { db ->
             db.query("SELECT COUNT(*) FROM change_journal").use {
                 it.moveToFirst()
                 assertThat(it.getInt(0)).isEqualTo(0)

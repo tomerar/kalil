@@ -12,7 +12,9 @@ import java.io.File
  */
 class JournalArchitectureTest {
     private val root = File("src/main/kotlin/app/kalil")
-    private val sources = root.walkTopDown().filter { it.extension == "kt" }.associateBy { it.relativeTo(root).path }
+    private val sources = root.walkTopDown().filter {
+        it.extension == "kt"
+    }.associateBy { it.relativeTo(root).invariantSeparatorsPath }
 
     private val daos = "foodEntryDao|foodItemDao|libraryFoodDao|waterEntryDao|weightEntryDao|workoutLogDao|" +
         "microWorkoutLogDao|dayStatusDao|checkInDao|medDoseDao|medSideEffectDao|medTaskDao|mealWindowDao"

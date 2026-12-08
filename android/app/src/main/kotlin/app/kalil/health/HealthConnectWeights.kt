@@ -7,6 +7,7 @@ import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import app.kalil.core.journal.Source
+import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.model.MeasureSource
 import app.kalil.core.target.TargetCalculator
 import app.kalil.data.KalilDatabase
@@ -82,13 +83,18 @@ class HealthConnectWeights
             ).records
             return records.map {
                 Reading(
-                    clock.stamp(it.time.toEpochMilli()).logicalDay,
+                    dayOf(it.time.toEpochMilli(), it.zoneOffset),
                     it.weight.inKilograms,
                     it.time.toEpochMilli(),
                     it.metadata.lastModifiedTime.toEpochMilli(),
                 )
             }.groupBy { it.day }.mapValues { (_, rs) -> rs.maxBy { it.time } }
         }
+
+        /** BUG-192: a weigh-in's logical day in the zone it was recorded in (a scale abroad), else the device's. */
+        internal suspend fun dayOf(epochMillis: Long, offset: java.time.ZoneOffset?): String =
+            offset?.let { LogicalDay.of(epochMillis, it, clock.dayStartHour()).toString() }
+                ?: clock.stamp(epochMillis).logicalDay
 
         /** Writes the days of [byDay] that [toImport] takes, as one journaled change; returns them. */
         internal suspend fun importReadings(byDay: Map<String, Reading>): Map<String, Double> {

@@ -179,7 +179,7 @@ class T692WalkTest {
     fun `T686 owner #8 What's new after an update offers the walk - About shows the notes alone`() {
         var walked = 0
         compose.setContent { KalilTheme { WhatsNewDialog(onDismiss = {}, onWalk = { walked++ }) } }
-        compose.onNodeWithText("A new look", substring = true).assertExists()
+        compose.onNodeWithText("always logs for today", substring = true).assertExists()
         compose.onNodeWithText(s(R.string.whats_new_walk)).performClick()
         assertThat(walked).isEqualTo(1)
     }
@@ -187,7 +187,7 @@ class T692WalkTest {
     @Test
     fun `T686 Settings About's What's new has no walk offer`() {
         compose.setContent { KalilTheme { WhatsNewDialog(onDismiss = {}) } }
-        compose.onNodeWithText("Charts you can open", substring = true).assertExists()
+        compose.onNodeWithText("average after the first week", substring = true).assertExists()
         compose.onNodeWithText(s(R.string.whats_new_walk)).assertDoesNotExist()
     }
 
@@ -195,7 +195,7 @@ class T692WalkTest {
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
     fun `T686 Hebrew - the three lines and the offer`() {
         compose.setContent { KalilTheme { WhatsNewDialog(onDismiss = {}, onWalk = {}) } }
-        compose.onNodeWithText("• מראה חדש: צבע לכל תחום, וקליל בכל מסך.").assertExists()
+        compose.onNodeWithText("• ה־+ תמיד רושם להיום, מכל לשונית.").assertExists()
         compose.onNodeWithText("להראות לך איפה הכל?").assertExists()
     }
 }

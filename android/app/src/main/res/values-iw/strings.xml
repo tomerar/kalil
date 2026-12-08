@@ -1024,10 +1024,10 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <!-- 014 T686 (copy.md § What's new): the three lines of 1.9.4 -->
-        <item>מראה חדש: צבע לכל תחום, וקליל בכל מסך.</item>
-        <item>גרפים שאפשר לפתוח, לגעת בכל יום ולראות את כל הנתונים.</item>
-        <item>כל שמירה מקבלת רגע קטן. ביטול תמיד בפס למטה.</item>
+        <!-- T693: the three lines of 1.9.5 (fixes from the 1.9.4 acceptance check) -->
+        <item>ה־+ תמיד רושם להיום, מכל לשונית.</item>
+        <item>הגרפים מראים ממוצע אחרי השבוע הראשון, גם כשחסר יום.</item>
+        <item>קל יותר לקרוא בטקסט גדול, ושחזור בטוח יותר.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
     <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->
@@ -1147,6 +1147,12 @@
     <string name="readout_trend">מגמה היום</string>
     <string name="readout_trend_change">%1$s ק״ג %2$s</string>
     <string name="readout_last_weighin">שקילה אחרונה %s</string>
+    <string name="readout_trend_last">מגמה אחרונה</string>
+    <plurals name="readout_trend_ago">
+        <item quantity="one">לפני יום אחד</item>
+        <item quantity="two">לפני יומיים</item>
+        <item quantity="other">לפני %d ימים</item>
+    </plurals>
     <string name="in_week">ב-7 ימים</string>
     <string name="in_month">ב-30 יום</string>
     <string name="in_quarter">ב-13 שבועות</string>
@@ -1160,7 +1166,11 @@
     <string name="readout_protein_partial">חלק מהפריטים בלי חלבון</string>
     <string name="readout_weighin">שקילה %s · מגמה ביום הזה</string>
     <string name="readout_no_weighin">לא נשקלת ביום הזה · זו המגמה</string>
-    <string name="readout_bucket">ממוצע ליום · %1$d מתוך %2$d ימים רשומים</string>
+    <plurals name="readout_bucket">
+        <item quantity="one">ממוצע ליום · %1$d מתוך יום אחד רשום</item>
+        <item quantity="two">ממוצע ליום · %1$d מתוך יומיים רשומים</item>
+        <item quantity="other">ממוצע ליום · %1$d מתוך %2$d ימים רשומים</item>
+    </plurals>
     <string name="readout_first_week">אחרי שבוע אראה ממוצע</string>
     <string name="axis_goal">יעד</string>
     <string name="chart_full_open">פתח את הגרף במסך מלא</string>
@@ -2122,6 +2132,8 @@
     <string name="change_reverted_add">הוסר שוב: %1$s</string>
     <string name="change_restored">הוחזר: %1$s</string>
     <string name="change_generic">בוצע שינוי</string>
+    <!-- BUG-196: a snap-later photo entry in the change bar („נוסף: תמונה“) -->
+    <string name="change_photo">תמונה</string>
     <string name="change_more_names">%1$s ועוד %2$d</string>
     <string name="change_undo">בטל</string>
     <string name="change_redo_delete">מחק שוב</string>

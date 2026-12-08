@@ -17,6 +17,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi") // ~ OnePlus 10T (6.7", 1080×2412)
 class ShellScreenshotTest {
+    private val zone = java.util.TimeZone.getDefault()
+
+    /** BUG-201: the backup and Claude sync times are drawn in the zone the goldens were recorded in (CI: UTC). */
+    @org.junit.Before fun utc() = java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+
+    @org.junit.After fun restoreZone() = java.util.TimeZone.setDefault(zone)
+
     @Test
     fun todayLunchtime() = captureMatrix("today_lunch") {
         TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)

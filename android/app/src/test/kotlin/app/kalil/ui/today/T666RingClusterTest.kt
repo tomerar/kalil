@@ -33,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import kotlin.math.abs
 
 /**
  * 014 T666 (FR-V20, A-2, A-3, A-4): the ring cluster — calories + protein only, the over-lap in the same accent, the
@@ -116,11 +117,27 @@ class T666RingClusterTest {
 
     @Test fun `F84_G1 SC-V3 reduce motion - the ring and its number snap, nothing spatial moves`() {
         val frames = SpatialFrames(compose)
-        frames.show { TodayScreen(lunch, {}) }
+        var state by mutableStateOf(lunch)
+        frames.show { TodayScreen(state, {}) }
         val c = compose.onNode(SemanticsMatcher.keyIsDefined(RingFillKey)).fetchSemanticsNode().config
         assertThat(c[RingFillKey]).isWithin(EPS).of(1130f / 1950f)
         assertThat(c[RingCountKey]).isEqualTo(820f)
-        frames.assertNoSpatialFrames { }
+        // BUG-194: a log changes the value — the ring and its number land on it in the next frame, nothing moves.
+        frames.assertNoSpatialFrames { state = lunch.copy(energy = app.kalil.core.today.TodayRules.energy(1950, 1500)) }
+        // Another log: frame by frame the ring shows only the old value or the new one — never a value in between.
+        compose.runOnUiThread { state = lunch.copy(energy = app.kalil.core.today.TodayRules.energy(1950, 1700)) }
+        val seen = List(FRAMES) {
+            compose.mainClock.advanceTimeByFrame()
+            val r = compose.onNode(SemanticsMatcher.keyIsDefined(RingFillKey)).fetchSemanticsNode().config
+            r[RingFillKey] to r[RingCountKey]
+        }
+        val (oldFill, newFill) = 1500f / 1950f to 1700f / 1950f
+        seen.forEach { (fill, count) ->
+            assertWithMessage("fill $fill").that(abs(fill - oldFill) < EPS || abs(fill - newFill) < EPS).isTrue()
+            assertWithMessage("count $count").that(count).isAnyOf(450f, 250f)
+        }
+        assertThat(seen.last().first).isWithin(EPS).of(newFill)
+        assertThat(seen.last().second).isEqualTo(250f)
     }
 
     @Test fun `A-2 F78_E2 F84_G3 the Food part in every hero variant - Opens Food and Add food at one tap`() {

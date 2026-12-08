@@ -81,7 +81,7 @@ object ChangeSentence {
 
     private fun sentence(res: Resources, s: ChangeSummary): String {
         val amount = amount(res, s)
-        val subject = names(res, s) ?: amount
+        val subject = names(res, s) ?: amount.ifBlank { photo(res, s) }
         part(res, s, subject, amount)?.let { return it }
         return when (s.kind) {
             Kind.ADD -> added(res, s, subject, amount)
@@ -189,6 +189,15 @@ object ChangeSentence {
             else -> res.getString(R.string.change_generic)
         }
 
+    /**
+     * BUG-196: a meal entry with no items and no kcal is a photo („צלם לאחר כך“, FoodRepository.snap) — its add,
+     * delete, move or undo names the photo. An edit is left out: an entry-only edit of any meal looks the same.
+     */
+    private fun photo(res: Resources, s: ChangeSummary): String {
+        val edit = s.kind == Kind.EDIT || s.revertsKind == Kind.EDIT
+        return if (s.area == Area.FOOD && s.kcal == null && !edit) res.getString(R.string.change_photo) else ""
+    }
+
     /** „נוסף: X · 150 קק״ל“, or without the second part when there is none. */
     private fun pair(res: Resources, id: Int, subject: String, amount: String): String = when {
         subject.isBlank() -> ""
@@ -213,7 +222,11 @@ object ChangeSentence {
 
     private fun amount(res: Resources, s: ChangeSummary): String = when {
         s.kcal != null -> kcal(res, s.kcal!!)
-        s.ml != null -> isolate("${s.ml} ${res.getString(R.string.unit_ml)}")
+        // BUG-195: grouped as the water pill writes it (formatNumber) — „1,500“, not „1500“.
+        s.ml != null -> isolate(
+            "${android.icu.text.NumberFormat.getIntegerInstance(res.configuration.locales[0]).format(s.ml)} " +
+                res.getString(R.string.unit_ml),
+        )
         s.kg != null -> isolate("${String.format(Locale.ROOT, "%.1f", s.kg)} ${res.getString(R.string.unit_kg)}")
         s.minutes != null -> isolate(res.getString(R.string.movement_minutes, s.minutes))
         else -> ""

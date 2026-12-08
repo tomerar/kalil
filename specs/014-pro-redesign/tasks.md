@@ -271,3 +271,12 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
 - **A-35 (T660 function table F15, question #6 (a))** Food shows every item row — no „עוד N“ fold in Food (an item's editor stays 1 tap). The „עוד N“ form is only for Today's per-meal summary line, which has no item taps. Binds T672, T673.
 - **A-36 (T660 function table P10/P11, question #7 (a))** Progress's „עוד“ rows gain a fourth row „איך נקבע היעד“ → `ChartFullDest(CALORIES, section = TARGET)` (A-15), on every topic: 1 tap (2 to „איך זה מחושב?“), as 1.9.3. Binds T670, T675.
 - **A-37 (BUG-089 reopened at T660)** Add food gets the „צלם לאחר כך“ chip (the 1.9.2 D11-10 promise; same capture as A-34, reuses `snap_later` / `snap_later_cd`), with a regression test; BUG-089 is closed by T674. Binds T674.
+
+## 1.9.5 fix pass (acceptance 2026-12-08)
+Bug fixes only, no new feature (owner 2026-12-08: fix every acceptance finding, S4 included, plus question #66, before
+the public release). Plan and order: `ops/qa/fix-1.9.5-plan.md`; each fix has its bug entry and regression test in
+`ops/qa/bugs.md` (BUG-175…BUG-203).
+
+- [x] **T693** v1.9.5 fixes: acceptance findings #1–#28 (`docs/reviews/2026-12-08_194-acceptance.md`) and question #66.
+  S2 first (#1 BUG-175, #2 BUG-176), then S3 #3–#13, then S4 #14–#28 and #66. Gate: two full green runs on the Windows
+  PC (incl. #27), the emulator checks (#1, #2, #8, #11, #12 in he/en, light/dark, 200 %), a fresh review of the diff.

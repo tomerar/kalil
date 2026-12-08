@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -33,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -110,8 +115,20 @@ class WalkState {
         if (anchors[anchor] != bounds) anchors[anchor] = bounds
     }
 
+    /** What [step] points at (null = no walk). */
+    internal fun anchorOf(step: Int): WalkAnchor? = when (step) {
+        0 -> null
+        1 -> WalkAnchor.FOOD_PART
+        2 -> WalkAnchor.FOOD_NAV
+        else -> WalkAnchor.DEMO_BAR
+    }
+
     companion object {
         const val STEPS = 3
+
+        /** BUG-191: a rotation keeps the step; the end callback is not saved (the caller re-attaches its own). */
+        val Saver: Saver<WalkState, Int> =
+            Saver(save = { it.step }, restore = { s -> WalkState().also { it.step = s } })
     }
 }
 
@@ -123,7 +140,11 @@ val LocalWalk = staticCompositionLocalOf<WalkState?> { null }
 fun walkAnchor(anchor: WalkAnchor): Modifier {
     val walk = LocalWalk.current ?: return Modifier
     DisposableEffect(walk, anchor) { onDispose { walk.anchors.remove(anchor) } }
-    return Modifier.onGloballyPositioned { walk.publish(anchor, it.boundsInRoot()) }
+    // BUG-185: the step's anchor comes on screen first (a long Today: the Food part was below the fold, no hole).
+    val view = remember { BringIntoViewRequester() }
+    val pointed = walk.anchorOf(walk.step) == anchor
+    LaunchedEffect(pointed) { if (pointed) view.bringIntoView() }
+    return Modifier.bringIntoViewRequester(view).onGloballyPositioned { walk.publish(anchor, it.boundsInRoot()) }
 }
 
 /**
@@ -139,12 +160,7 @@ fun WalkOverlay(walk: WalkState) {
     BackHandler { walk.end() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val density = LocalDensity.current
-    val anchor = when (step) {
-        1 -> WalkAnchor.FOOD_PART
-        2 -> WalkAnchor.FOOD_NAV
-        else -> WalkAnchor.DEMO_BAR
-    }
-    val hole = walk.anchors[anchor]?.translate(-origin)
+    val hole = walk.anchorOf(step)?.let { walk.anchors[it] }?.translate(-origin)
     Box(
         Modifier
             .fillMaxSize()
@@ -241,6 +257,8 @@ private fun WalkCard(walk: WalkState, step: Int, hole: Rect?) {
     val primary = remember { FocusRequester() }
     LaunchedEffect(step) { runCatching { primary.requestFocus() } }
     val text = stringResource(TIP_TEXT[step - 1])
+    // BUG-185: the card keeps out of the status and navigation bars (the walk is drawn edge to edge).
+    val safe = WindowInsets.safeDrawing
     Surface(
         shape = RoundedCornerShape(CARD_RADIUS),
         color = MaterialTheme.colorScheme.primary,
@@ -251,11 +269,13 @@ private fun WalkCard(walk: WalkState, step: Int, hole: Rect?) {
                 val gutter = with(density) { GUTTER.roundToPx() }
                 val gap = with(density) { CARD_GAP.roundToPx() }
                 val p = m.measure(c.copy(minWidth = 0, minHeight = 0, maxWidth = c.maxWidth - 2 * gutter))
+                val top = safe.getTop(this) + gutter
+                val bottom = c.maxHeight - safe.getBottom(this) - gutter
                 val y = when {
                     hole == null -> (c.maxHeight - p.height) / 2
                     hole.center.y > c.maxHeight / 2f -> hole.top.toInt() - gap - p.height
                     else -> hole.bottom.toInt() + gap
-                }.coerceIn(gutter, (c.maxHeight - p.height - gutter).coerceAtLeast(gutter))
+                }.coerceIn(top, (bottom - p.height).coerceAtLeast(top))
                 layout(c.maxWidth, c.maxHeight) { p.place(IntOffset(gutter, y)) }
             }
             .graphicsLayer {

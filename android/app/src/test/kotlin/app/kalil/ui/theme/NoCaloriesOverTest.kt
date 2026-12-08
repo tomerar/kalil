@@ -17,9 +17,9 @@ class NoCaloriesOverTest {
     fun `FR-V01 no ring or bar uses caloriesOver`() {
         val found = root.walkTopDown()
             .filter { it.extension == "kt" }
-            .filter { it.relativeTo(root).path !in theme }
+            .filter { it.relativeTo(root).invariantSeparatorsPath !in theme }
             .filter { it.readText().contains("caloriesOver") }
-            .map { it.relativeTo(root).path }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
             .toList()
         assertWithMessage("over target = the same accent at 40 %, never caloriesOver").that(found).isEmpty()
     }

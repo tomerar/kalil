@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -68,6 +69,7 @@ import app.kalil.core.chart.ChartPoint
 import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartSeries
 import app.kalil.core.chart.ChartTopic
+import app.kalil.core.chart.LastTrend
 import app.kalil.ui.haptics.KalilHaptic
 import app.kalil.ui.haptics.rememberKalilHaptics
 import app.kalil.ui.theme.KalilMotion
@@ -169,10 +171,14 @@ fun KalilChart(
     range: ChartRange,
     points: List<ChartPoint>,
     goal: Double?,
+    /** FR-V41: [ChartSeries.firstWeek] over his stored history (BUG-176) — never decided from [points]. */
+    firstWeek: Boolean,
     onRangeChange: (ChartRange) -> Unit,
     modifier: Modifier = Modifier,
     plotHeight: Dp = PLOT_HEIGHT,
     onOpenFull: (() -> Unit)? = null,
+    /** Weight only (BUG-181): [ChartSeries.lastTrend] — the readout names it when the range has no trend. */
+    lastTrend: LastTrend? = null,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -188,7 +194,7 @@ fun KalilChart(
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            ChartReadout(topic, range, points, goal, selected, Modifier.weight(1f))
+            ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, Modifier.weight(1f))
             if (onOpenFull != null) {
                 FilledTonalIconButton(onClick = onOpenFull, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Rounded.OpenInFull, contentDescription = stringResource(R.string.chart_full_open))
@@ -202,7 +208,7 @@ fun KalilChart(
             val last = points.lastIndex
             val older = { select(((selected ?: (last + 1)) - 1).coerceAtLeast(0)) }
             val newer = { select(((selected ?: -1) + 1).coerceAtMost(last)) }
-            val summary = readoutText(topic, range, points, goal, null)
+            val summary = readoutText(topic, range, points, goal, null, firstWeek, lastTrend)
             val day = selected?.let { readoutText(topic, range, points, goal, it) }
             val locale = LocalConfiguration.current.locales[0]
             val a11y = stringResource(
@@ -345,9 +351,14 @@ private fun ChartPlot(
         CartesianValueFormatter { _, v, _ -> axisNumber(v, ticks, locale) }
     }
     val step = ticks[1] - ticks[0]
+    // BUG-200: the value labels keep a gap from the plot, so today's x label („היום“) never touches the lowest one.
+    val valueLabel = rememberTextComponent(
+        style = KalilTheme.type.axis.copy(color = muted),
+        margins = com.patrykandpatrick.vico.compose.common.Insets(start = VALUE_LABEL_GAP),
+    )
     val endAxis = VerticalAxis.rememberEnd(
         line = null,
-        label = axisLabel,
+        label = valueLabel,
         valueFormatter = valueFormatter,
         tick = null,
         guideline = grid,
@@ -758,6 +769,7 @@ private val LABEL_BAND = 24.dp
 
 /** T684: the least room between two time labels. */
 private val LABEL_GAP = 8.dp
+private val VALUE_LABEL_GAP = 4.dp
 private val MAX_BAR = 24.dp
 private const val BAR_SHARE = 0.62f
 private val CAP = 2.dp
@@ -817,9 +829,11 @@ private fun ChartReadout(
     points: List<ChartPoint>,
     goal: Double?,
     selected: Int?,
+    firstWeek: Boolean,
+    lastTrend: LastTrend?,
     modifier: Modifier,
 ) {
-    val text = readoutText(topic, range, points, goal, selected)
+    val text = readoutText(topic, range, points, goal, selected, firstWeek, lastTrend)
     val reduced = rememberReduceMotion()
     val shown = remember { Animatable(text.number?.toFloat() ?: 0f) }
     LaunchedEffect(text.number) {
@@ -862,16 +876,20 @@ fun readoutText(
     points: List<ChartPoint>,
     goal: Double?,
     selected: Int?,
+    /** Read only for the range summary ([selected] = null): [ChartSeries.firstWeek] over his history. */
+    firstWeek: Boolean = false,
+    /** Weight only, for the range summary: the last trend when the range has none (BUG-181). */
+    lastTrend: LastTrend? = null,
 ): Readout {
     val locale = LocalConfiguration.current.locales[0]
     val unit = unitOf(topic)
     val p = selected?.let { points.getOrNull(it) }
     val bucket = range == ChartRange.QUARTER || range == ChartRange.YEAR
-    if (topic == ChartTopic.WEIGHT) return weightReadout(range, points, p, unit)
+    if (topic == ChartTopic.WEIGHT) return weightReadout(range, points, p, unit, lastTrend)
     if (p == null) {
         val s = ChartSeries.summary(points, okRule(topic))
         // 014 T680 (FR-V41): the first week shows the days that exist, and no average until a week of data.
-        if (s.average == null || ChartSeries.firstWeek(points)) {
+        if (s.average == null || firstWeek) {
             return Readout(stringResource(R.string.readout_first_week), null, null, null)
         }
         val dates = ltr("${shortDate(points.first().start)}–${shortDate(points.last().end)}")
@@ -888,7 +906,9 @@ fun readoutText(
         stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))
     }
     val detail = when {
-        bucket -> stringResource(R.string.readout_bucket, p.loggedDays, p.totalDays)
+        // Review R2: a bucket holding only today (the 1st of a month on YEAR) counts no day yet — today's words.
+        bucket && p.totalDays == 0 -> stringResource(R.string.readout_today_partial)
+        bucket -> pluralStringResource(R.plurals.readout_bucket, p.totalDays, p.loggedDays, p.totalDays)
         p.kind == ChartDayKind.TODAY -> stringResource(R.string.readout_today_partial)
         p.kind == ChartDayKind.EMPTY -> stringResource(R.string.readout_not_logged)
         p.kind == ChartDayKind.FASTED -> stringResource(R.string.readout_fasted)
@@ -908,24 +928,43 @@ fun readoutText(
 
 /** The weight readout: the trend now and its change over the range, or the selected day's trend and weigh-in. */
 @Composable
-private fun weightReadout(range: ChartRange, points: List<ChartPoint>, p: ChartPoint?, unit: String?): Readout {
+private fun weightReadout(
+    range: ChartRange,
+    points: List<ChartPoint>,
+    p: ChartPoint?,
+    unit: String?,
+    lastTrend: LastTrend?,
+): Readout {
     val locale = LocalConfiguration.current.locales[0]
     if (p == null) {
         val s = ChartSeries.weightSummary(points)
+        // BUG-181: no trend in the range (his last weigh-in is older) — the last trend and when, never a bare „—“.
+        if (s.trendNow == null && lastTrend != null) {
+            val ago = lastTrend.daysAgo.toInt()
+            return Readout(
+                stringResource(R.string.readout_trend_last),
+                lastTrend.kg,
+                unit,
+                pluralStringResource(R.plurals.readout_trend_ago, ago, ago),
+            )
+        }
         val change = s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '\u2212')) }
         // O-2 (BUG-174): the readout on open names the last weigh-in beside the trend („שקילה אחרונה 117.5“).
         val last = points.lastOrNull { it.value != null }?.value?.let { kg ->
-            val shown = isolate("${formatValue(kg, ChartTopic.WEIGHT, locale)} $unit")
+            val shown = isolate("${formatValue(kg, ChartTopic.WEIGHT, locale)} $unit")
             stringResource(R.string.readout_last_weighin, shown)
         }
+        // #66 (BUG-203): the change stays whole („−1.6 ק״ג ב-30 יום“), never split from its unit.
         val changed = change?.let { c ->
-            stringResource(R.string.readout_trend_change, c, stringResource(inRangeRes(range)))
+            stringResource(R.string.readout_trend_change, c, stringResource(inRangeRes(range))).replace(' ', ' ')
         }
+        // Large text: one part per line; else the „·“ goes with the part after it — never left at a line's end.
+        val joint = if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) "\n" else " · "
         return Readout(
             stringResource(R.string.readout_trend),
             s.trendNow,
             unit,
-            listOfNotNull(last, changed).joinToString(" · ").ifEmpty { null },
+            listOfNotNull(last, changed).joinToString(joint).ifEmpty { null },
         )
     }
     val label = stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))

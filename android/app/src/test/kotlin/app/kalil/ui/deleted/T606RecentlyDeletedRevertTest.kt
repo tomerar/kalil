@@ -146,4 +146,36 @@ class T606RecentlyDeletedRevertTest {
         assertThat(real { vm.state.first { !it.loading && it.rows.isEmpty() } }.rows).isEmpty()
         collect.cancel()
     }
+
+    /** BUG-180 (acceptance #6, W-2; R9, A-20): the journal refuses the revert, and the old path must too. */
+    @Test
+    fun `BUG-180 a deleted Claude meal whose answer was shared again is not restored as a second live copy`() {
+        fun claude() = real {
+            val out = food.log(
+                app.kalil.data.repo.LogRequest(
+                    FoodSource.CLAUDE,
+                    listOf(NewItem("Apples", 200.0, 104.0, 0.5, 28.0, 0.3, ItemOrigin.AI)),
+                    aiStatus = app.kalil.core.model.AiStatus.CONFIRMED,
+                    fingerprint = "fp-apples",
+                ),
+            )
+            (out as app.kalil.data.repo.LogOutcome.Logged).entryId
+        }
+        val first = claude()
+        real { food.softDelete(first) }
+        val again = claude() // the same answer shared again: logged fresh (the deleted one is not live)
+        val vm = vm()
+        val row = real { vm.state.first { !it.loading } }.rows.single { it.id == first }
+        val messages = mutableListOf<RestoreMessage>()
+        val collect = kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined).launch {
+            vm.messages.collect { messages += it }
+        }
+
+        real { vm.restore(row).join() }
+
+        val live = real { t.db.foodEntryDao().all() }.filter { it.deletedAt == null }
+        assertThat(live.map { it.id }).containsExactly(again)
+        assertThat(messages).containsExactly(RestoreMessage.ALREADY_ADDED)
+        collect.cancel()
+    }
 }

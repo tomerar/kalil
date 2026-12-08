@@ -30,7 +30,10 @@ object Consistency {
         return if (last.isEmpty()) null else WeekCount(last.count { it in logged }, last.size, lastWeek = true)
     }
 
-    /** [weeks] bars, oldest first; the last is this week, in progress (days up to today). */
+    /**
+     * Up to [weeks] bars, oldest first; the last is this week, in progress (days up to today). BUG-186: weeks that end
+     * before [firstDataDay] are left out — no 0 bars for the time before Kalil had data.
+     */
     fun bars(
         logged: Set<LocalDate>,
         paused: Set<LocalDate>,
@@ -39,7 +42,10 @@ object Consistency {
         weeks: Int,
     ): List<WeekBar> {
         val thisWeek = WorkoutStats.weekStart(today)
-        return (weeks - 1 downTo 0).map { back ->
+        return (weeks - 1 downTo 0).filter { back ->
+            val end = thisWeek.minusWeeks(back.toLong()).plusDays(WEEK - 1)
+            back == 0 || firstDataDay == null || !end.isBefore(firstDataDay)
+        }.map { back ->
             val start = thisWeek.minusWeeks(back.toLong())
             val end = minOf(start.plusDays(WEEK - 1), today)
             val days = dates(start, end).filter { firstDataDay == null || it >= firstDataDay }

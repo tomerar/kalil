@@ -1016,12 +1016,12 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.9.4</string>
+    <string name="whats_new_version" translatable="false">1.9.5</string>
     <string-array name="whats_new_items">
-        <!-- 014 T686 (copy.md § What's new): the three lines of 1.9.4 -->
-        <item>A new look: one colour per area, and Kalil on every screen.</item>
-        <item>Charts you can open, touch any day, and see every number.</item>
-        <item>Every save gets a small moment. Undo is always in the bar below.</item>
+        <!-- T693: the three lines of 1.9.5 (fixes from the 1.9.4 acceptance check) -->
+        <item>The + button always logs for today, from any tab.</item>
+        <item>Charts show your average after the first week, even with a missing day.</item>
+        <item>Easier to read at large text, and safer restores.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
     <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->
@@ -1142,6 +1142,11 @@
     <string name="readout_trend">Trend today</string>
     <string name="readout_trend_change">%1$s kg %2$s</string>
     <string name="readout_last_weighin">Last weigh-in %s</string>
+    <string name="readout_trend_last">Last trend</string>
+    <plurals name="readout_trend_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
     <string name="in_week">in 7 days</string>
     <string name="in_month">in 30 days</string>
     <string name="in_quarter">in 13 weeks</string>
@@ -1155,7 +1160,10 @@
     <string name="readout_protein_partial">Some items have no protein</string>
     <string name="readout_weighin">Weigh-in %s · that day\'s trend</string>
     <string name="readout_no_weighin">No weigh-in that day · this is the trend</string>
-    <string name="readout_bucket">Daily average · %1$d of %2$d days logged</string>
+    <plurals name="readout_bucket">
+        <item quantity="one">Daily average · %1$d of %2$d day logged</item>
+        <item quantity="other">Daily average · %1$d of %2$d days logged</item>
+    </plurals>
     <string name="readout_first_week">After a week I\'ll show an average</string>
     <string name="axis_goal">Target</string>
     <string name="chart_full_open">Open the chart full screen</string>
@@ -2081,6 +2089,8 @@
     <string name="change_reverted_add">Removed again: %1$s</string>
     <string name="change_restored">Back: %1$s</string>
     <string name="change_generic">A change was made</string>
+    <!-- BUG-196: a snap-later photo entry in the change bar („נוסף: תמונה“) -->
+    <string name="change_photo">photo</string>
     <string name="change_more_names">%1$s +%2$d</string>
     <string name="change_undo">Undo</string>
     <string name="change_redo_delete">Delete again</string>

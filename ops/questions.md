@@ -2184,4 +2184,46 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 66. **For 1.9.5 (found during O-2, not fixed now — owner 2026-12-08: only O-1/O-2 in 1.9.4).** At 200 % in Hebrew the
     weight readout's second line wraps inside the change („… • −1.6“ / „ק״ג ב-30 יום“): readable, but the number and its
     unit sit on two lines (golden `area_weight_light_he_200pct`). (a) Leave as is. (b) In 1.9.5 keep each part of the
-    line whole (a no-break space between number and unit, or one part per line at large text). — status: open, 1.9.5.
+    line whole (a no-break space between number and unit, or one part per line at large text). — status: fixed in 1.9.5 (BUG-203).
+
+## 2026-12-08 — v1.9.5 fix pass: assumed, to confirm
+
+1. **BUG-178: the recovery screen when no backup in the folder is ours.** The one-tap restore now takes this install's
+   newest file, else this app's, and another app's (e.g. `app.kalil.beta`) only when the folder holds none of ours. The
+   recovery screen does not name the file it restores, so that last fallback is silent. (a) As built: keep the fallback
+   (one tap still restores something; Replace keeps a pre-restore safety copy). (b) Add a label „גיבוי של אפליקציה
+   אחרת“ under the button in that case. (c) No one-tap restore from another app's file; only Settings › Restore. —
+   status: assumed (a), to confirm.
+2. **BUG-183: a meal reminder tapped on a later day.** „כמו אתמול“ / the favorite on a reminder posted for an earlier
+   logical day now writes nothing and takes the reminder away. (a) As built (never logs onto a day other than the
+   reminder's). (b) Log it on the reminder's own day instead. — status: assumed (a), to confirm.
+3. **BUG-182: the close-day tap needs Kalil's token.** The question's tap now carries Kalil's internal token; a question
+   already in the shade from before 1.9.5 has none, so its tap opens Kalil without the sheet (once; the next evening's
+   question has it). (a) As built. (b) Also trust a token-less tap when its day is a real date. — status: assumed (a),
+   to confirm.
+4. **BUG-186: where the „ימים עם רישום“ bars start.** They now start at the week of the first data day — the same day
+   the chip already counts from (G8-20: the profile's creation or the first logged day, whichever is first), so no 0
+   bars for the time before Kalil had data; a week after it with nothing logged still shows 0 (a real gap). At large
+   text (> 115 %) every other date is shown, counted back from this week. (a) As built. (b) Start at the first
+   *logged* week even when the profile is older (hides the weeks between install and the first log). — status:
+   assumed (a), to confirm.
+5. **BUG-197: which first-run card first after a restore.** A finished restore of data from before 1.9 starts the
+   first-Today tips and „מה זז“ together. Now one at a time: (a) as built — the tips first (they lead Today's list),
+   then „מה זז“, then the safety card. (b) „מה זז“ first, then the tips. — status: assumed (a), to confirm.
+6. **BUG-196: „בוצע שינוי“ after a dark-mode / font change — not reproduced.** A recreation (plain, „+night“, font 2.0)
+   after a water add, its undo, or a two-item add keeps the bar's own sentence in the Robolectric app test; the bar
+   reads everything from the journal. (a) Keep the regression test and close it; reopen with the exact steps if it is
+   seen again on the phone (what the bar said before, which change, how the mode was switched). (b) Hold 1.9.5 until
+   it is found on the emulator. — status: answered by the cause: the last change was a „צלם לאחר כך“ photo, whose
+   sentence had no words (not the recreation); fixed — „נוסף: תמונה“ (BUG-196 verified).
+7. **BUG-199: the hero's 244 dp minimum.** It is the fasting split hero's own height (measured at 100 %: the cards
+   under the hero sit at 644 dp with the rings, 730 dp with a fast, 590 dp calm, without the minimum). It keeps the
+   cards still when the hero switches between rings and a fast (002 US-D3 #2, F15_G2). (a) As built: keep the 244 dp
+   (the rings hero keeps ~86 dp of air). (b) The hero fits its content and the cards below move when a fast starts or
+   ends (changes US-D3 #2 and F15_G2). (c) Make the fasting split hero shorter in a later design pass, then lower the
+   minimum to it. — status: assumed (a), not changed in 1.9.5, to confirm.
+8. **BUG-205: the Windows DataStore rename flake.** Each full `:app` run on this PC fails 1 of 2974 tests, a different
+   one each time, on DataStore's own file rename (something on the host holds the new file open; AVG left as is). The
+   failed tests pass on a re-run. (a) Keep as is: a full run plus a re-run of what failed counts as green on this PC.
+   (b) The owner excludes the Robolectric temp folder from AVG's real-time scan. (c) Run the full suite on CI only.
+   — status: assumed (a), to confirm.

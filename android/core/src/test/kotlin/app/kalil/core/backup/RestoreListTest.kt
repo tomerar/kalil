@@ -92,4 +92,60 @@ class RestoreListTest {
         assertThat(RestoreList.preselect(list, atOrBefore = RestoreList.millis("2026-12-01T00:00:00Z"))).isNull()
         assertThat(RestoreList.preselect(list, atOrBefore = null)).isEqualTo("after") // no time known: as before
     }
+
+    /** BUG-178: a shared folder — this app's (then this install's) own file wins over a newer one of another. */
+    @Test
+    fun `BUG-178 this app's own backup is pre-selected over another app's newer one, others only when none is ours`() {
+        fun f(key: String, at: String, app: String, install: String?) =
+            Entry(key, RestoreList.millis(at), false, key, appId = app, installId = install)
+        val beta = f("beta", "2026-12-08T09:00:00Z", "app.kalil.beta", "i-beta")
+        val otherInstall = f("other", "2026-12-08T08:00:00Z", "app.kalil", "i-old")
+        val mine = f("mine", "2026-12-07T08:00:00Z", "app.kalil", "i-me")
+        val list = RestoreList.order(listOf(beta, otherInstall, mine))
+        assertThat(RestoreList.preselect(list, appId = "app.kalil", installId = "i-me")).isEqualTo("mine")
+        assertThat(RestoreList.preselect(list, appId = "app.kalil", installId = "i-new")).isEqualTo("other")
+        // None of ours: the newest restorable one, as before.
+        assertThat(RestoreList.preselect(listOf(beta), appId = "app.kalil", installId = "i-me")).isEqualTo("beta")
+        // Not told who we are: unchanged (Settings' list).
+        assertThat(RestoreList.preselect(list)).isEqualTo("beta")
+        // The corruption time still applies first (A-2 e): this install's only file is after it → this app's other.
+        assertThat(
+            RestoreList.preselect(list, RestoreList.millis("2026-12-07T00:00:00Z"), "app.kalil", "i-me"),
+        ).isNull()
+        val mineLater = f("mine2", "2026-12-08T10:00:00Z", "app.kalil", "i-me")
+        assertThat(
+            RestoreList.preselect(
+                RestoreList.order(listOf(mineLater, beta, otherInstall)),
+                RestoreList.millis("2026-12-08T09:30:00Z"),
+                "app.kalil",
+                "i-me",
+            ),
+        ).isEqualTo("other")
+    }
+
+    /** Review R1 (BUG-178): this install's only file is a safety copy — another install's regular backup wins. */
+    @Test
+    fun `BUG-178 a regular backup of this app beats this install's own safety copy`() {
+        val safety = Entry(
+            "safety",
+            RestoreList.millis("2026-12-08T10:00:00Z"),
+            false,
+            "safety",
+            kind = RestoreList.Kind.SAFETY,
+            appId = "app.kalil",
+            installId = "i-me",
+        )
+        val regular = Entry(
+            "regular",
+            RestoreList.millis("2026-12-07T10:00:00Z"),
+            false,
+            "regular",
+            appId = "app.kalil",
+            installId = "i-old",
+        )
+        val list = RestoreList.order(listOf(safety, regular))
+        assertThat(RestoreList.preselect(list, appId = "app.kalil", installId = "i-me")).isEqualTo("regular")
+        // Only copies: this install's copy.
+        assertThat(RestoreList.preselect(listOf(safety), appId = "app.kalil", installId = "i-me")).isEqualTo("safety")
+    }
 }

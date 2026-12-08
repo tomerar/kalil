@@ -72,4 +72,17 @@ class ConsistencyTest {
         assertThat(bars[5].logged).isEqualTo(0)
         assertThat(bars.first().weekStart).isEqualTo(sun.minusWeeks(7))
     }
+
+    @Test
+    fun `BUG-186 the bars start at the week of the first data day - no 0 bars before Kalil had data`() {
+        val today = d(3)
+        val bars = Consistency.bars(setOf(sun.minusDays(10), d(1)), emptySet(), today, sun.minusDays(10), 8)
+        assertThat(bars.map { it.weekStart }).containsExactly(sun.minusWeeks(2), sun.minusWeeks(1), sun).inOrder()
+        assertThat(bars.first().logged).isEqualTo(1)
+        assertThat(bars.last().inProgress).isTrue()
+        // A week after the first data day with nothing logged stays (a real gap, not pre-history).
+        assertThat(bars[1].logged).isEqualTo(0)
+        // First data day today: this week only.
+        assertThat(Consistency.bars(emptySet(), emptySet(), today, today, 8)).hasSize(1)
+    }
 }

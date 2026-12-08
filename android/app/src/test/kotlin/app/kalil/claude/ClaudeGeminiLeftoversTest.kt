@@ -19,7 +19,7 @@ class ClaudeGeminiLeftoversTest {
     @Test
     fun `SM-F-17 no Gemini or AI-analysis leftovers in the code`() {
         val offenders = root.walkTopDown().filter { it.extension == "kt" }
-            .map { it.relativeTo(root).path to it.readText() }
+            .map { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
             .filter { (path, text) -> path !in allowed && leftovers.containsMatchIn(text) }
             .map { it.first }.toList()
         assertWithMessage("Gemini leftovers (D-52)").that(offenders).isEmpty()

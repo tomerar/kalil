@@ -27,6 +27,7 @@ class CorruptRecovery
         @param:ApplicationContext private val context: Context,
         private val settings: SettingsStore,
         private val restore: RestoreService,
+        private val local: app.kalil.data.local.DeviceLocalStore,
     ) {
         /** The backup the screen restores: [choice] in the folder [uri] (or one of this phone's safety copies). */
         data class Latest(val uri: String, val choice: RestoreChoice)
@@ -36,11 +37,19 @@ class CorruptRecovery
         /** T634 R-4: whether a backup folder is chosen at all (the screen says which reason disables restore). */
         suspend fun hasFolder(): Boolean = settings.current().backupFolderUri != null
 
-        /** A-2 (e): the newest restorable backup exported at or before the damage; null = none (no folder). */
+        /**
+         * A-2 (e): the newest restorable backup exported at or before the damage; null = none (no folder). BUG-178: in
+         * a shared folder, this install's (then this app's) own file wins over another app's newer one.
+         */
         suspend fun latest(): Latest? {
             val uri = settings.current().backupFolderUri ?: return null
             val choices = restore.listBackups(uri)
-            val key = RestoreList.preselect(choices.map { it.entry }, CorruptionState.corruptedAt(files)) ?: return null
+            val key = RestoreList.preselect(
+                choices.map { it.entry },
+                CorruptionState.corruptedAt(files),
+                app.kalil.BuildConfig.APPLICATION_ID,
+                local.installId(),
+            ) ?: return null
             return Latest(uri, choices.first { it.key == key })
         }
 
@@ -69,8 +78,12 @@ class CorruptRecovery
         /**
          * A-23: „התחל מחדש“ (confirmed twice) — onboarding from its first step, which offers a restore; the
          * `DataIntegrity` question is never answered here. The damaged copy stays in `files/corrupt/` (A-1).
+         * BUG-177: the data repo is unadopted (repo and key kept), so the near-empty phone never pushes over GitHub's
+         * snapshot — the next push asks Restore or Replace again (SM-D-05).
          */
         suspend fun startOver() {
+            local.unadoptAll()
+            local.clearPushCursors()
             settings.restartOnboarding()
             CorruptionState.clear(files)
         }

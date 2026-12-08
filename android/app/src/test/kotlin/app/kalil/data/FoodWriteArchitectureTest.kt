@@ -12,7 +12,9 @@ import java.io.File
  */
 class FoodWriteArchitectureTest {
     private val root = File("src/main/kotlin/app/kalil")
-    private val sources = root.walkTopDown().filter { it.extension == "kt" }.associateBy { it.relativeTo(root).path }
+    private val sources = root.walkTopDown().filter {
+        it.extension == "kt"
+    }.associateBy { it.relativeTo(root).invariantSeparatorsPath }
 
     /** The one write path (B4) plus restore (BackupSerializer) and the DI/Room declarations. */
     private val foodWriters = setOf(
