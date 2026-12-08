@@ -24,6 +24,13 @@ object BackupAge {
 
     fun stale(lastBackupAt: Long?, nowMillis: Long): Boolean =
         lastBackupAt != null && nowMillis - lastBackupAt > MAX_AGE_MILLIS
+
+    /**
+     * Today's backup banner rule (`backupBroken`), shared with More's backup row (014 FR-V24, A-25): no folder, the
+     * last backup failed, or it silently stopped ([stale]). Never backed up (a folder, no backup yet) is not broken.
+     */
+    fun broken(folderChosen: Boolean, failed: Boolean, lastBackupAt: Long?, nowMillis: Long): Boolean =
+        !folderChosen || failed || stale(lastBackupAt, nowMillis)
 }
 
 /**

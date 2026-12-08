@@ -2069,7 +2069,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     `workout_from_watch` „מהשעון“. (a) As built. (b) The new words (copy only). — status: assumed (a), to confirm.
 44. **English "A 18-minute walk" (T677, copy `move_suggest`).** copy.md's English is "A %d-minute walk", so 8, 11, 18 and
     80–89 read "A 8-/18-minute walk" (not "An"). Hebrew is right. (a) As built (copy word for word). (b) "Walk for %d
-    minutes" (a copy change). — status: assumed (a), to confirm.
+    minutes" (a copy change). — status: **fixed at T678 (b)**: the English reads "Walk for 1 minute" / "Walk for %d
+    minutes" (copy.md updated; Hebrew unchanged; goldens `area_movement_en_*` re-recorded).
 45. **Movement shows no ring or chart with steps off (T677, ux §8).** Without steps there is no number to draw: the
     1.9.3 „חבר צעדים מהטלפון“ link stays, then the workouts and „+ אימון“. At or past the goal the ring is full and no
     line or suggestion shows. (a) As built. (b) An empty ring with the link. — status: assumed (a), to confirm.

@@ -149,7 +149,7 @@
 | `weight_first` | השקילה הראשונה פותחת את הגרף | Your first weigh-in starts the chart |
 | `weight_button` | שקילה | Weigh in |
 | `move_left` | עוד %s ליעד | %s to the goal |
-| `move_suggest` *(plural)* | הליכה של דקה אחת / הליכה של שתי דקות / הליכה של %d דקות | A 1-minute walk / A %d-minute walk |
+| `move_suggest` *(plural)* | הליכה של דקה אחת / הליכה של שתי דקות / הליכה של %d דקות | Walk for 1 minute / Walk for %d minutes |
 | `move_from_watch` | מהשעון | From the watch |
 | `move_connect_watch` | חבר את השעון (דקה) | Connect the watch (1 minute) |
 | `fast_open` / `fast_in` | חלון האכילה פתוח / בצום | Eating window open / Fasting |

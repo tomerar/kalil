@@ -2432,4 +2432,13 @@
         <item quantity="two">הליכה של שתי דקות</item>
         <item quantity="other">הליכה של %1$d דקות</item>
     </plurals>
+    <!-- 014 T678 (FR-V24, A-25): שורת הגיבוי במסך „עוד“ -->
+    <string name="backup_row_title">גיבוי אחרון</string>
+    <string name="backup_last">היום ב-%1$s</string>
+    <plurals name="backup_row_age">
+        <item quantity="one">הגיבוי האחרון לפני יום</item>
+        <item quantity="two">הגיבוי האחרון לפני יומיים</item>
+        <item quantity="other">הגיבוי האחרון לפני %1$d ימים</item>
+    </plurals>
+    <string name="backup_row_never">עוד לא היה גיבוי</string>
 </resources>

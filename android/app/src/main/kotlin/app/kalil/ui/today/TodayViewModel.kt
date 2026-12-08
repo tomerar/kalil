@@ -794,13 +794,13 @@ class TodayViewModel
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
                 consistency = x.consistency,
                 claudeNote = x.note?.second,
-                backupBroken = s.backupFolderUri == null ||
-                    s.lastBackupError != null ||
-                    // R06: silently stopped (no error, just old)
-                    app.kalil.core.backup.BackupAge.stale(
-                        s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
-                        clock.nowMillis(),
-                    ),
+                // R06 + 014 A-25: one rule with More's backup row (no folder, a failure, or silently stopped).
+                backupBroken = app.kalil.core.backup.BackupAge.broken(
+                    folderChosen = s.backupFolderUri != null,
+                    failed = s.lastBackupError != null,
+                    lastBackupAt = s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
+                    nowMillis = clock.nowMillis(),
+                ),
                 // A past day shows no live fast (its "now" would be a made-up 23:59, review L3).
                 fasting = if (d.offset != 0) app.kalil.core.habits.FastState.Off else fast,
                 lifeMode = life.mode,

@@ -49,25 +49,25 @@ class T677MovementAreaTest {
         compose.onNodeWithTag(AREA_LIST_TAG).performScrollToNode(matcher)
 
     @Test
-    fun `F82_G4 the ring and the walk - 1,760 to the goal, a 18-minute walk`() {
+    fun `F82_G4 the ring and the walk - 1,760 to the goal, walk for 18 minutes`() {
         show()
         compose.onNode(hasContentDescription("6,240, Steps, of 8,000")).assertExists()
         // The number is one bidi-isolated run inside the words.
         compose.onNodeWithText("\u20681,760\u2069 to the goal").assertExists()
         compose.onNodeWithTag(WALK_SUGGEST_TAG).assertExists()
-        compose.onNodeWithText("A 18-minute walk").assertExists()
+        compose.onNodeWithText("Walk for 18 minutes").assertExists()
     }
 
     @Test
     fun `F82_G4 no steps yet - the whole goal in minutes`() {
         show(MovementSamples.area.copy(summary = MovementSamples.area.summary!!.copy(steps = 0)))
-        compose.onNodeWithText("A 80-minute walk").assertExists() // ⌈8,000 ÷ 100⌉
+        compose.onNodeWithText("Walk for 80 minutes").assertExists() // ⌈8,000 ÷ 100⌉
     }
 
     @Test
     fun `F82_G4 the suggestion is capped at 90 minutes`() {
         show(MovementSamples.area.copy(stepGoal = 12_000, summary = MovementSamples.area.summary!!.copy(steps = 100)))
-        compose.onNodeWithText("A 90-minute walk").assertExists()
+        compose.onNodeWithText("Walk for 90 minutes").assertExists()
     }
 
     @Test

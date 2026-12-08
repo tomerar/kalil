@@ -2376,7 +2376,15 @@
     <!-- 014 T677 (ux §8): the Movement area -->
     <string name="move_left">%1$s to the goal</string>
     <plurals name="move_suggest">
-        <item quantity="one">A 1-minute walk</item>
-        <item quantity="other">A %1$d-minute walk</item>
+        <item quantity="one">Walk for 1 minute</item>
+        <item quantity="other">Walk for %1$d minutes</item>
     </plurals>
+    <!-- 014 T678 (FR-V24, A-25): More's backup row -->
+    <string name="backup_row_title">Last backup</string>
+    <string name="backup_last">Today at %1$s</string>
+    <plurals name="backup_row_age">
+        <item quantity="one">Last backup 1 day ago</item>
+        <item quantity="other">Last backup %1$d days ago</item>
+    </plurals>
+    <string name="backup_row_never">No backup yet</string>
 </resources>
