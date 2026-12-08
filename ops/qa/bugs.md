@@ -87,11 +87,11 @@ Flow: SC-V4, SC-V6 (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: The SC map in `ops/qa/report-1.9.4.md`.
 Expected: Each SC asserted, or a device item with numbers.        Actual: SC-V6 untested, SC-V4 unmeasured (acceptance #13).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-186 „ימים עם רישום“: newest on the left in Hebrew, pre-history zeros, labels broken at 200 % — S3 — status: open
+### BUG-186 „ימים עם רישום“: newest on the left in Hebrew, pre-history zeros, labels broken at 200 % — S3 — status: verified
 Flow: F81 / R-02 (shape: edge — RTL, 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Progress › „ימים עם רישום“, he, 200 %.
 Expected: Today on the right (as the chart above), only weeks since the first log, each label on one line.        Actual: Newest-left, 0 bars before the first log, „25/1 / 0“ (acceptance #12).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: (a) `ConsistencyBars` lays its row out LTR (R-02, as the chart above): this week on the right in he and en; (b) `:core` `Consistency.bars` leaves out weeks that end before the first data day (G8-20: profile creation or first log; questions 1.9.5 #4); (c) each date and paused label is one line (`maxLines = 1`, no soft wrap), and above 115 % font every other date is shown, counted back from this week, spreading over its neighbour. Evidence: ConsistencyTest › BUG-186 the bars start at the week of the first data day red → green; BUG186ConsistencyBarsTest › BUG-186 he - the newest week is on the right too (R-02), › en / he 200 percent - each label stays on one line red → green; goldens components_consistency_{light,dark}_he_100pct, components_consistency_{light,dark}_{en,he}_200pct.
 ### BUG-185 The „הראה לי“ walk's first step: card under the status bar, anchor off screen, two cards — S3 — status: open
 Flow: F78 / FR-V51 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: What's new › „הראה לי“ on a long Today.

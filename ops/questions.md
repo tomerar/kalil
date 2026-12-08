@@ -2201,3 +2201,9 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    already in the shade from before 1.9.5 has none, so its tap opens Kalil without the sheet (once; the next evening's
    question has it). (a) As built. (b) Also trust a token-less tap when its day is a real date. — status: assumed (a),
    to confirm.
+4. **BUG-186: where the „ימים עם רישום“ bars start.** They now start at the week of the first data day — the same day
+   the chip already counts from (G8-20: the profile's creation or the first logged day, whichever is first), so no 0
+   bars for the time before Kalil had data; a week after it with nothing logged still shows 0 (a real gap). At large
+   text (> 115 %) every other date is shown, counted back from this week. (a) As built. (b) Start at the first
+   *logged* week even when the profile is older (hides the weeks between install and the first log). — status:
+   assumed (a), to confirm.
