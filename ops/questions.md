@@ -2215,3 +2215,9 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    reads everything from the journal. (a) Keep the regression test and close it; reopen with the exact steps if it is
    seen again on the phone (what the bar said before, which change, how the mode was switched). (b) Hold 1.9.5 until
    it is found on the emulator. — status: assumed (a), to confirm.
+7. **BUG-199: the hero's 244 dp minimum.** It is the fasting split hero's own height (measured at 100 %: the cards
+   under the hero sit at 644 dp with the rings, 730 dp with a fast, 590 dp calm, without the minimum). It keeps the
+   cards still when the hero switches between rings and a fast (002 US-D3 #2, F15_G2). (a) As built: keep the 244 dp
+   (the rings hero keeps ~86 dp of air). (b) The hero fits its content and the cards below move when a fast starts or
+   ends (changes US-D3 #2 and F15_G2). (c) Make the fasting split hero shorter in a later design pass, then lower the
+   minimum to it. — status: assumed (a), not changed in 1.9.5, to confirm.

@@ -22,11 +22,11 @@ Flow: F81 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Golden `chart_weight_o2_*`.
 Expected: A gap between the x label and the axis labels.        Actual: They touch (acceptance #26).
 Fix: `KalilChart`'s value-axis labels get a 4 dp start margin (`VALUE_LABEL_GAP`), so the x label at today („היום“ / "Today") keeps a visible gap from the lowest value label (was 2.3 dp); the chart is LTR in both languages (R-02), checked in en and he. Evidence: ChartReadoutFixesTest › BUG-200 he / en - a gap between today's x label and the lowest value label red (7 / 10 px) → green; goldens chart_*, area_weight_*, area_movement_*, progress_* (80 PNGs, the plot 4 dp narrower).
-### BUG-199 The hero card's 244 dp minimum left empty space — S4 — status: open
+### BUG-199 The hero card's 244 dp minimum left empty space — S4 — status: deferred (owner)
 Flow: F77 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Today with two meals.
 Expected: The hero fits its content.        Actual: Empty space under the content (acceptance #25).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: not changed — needs the owner (questions 1.9.5 #7). Measured at 100 % (NATIVE text, 411 dp, the min height set to 0): the Water card's top is at 644 dp with the rings hero, 730 dp with the fasting split hero, 590 dp with the calm hero. The 244 dp minimum is the fasting hero's own height; it is what keeps the cards under the hero in place when the hero switches between rings and a fast (002 US-D3 #2, `F15BentoTodayTest › F15_G2`, starting from no fasting at all), so any smaller minimum moves the cards by up to 86 dp and fails F15_G2. Evidence: the measurement above; goldens none.
 ### BUG-198 The Today header used three rows — S4 — status: verified
 Flow: F77 / ux (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Today, 100 % font.
