@@ -368,7 +368,8 @@
  {
   "release": "1.9.4",
   "task": "T688",
-  "status": "todo"
+  "status": "done",
+  "evidence": "fresh 11/11 fixed (BUG-161..171), drift 9/11 fixed (D14-03/11 to T689), ponytail 7/11 applied (4 -> q#61); gate green: core 1121, app 2910/0 failed, 16 goldens"
  },
  {
   "release": "1.9.4",

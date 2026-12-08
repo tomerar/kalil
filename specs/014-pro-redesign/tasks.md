@@ -219,7 +219,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The whole suite is green (F01–F84).
   - The T660 function table is walked (SC-V8), and SC-V7 is proved with kalil-migration's check.
   - Device steps go in `ops/manual-tests.md` › "QA pass 1.9.4".
-- [ ] **T688 Fresh review + drift.**
+- [x] **T688 Fresh review + drift.**
   - A fresh-context review of the diff (bugs, rules, a11y).
   - `/egm:egm-drift-report` (docs vs code). Fix every accepted finding with a regression test.
   - `/ponytail-review`.
