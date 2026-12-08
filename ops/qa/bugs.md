@@ -32,11 +32,11 @@ Flow: F77 / ux (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Today, 100 % font.
 Expected: Two rows as in the mockup.        Actual: The gear alone on a third row (acceptance #24).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-197 Two first-run cards stacked after a restore — S4 — status: open
+### BUG-197 Two first-run cards stacked after a restore — S4 — status: verified
 Flow: F01 / F78 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Restore a backup → Today.
 Expected: One first-run card at a time.        Actual: Two stacked (acceptance #23).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: a finished restore starts the first-Today tips (`RestoreViewModel` → `setCoachMark(0)`) and, for data from before 1.9, „מה זז“; Today now shows one: „מה זז“ waits while the tips run (`coachMark != null`), and the safety card waits for both (it already waited for „מה זז“) — the order of the list (tips first; questions 1.9.5 #5). Evidence: BUG197OneFirstRunCardTest › BUG-197 after a restore the first-Today tip shows alone, then What moved red → green; goldens none.
 ### BUG-196 The change bar's label became „בוצע שינוי“ after a configuration change — S4 — status: open
 Flow: F64 (shape: interruption — dark mode / font change)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A change → switch dark mode.

@@ -358,7 +358,8 @@ fun TodayRoute(
             mealMove = mealMove,
             onMealMove = viewModel::answerMealMove,
             medCard = medCard,
-            whatMoved = if (moved) {
+            // BUG-197: one first-run card at a time — „מה זז“ waits for the first-Today tips (they lead the list).
+            whatMoved = if (moved && state.coachMark == null) {
                 // T692 (FR-V51): „הראה לי“ starts the walk; its end is the card's „הבנתי“ (the one "seen" mark).
                 {
                     WhatMovedCard(
@@ -374,8 +375,8 @@ fun TodayRoute(
             } else {
                 null
             },
-            // One card at a time: the safety card waits until „מה זז“ is done.
-            safetyCard = if (safetyShown && !moved) {
+            // One card at a time: the safety card waits until the tips and „מה זז“ are done.
+            safetyCard = if (safetyShown && !moved && state.coachMark == null) {
                 { app.kalil.ui.safety.SafetyCard(onOpen = onOpenSafetyCheck, onDismiss = safetyVm::dismiss) }
             } else {
                 null

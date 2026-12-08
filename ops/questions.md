@@ -2207,3 +2207,6 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    text (> 115 %) every other date is shown, counted back from this week. (a) As built. (b) Start at the first
    *logged* week even when the profile is older (hides the weeks between install and the first log). — status:
    assumed (a), to confirm.
+5. **BUG-197: which first-run card first after a restore.** A finished restore of data from before 1.9 starts the
+   first-Today tips and „מה זז“ together. Now one at a time: (a) as built — the tips first (they lead Today's list),
+   then „מה זז“, then the safety card. (b) „מה זז“ first, then the tips. — status: assumed (a), to confirm.
