@@ -31,8 +31,6 @@ import app.kalil.ui.onboarding.GoalLinks
 import app.kalil.ui.onboarding.SetupScreen
 import app.kalil.ui.onboarding.SetupUiState
 import app.kalil.ui.progress.ProgressSamples
-import app.kalil.ui.progress.ProgressScreen
-import app.kalil.ui.progress.ProgressTab
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
@@ -324,12 +322,20 @@ class T648AboutTest {
         compose.onNodeWithTag(CALC_LINK_TAG).assertDoesNotExist()
     }
 
+    // 014 T675 (D-110): the Target tab's cards and their link moved to the Calories full view › „איך נקבע היעד“.
     @Test
     fun `F76_G2 FR-I02 Progress targets - the link`() {
         var opened = 0
         show {
-            ProgressScreen(ProgressSamples.sample, {
-            }, {}, initialTab = ProgressTab.TARGET, onHowCalculated = { opened++ })
+            app.kalil.ui.progress.ChartFullScreen(
+                app.kalil.core.chart.ChartTopic.CALORIES,
+                app.kalil.core.chart.ChartRange.MONTH,
+                app.kalil.ui.navigation.ChartFullDest.TARGET,
+                ProgressSamples.calories,
+                ProgressSamples.sample,
+                emptyList(),
+                app.kalil.ui.progress.ChartFullActions(onHowCalculated = { opened++ }),
+            )
         }
         compose.onNodeWithTag(CALC_LINK_TAG).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         assertThat(opened).isEqualTo(1)

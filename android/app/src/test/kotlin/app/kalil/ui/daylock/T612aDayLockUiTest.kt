@@ -86,7 +86,7 @@ class T612aDayLockUiTest {
     private val rice = NewItem("Rice", 200.0, 260.0, 5.0, 56.0, 1.0, ItemOrigin.MANUAL)
 
     @Test
-    fun `F-D94 the Food area of a closed day - the locked line, no per-meal add, no FAB - one tap reopens`() {
+    fun `F79_R1 F-D94 the Food area of a closed day - the locked line, no per-meal add, no FAB - one tap reopens`() {
         rig.log("Toast", 250.0, MealSlot.BREAKFAST)
         closeToday()
         compose.setContent { rig.Food() }
@@ -124,7 +124,7 @@ class T612aDayLockUiTest {
     }
 
     @Test
-    fun `F-D94 every food capture of a closed day asks first - water, weight and movement never do`() {
+    fun `F79_M1 F80_E2 F-D94 every food capture of a closed day asks first - water, weight and movement never do`() {
         val closed = TodaySamples.lunchtime.copy(dayState = DayStateKind.PARTIAL, day = today, dayOffset = 0)
         val opened = mutableListOf<CaptureMethod>()
         val asked = mutableListOf<String>()

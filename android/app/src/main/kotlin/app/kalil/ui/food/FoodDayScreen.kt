@@ -1,5 +1,6 @@
 package app.kalil.ui.food
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,10 +9,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -30,7 +32,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,9 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -53,7 +53,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
 import app.kalil.core.model.MealSlot
 import app.kalil.ui.add.CaptureMethod
+import app.kalil.ui.components.dayShift
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.hhmm
+import app.kalil.ui.components.staggerIn
 import app.kalil.ui.today.DayFooter
 import app.kalil.ui.today.EntryUi
 import app.kalil.ui.today.QuickSnackVisuals
@@ -63,6 +66,7 @@ import app.kalil.ui.today.TodayUiState
 import app.kalil.ui.today.TodayViewModel
 import app.kalil.ui.today.UsualChipsActions
 import app.kalil.ui.today.entryActions
+import app.kalil.ui.today.slotName
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -114,14 +118,7 @@ fun FoodDayRoute(
     val snapNow = app.kalil.ui.closeday.rememberSnapNow(viewModel::snapNow)
     var calendarSheet by rememberSaveable { mutableStateOf(false) }
     var closeDaySheet by rememberSaveable { mutableStateOf<String?>(null) }
-    var snackSheet by rememberSaveable { mutableStateOf(false) }
-    var snacks by remember { mutableStateOf(emptyList<app.kalil.data.entity.LibraryFoodEntity>()) }
-    LaunchedEffect(snackSheet) { if (snackSheet) snacks = viewModel.plannedSnacks() }
-    // F1-36a
-    var pendingCapture by rememberSaveable(stateSaver = app.kalil.ui.today.PendingCaptureSaver) {
-        mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
-    }
-    val scope = rememberCoroutineScope()
+    val food = rememberFoodCapture(viewModel, onCapture, onCravingOpen, onOpenCoach)
     FoodDayScreen(
         state = state,
         onPreviousDay = viewModel::previousDay,
@@ -129,18 +126,7 @@ fun FoodDayRoute(
         onToday = viewModel::toToday,
         onOpenChanges = { onOpenChanges(state.day) },
         onOpenCalendar = { calendarSheet = true },
-        onCapture = { method, slot ->
-            if (method == CaptureMethod.SNACK) { // the sheet's „בא לי לנשנש“: the craving flow, as on 1.8 Today
-                onCravingOpen()
-                snackSheet = true
-                return@FoodDayScreen
-            }
-            if (method in AREA_CAPTURES) return@FoodDayScreen onCapture(method, slot) // never a break-fast question
-            // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
-            scope.launch {
-                if (viewModel.shouldConfirmBreakFast()) pendingCapture = method to slot else onCapture(method, slot)
-            }
-        },
+        onCapture = food.capture,
         onCaptureOnDay = onCaptureOnDay,
         onAddToDay = onAddToDay,
         onOpenEntry = { e -> if (e.needsReview) onOpenReview(e.id) else editor.open(e.id) },
@@ -148,10 +134,7 @@ fun FoodDayRoute(
         onDeleteEntry = { viewModel.deleteEntry(it) },
         onCloseDay = { closeDaySheet = state.day },
         onReopenDay = viewModel::reopenDay,
-        onCraving = {
-            onCravingOpen()
-            snackSheet = true
-        },
+        onCraving = food.openCraving,
         entryActions = remember(viewModel, snapNow) { viewModel.entryActions(snapNow::launch) },
         usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
         selection = selection,
@@ -162,25 +145,6 @@ fun FoodDayRoute(
         snackbar = snackbar,
     )
     if (calendarSheet) app.kalil.ui.diary.PastDaysRoute(onDismiss = { calendarSheet = false })
-    if (snackSheet) {
-        CravingSheet(
-            viewModel,
-            state.energy.remainingKcal,
-            snacks,
-            onClose = { snackSheet = false },
-            onLogOther = { onCapture(CaptureMethod.FAVORITE, MealSlot.SNACK) },
-            onAskCoach = onOpenCoach,
-        )
-    }
-    pendingCapture?.let { (method, slot) ->
-        app.kalil.ui.today.BreakFastDialog(
-            onConfirm = {
-                pendingCapture = null
-                onCapture(method, slot)
-            },
-            onDismiss = { pendingCapture = null },
-        )
-    }
     closeDaySheet?.let { day ->
         app.kalil.ui.closeday.CloseDayRoute(
             day,
@@ -258,6 +222,11 @@ fun FoodDayScreen(
                 }
             }
             val density = androidx.compose.ui.platform.LocalDensity.current
+            val emptyBand = emptyBand(state, locked)
+            // 014 T683 (ux §2 motion, question #29): the meals stagger in on Food's first open in the session; a day
+            // change slides the day's content in from the side of the swipe. Reduce motion: neither.
+            val entrance = app.kalil.ui.components.rememberEntrance("food")
+            val shift = app.kalil.ui.components.rememberDayShift(state.dayOffset)
             LazyColumn(
                 modifier = Modifier.padding(
                     top = with(density) { sel.bars.first.toDp() },
@@ -267,9 +236,14 @@ fun FoodDayScreen(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "top") { FoodTopBar(onOpenChanges, onOpenCalendar) }
-                item(key = "day") { DayHeader(state, onPreviousDay, onNextDay) }
-                if (locked) item(key = "locked") { DayLockedLine(onReopenDay) }
+                // 014 FR-V12 (D-104): one bubble per screen — the empty day's own bubble wins over the header's.
+                item(key = "top") { FoodTopBar(state, onOpenChanges, onOpenCalendar, bubble = emptyBand == null) }
+                item(key = "day") { FoodDaySummary(state, onPreviousDay, onNextDay) }
+                if (locked) {
+                    item(key = "locked") {
+                        Box(Modifier.dayShift(shift)) { DayLockedLine(onReopenDay) }
+                    }
+                }
                 val rows = MealRows(
                     onOpenEntry,
                     onDeleteEntry,
@@ -281,7 +255,7 @@ fun FoodDayScreen(
                     copyToToday = if (past) ({ ids, slot -> copyIdsToToday(state, ids, slot, entryActions) }) else null,
                     onOpenItem = onOpenItem,
                 )
-                items(state.meals, key = { it.slot.name }) { section ->
+                itemsIndexed(state.meals, key = { _, meal -> meal.slot.name }) { index, section ->
                     val craving = section.slot == MealSlot.SNACK && state.cravingChip && state.dayOffset == 0
                     // 006 T506 (A-11, R36): the rule is applied as the list draws (the chips are from the last resume).
                     val chips = usual.ui?.takeIf {
@@ -296,38 +270,48 @@ fun FoodDayScreen(
                                 state.lifeMode,
                             )
                     }?.chips.orEmpty()
-                    Meal(
-                        section,
-                        capture,
-                        rows,
-                        onCraving.takeIf { craving },
-                        pastDay = past,
-                        highlightIds = highlightIds,
-                        aheadDay = ahead,
-                        usual = usual.copy(ui = usual.ui?.copy(chips = chips)),
-                        onCopyToToday = copyToToday(state, section, entryActions).takeIf { past },
-                        locked = locked,
-                    )
-                }
-                // 013 A-3 (E7): a day with nothing logged — FOOD after the meals,
-                // 48 dp clear of the kcal above and below.
-                if (state.meals.all { it.entries.isEmpty() }) {
-                    item(key = "empty_bubble") {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-                            app.kalil.ui.components.KalilBubble(
-                                app.kalil.ui.components.BubbleKind.FOOD,
-                                app.kalil.ui.components.BubbleSize.MEDIUM,
-                            )
-                        }
+                    // 014 T673 (FR-V21): each meal on the day's timeline — logged, now, later (a tap = Add for it).
+                    val kind = timelineKind(section, locked, past, ahead, rows.selecting)
+                    MealTimeline(
+                        time = section.startMin?.let { hhmm(it) }.orEmpty(),
+                        kind = kind,
+                        onLaterTap = { capture(CaptureMethod.FAVORITE, section.slot) }.takeIf { !ahead && !selecting },
+                        laterLabel = stringResource(R.string.add_to_meal_cd, stringResource(slotName(section.slot))),
+                        modifier = Modifier.staggerIn(entrance, index).dayShift(shift),
+                    ) {
+                        Meal(
+                            section,
+                            capture,
+                            rows,
+                            onCraving.takeIf { craving },
+                            pastDay = past,
+                            highlightIds = highlightIds,
+                            aheadDay = ahead,
+                            usual = usual.copy(ui = usual.ui?.copy(chips = chips)),
+                            onCopyToToday = copyToToday(state, section, entryActions).takeIf { past },
+                            locked = locked,
+                        )
                     }
                 }
-                item(key = "totals") { DayTotals(state) }
+                // 014 T680 (FR-V41, supersedes 013 A-3 E7): a day with nothing logged — the band's page after the
+                // meals (every meal keeps its 1.9.3 taps), 48 dp clear of the kcal above and below.
+                emptyBand?.let { band ->
+                    item(key = "empty_bubble") {
+                        EmptyDayPage(
+                            band,
+                            emptyActions(state, capture, entryActions, onCloseDay),
+                            Modifier.padding(vertical = 48.dp).dayShift(shift),
+                        )
+                    }
+                }
                 // D-94: a closed day says so once, on top (the locked line); the footer is for closing.
                 if (!ahead && !locked) {
-                    item(key = "footer") { DayFooter(state, onCloseDay, onReopenDay, fabLane = !selecting) }
+                    item(key = "footer") {
+                        Box(Modifier.dayShift(shift)) { DayFooter(state, onCloseDay, onReopenDay) }
+                    }
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)) { data ->
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { data ->
                 if (data.visuals is QuickSnackVisuals) {
                     QuickSnackbar(
                         data,
@@ -336,13 +320,55 @@ fun FoodDayScreen(
                     androidx.compose.material3.Snackbar(data)
                 }
             }
-            if (selecting) {
-                SelectionBars(sel, state, selection, allSelected, entryActions)
-            } else if (!ahead && !locked) {
-                CaptureFab(capture) // FR-H05: the only FAB in the app; long-press = Claude (D-68, D-71)
-            }
+            if (selecting) SelectionBars(sel, state, selection, allSelected, entryActions)
         }
     }
+    // 014 T664 (FR-V11, D-109): the frame's „+“ captures for the day on screen; none on a day ahead (FT3-05), a closed
+    // day (F-D94) or while selecting. Long-press = Claude (D-68, D-71).
+    app.kalil.ui.components.FrameFab(
+        app.kalil.ui.navigation.TopLevelDestination.FOOD,
+        capture.takeIf { !selecting && !ahead && !locked },
+    )
+}
+
+/**
+ * 014 T680 (FR-V41, A-16): the empty page's band — nothing logged, not closed (D-94), no day state, not a day ahead;
+ * the header bubble's clock ([app.kalil.ui.components.LocalBubbleClock]: 12:30 in previews and screen tests).
+ */
+@Composable
+private fun emptyBand(state: TodayUiState, locked: Boolean): app.kalil.core.brand.EmptyBand? {
+    if (locked || state.meals.any { it.entries.isNotEmpty() }) return null
+    val c = app.kalil.ui.components.LocalBubbleClock.current
+    return app.kalil.core.brand.EmptyDay.of(
+        c.minuteOfDay,
+        c.dayStartHour,
+        c.closeDayMinute,
+        state.dayOffset,
+        hasState = state.dayState != null,
+    )
+}
+
+/**
+ * A-24: the empty page's actions are the existing doors — the now card's „צלם לאחר כך“ (Claude's photo where the
+ * D-71 capture is not wired), T406 "כמו אתמול" for BREAKFAST (one journaled COPY group), Add, and the close-day sheet.
+ */
+private fun emptyActions(
+    state: TodayUiState,
+    capture: (CaptureMethod, MealSlot?) -> Unit,
+    actions: TodayEntryActions,
+    onCloseDay: () -> Unit,
+): EmptyDayActions {
+    val now = state.meals.firstOrNull { it.state == app.kalil.core.today.SlotState.NOW }?.slot
+    val breakfast = state.meals.firstOrNull { it.slot == MealSlot.BREAKFAST }
+    return EmptyDayActions(
+        onSnap = {
+            actions.onSnapNow?.invoke(now ?: MealSlot.OTHER) ?: capture(CaptureMethod.CLAUDE, now)
+        },
+        onLikeYesterday = { actions.onSameAsYesterday(MealSlot.BREAKFAST) }
+            .takeIf { state.dayOffset == 0 && breakfast?.yesterdayIds.orEmpty().isNotEmpty() },
+        onAdd = { capture(CaptureMethod.FAVORITE, now) },
+        onRough = onCloseDay,
+    )
 }
 
 /**
@@ -401,17 +427,37 @@ private fun copyIdsToToday(state: TodayUiState, ids: List<String>, slot: MealSlo
     if (today != null && ids.isNotEmpty()) actions.onMoveCopy(ids, true, listOf(today), slot)
 }
 
+/**
+ * 014 T665 (FR-V12, D-104): Food's `ScreenHeader` — the HEADER bubble (the band, companion FOOD), „אוכל“, 🕒 and 📅.
+ * FR-V12 asks 24 dp before the day summary; at 24 the bubble sat 40 dp from its kcal, so the gap is 36 (24 here + the
+ * list's 12) and the bubble stays ≥ 48 dp from the day's kcal (SC-B3 wins).
+ */
 @Composable
-private fun FoodTopBar(onOpenChanges: () -> Unit, onOpenCalendar: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun FoodTopBar(
+    state: TodayUiState,
+    onOpenChanges: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    bubble: Boolean,
+) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    // ux §2: the header's date — „יום שבת · 7.11“ (the day on screen).
+    val date = runCatching {
+        LocalDate.parse(state.day).format(java.time.format.DateTimeFormatter.ofPattern("EEEE · d.M", locale))
+    }.getOrNull()
+    app.kalil.ui.components.ScreenHeader(
+        title = stringResource(R.string.food_title),
+        bubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.FOOD).takeIf { bubble },
+        modifier = Modifier.padding(bottom = 24.dp),
+        subtitle = date?.let { d ->
+            {
+                Text(
+                    app.kalil.ui.components.isolate(d),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
     ) {
-        Text(
-            stringResource(R.string.food_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
         IconButton(onClick = onOpenChanges) {
             Icon(Icons.Rounded.History, contentDescription = stringResource(R.string.food_changes))
         }
@@ -484,29 +530,133 @@ private fun dayLabel(state: TodayUiState): String = when (state.dayOffset) {
         .orEmpty()
 }
 
-/** ux §3.1: the day's totals (counted entries; a photo waiting for details is 0 until finished, D-75). */
+/**
+ * 014 T673 (FR-V21, ux §2): the day summary — „1,130“ (20/800, the food text tone) „מתוך 1,950 קק״ל“, the day with
+ * ‹ › (48 each) at the end, and an 8 dp macro bar by grams (protein · carbs · fat, 2 dp gaps). A horizontal swipe on
+ * the card changes the day (FR-H21, P5: so do the arrows); rows never react to a sideways gesture (FR-H50). TalkBack
+ * reads one sentence for the numbers („היום · 1,130 קק״ל“, then the target) and the bar's grams; the arrows are their
+ * own buttons. In Sick / Break (and with no target) the target is left out, as on Today.
+ */
 @Composable
-private fun DayTotals(state: TodayUiState) {
+internal fun FoodDaySummary(state: TodayUiState, onPreviousDay: () -> Unit, onNextDay: () -> Unit) {
+    val canBack = state.dayOffset < app.kalil.ui.today.TodayViewModel.MAX_DAYS_BACK
+    val canForward = state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val back by rememberUpdatedState(onPreviousDay.takeIf { canBack })
+    val forward by rememberUpdatedState(onNextDay.takeIf { canForward })
+    val eaten = formatNumber(state.energy.eatenKcal)
+    val resting = state.lifeMode == app.kalil.core.layout.LifeMode.SICK ||
+        state.lifeMode == app.kalil.core.layout.LifeMode.BREAK
+    val target = state.energy.targetKcal.takeIf { it > 0 && !resting }
+    val ofTarget = target?.let { stringResource(R.string.food_day_of, formatNumber(it)) }
+    val day = dayLabel(state)
+    val spoken = stringResource(R.string.food_day_total, day, eaten)
     val counted = state.meals.flatMap { it.entries }.filter { !it.needsReview }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Text(
-            stringResource(
-                R.string.food_totals,
-                formatNumber(state.energy.eatenKcal),
-                formatNumber(state.proteinG),
-                formatNumber(counted.sumOf { it.carbsG }),
-                formatNumber(counted.sumOf { it.fatG }),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val totals = stringResource(
+        R.string.food_totals,
+        eaten,
+        formatNumber(state.proteinG),
+        formatNumber(counted.sumOf { it.carbsG }),
+        formatNumber(counted.sumOf { it.fatG }),
+    )
+    Surface(
+        shape = app.kalil.ui.theme.CardShape,
+        color = app.kalil.ui.components.raisedSurface(),
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(DAY_HEADER_TAG)
+                    .pointerInput(rtl) {
+                        var dx = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { dx = 0f },
+                            onDragEnd = {
+                                // Toward the end (right in LTR, left in RTL) = the day before, like ‹ at the start.
+                                val toEnd = if (rtl) -dx else dx
+                                if (toEnd > SWIPE_PX) {
+                                    back?.invoke()
+                                } else if (toEnd < -SWIPE_PX) {
+                                    forward?.invoke()
+                                }
+                            },
+                        ) { _, amount -> dx += amount }
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.weight(1f).clearAndSetSemantics {
+                        text = androidx.compose.ui.text.AnnotatedString(spoken)
+                        ofTarget?.let { contentDescription = "$spoken, $it" }
+                    },
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        app.kalil.ui.components.isolate(eaten),
+                        style = app.kalil.ui.theme.KalilTheme.type.cardTitle.copy(
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                        ),
+                        color = app.kalil.ui.theme.KalilTheme.area.food.text,
+                        modifier = Modifier.padding(end = 6.dp).align(Alignment.CenterVertically),
+                    )
+                    Text(
+                        ofTarget ?: stringResource(R.string.unit_kcal),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+                IconButton(onClick = onPreviousDay, enabled = canBack) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.day_prev),
+                    )
+                }
+                Text(
+                    day,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+                IconButton(onClick = onNextDay, enabled = canForward) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.day_next),
+                    )
+                }
+            }
+            MacroBar(state.proteinG, counted.sumOf { it.carbsG }, counted.sumOf { it.fatG }, totals)
+        }
     }
 }
 
-/** The top bar and the day header come before the meals (the scroll-to-entry index). */
+/** The day's grams as three parts (protein · carbs · fat) of one 8 dp bar, 2 dp apart; empty = the track only. */
+@Composable
+private fun MacroBar(protein: Int, carbs: Int, fat: Int, spoken: String) {
+    val data = app.kalil.ui.theme.KalilTheme.data
+    val track = app.kalil.ui.theme.KalilTheme.area.food.track
+    val parts = listOf(protein to data.protein, carbs to data.carbs, fat to data.fat).filter { it.first > 0 }
+    Row(
+        Modifier.padding(end = 12.dp).fillMaxWidth().height(8.dp).testTag(MACRO_BAR_TAG)
+            .clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (parts.isEmpty()) {
+            Box(Modifier.fillMaxSize().background(track, androidx.compose.foundation.shape.CircleShape))
+        } else {
+            parts.forEach { (grams, color) ->
+                Box(
+                    Modifier.weight(grams.toFloat()).fillMaxSize()
+                        .background(color, androidx.compose.foundation.shape.CircleShape),
+                )
+            }
+        }
+    }
+}
+
+const val MACRO_BAR_TAG = "food_macro_bar"
+
+/** The top bar and the day summary come before the meals (the scroll-to-entry index). */
 private const val HEADER_ITEMS = 2
 private const val SWIPE_PX = 120f
 const val DAY_HEADER_TAG = "food_day_header"
-
-/** Captures that are not food: they open their area, with no break-fast question. */
-private val AREA_CAPTURES = setOf(CaptureMethod.WATER, CaptureMethod.WEIGHT, CaptureMethod.WORKOUT)

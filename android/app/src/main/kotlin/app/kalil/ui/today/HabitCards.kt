@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,20 +56,32 @@ data class FastActions(
 
 /** Live fasting / cut-off card on Today (T079, ux-flows §2 hero split). Neutral wording only. */
 @Composable
-fun FastingCard(state: FastState, liftedToday: Boolean, modifier: Modifier = Modifier, actions: FastActions? = null) {
+fun FastingCard(
+    state: FastState,
+    liftedToday: Boolean,
+    modifier: Modifier = Modifier,
+    actions: FastActions? = null,
+    /** 014 T672: transparent on Today's fasting hero container (A-28: this card lives here). */
+    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainer,
+) {
     if (state == FastState.Off) return
     val (title, detail) = when (state) {
         is FastState.Eating -> stringResource(R.string.fast_eating) to
-            stringResource(R.string.fast_closes_in, duration(state.closesInMin))
-        is FastState.Fasting -> stringResource(R.string.fast_fasting, duration(state.fastedMin)) to
-            stringResource(R.string.fast_opens_in, duration(state.opensInMin))
+            stringResource(R.string.fast_closes_in, fastDuration(state.closesInMin))
+        is FastState.Fasting -> stringResource(R.string.fast_fasting, fastDuration(state.fastedMin)) to
+            stringResource(R.string.fast_opens_in, fastDuration(state.opensInMin))
         is FastState.Open -> stringResource(R.string.fast_kitchen_open) to
-            stringResource(R.string.fast_closes_in, duration(state.closesInMin))
+            stringResource(R.string.fast_closes_in, fastDuration(state.closesInMin))
         is FastState.KitchenClosed -> stringResource(R.string.fast_kitchen_closed) to
-            stringResource(R.string.fast_opens_in, duration(state.opensInMin))
+            stringResource(R.string.fast_opens_in, fastDuration(state.opensInMin))
         FastState.Off -> "" to ""
     }
-    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+    val content = if (color == androidx.compose.ui.graphics.Color.Transparent) {
+        androidx.compose.material3.LocalContentColor.current
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Surface(shape = CardShape, color = color, contentColor = content, modifier = modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(16.dp).semantics(mergeDescendants = true) {
             },
@@ -122,7 +133,7 @@ internal fun FastButton(state: FastState, actions: FastActions) {
 }
 
 @Composable
-private fun duration(minutes: Int): String =
+internal fun fastDuration(minutes: Int): String =
     // Words around the numbers: never LTR-isolated (that scrambles Hebrew).
     if (minutes >=
         HOUR
@@ -136,7 +147,7 @@ private fun duration(minutes: Int): String =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckInSheet(onAnswer: (CheckInReason?) -> Unit) {
-    ModalBottomSheet(onDismissRequest = { onAnswer(null) }) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = { onAnswer(null) }) {
         Column(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -192,7 +203,7 @@ fun SnackSheet(
     /** 007 T527: each snack's kcal at its usual amount (a recipe's share); missing = its stored kcal. */
     kcal: Map<String, Int> = emptyMap(),
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss) {
         SnackContent(
             remainingKcal,
             snacks,

@@ -2,6 +2,10 @@ package app.kalil.data.repo
 
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.data.dao.ProfileDao
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import java.time.Clock
 import java.time.ZoneId
 import java.util.UUID
@@ -42,7 +46,23 @@ class DayClock
 
         suspend fun today(): String = stamp().logicalDay
 
+        /** BUG-167: [today], again each minute while collected (charts that stay open across the day start). */
+        fun todays(): Flow<String> = dayTicks(::today)
+
         companion object {
             fun newId(): String = UUID.randomUUID().toString()
         }
     }
+
+/**
+ * BUG-167: the logical day, re-read every [tickMillis] and emitted when it changes — a screen open across the day start
+ * (the profile's, default 04:00) moves to the new day, as Today's own ticker does.
+ */
+internal fun dayTicks(today: suspend () -> String, tickMillis: Long = DAY_TICK_MILLIS): Flow<String> = flow {
+    while (true) {
+        emit(today())
+        delay(tickMillis)
+    }
+}.distinctUntilChanged()
+
+private const val DAY_TICK_MILLIS = 60_000L

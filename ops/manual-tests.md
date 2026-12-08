@@ -1001,3 +1001,69 @@ navigation** (Settings › System › Gestures / Navigation mode), each at font 
    [Kalil's card in Recents is blank (FLAG_SECURE), no answer visible; a screenshot of that screen is refused]
 6. Leave the safety check (Back) and open Recents again.
    [Kalil's card shows the screen normally again — only the safety check is hidden]
+
+## Performance 1.9.4 (T685, SC-V4 [D]) · device only, ~40 min
+No device on the build machine: the frame times, Today's first render, log → UI and the APK size are measured here.
+Use the same phone for both versions. Set up the benchmark app once (restore a backup, so the runs measure Today and
+Food, not onboarding). Expected result in brackets.
+1. **Baseline on 1.9.3** (before the 1.9.4 beta is installed): from `android/`, on the 1.9.3 tag,
+   `./gradlew :benchmark:connectedBenchmarkAndroidTest -P android.testInstrumentationRunnerArguments.class=app.kalil.benchmark.TodayBenchmark`.
+   Note `frameDurationCpuMs` P50/P90/P99 and `frameOverrunMs` for `scrollToday`, and `timeToInitialDisplayMs` for
+   `startupToToday`. (1.9.3 has no Food scroll; scroll Food by hand with "Profile HWUI rendering" on as its baseline.)
+2. **1.9.4:** the same command on the 1.9.4 branch, then with `…class=app.kalil.benchmark.FoodBenchmark`.
+   [Today and Food scrolls: < 5 % janky frames (frameOverrunMs > 0), no frozen frame (> 700 ms); P90 not worse than
+   step 1 by more than 10 %; startup median < 1.5 s]
+3. **Today renders in < 300 ms:** cold start (`startupToToday`) — `timeToFullDisplayMs` minus `timeToInitialDisplayMs`,
+   or Perfetto: the first frame with Today's hero after the Activity starts. [< 300 ms]
+4. **Log → UI in < 100 ms:** Perfetto trace (System Tracing quick tile, "view" + "gfx" categories), tap the water „+N“
+   pill on Today, then a „+“ › usual item. Measure from the input event to the frame where the number changes.
+   [< 100 ms each]
+5. **Infinite transitions off-screen:** Food with the "now" meal, „פרופיל רינדור GPU“ (Profile HWUI rendering) on
+   screen bars; scroll the now meal and the header bubble out of view and wait 5 s; switch Reduce motion on and look
+   at Today's water tile. [no bars drawn while nothing on screen moves; none under reduce motion]
+6. **APK size:** the 1.9.4 release APK (Actions › release, D-92) vs the 1.9.3 beta 21,758,204 bytes. [note the delta
+   in the build log; under the 30 MB budget]
+7. **Transitions (T683) on the phone:** a Today tile and a More tile → its area, then back with the edge swipe held
+   halfway and released / cancelled; Progress › ⤢ full view, the same back swipe; repeat with Reduce motion on.
+   [the tile grows into the area and shrinks back with the finger; the full view slides out toward the end side (left in
+   Hebrew); with Reduce motion only fades — nothing slides or shrinks, also halfway through the swipe]
+
+## QA pass 1.9.4 (F77–F84 [D], T687) · ~35 min
+The 1.9.4 build (alpha `app.kalil.dev` or the release `app.kalil`), a test phone with no real data (restore the 60-day
+fixture backup or log a few days by hand) unless a step says otherwise. "A stranger" = someone who has never seen Kalil,
+Hebrew UI, no help given; note where they hesitate. Expected result in brackets. Everything else of F77–F84 is
+automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
+- **F77 E7 [D]** — Gesture navigation and 3-button navigation.
+  1. Settings › System › Gestures › System navigation › Gesture navigation. Open Kalil, go through Today, Food,
+     Progress and More; scroll each to the bottom. [the floating pill and the „+“ sit above the gesture handle, nothing
+     under it; the last row scrolls fully above the pill]
+  2. Switch to 3-button navigation and repeat step 1. [the pill clears the button bar; the same last-row check]
+  3. Rotate to landscape on Today with each mode. [the pill still clears the system bar; no overlap with the buttons]
+- **F77 U1 [D]** — A stranger finds Add and a trend.
+  1. Hand the phone on Today: "Add the yogurt you just ate." [they find the „+“ (or Food's „+ הוסף“) without help]
+  2. "Where can you see how your weight changed?" [they open Progress (or the weight tile) without help]
+- **F78 U3 [D]** — A stranger reads the hero.
+  1. On Today with lunch logged, ask: "What does the big number on the ring mean?" [„820 קק״ל נשארו“ read as "what is
+     left to eat today", not as "eaten" or "burned"]
+  2. Tap „מה הטבעות אומרות“ and ask the same about the small ring. [read as protein against the target]
+- **F81 U1 [D]** — A stranger finds a day's value.
+  1. On Progress › Calories, ask: "How much did you eat last Tuesday?" [≤ 2 taps: a tap on Tuesday's bar shows the
+     readout, or ⤢ and the table's row; the value matches Food for that day]
+  2. Repeat on Weight for a day with a weigh-in. [the readout shows that day's weight and the trend]
+- **F82 U1 [D]** — Tile → area reads as "this card opened".
+  1. Today › the water tile. Watch the transition. [the tile grows into the Water area; it reads as the same card
+     opening, not a new screen sliding in]
+  2. Back (edge swipe), then the weight, movement and fasting tiles the same way. [each returns into its own tile]
+  3. Reduce motion on (Settings › Accessibility › Remove animations); repeat step 1. [a fade only]
+- **F83 U1 [D]** — Day one, morning.
+  1. Fresh install (alpha), finish onboarding before 11:00 and open Food. [the morning page: the large bubble, „יום
+     חדש, דף נקי“, „צלם ארוחה“ and the line under it; the stranger says what they would do next without help]
+  2. Tap „צלם ארוחה“ and take a photo of anything. [the photo is kept for later (no AI on the phone), the meal shows
+     „ממתין לפרטים“; nothing else asked]
+- **F84 U1 [D]** — A TalkBack-only run.
+  1. TalkBack on, screen curtain on (three-finger triple tap). On Today swipe through the hero. [one node reads the
+     calories left of the target, then protein; the tiles read their area, value and action]
+  2. Add a food: the „+“ (double tap) › Add › type „יוגורט“ › its „+“ › „סיום“. [each step is announced; the save is
+     confirmed by the change bar's words]
+  3. Progress › Calories: focus the chart, use the "previous day" / "next day" actions. [each day's value and target
+     are read; a day not counted says why]

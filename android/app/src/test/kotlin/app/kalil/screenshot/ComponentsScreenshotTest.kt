@@ -37,7 +37,6 @@ import app.kalil.ui.components.MetricTile
 import app.kalil.ui.components.NextActionCard
 import app.kalil.ui.components.ProgressRow
 import app.kalil.ui.components.ProposalCard
-import app.kalil.ui.components.TripleRings
 import app.kalil.ui.theme.KalilTheme
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,10 +55,28 @@ class ComponentsScreenshotTest {
     fun ringsAndTiles() = captureMatrix("components_rings") {
         Gallery {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TripleRings(0.66f, 0.5f, 0.2f)
                 // 008 FR-E61: the consistency chip replaced the logging streak chip here.
                 app.kalil.ui.today.ConsistencyChip(app.kalil.core.day.WeekCount(3, 3, lastWeek = false), {})
             }
+            // 014 T666 (FR-V20, A-3): the ring cluster replaced the three small rings — calories + protein.
+            app.kalil.ui.components.RingCluster(
+                app.kalil.ui.components.CalorieRingUi(0.58f, 820, "kcal left", "820 kcal left"),
+                listOf(
+                    app.kalil.ui.components.MacroRingUi(
+                        "Protein",
+                        85,
+                        140,
+                        "85/140 g",
+                        "Protein 85 of 140 grams",
+                        KalilTheme.data.protein,
+                        KalilTheme.area.water.track,
+                    ),
+                ),
+            )
+            app.kalil.ui.components.RingCluster(
+                app.kalil.ui.components.CalorieRingUi(1.06f, 120, "kcal over the target", "120 over"),
+                emptyList(),
+            )
             KalilRing(0.58f, "820", "kcal", "1,130 / 1,950", "820 kcal left")
             KalilRing(1.08f, "+150", "kcal", "2,100 / 1,950", "150 over", size = 140.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -73,6 +90,98 @@ class ComponentsScreenshotTest {
                     onAction = {},
                 )
                 MetricTile(Icons.Rounded.MonitorWeight, "Weight", "92.4 kg", KalilTheme.data.weightTrend, onClick = {})
+            }
+        }
+    }
+
+    /**
+     * 014 T667 (FR-V20, V23): the area tiles in their container colours with one action each — water's filled „+N“
+     * over the wave, a weight tile with its 7-day line, a tile with words only, a wide tile — and an area hero.
+     */
+    @Test
+    fun `T667 area tiles and the area hero`() = captureMatrix("components_tiles") {
+        Gallery {
+            val area = KalilTheme.area
+            app.kalil.ui.components.AreaTileGrid(
+                2,
+                listOf(
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.water,
+                            "Water",
+                            "1.3 of 2.5 L",
+                            {},
+                            app.kalil.ui.components.AreaPill(app.kalil.ui.components.ltr("+330"), {}),
+                            m,
+                            value = "1.3",
+                            caption = "L of 2.5",
+                            filledAction = true,
+                            backdrop = {
+                                app.kalil.ui.components.WaterWave(
+                                    0.52f,
+                                    area.water.accent.copy(alpha = 0.22f),
+                                    Modifier.matchParentSize(),
+                                )
+                            },
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.movement,
+                            "Movement",
+                            "6,240 of 8,000",
+                            {},
+                            app.kalil.ui.components.AreaPill("+ Workout", {}),
+                            m,
+                            value = "6,240",
+                            caption = "of 8,000",
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.weight,
+                            "Weight",
+                            "Trend 92.6",
+                            {},
+                            app.kalil.ui.components.AreaPill("Weigh in", {}),
+                            m,
+                            caption = "Trend 92.6",
+                            graphic = {
+                                app.kalil.ui.components.TileSparkline(
+                                    listOf(93.4, 93.1, null, 92.9, 92.8, 92.7, 92.6),
+                                    area.weight.accent,
+                                )
+                            },
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.fasting,
+                            "Fasting",
+                            "Until 20:00 · Eating window open",
+                            {},
+                            app.kalil.ui.components.AreaPill("Start", {}),
+                            m,
+                            value = "Until 20:00",
+                            caption = "Eating window open",
+                        )
+                    },
+                    { m ->
+                        app.kalil.ui.components.AreaTile(
+                            area.weight,
+                            "Weight",
+                            "Not weighed in today",
+                            {},
+                            null,
+                            m,
+                            caption = "Not weighed in today",
+                        )
+                    },
+                ),
+            )
+            app.kalil.ui.components.AreaHero(area.water) {
+                Text("1.3", style = KalilTheme.type.display)
+                Text("L of 2.5")
             }
         }
     }

@@ -27,7 +27,7 @@ listed under *Assets* (the first public release will be 1.8.1) · Android 10 or 
 1. Open the link on your phone and allow your browser to install apps when Android asks.
 2. To update later, install the new APK **over** the old one. Never uninstall first — uninstalling deletes your data.
 
-Kalil is not on Google Play. It is in active development (current version: 1.9.3): expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
+Kalil is not on Google Play. It is in active development (current version: 1.9.4): expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
 for what changed.
 
 ## Features
@@ -49,7 +49,9 @@ for what changed.
 - Protein, water, steps (Health Connect), workouts and short movement breaks. Optionally, workouts recorded on your
   watch come in through Health Connect (marked "from the watch", counted once), and a short night shows one kind
   morning line.
-- Fasting (an evening cut-off or intermittent fasting), habits and a weekly story.
+- Fasting (an evening cut-off or intermittent fasting, with its own area), habits and a weekly story.
+- Charts you can read: calories, weight, steps and protein by week, month, 3 months or year, your target as a line,
+  touch any day, and a full view with a table. One colour per area, the same in every theme.
 - *How Kalil calculates* (More › About Kalil): your own numbers, why, and the source of each — the method is written in
   [docs/nutrition-method.md](docs/nutrition-method.md), based on professional guidelines (not reviewed by a dietitian
   yet). A new plan doesn't learn from its first two weeks (mostly water), and a short, optional safety check

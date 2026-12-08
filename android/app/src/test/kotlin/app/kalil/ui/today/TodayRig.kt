@@ -27,7 +27,7 @@ import app.kalil.data.settings.SettingsStore
 import app.kalil.food.LibraryRepository
 import app.kalil.food.UndoEvent
 import app.kalil.food.UndoEvents
-import app.kalil.ui.clickOnScreen
+import app.kalil.ui.clickWhenStill
 import app.kalil.ui.eventually
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.CoroutineScope
@@ -414,7 +414,8 @@ class TodayRig(dir: File) {
                 app.kalil.ui.changes.LocalUndoAction provides app.kalil.ui.changes.rememberUndoAction(bar),
             ) {
                 androidx.compose.foundation.layout.Column {
-                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    // 014 T664 (D-109): the „+“ is the frame's — hosted the way the app's frame hosts it.
+                    app.kalil.ui.FabFrame(androidx.compose.ui.Modifier.weight(1f)) {
                         app.kalil.ui.food.FoodDayScreen(
                             state,
                             onPreviousDay = { vm.previousDay() },
@@ -446,10 +447,10 @@ class TodayRig(dir: File) {
     /** How often the card opened the module's place. */
     var medOpened = 0
 
-    /** One performed action (P10) — on screen (B41: [app.kalil.ui.clickOnScreen]). */
+    /** One performed action (P10) — on screen and still (B41, BUG-154: [app.kalil.ui.clickWhenStill]). */
     fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction = also {
         taps++
-        clickOnScreen()
+        clickWhenStill() // BUG-154: never on a row still moving (one click, as before)
     }
 
     /** One long-press (≈ 500 ms, FR-L04) — one action. */

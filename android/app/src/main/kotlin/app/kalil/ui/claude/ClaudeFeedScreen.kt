@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -41,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -48,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +71,7 @@ import app.kalil.ui.components.ProgressRow
 import app.kalil.ui.components.ProposalCard
 import app.kalil.ui.components.byContent
 import app.kalil.ui.components.ltr
+import app.kalil.ui.components.trackOnScreen
 import app.kalil.ui.components.typedDecimal
 import app.kalil.ui.navigation.ProvideNavScope
 import app.kalil.ui.navigation.SharedKeys
@@ -151,7 +156,9 @@ fun ClaudeFeedScreen(
     BackHandler(enabled = open != null) { openId = null }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column {
-            Header(state, actions.onOpenCoach, actions.onSetUp)
+            // One bubble per screen: the empty feed's LARGE THINKING wins over the header's.
+            val empty = !state.syncConfigured || (state.pinned.isEmpty() && state.days.isEmpty())
+            Header(state, actions.onOpenCoach, actions.onSetUp, bubble = !empty)
             if (!state.syncConfigured) {
                 Filters(state.filter, actions.onFilter)
                 // P6 / U-D-04: a setup card with a button, never a sentence pointing at Settings.
@@ -166,6 +173,9 @@ fun ClaudeFeedScreen(
                     title = stringResource(R.string.feed_empty_title),
                     body = stringResource(R.string.feed_not_connected_body),
                     modifier = Modifier.weight(1f).testTag(FEED_NOT_CONNECTED_TAG),
+                    // 014 FR-V42 (ux §13): the large THINKING bubble and „חבר את Claude (2 דקות)“ → Settings › Claude.
+                    actionLabel = stringResource(R.string.claude_connect),
+                    onAction = actions.onSetUp,
                     bubble = app.kalil.ui.components.BubbleKind.THINKING,
                 )
             } else {
@@ -194,58 +204,73 @@ fun ClaudeFeedScreen(
     }
 }
 
+/**
+ * 014 T681 (FR-V42, ux-flows §13): the THINKING bubble, „Claude“ and its state — „מחובר · עודכן ב-21:30“ once set up
+ * (nothing half-set-up looks "working", P6). „שאל את Claude“ keeps its 1.9.3 place (1 tap). [bubble] false while the
+ * screen shows its own LARGE bubble (one per screen).
+ */
 @Composable
-private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit, onSetUp: () -> Unit = {}) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.nav_claude),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            // "Ask Claude" opens the Claude app (T355, D-52).
-            androidx.compose.material3.FilledTonalButton(
-                onClick = onOpenCoach,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.coach_open))
+private fun Header(state: ClaudeFeedUiState, onOpenCoach: () -> Unit, onSetUp: () -> Unit = {}, bubble: Boolean) {
+    app.kalil.ui.components.ScreenHeader(
+        title = stringResource(R.string.nav_claude),
+        bubble = app.kalil.ui.components.BubbleKind.THINKING.takeIf { bubble },
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+        subtitle = if (state.syncConfigured) {
+            {
+                Text(
+                    state.lastRunAt?.let { stringResource(R.string.claude_connected, ltr(hhmm(it))) }
+                        ?: stringResource(R.string.feed_no_review_yet, ltr(state.nextRun.orEmpty())),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        }
-        // Nothing half-set-up looks "working" (P6): no "next review" until Claude is connected.
-        if (state.syncConfigured) {
-            val next = ltr(state.nextRun.orEmpty())
-            Text(
-                state.lastRunAt?.let { stringResource(R.string.feed_last_review, ltr(hhmm(it)), next) }
-                    ?: stringResource(R.string.feed_no_review_yet, next),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (state.reviewLate) {
-            Text(
-                stringResource(R.string.feed_review_late),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        state.syncError?.let {
-            // P3: the message and the fix as a button (Settings › Claude), not text alone (review M7).
-            app.kalil.ui.components.NoticeBanner(
-                stringResource(app.kalil.sync.syncErrorText(it)),
-                stringResource(R.string.action_fix),
-                onAction = onSetUp,
-            )
+        } else {
+            null
+        },
+        below = {
+            if (state.reviewLate) {
+                Text(
+                    stringResource(R.string.feed_review_late),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            state.syncError?.let {
+                // P3: the message and the fix as a button (Settings › Claude), not text alone (review M7).
+                app.kalil.ui.components.NoticeBanner(
+                    stringResource(app.kalil.sync.syncErrorText(it)),
+                    stringResource(R.string.action_fix),
+                    onAction = onSetUp,
+                )
+            }
+        },
+    ) {
+        // "Ask Claude" opens the Claude app (T355, D-52).
+        androidx.compose.material3.FilledTonalButton(
+            onClick = onOpenCoach,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.coach_open))
         }
     }
 }
 
+/** 014 FR-V42: the chips in the screen's order — הכל · סיכומים · תיקונים · תובנות; the chosen one in ink. */
+private val FILTER_ORDER = listOf(FeedFilter.ALL, FeedFilter.SUMMARIES, FeedFilter.CORRECTIONS, FeedFilter.INSIGHTS)
+
 @Composable
 private fun Filters(selected: FeedFilter, onFilter: (FeedFilter) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(FeedFilter.entries) { f ->
+        items(FILTER_ORDER) { f ->
             FilterChip(
                 selected = f == selected,
                 onClick = { onFilter(f) },
+                shape = androidx.compose.foundation.shape.CircleShape,
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                border = null,
                 label = {
                     Text(
                         stringResource(
@@ -291,11 +316,14 @@ private fun FeedList(
     onOpen: (String) -> Unit,
     onEdit: (FeedItem) -> Unit,
 ) {
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        // 014 FR-V42: while a pull runs, Claude's typing dots on top; a new card then fades in, nothing else moves.
+        if (state.refreshing) item(key = "typing") { TypingRow() }
         state.focus?.let { focus -> item(key = "focus") { FocusCard(focus) } }
         if (state.pinned.isEmpty() && state.days.isEmpty()) {
             item(key = "empty") {
@@ -308,6 +336,7 @@ private fun FeedList(
             }
         }
         items(state.pinned, key = { "p" + it.id }) { item ->
+            // FR-V42: „עדכן“ / „השאר“ (Edit stays); nothing is saved without „עדכן“ (constitution II).
             ProposalCard(
                 title = item.title,
                 rows = item.proposal!!.rows,
@@ -315,6 +344,10 @@ private fun FeedList(
                 onAccept = { actions.onAccept(item.id, null) },
                 onEdit = { onEdit(item) },
                 onDismiss = { actions.onDismiss(item.id) },
+                modifier = Modifier.animateItem(newCardFade(reduced), null, null),
+                acceptLabel = stringResource(R.string.claude_update),
+                dismissLabel = stringResource(R.string.claude_keep),
+                note = item.staleAt?.let { stringResource(R.string.claude_stale, ltr(it)) },
             )
         }
         state.days.forEach { day ->
@@ -326,7 +359,49 @@ private fun FeedList(
                     modifier = Modifier.padding(top = 8.dp).semantics { heading() },
                 )
             }
-            items(day.items, key = { it.id }) { item -> FeedCard(item, actions, onOpen) }
+            items(day.items, key = { it.id }) { item ->
+                Box(Modifier.animateItem(newCardFade(reduced), null, null)) { FeedCard(item, actions, onOpen) }
+            }
+        }
+    }
+}
+
+/**
+ * 014 FR-V42: a new card fades in on the effects spring (no placement spec: existing cards never slide); nothing
+ * animates under reduce motion.
+ */
+private fun newCardFade(reduced: Boolean): androidx.compose.animation.core.FiniteAnimationSpec<Float>? =
+    if (reduced) null else app.kalil.ui.theme.KalilMotion.Effects.default()
+
+/** 014 FR-V42 (ux §13): „Claude כותב“ with three dots that pulse on the idle loop (none off-screen or reduced). */
+@Composable
+private fun TypingRow() {
+    val loop = app.kalil.ui.components.rememberIdleLoop(TYPING_CYCLE_MILLIS)
+    val writing = stringResource(R.string.claude_writing)
+    Surface(
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.fillMaxWidth().testTag(TYPING_TAG).semantics(mergeDescendants = true) {
+            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+        },
+    ) {
+        Row(
+            Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp).trackOnScreen(loop),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(writing, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(TYPING_DOTS) { i ->
+                    val phase = ((loop.phase - i * DOT_STEP) % 1f + 1f) % 1f
+                    val alpha = DOT_MIN + (1f - DOT_MIN) * (1f - kotlin.math.abs(phase * 2f - 1f))
+                    Surface(
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(8.dp).graphicsLayer { this.alpha = alpha },
+                    ) {}
+                }
+            }
         }
     }
 }
@@ -499,6 +574,13 @@ private fun NumberField(value: String, onChange: (String) -> Unit, label: Int) {
 private const val MAX_REPLY = 500
 private const val FOCUS_LINES = 4
 private const val EMPTY_UNDER_FOCUS = 0.6f
+
+/** 014 T681: the typing row's test tag. */
+const val TYPING_TAG = "claude_typing"
+private const val TYPING_CYCLE_MILLIS = 1_200L
+private const val TYPING_DOTS = 3
+private const val DOT_STEP = 0.2f
+private const val DOT_MIN = 0.3f
 
 /** Test tag of the "Claude's current focus" card (DR-03). */
 const val FOCUS_TAG = "claude_focus"

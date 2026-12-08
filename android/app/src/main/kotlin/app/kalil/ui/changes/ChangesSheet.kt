@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,7 +56,7 @@ fun ChangesSheet(
         day?.let { viewModel.showDay(it) }
     }
     val ui by viewModel.state.collectAsStateWithLifecycle()
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss) {
         ui?.let { ChangesContent(it, viewModel, onOpenRecentlyDeleted, onOpenRow) }
     }
 }
@@ -191,10 +190,13 @@ private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Uni
             buttons()
         }
     } else {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            text(Modifier.weight(1f))
-            buttons()
-        }
+        // O-1 (BUG-173): under the sentence when beside the button it would get < 60 % of the row.
+        app.kalil.ui.components.WordsAndAction(
+            { text(Modifier) },
+            buttons,
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            gap = 0.dp,
+        )
     }
 }
 

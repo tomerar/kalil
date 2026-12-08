@@ -94,7 +94,10 @@ class F39ClaudeSplitRowTest {
         var picked: CaptureMethod? = null
         compose.setContent {
             KalilTheme {
-                app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, onCapture = { m, _ -> picked = m }) // FR-H05
+                app.kalil.ui.FabFrame {
+                    // 014 T664 (D-109): the frame's „+“
+                    app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime, onCapture = { m, _ -> picked = m })
+                }
             }
         }
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }

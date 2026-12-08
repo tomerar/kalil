@@ -48,11 +48,11 @@ class F136HomePolishTest {
             it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == "Explain the rings"
         }
         compose.onNode(legend).performScrollTo().performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Today's three rings"), 10_000)
+        compose.waitUntilAtLeastOneExists(hasText("Today’s rings"), 10_000)
 
         restore.emulateSavedInstanceStateRestore()
 
-        compose.onNodeWithText("Today's three rings").assertExists()
+        compose.onNodeWithText("Today’s rings").assertExists()
     }
 
     @Test

@@ -136,7 +136,7 @@ class T623WatchWorkoutsImportTest {
     }
 
     @Test
-    fun `F66_M2 a typed run of the same day wins - the watch run is skipped`() = runTest {
+    fun `F66_M2 F82_M1 a typed run of the same day wins - the watch run is skipped`() = runTest {
         val hc = watch()
         movement.logWorkout(WorkoutType.RUN, 30, null, null)
         reader.sessions = listOf(run())
@@ -155,7 +155,7 @@ class T623WatchWorkoutsImportTest {
 
     /** A-24 pin (assumed, ops/questions.md): typed wins only before the import; an imported run is never taken back. */
     @Test
-    fun `F66_M3 A-24 a watch run imported, then the same run typed - both rows stay and both count`() = runTest {
+    fun `F66_M3 F82_M2 A-24 a watch run imported, then the same run typed - both rows stay and both count`() = runTest {
         val hc = watch()
         reader.sessions = listOf(run())
         assertThat(hc.importIfEnabled()).isEqualTo(1)

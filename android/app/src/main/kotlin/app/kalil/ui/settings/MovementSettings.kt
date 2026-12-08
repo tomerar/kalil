@@ -64,7 +64,9 @@ import app.kalil.notify.ReminderRepository
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.LabeledSwitch
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.ltr
+import app.kalil.ui.theme.CardShape
 import app.kalil.ui.theme.KalilTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -414,7 +416,7 @@ private fun PlanEditor(
     onPickTime: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = CardShape) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WorkoutType.entries.forEach { t ->
@@ -433,8 +435,12 @@ private fun PlanEditor(
                     )
                 }
             }
+            // T684 (BUG-146): at large text the time takes its own line, so „30 דק׳“ keeps room beside − and +.
+            val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >=
+                app.kalil.ui.components.STACK_FONT_SCALE
+            if (large) TimeButton(R.string.reminder_at, plan.timeMin, onClick = onPickTime)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeButton(R.string.reminder_at, plan.timeMin, onClick = onPickTime)
+                if (!large) TimeButton(R.string.reminder_at, plan.timeMin, onClick = onPickTime)
                 val minutesText = stringResource(R.string.movement_minutes, plan.minDurationMin)
                 Text(
                     minutesText,

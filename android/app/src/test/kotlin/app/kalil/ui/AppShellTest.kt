@@ -28,7 +28,7 @@ class AppShellTest {
 
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @Test
-    fun `F01_U3 fresh install offers restore before anything else, GitHub under More ways`() {
+    fun `F01_U3 F78_B1 fresh install offers restore before anything else, GitHub under More ways`() {
         // FR-012 / D-05: restore choices first, no bottom bar, GitHub restore offered (T051).
         // The start gate reads DataStore off the main thread; wait for the first screen.
         compose.waitUntilAtLeastOneExists(hasText("Restore from backup"), timeoutMillis = 10_000)

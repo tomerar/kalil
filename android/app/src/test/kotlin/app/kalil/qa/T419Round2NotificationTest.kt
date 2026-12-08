@@ -75,7 +75,7 @@ class T419Round2NotificationTest : FlowTest() {
     }
 
     @Test
-    fun `FT2-03 FT3-06 a fasting heads-up opens Today, Later's answer offers Adjust fasting (My day)`() = runTest {
+    fun `FT2-03 FT3-06 F84_R1 a fasting heads-up opens Today, Later offers Adjust fasting (My day)`() = runTest {
         plan(14 * 60, 22 * 60) // fasting until 14:00
         alarms.fire(ReminderKind.WINDOW_OPENS)
         val headsUp = shown(FastingAlarms.CHANNEL).single()

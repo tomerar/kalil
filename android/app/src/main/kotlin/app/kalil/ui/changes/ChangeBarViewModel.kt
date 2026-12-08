@@ -77,6 +77,33 @@ class ChangeBarViewModel
             refreshDay()
         }
 
+        /**
+         * 014 T671 (FR-V40, D-105): the save moments, one per change made from now on — read from the journal, never
+         * written (the moment writes nothing). The groups in the journal when collection starts are the baseline, so
+         * a bar restored after process death or a rotation plays no moment. [SaveMoments.of] keeps only his own
+         * saves in the app (as the bar, A-12): logging adds, a closed day; edits, moves, deletes, undo/redo and
+         * medication get only the count-ups the data plays.
+         */
+        val moments: Flow<app.kalil.core.brand.SaveMomentEffects> = flow {
+            var known: Set<String>? = null
+            journal.groups().collect { groups ->
+                val seen = known
+                known = groups.mapTo(HashSet()) { it.meta.groupId }
+                if (seen == null) return@collect
+                groups.filter { it.meta.groupId !in seen }
+                    .sortedBy { it.meta.at }
+                    .forEach { g ->
+                        app.kalil.core.brand.SaveMoments.of(
+                            g.meta.kind,
+                            g.meta.area,
+                            g.meta.source,
+                            g.summary?.dayAction,
+                        )
+                            ?.let { emit(it) }
+                    }
+            }
+        }
+
         /** A new logical day hides the bar (ux §6.3); called when the app comes back to the foreground. */
         fun refreshDay() {
             viewModelScope.launch { today.value = clock.today() }

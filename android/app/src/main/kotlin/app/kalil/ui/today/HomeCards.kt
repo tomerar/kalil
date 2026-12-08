@@ -4,22 +4,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
-import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -29,11 +28,14 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.core.journal.AreaSummaries
 import app.kalil.core.model.MealSlot
-import app.kalil.ui.components.AreaCard
 import app.kalil.ui.components.AreaPill
+import app.kalil.ui.components.AreaTile
+import app.kalil.ui.components.AreaTileGrid
+import app.kalil.ui.components.TileSparkline
+import app.kalil.ui.components.WaterWave
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
-import app.kalil.ui.theme.HeroShape
+import app.kalil.ui.navigation.SharedKeys
 import app.kalil.ui.theme.KalilTheme
 import java.util.Locale
 import kotlin.math.abs
@@ -54,13 +56,11 @@ internal fun MealDueCard(
     onSnap: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = HeroShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = modifier.fillMaxWidth().testTag(NEXT_STEP_TAG),
-    ) {
+    // 014 T672 (FR-V20, ux §1): the next step is ink (dark: mint), its words 20/700; „צלם“ filled with mint, „כרגיל“
+    // with a 2 dp outline, the rest in the card's words colour. Same buttons, same order, same tap counts.
+    app.kalil.ui.components.NextStepSurface(modifier.testTag(NEXT_STEP_TAG)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(text, style = KalilTheme.type.cardTitle)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -68,8 +68,12 @@ internal fun MealDueCard(
                 if (usual != null) {
                     val kcal = ltr(formatNumber(usual.kcal))
                     val cd = stringResource(R.string.next_usual_cd, usual.name, kcal)
-                    Button(
+                    OutlinedButton(
                         onClick = { onUsual(usual) },
+                        border = app.kalil.ui.components.nextStepOutline(),
+                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
                         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = cd },
                     ) {
                         Text(
@@ -77,11 +81,22 @@ internal fun MealDueCard(
                             maxLines = 2,
                         )
                     }
-                    TextButton(onClick = { onAddFood(slot) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    TextButton(
+                        onClick = { onAddFood(slot) },
+                        colors = app.kalil.ui.components.nextStepTextColors(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Text(stringResource(R.string.next_other))
                     }
                 } else {
-                    Button(onClick = { onAddFood(slot) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    OutlinedButton(
+                        onClick = { onAddFood(slot) },
+                        border = app.kalil.ui.components.nextStepOutline(),
+                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Text(
                             slot?.let { stringResource(R.string.next_log_meal, stringResource(slotName(it))) }
                                 ?: stringResource(R.string.area_quick_add_cd),
@@ -89,7 +104,11 @@ internal fun MealDueCard(
                     }
                 }
                 onSnap?.let { snap ->
-                    TextButton(onClick = snap, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Button(
+                        onClick = snap,
+                        colors = app.kalil.ui.components.nextStepButtonColors(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Icon(Icons.Rounded.PhotoCamera, null, Modifier.padding(end = 8.dp))
                         Text(stringResource(R.string.action_snap))
                     }
@@ -99,77 +118,187 @@ internal fun MealDueCard(
     }
 }
 
-/** What home's area cards do; null = that card's pill is hidden (a past or planned day, ux §2.3, A-15). */
+/**
+ * What home's area tiles do; null = that tile's action is hidden (another day or a planned day, A-21, ux §2.3). The
+ * Food card is the hero's Food part since 014 T666 (A-2): see [HeroFood].
+ */
 class HomeAreaActions(
-    val onOpenFood: () -> Unit = {},
-    val onAddFood: (() -> Unit)? = null,
-    /** D-94 (T612a): on a closed day the Food pill reads „היום סגור ✓ · פתח מחדש“ and reopens it (one tap). */
-    val onReopenFood: (() -> Unit)? = null,
     val onOpenWater: () -> Unit = {},
     val onAddDrink: ((String, Int, String) -> Unit)? = null,
     val onOpenWeight: () -> Unit = {},
     val onWeigh: (() -> Unit)? = null,
     val onOpenMovement: () -> Unit = {},
     val onWorkout: (() -> Unit)? = null,
+    /** 014 T667: the fasting tile opens the fast's place (Settings › My day until T691's `FastingDest`). */
+    val onOpenFasting: () -> Unit = {},
+    /** A-17: „התחל“ / „סיים“ on the fasting tile; null = no action (A-21: another day). */
+    val fast: FastActions? = null,
 )
 
-/** ux §2.2: Food · Water · Weight · Movement, equal weight, fixed order (Medication follows, while it is on). */
+/**
+ * 014 T667 (FR-V20, ux §1): home's area tiles — Water · Movement, then Weight · Fasting (the fasting tile only while a
+ * fasting plan is on; without it Weight spans the row). [columns] = `TodayLayout.columns` (A-20). Each tile keeps one
+ * quick action on today (D-86, A-21) and the 1.9.3 card's TalkBack sentence (the SC-H3 selectors).
+ */
 @Composable
 internal fun HomeAreaCards(
     state: TodayUiState,
     movement: app.kalil.ui.movement.MovementUi,
     actions: HomeAreaActions,
     modifier: Modifier = Modifier,
+    columns: Int = 2,
 ) {
-    val colors = KalilTheme.data
-    Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AreaCard(
-            Icons.Rounded.Restaurant,
-            stringResource(R.string.area_food),
-            foodSummary(state),
-            actions.onOpenFood,
-            actions.onReopenFood?.takeIf { state.dayComplete }?.let {
-                AreaPill(stringResource(R.string.day_locked_pill), it, stringResource(R.string.day_locked_cd))
-            } ?: actions.onAddFood?.let {
-                AreaPill(stringResource(R.string.area_quick_add), it, stringResource(R.string.area_quick_add_cd))
+    val area = KalilTheme.area
+    val tiles = buildList<@Composable (Modifier) -> Unit> {
+        add { m ->
+            val goal = state.waterGoalMl
+            AreaTile(
+                area.water,
+                stringResource(R.string.area_water),
+                stringResource(
+                    R.string.area_water_summary,
+                    ltr(AreaSummaries.liters(state.waterMl)),
+                    ltr(AreaSummaries.liters(goal)),
+                ),
+                actions.onOpenWater,
+                actions.onAddDrink?.let { add -> waterPill(state, add) },
+                m,
+                value = ltr(AreaSummaries.liters(state.waterMl)),
+                caption = stringResource(R.string.water_of, ltr(AreaSummaries.liters(goal))),
+                filledAction = true,
+                sharedKey = SharedKeys.AREA_WATER,
+                backdrop = {
+                    WaterWave(
+                        if (goal > 0) state.waterMl / goal.toFloat() else 0f,
+                        area.water.accent.copy(alpha = WAVE_ALPHA),
+                        Modifier.matchParentSize(),
+                    )
+                },
+            )
+        }
+        add { m -> MovementTile(movement, actions, m) }
+        add { m ->
+            AreaTile(
+                area.weight,
+                stringResource(R.string.area_weight),
+                weightSummary(state),
+                actions.onOpenWeight,
+                actions.onWeigh?.let { AreaPill(stringResource(R.string.area_quick_weigh), it) },
+                m,
+                caption =
+                    state.weightTrendKg?.let { stringResource(R.string.area_weight_trend_only, ltr(formatKg(it))) }
+                        ?: stringResource(R.string.area_weight_none_today),
+                sharedKey = SharedKeys.AREA_WEIGHT,
+                graphic = state.weightWeek.takeIf { w -> w.count { it != null } >= 2 }?.let { week ->
+                    { TileSparkline(week, area.weight.accent) }
+                },
+            )
+        }
+        if (state.fasting != app.kalil.core.habits.FastState.Off) add { m -> FastingTile(state, actions, m) }
+    }
+    AreaTileGrid(columns, tiles, modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun MovementTile(movement: app.kalil.ui.movement.MovementUi, actions: HomeAreaActions, modifier: Modifier) {
+    val walk = movement.walk?.minutes?.takeIf { it > 0 }?.let { stringResource(R.string.area_movement_week, it) }
+        ?: stringResource(R.string.area_movement_none)
+    val steps = movement.stepsWeek.lastOrNull()?.takeIf { movement.stepsOn }
+    val of = stringResource(R.string.tile_water_of, ltr(formatNumber(movement.stepGoal)))
+    AreaTile(
+        KalilTheme.area.movement,
+        stringResource(R.string.area_movement),
+        steps?.let { "${stringResource(R.string.tile_steps)} ${ltr(formatNumber(it))} $of · $walk" } ?: walk,
+        actions.onOpenMovement,
+        actions.onWorkout?.let { AreaPill(stringResource(R.string.area_quick_workout), it) },
+        modifier,
+        value = steps?.let { ltr(formatNumber(it)) },
+        caption = if (steps != null) of else walk,
+        sharedKey = SharedKeys.AREA_MOVEMENT,
+    )
+}
+
+/**
+ * A-17: the fast now — „עד 20:00“ (when this part ends) and its words; „התחל“ while eating, „סיים“ while fasting
+ * (with the 1.9.3 confirmation). A cut-off kitchen has no fast to start or end (FastControls, intermittent only),
+ * so its tile has no action (questions v1.9.4). Another day (A-21): that day's fast from the history, no action.
+ */
+@Composable
+private fun FastingTile(state: TodayUiState, actions: HomeAreaActions, modifier: Modifier) {
+    val fast = state.fasting
+    // BUG-166: count from the minute the fast was read at (Today's own ticker), not the header's — two tickers a
+    // minute apart drew „עד 19:59“ then „עד 20:00“.
+    val now = state.fastAtMinute ?: app.kalil.ui.components.LocalBubbleClock.current.minuteOfDay
+
+    @Composable fun until(inMin: Int) = ltr(app.kalil.ui.components.hhmm(now + inMin))
+    val today = state.dayOffset == 0
+    val (value, caption) = if (today) {
+        when (fast) {
+            is app.kalil.core.habits.FastState.Eating ->
+                stringResource(R.string.tile_fast_until, until(fast.closesInMin)) to
+                    stringResource(R.string.tile_fast_open)
+            is app.kalil.core.habits.FastState.Fasting ->
+                stringResource(R.string.tile_fast_until, until(fast.opensInMin)) to
+                    stringResource(R.string.fast_fasting, fastDuration(fast.fastedMin))
+            is app.kalil.core.habits.FastState.Open ->
+                stringResource(R.string.tile_fast_until, until(fast.closesInMin)) to
+                    stringResource(R.string.fast_kitchen_open)
+            is app.kalil.core.habits.FastState.KitchenClosed ->
+                stringResource(R.string.tile_fast_until, until(fast.opensInMin)) to
+                    stringResource(R.string.fast_kitchen_closed)
+            app.kalil.core.habits.FastState.Off -> null to ""
+        }
+    } else {
+        val row = state.fastHistory.firstOrNull { it.day.toString() == state.day }
+        row?.let { ltr(app.kalil.ui.components.hoursMinutes(it.item.actualMin)) } to
+            (row?.let { stringResource(fastResult(it.item.outcome)) } ?: "—")
+    }
+    var confirmEnd by rememberSaveable { mutableStateOf(false) }
+    val pill = actions.fast?.takeIf { today }?.let { a ->
+        when (app.kalil.core.habits.FastControls.button(fast)) {
+            app.kalil.core.habits.FastControls.Button.START -> AreaPill(
+                stringResource(R.string.tile_fast_start),
+                a.onStart,
+            )
+            app.kalil.core.habits.FastControls.Button.END ->
+                AreaPill(stringResource(R.string.tile_fast_end), { confirmEnd = true })
+            null -> null
+        }
+    }
+    AreaTile(
+        KalilTheme.area.fasting,
+        stringResource(R.string.more_fasting),
+        listOfNotNull(value, caption).joinToString(" · "),
+        actions.onOpenFasting,
+        pill,
+        modifier,
+        value = value,
+        caption = caption,
+        sharedKey = SharedKeys.AREA_FASTING,
+    )
+    if (confirmEnd) {
+        BreakFastDialog(
+            onConfirm = {
+                confirmEnd = false
+                actions.fast?.onEnd?.invoke()
             },
-            tint = colors.calories,
-        )
-        AreaCard(
-            Icons.Rounded.WaterDrop,
-            stringResource(R.string.area_water),
-            stringResource(
-                R.string.area_water_summary,
-                ltr(AreaSummaries.liters(state.waterMl)),
-                ltr(AreaSummaries.liters(state.waterGoalMl)),
-            ),
-            actions.onOpenWater,
-            actions.onAddDrink?.let { add -> waterPill(state, add) },
-            tint = colors.water,
-        )
-        AreaCard(
-            Icons.Rounded.MonitorWeight,
-            stringResource(R.string.area_weight),
-            weightSummary(state),
-            actions.onOpenWeight,
-            actions.onWeigh?.let { AreaPill(stringResource(R.string.area_quick_weigh), it) },
-            tint = colors.weightTrend,
-        )
-        AreaCard(
-            Icons.AutoMirrored.Rounded.DirectionsRun,
-            stringResource(R.string.area_movement),
-            movement.walk?.minutes?.takeIf { it > 0 }?.let { stringResource(R.string.area_movement_week, it) }
-                ?: stringResource(R.string.area_movement_none),
-            actions.onOpenMovement,
-            actions.onWorkout?.let { AreaPill(stringResource(R.string.area_quick_workout), it) },
-            tint = colors.movement,
+            onDismiss = { confirmEnd = false },
         )
     }
 }
 
+private fun fastResult(outcome: app.kalil.core.habits.FastResult): Int = when (outcome) {
+    app.kalil.core.habits.FastResult.RUNNING -> R.string.fast_result_running
+    app.kalil.core.habits.FastResult.COMPLETED -> R.string.fast_result_completed
+    app.kalil.core.habits.FastResult.BROKEN -> R.string.fast_result_broken
+    app.kalil.core.habits.FastResult.ENDED -> R.string.fast_result_ended
+}
+
+private const val WAVE_ALPHA = 0.22f
+
 /** „ארוחת בוקר 410 · נשנוש 150 · ארוחת צהריים —“: logged meals, "—" for a meal whose time has passed. */
 @Composable
-private fun foodSummary(state: TodayUiState): String {
+internal fun foodSummary(state: TodayUiState): String {
     // T601's :core line: logged meals with their kcal, „—“ for a meal whose time has passed.
     val logged = state.meals.filter { it.state == app.kalil.core.today.SlotState.LOGGED }
         .associate { it.slot to it.kcal }

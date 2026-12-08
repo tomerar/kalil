@@ -19,7 +19,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * P5-09 (BUG-086): scrolled to the end of Food's day, its last control („Close the day“) sits fully above the FAB —
- * at 100 % and 200 % text — so the FAB never covers it.
+ * at 100 % and 200 % text — so the FAB never covers it. 014 T664: the FAB lives in the frame (`KalilScaffold`, D-109)
+ * and the list ends at the measured bottom stack (FR-V10) — the same assertion, through the real frame.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -27,7 +28,8 @@ class P509FoodFabClearanceTest {
     @get:Rule val compose = createComposeRule()
 
     private fun lastControlClearsTheFab() {
-        compose.setContent { KalilTheme { FoodDayScreen(TodaySamples.lunchtime) } }
+        // 014 T664 (FR-V10, D-109): the FAB is the frame's; the list's padding is the measured bottom stack.
+        compose.setContent { KalilTheme { app.kalil.ui.InFrame { FoodDayScreen(TodaySamples.lunchtime) } } }
         val list = compose.onNode(hasScrollToIndexAction())
         val rows = list.fetchSemanticsNode().config[SemanticsProperties.CollectionInfo].rowCount
         list.performScrollToIndex(rows - 1)

@@ -59,8 +59,8 @@ class ChangeBarViewModelTest {
     private val made = mutableListOf<androidx.lifecycle.ViewModel>()
 
     @After fun close() {
+        app.kalil.ui.today.stopViewModels(made) // BUG-156: before Main is reset
         Dispatchers.resetMain()
-        app.kalil.ui.today.stopViewModels(made)
         t.close()
     }
 

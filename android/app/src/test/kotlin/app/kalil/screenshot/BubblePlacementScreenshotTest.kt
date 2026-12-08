@@ -10,7 +10,6 @@ import app.kalil.ui.onboarding.DaySetupScreen
 import app.kalil.ui.onboarding.DaySetupUiState
 import app.kalil.ui.progress.ProgressSamples
 import app.kalil.ui.progress.ProgressScreen
-import app.kalil.ui.progress.ProgressTab
 import app.kalil.ui.settings.SettingsPlace
 import app.kalil.ui.settings.SettingsTopBar
 import app.kalil.ui.settings.placeBubble
@@ -71,7 +70,7 @@ class BubblePlacementScreenshotTest {
 
     @Test
     fun `A-3 E3 Progress insights in the first week - PROGRESS`() = captureMatrix("progress_insights_empty", normal) {
-        ProgressScreen(ProgressSamples.sample, {}, {}, initialTab = ProgressTab.INSIGHTS)
+        ProgressScreen(ProgressSamples.sample, {}, {}, initialTopic = app.kalil.core.chart.ChartTopic.CALORIES)
     }
 
     @Test

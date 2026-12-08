@@ -71,8 +71,16 @@ class T612NavigationTest {
         KalilTheme { KalilApp(startInOnboarding = false, navController = nav, openFeedRequest = openFeed) }
     }
 
+    /**
+     * On [route] and in front: F1-26 drops a tap while the screen's enter transition still runs (not RESUMED), so the
+     * next tap waits for it — under a full run's load the tab switch ends later (failed 2026-12-07 on F65_I1).
+     */
     private fun on(route: kotlin.reflect.KClass<*>) = runCatching {
-        compose.waitUntil(10_000) { nav.currentBackStackEntry?.destination?.hasRoute(route) == true }
+        compose.waitUntil(10_000) {
+            val entry = nav.currentBackStackEntry
+            entry?.destination?.hasRoute(route) == true &&
+                entry.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        }
     }.getOrElse {
         error(
             "not on $route: " + nav.currentBackStack.value.map { e -> e.destination.route } +
@@ -219,11 +227,12 @@ class T612NavigationTest {
     }
 
     /**
-     * D01 (owner decision, ux §2): home has no FAB — the main button lives on Food. D02 (round 4): Food's „+ הוסף“ on a
-     * meal opens Add food for that meal directly, with no capture sheet in between.
+     * D01 — changed on purpose by 014 T664 (D-109, amends 011 FR-H05 and design-system §P C5): the „+“ is part of the
+     * frame on all four tabs, Today included — exactly one „Log something“ on each, and on home it opens the „+“
+     * sheet. D02 (round 4): Food's „+ הוסף“ on a meal opens Add food for that meal directly, no capture sheet between.
      */
     @Test
-    fun `D01 D02 home has no Log something button, Food has one - Food's Add to Lunch opens Add food for lunch`() {
+    fun `D01 D02 F84_G3 the frame FAB on all four tabs opens the plus sheet - Food's Add to Lunch opens Add`() {
         runBlocking {
             // his day's meals, as onboarding saves them
             val now = System.currentTimeMillis()
@@ -246,11 +255,23 @@ class T612NavigationTest {
         on(TodayRoute::class)
         compose.waitUntilAtLeastOneExists(hasText("Food") and isSelectable(), 10_000)
         compose.waitForIdle()
-        assertThat(compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes()).isEmpty()
+        val fab = hasContentDescription("Log something")
+        compose.waitUntilAtLeastOneExists(fab, 10_000)
+        assertThat(compose.onAllNodes(fab).fetchSemanticsNodes()).hasSize(1)
+        compose.onNode(fab).performClick() // home: the „+“ sheet (D-109)
+        compose.waitUntilAtLeastOneExists(hasText(CAPTURE_SHEET), 10_000)
+        androidx.test.espresso.Espresso.pressBack() // the sheet's own window has the focus: Back closes it
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText(CAPTURE_SHEET)).fetchSemanticsNodes().isEmpty() }
+        listOf("Progress" to ProgressRoute::class, "More" to MoreRoute::class).forEach { (label, route) ->
+            tab(label)
+            on(route)
+            compose.waitUntilAtLeastOneExists(fab, 10_000)
+            assertThat(compose.onAllNodes(fab).fetchSemanticsNodes()).hasSize(1)
+        }
         tab("Food")
         on(app.kalil.ui.navigation.FoodRoute::class)
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Log something"), 10_000)
-        assertThat(compose.onAllNodes(hasContentDescription("Log something")).fetchSemanticsNodes()).hasSize(1)
+        compose.waitUntilAtLeastOneExists(fab, 10_000)
+        assertThat(compose.onAllNodes(fab).fetchSemanticsNodes()).hasSize(1)
         val add = hasContentDescription("Add to Lunch")
         compose.eventually {
             // the meals are in a lazy list: Lunch may be below the fold
@@ -264,7 +285,7 @@ class T612NavigationTest {
     }
 
     @Test
-    fun `F65_B1 ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
+    fun `F65_B1 F84_R1 ux 10 OPEN_FEED opens More, then Claude - Back returns to More`() {
         app(openFeed = 1)
         on(ClaudeRoute::class)
         assertThat(nav.previousBackStackEntry?.destination?.hasRoute(MoreRoute::class)).isTrue()

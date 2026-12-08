@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -163,7 +164,10 @@ class T504AddFoodBankTest {
         assertThat(vm.state.value.results.map { it.name }).containsExactly("Feta cheese")
         assertThat(vm.state.value.bank.map { it.food.id }).doesNotContain("feta")
         val more = vm.state.value.moreBank
-        compose.onNodeWithText("More basics ($more)").performScrollTo().performClick()
+        // 014 FR-V31: the way tiles sit above the results now, so the row may not be composed yet — scroll the list.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+            .performScrollToNode(hasText("More basics ($more)"))
+        compose.onNodeWithText("More basics ($more)").performClick()
         until { assertThat(vm.state.value.bank.size).isEqualTo(8 + more) }
     }
 

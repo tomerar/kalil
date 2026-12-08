@@ -112,8 +112,8 @@ class T414DrinksTodayTest {
         return compose.onNode(matcher).performScrollTo()
     }
 
-    /** The Water area is open: its drinks card shows its title. */
-    private fun openSheet(title: String = "Drinks") {
+    /** The Water area is open: „ערוך כוסות“ shows (014 FR-V23: the header names the area, no card title). */
+    private fun openSheet(title: String = "Edit cups") {
         until { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isNotEmpty() }
         until { !rig.vm.state.value.loading } // tap once the day is in: the area's list is final
         compose.waitForIdle()
@@ -173,7 +173,8 @@ class T414DrinksTodayTest {
         compose.setContent { Drinks() }
         openSheet()
         with(rig) {
-            compose.onNode(hasText("Other…") and hasClickAction()).performScrollTo().tap()
+            // 014 FR-V23 (ux §6): the area's „עוד“ opens the amount and drink sheet (1.9.3: Other…).
+            compose.onNode(hasText("More") and hasClickAction()).performScrollTo().tap()
             val amount = hasSetTextAction() and hasText("Amount (ml)")
             until { compose.onAllNodes(amount).fetchSemanticsNodes().isNotEmpty() } // the editor opens a frame later
             compose.onNode(amount).type("200")

@@ -6,8 +6,6 @@ import app.kalil.ui.about.AboutScreen
 import app.kalil.ui.about.CalcExplain
 import app.kalil.ui.about.CalcSection
 import app.kalil.ui.progress.ProgressSamples
-import app.kalil.ui.progress.ProgressScreen
-import app.kalil.ui.progress.ProgressTab
 import app.kalil.ui.settings.DataCredits
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
@@ -51,6 +49,15 @@ class AboutScreenshotTest {
 
     @Test
     fun `FR-I02 Progress targets - the link`() = captureMatrix("progress_target_calc_link", normal) {
-        ProgressScreen(ProgressSamples.sample, {}, {}, initialTab = ProgressTab.TARGET, onHowCalculated = {})
+        // 014 T675 (D-110): the targets and their link are the Calories full view's „איך נקבע היעד“.
+        app.kalil.ui.progress.ChartFullScreen(
+            app.kalil.core.chart.ChartTopic.CALORIES,
+            app.kalil.core.chart.ChartRange.MONTH,
+            app.kalil.ui.navigation.ChartFullDest.TARGET,
+            ProgressSamples.calories,
+            ProgressSamples.sample,
+            emptyList(),
+            app.kalil.ui.progress.ChartFullActions(onHowCalculated = {}),
+        )
     }
 }

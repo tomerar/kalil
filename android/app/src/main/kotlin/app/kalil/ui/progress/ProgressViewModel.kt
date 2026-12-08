@@ -39,7 +39,7 @@ data class TargetRow(
 @Immutable
 data class ProgressUiState(
     val loading: Boolean = true,
-    /** x = day index from [firstDay]; logged weights only (outliers excluded). */
+    /** x = day index from [firstDay]; every logged weight (O-2: an unconfirmed outlier too, at its logged value). */
     val weighIns: List<Pair<Int, Double>> = emptyList(),
     /** Trend per day from [firstDay]. */
     val trend: List<Double> = emptyList(),
@@ -55,6 +55,12 @@ data class ProgressUiState(
     /** Maintenance: the trend has been > 1.5 kg above goal for a week (shown, not only notified). */
     val regainAlert: Boolean = false,
     val mode: Mode = Mode.LOSS,
+    /** 014 T676 (FR-V23, A-27): „הדרך ליעד“ — the share done (0–1) in LOSS, from `:core` `GoalProgress`; else null. */
+    val goalShare: Double? = null,
+    /** The road's start: the first confirmed weigh-in on record (no start weight is stored). */
+    val startKg: Double? = null,
+    /** 014 T668: the logical today (the clock) — the charts end on it; null = the trend's last day. */
+    val today: LocalDate? = null,
 )
 
 /** Progress (T071, US5 #2–#5): weigh-ins + trend, 7/30-day change, weekly targets with reasons. */
@@ -104,8 +110,14 @@ class ProgressViewModel
         }
 
         val state: StateFlow<ProgressUiState> =
-            combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll()) { w, p, h ->
-                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h)
+            // BUG-167: the day ticks too — Progress open across the day start draws the new day.
+            combine(weights.observeAll(), profiles.observe(), targetHistory.observeAll(), clock.todays()) {
+                w,
+                p,
+                h,
+                d,
+                ->
+                build(w, p?.goalWeightKg, p?.mode ?: Mode.LOSS, h).copy(today = LocalDate.parse(d))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ProgressUiState())
 
         fun logWeight(kg: Double) = viewModelScope.launch { runCatching { weights.logToday(kg) } }
@@ -139,8 +151,12 @@ class ProgressViewModel
                 }
                 return ProgressUiState(
                     loading = false,
-                    weighIns = trend.filter { !it.interpolated && !it.outlier }
-                        .map { (it.day.toEpochDay() - first!!.toEpochDay()).toInt() to it.weightKg },
+                    // O-2 (BUG-174): every stored weigh-in is a dot on the chart — one far off the trend and not yet
+                    // confirmed too (at the value he logged); the trend still leaves it out until he confirms it.
+                    weighIns = trend.filter { !it.interpolated || it.outlier }.mapNotNull { t ->
+                        val kg = if (t.outlier) points.lastOrNull { it.day == t.day }?.kg else t.weightKg
+                        kg?.let { (t.day.toEpochDay() - first!!.toEpochDay()).toInt() to it }
+                    },
                     trend = trend.map { it.trendKg },
                     firstDay = first,
                     latestTrendKg = trend.lastOrNull()?.trendKg,
@@ -154,6 +170,8 @@ class ProgressViewModel
                     regainAlert =
                         mode == Mode.MAINTENANCE && targets.firstOrNull()?.values?.containsKey("regain") == true,
                     mode = mode,
+                    goalShare = app.kalil.core.target.GoalProgress.of(trend, goalKg, mode),
+                    startKg = trend.firstOrNull { !it.interpolated && !it.outlier }?.weightKg,
                 )
             }
         }

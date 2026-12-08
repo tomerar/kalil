@@ -3,7 +3,6 @@ package app.kalil.ui.components
 import android.icu.text.NumberFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.withStyle
 import androidx.core.text.BidiFormatter
@@ -37,19 +36,19 @@ fun formatCompact(value: Int): String {
 }
 
 /**
- * DR-30: a number that rolls to its new value on the value spring (never overshoots, so it never shows a
- * wrong number); the first frame shows [target] at once. Reduce motion → it just updates (no roll).
+ * „07:05“: a minute of the day (wrapping past midnight), 24 h with Latin digits — every clock time Kalil shows (014
+ * review PT-05: one helper for Food, Settings, the fasting tile and the Fasting area).
  */
-@Composable
-fun animatedCount(target: Int, label: String = "count"): Int {
-    val reduced = app.kalil.ui.theme.rememberReduceMotion()
-    val value by androidx.compose.animation.core.animateIntAsState(
-        target,
-        app.kalil.ui.theme.KalilMotion.ringFill(reduced),
-        label = label,
-    )
-    return value
+internal fun hhmm(minuteOfDay: Int): String {
+    val m = Math.floorMod(minuteOfDay, DAY_MINUTES)
+    return "%02d:%02d".format(java.util.Locale.ROOT, m / HOUR_MINUTES, m % HOUR_MINUTES)
 }
+
+private const val DAY_MINUTES = 24 * 60
+private const val HOUR_MINUTES = 60
+
+/** „4.11“ — day.month, the app's short date (copy.md §Rules; review PT-10: the one "d.M"). */
+fun shortDate(day: java.time.LocalDate): String = "${day.dayOfMonth}.${day.monthValue}"
 
 /**
  * F1-35c (H3-10): a number as typed in a food field, ready for `toDoubleOrNull`. "," is a decimal separator ("12,5")

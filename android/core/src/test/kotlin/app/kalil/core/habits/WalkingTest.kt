@@ -94,4 +94,23 @@ class WalkingTest {
         assertThat(WalkGoal.clampTarget(155)).isEqualTo(160)
         assertThat(WalkGoal.clampTarget(150)).isEqualTo(150)
     }
+
+    // ---- 014 T690: the walk suggestion (plan §3.5, A-26) ------------------------------------------------------------
+
+    @Test
+    fun `T690 walk minutes for the steps left - ceil of remaining over 100, capped at 90`() {
+        assertThat(WalkMinutes.forRemaining(1)).isEqualTo(1)
+        assertThat(WalkMinutes.forRemaining(100)).isEqualTo(1)
+        assertThat(WalkMinutes.forRemaining(101)).isEqualTo(2)
+        assertThat(WalkMinutes.forRemaining(2_350)).isEqualTo(24)
+        assertThat(WalkMinutes.forRemaining(9_000)).isEqualTo(90)
+        assertThat(WalkMinutes.forRemaining(20_000)).isEqualTo(90)
+        assertThat(WalkMinutes.MAX_SUGGESTION_MIN).isEqualTo(90)
+    }
+
+    @Test
+    fun `T690 at or past the goal - no suggestion`() {
+        assertThat(WalkMinutes.forRemaining(0)).isNull()
+        assertThat(WalkMinutes.forRemaining(-500)).isNull()
+    }
 }

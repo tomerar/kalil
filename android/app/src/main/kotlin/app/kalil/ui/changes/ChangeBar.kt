@@ -55,6 +55,8 @@ fun ChangeBarHost(
     viewModel: ChangeBarViewModel,
     onOpenChanges: (() -> Unit)? = null,
     onOpenRow: ((app.kalil.core.journal.RowKey) -> Unit)? = null,
+    /** 014 FR-V10: on a tab the bar floats above the pill (all corners round); elsewhere it is docked. */
+    floating: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -80,6 +82,7 @@ fun ChangeBarHost(
                 onDismiss = viewModel::dismiss,
                 onOpenChanges = onOpenChanges,
                 onOpenRow = onOpenRow,
+                floating = floating,
             )
         }
     }
@@ -92,6 +95,7 @@ fun ChangeBar(
     onDismiss: () -> Unit,
     onOpenChanges: (() -> Unit)? = null,
     onOpenRow: ((app.kalil.core.journal.RowKey) -> Unit)? = null,
+    floating: Boolean = false,
 ) {
     val res = LocalContext.current.resources
     val blocked = ui.changedSince
@@ -103,10 +107,15 @@ fun ChangeBar(
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.large.copy(
-            bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp),
-            bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp),
-        ),
+        shape = if (floating) {
+            MaterialTheme.shapes.large
+        } else {
+            MaterialTheme.shapes.large.copy(
+                bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp),
+                bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp),
+            )
+        },
+        shadowElevation = if (floating) 3.dp else 0.dp,
         border = BorderStroke(HAIRLINE, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(TAG)
             .semantics { paneTitle = sentence },

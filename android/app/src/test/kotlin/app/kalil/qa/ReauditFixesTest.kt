@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.data.settings.PortableSettings
@@ -154,6 +155,8 @@ class ReauditFixesTest {
             .performScrollToNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG))
         compose.onNode(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG)).performClick()
         compose.onNodeWithText("paste your GitHub key for Claude again", substring = true).assertExists()
+        // Still on Today: its header (014 T665: the shorter header scrolls out — back to the top).
+        compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(0)
         compose.onNodeWithContentDescription("Previous day").assertExists()
     }
 

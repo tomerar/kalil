@@ -12,7 +12,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +59,7 @@ fun LifeModeSheet(
 ) {
     val sheet = androidx.compose.material3.rememberModalBottomSheetState()
     app.kalil.ui.haptics.SheetSettleHaptics(sheet) // DR-29
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         LifeModeContent(current, onChoose)
     }
 }

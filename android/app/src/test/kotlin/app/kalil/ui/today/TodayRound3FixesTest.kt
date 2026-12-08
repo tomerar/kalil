@@ -83,7 +83,8 @@ class TodayRound3FixesTest {
         val state by vm.state.collectAsStateWithLifecycle()
         val selection by vm.selection.collectAsStateWithLifecycle()
         KalilTheme {
-            Box {
+            app.kalil.ui.FabFrame {
+                // 014 T664 (D-109): the frame's „+“
                 app.kalil.ui.food.FoodDayScreen(
                     state,
                     onToday = { vm.toToday() },
@@ -171,7 +172,7 @@ class TodayRound3FixesTest {
     @Test
     fun `FT3-03 on an earlier day the Water area's +250 logs onto that day, with Undo`() {
         yesterday(Where.WATER) // 011 T611: home's pills are hidden on an earlier day; the area logs onto it
-        compose.scrollTo("Drinks")
+        compose.scrollTo("Edit cups") // 014 FR-V23: the header names the area
         val again = compose.onNode(hasContentDescription("Log again: Water", substring = true) and hasClickAction())
         with(rig) { again.tap() }
         until { drinks("2026-11-06").map { it.ml } == listOf(250) }
@@ -186,7 +187,7 @@ class TodayRound3FixesTest {
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
     fun `FT3-03 Hebrew at 200 percent - רשום שוב logs onto the earlier day`() {
         yesterday(Where.WATER)
-        compose.scrollTo(res().getString(R.string.drinks_title))
+        compose.scrollTo(res().getString(R.string.drinks_edit_cups))
         compose.onNode(hasContentDescription("רשום שוב", substring = true) and hasClickAction()).performClick()
         until { drinks("2026-11-06").size == 1 }
         assertThat(drinks("2026-11-07")).isEmpty()
@@ -195,7 +196,7 @@ class TodayRound3FixesTest {
     @Test
     fun `FT3-03 a day ahead's Water area still logs to today`() {
         tomorrow(Where.WATER)
-        compose.scrollTo("Drinks")
+        compose.scrollTo("Edit cups") // 014 FR-V23: the header names the area
         compose.onNode(hasContentDescription("Log again: Water", substring = true) and hasClickAction()).performClick()
         until { drinks("2026-11-07").size == 1 }
         assertThat(drinks("2026-11-08")).isEmpty()
@@ -227,7 +228,7 @@ class TodayRound3FixesTest {
 
     @Test
     fun `FT3-05 a day ahead has no FAB - Back to today is never covered`() {
-        compose.setContent { FoodWired() } // 011 FR-H05: the FAB lives in Food
+        compose.setContent { FoodWired() } // 014 T664: Food's day rules for the frame's „+“ (D-109)
         compose.onNodeWithContentDescription("Log something").assertExists()
         compose.runOnIdle { rig.vm.nextDay() }
         until { rig.vm.state.value.dayOffset == -1 }

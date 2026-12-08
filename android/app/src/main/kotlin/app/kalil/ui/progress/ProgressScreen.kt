@@ -1,68 +1,76 @@
 package app.kalil.ui.progress
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.chart.ChartPoint
+import app.kalil.core.chart.ChartRange
+import app.kalil.core.chart.ChartTopic
+import app.kalil.core.chart.DayInput
 import app.kalil.core.target.Mode
 import app.kalil.ui.components.EmptyState
+import app.kalil.ui.components.KalilChart
 import app.kalil.ui.components.KalilPreviews
+import app.kalil.ui.components.STACK_FONT_SCALE
 import app.kalil.ui.components.WeightDialog
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.ltr
+import app.kalil.ui.components.shortDate
+import app.kalil.ui.components.topicLabelRes
+import app.kalil.ui.navigation.ChartFullDest
 import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.KalilMotion
 import app.kalil.ui.theme.KalilTheme
-import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.Zoom
-import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
-import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.Fill
-import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
+import app.kalil.ui.theme.rememberReduceMotion
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -70,36 +78,39 @@ import java.time.format.FormatStyle
 @Composable
 fun ProgressRoute(
     onOpenStory: (String) -> Unit = {},
-    /** 011 A-26 (P11): „שקילות“ opens the Weight area; null = the 1.8 sheet (previews, tests). */
+    /** 011 A-26 (P11): „כל השקילות“ opens the Weight area; null = the 1.8 sheet (previews, tests). */
     onOpenWeighIns: (() -> Unit)? = null,
-    /** 013 FR-I02: the targets' „איך זה מחושב?“ → „איך קליל מחשב“; null = not shown. */
-    onHowCalculated: (() -> Unit)? = null,
+    /** 014 T670: ⤢ and „איך נקבע היעד“ open a chart's full view; null = not shown (previews, tests). */
+    onOpenChart: ((ChartFullDest) -> Unit)? = null,
+    /** 014 T675 (D-110, A-7): „עוד“ › „אימונים“ opens Movement, where the workouts live. */
+    onOpenWorkouts: (() -> Unit)? = null,
     storyViewModel: app.kalil.ui.story.StoryViewModel = hiltViewModel(),
     viewModel: ProgressViewModel = hiltViewModel(),
-    movementViewModel: app.kalil.ui.movement.MovementViewModel = hiltViewModel(),
+    /** 014 T675: the bar topics' days — the same reading as the full view, so the chart is the table (SC-G2). */
+    topics: ChartFullViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val movement by movementViewModel.state.collectAsStateWithLifecycle()
     val weekly by viewModel.weeklyReview.collectAsStateWithLifecycle()
     val patterns by viewModel.patterns.collectAsStateWithLifecycle()
+    val topicData by topics.state.collectAsStateWithLifecycle()
     var weighing by remember { mutableStateOf(false) }
     var weighIns by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPatterns() }
+    LaunchedEffect(Unit) { viewModel.loadPatterns() }
     ProgressScreen(
         state,
         onLogWeight = { weighing = true },
         onMaintenance = viewModel::switchToMaintenance,
         patterns = patterns,
-        movement = movement,
-        onDeleteWorkout = movementViewModel::deleteWorkout,
-        onEditWorkout = movementViewModel::editWorkout,
         weekly = weekly,
         latestStory = storyViewModel.all.collectAsStateWithLifecycle().value?.firstOrNull()?.row?.id,
         onOpenStory = onOpenStory,
         onWeighIns = { onOpenWeighIns?.invoke() ?: run { weighIns = true } },
         fastHistory = viewModel.fastHistory.collectAsStateWithLifecycle().value,
         consistency = viewModel.consistency.collectAsStateWithLifecycle().value,
-        onHowCalculated = onHowCalculated,
+        onOpenChart = onOpenChart,
+        topicData = topicData,
+        onTopic = topics::show,
+        onOpenWorkouts = onOpenWorkouts,
     )
     if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
@@ -110,174 +121,284 @@ fun ProgressRoute(
     }
 }
 
-/** Progress (ux-flows Progress tab, US5): chart first, then numbers, then weekly targets with reasons. */
+/**
+ * 014 T675 (FR-V22, D-107, D-110, A-7): Progress — the header with the dates in view, the topic selector
+ * (Calories · Weight · Steps · Protein, opening on Weight), one `KalilChart` for the topic, then every 1.9.3 Progress
+ * card in its D-110 place, and an „עוד“ section at the end of every topic.
+ */
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 fun ProgressScreen(
     state: ProgressUiState,
     onLogWeight: () -> Unit,
     onMaintenance: () -> Unit,
     patterns: app.kalil.habits.PatternsUi? = null,
-    movement: app.kalil.ui.movement.MovementUi? = null,
-    onDeleteWorkout: (String) -> Unit = {},
-    /** 012 A-6: the workout editor's save. */
-    onEditWorkout: app.kalil.ui.movement.WorkoutEdit = { _, _, _, _, _ -> },
     weekly: WeeklyReviewUi? = null,
     /** 002 FR-D10: the newest stored Weekly Story, viewable any time. */
     latestStory: String? = null,
     onOpenStory: (String) -> Unit = {},
     /** A-05: fix or remove a past weigh-in. */
     onWeighIns: () -> Unit = {},
-    /** DR-35 / ux-flows §5: segmented tabs; weight first. */
-    initialTab: ProgressTab = ProgressTab.WEIGHT,
+    /** A-7 (DR-35): Progress opens on Weight; the topic is then kept in memory only (never stored). */
+    initialTopic: ChartTopic = ChartTopic.WEIGHT,
     /** T463: the fast history behind "Past fasts" (newest first). */
     fastHistory: List<app.kalil.ui.today.FastHistoryRow> = emptyList(),
-    /** 008 FR-E62: the 8 weekly bars of „ימים עם רישום“ (Insights' first card); empty = no card. */
+    /** 008 FR-E62: the 8 weekly bars of „ימים עם רישום“; empty = no card. */
     consistency: List<app.kalil.core.day.WeekBar> = emptyList(),
-    /** 013 FR-I02: under the target changes and their reasons; null = not shown (previews, tests). */
-    onHowCalculated: (() -> Unit)? = null,
+    /** 014 T670: a chart's full view (⤢, A-36's „איך נקבע היעד“); null = not shown. */
+    onOpenChart: ((ChartFullDest) -> Unit)? = null,
+    /** The bar topic's days ([ChartFullViewModel]); weight reads [state]. */
+    topicData: ChartFullData = ChartFullData(),
+    /** The topic on screen changed: load its days. */
+    onTopic: (ChartTopic) -> Unit = {},
+    /** A-7: „אימונים“ → Movement; null = no row (previews). */
+    onOpenWorkouts: (() -> Unit)? = null,
 ) {
-    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTab) }
-    var pastFasts by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var topic by rememberSaveable { mutableStateOf(initialTopic) }
+    var ranges by rememberSaveable { mutableStateOf("") }
+    val range = rangeOf(ranges, topic)
+    LaunchedEffect(topic) { onTopic(topic) }
+    var pastFasts by rememberSaveable { mutableStateOf(false) }
     if (pastFasts) app.kalil.ui.today.FastHistorySheet(fastHistory, onDismiss = { pastFasts = false })
+    val data = topicData.takeIf { topic != ChartTopic.WEIGHT && (it.topic == null || it.topic == topic) }
+    val points = remember(topic, range, data, state) {
+        fullPoints(topic, range, data ?: ChartFullData(), state)
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Text(
-                    stringResource(R.string.nav_progress),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
+        // 014 FR-V12 (D-104): one bubble per screen — Weight's empty state has its own PROGRESS bubble.
+        val emptyBubble = topic == ChartTopic.WEIGHT && !state.loading && state.trend.isEmpty()
+        val bubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.PROGRESS)
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.testTag(PROGRESS_LIST_TAG),
+        ) {
+            item(key = "header") {
+                app.kalil.ui.components.ScreenHeader(
+                    title = stringResource(R.string.nav_progress),
+                    bubble = bubble.takeIf { !emptyBubble },
+                    contentPadding = PaddingValues(0.dp),
+                    subtitle = rangeDates(points)?.let { dates -> { Text(dates) } },
                 )
             }
-            item { ProgressTabs(tab) { tab = it } }
-            when (tab) {
-                ProgressTab.WEIGHT -> weightTab(state, onLogWeight, onMaintenance, onWeighIns) { pastFasts = true }
-                ProgressTab.TARGET -> targetTab(state, onHowCalculated)
-                ProgressTab.WORKOUTS -> workoutsTab(movement, onDeleteWorkout, onEditWorkout)
-                ProgressTab.INSIGHTS -> insightsTab(patterns, weekly, latestStory, onOpenStory, consistency)
+            item(key = "topics") { TopicSelector(topic) { topic = it } }
+            if (emptyBubble) {
+                item(key = "empty") {
+                    EmptyState(
+                        title = stringResource(R.string.progress_empty_title),
+                        body = stringResource(R.string.progress_empty_body),
+                        bubble = app.kalil.ui.components.BubbleKind.PROGRESS, // 013 A-3 (E2)
+                    )
+                }
+            } else if (topic != ChartTopic.WEIGHT || state.trend.isNotEmpty()) {
+                item(key = "chart") {
+                    TopicChartCard(topic, range, points, state, data, onRange = {
+                        ranges = withRange(ranges, topic, it)
+                    }) {
+                        onOpenChart?.let { open -> { open(ChartFullDest(topic.name, range.name)) } }
+                    }
+                }
+            }
+            topicCards(
+                topic,
+                TopicCards(state, patterns, weekly, latestStory, consistency),
+                TopicActions(onLogWeight, onMaintenance, onOpenStory),
+            )
+            item(key = "more") {
+                MoreSection(
+                    showWeighIns = state.trend.isNotEmpty(),
+                    onWeighIns,
+                    onPastFasts = { pastFasts = true },
+                    onWorkouts = onOpenWorkouts,
+                    // 014 A-36: „איך נקבע היעד“ → the Calories full view at that section (1 tap, as the
+                    // Target tab was).
+                    onHowTarget = onOpenChart?.let { open ->
+                        { open(ChartFullDest(ChartTopic.CALORIES.name, ChartRange.MONTH.name, ChartFullDest.TARGET)) }
+                    },
+                )
             }
         }
     }
 }
 
-/** ux-flows §5: Weight · Target · Workouts · Insights. */
-enum class ProgressTab(val label: Int) {
-    WEIGHT(R.string.progress_tab_weight),
-    TARGET(R.string.progress_tab_target),
-    WORKOUTS(R.string.progress_tab_workouts),
-    INSIGHTS(R.string.progress_tab_insights),
-}
+/** D-107: the four topics, in the selector's order. */
+internal val PROGRESS_TOPICS = listOf(ChartTopic.CALORIES, ChartTopic.WEIGHT, ChartTopic.STEPS, ChartTopic.PROTEIN)
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** Each topic's range, kept in memory only (A-7); weight opens on a month (1.9.3, T669), the bars on a week. */
+internal fun rangeOf(saved: String, topic: ChartTopic): ChartRange =
+    saved.split(',').firstNotNullOfOrNull { pair ->
+        pair.split('=').takeIf { it.size == 2 && it[0] == topic.name }?.let { ChartRange.valueOf(it[1]) }
+    } ?: if (topic == ChartTopic.WEIGHT) ChartRange.MONTH else ChartRange.WEEK
+
+internal fun withRange(saved: String, topic: ChartTopic, range: ChartRange): String =
+    (saved.split(',').filter { it.isNotEmpty() && !it.startsWith("${topic.name}=") } + "${topic.name}=${range.name}")
+        .joinToString(",")
+
+/** The header's subtitle: the dates of the range in view („1.11–7.11“, one isolated run); none without points. */
 @Composable
-private fun ProgressTabs(selected: ProgressTab, onSelect: (ProgressTab) -> Unit) {
-    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        ProgressTab.entries.forEachIndexed { i, t ->
-            SegmentedButton(
-                selected = t == selected,
-                onClick = { onSelect(t) },
-                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, ProgressTab.entries.size),
-                icon = {},
-                // At 200 % text the four labels shrink to fit instead of being cut (P5).
-                label = {
-                    androidx.compose.foundation.text.BasicText(
-                        stringResource(t.label),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            color = androidx.compose.material3.LocalContentColor.current,
-                        ),
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                            minFontSize = 9.sp,
-                            maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
-                        ),
+private fun rangeDates(points: List<ChartPoint>): String? {
+    val first = points.firstOrNull() ?: return null
+    return ltr("${shortDate(first.start)}–${shortDate(points.last().end)}")
+}
+
+/**
+ * FR-V22 (ux §4): a 48 dp segmented pill. The ink indicator slides to the chosen topic (spatial default; it jumps
+ * under reduce motion). From 150 % text the topics stand in two rows of two, whole, at 12 sp or more (FR-V02).
+ */
+@Composable
+internal fun TopicSelector(selected: ChartTopic, onSelect: (ChartTopic) -> Unit) {
+    val large = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val perRow = if (large) 2 else PROGRESS_TOPICS.size
+    Surface(
+        shape = if (large) CardShape else CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().testTag(TOPICS_TAG),
+    ) {
+        Column(Modifier.padding(4.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            PROGRESS_TOPICS.chunked(perRow).forEach { row ->
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val index = row.indexOf(selected)
+                    val width = maxWidth / row.size
+                    val reduced = rememberReduceMotion()
+                    val x by animateDpAsState(
+                        width * index.coerceAtLeast(0),
+                        if (reduced) snap() else KalilMotion.Spatial.default(),
+                        label = "topic indicator",
                     )
-                },
-            )
+                    if (index >= 0) {
+                        Box(
+                            Modifier.offset(x = x).width(width).heightIn(min = 48.dp).height(48.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .testTag(TOPIC_INDICATOR_TAG),
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { t -> TopicItem(t, t == selected, Modifier.weight(1f)) { onSelect(t) } }
+                    }
+                }
+            }
         }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.weightTab(
+@Composable
+private fun TopicItem(topic: ChartTopic, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(topicLabelRes(topic)),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
+
+/** The topic's chart in a surface card (ux §4: padding 14/14/8); weight keeps its shared key from the home tile. */
+@Suppress("LongParameterList")
+@Composable
+private fun TopicChartCard(
+    topic: ChartTopic,
+    range: ChartRange,
+    points: List<ChartPoint>,
     state: ProgressUiState,
-    onLogWeight: () -> Unit,
-    onMaintenance: () -> Unit,
-    onWeighIns: () -> Unit,
-    onPastFasts: () -> Unit,
+    data: ChartFullData?,
+    onRange: (ChartRange) -> Unit,
+    onOpenFull: () -> (() -> Unit)?,
 ) {
-    if (!state.loading && state.trend.isEmpty()) {
-        item {
-            EmptyState(
-                title = stringResource(R.string.progress_empty_title),
-                body = stringResource(R.string.progress_empty_body),
-                bubble = app.kalil.ui.components.BubbleKind.PROGRESS, // 013 A-3 (E2)
+    Surface(
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().let {
+            if (topic == ChartTopic.WEIGHT) it.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT) else it
+        },
+    ) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp)) {
+            KalilChart(
+                topic = topic,
+                range = range,
+                points = points,
+                goal = fullGoal(topic, points, data ?: ChartFullData(), state),
+                onRangeChange = onRange,
+                onOpenFull = onOpenFull(),
             )
-        }
-    } else if (state.trend.isNotEmpty()) {
-        item { Box(Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.WEIGHT)) { WeightChart(state) } }
-        item { Summary(state) }
-    }
-    item {
-        Button(onClick = onLogWeight, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.progress_log_weight))
-        }
-    }
-    // T479 (G-08, P1/P5): an "עוד" section of rows with a chevron instead of two centred text links. T463 (Goldfish
-    // #15): Progress → "Past fasts" → the history = 2 taps, on the tab Progress opens on.
-    item { MoreSection(showWeighIns = state.trend.isNotEmpty(), onWeighIns, onPastFasts) }
-    if (state.unconfirmedDays.isNotEmpty()) {
-        item {
-            Text(
-                stringResource(R.string.progress_unconfirmed, state.unconfirmedDays.size),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-    if (state.proposeMaintenance) item { MaintenanceCard(onMaintenance) }
-    if (state.regainAlert) item { RegainNote() }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.insightsTab(
-    patterns: app.kalil.habits.PatternsUi?,
-    weekly: WeeklyReviewUi?,
-    latestStory: String?,
-    onOpenStory: (String) -> Unit,
-    consistency: List<app.kalil.core.day.WeekBar> = emptyList(),
-) {
-    // 008 FR-E62: „ימים עם רישום“ comes first.
-    val logged = consistency.any { it.logged > 0 }
-    if (logged) item { ConsistencyCard(consistency) }
-    latestStory?.let { id ->
-        item {
-            androidx.compose.material3.FilledTonalButton(
-                onClick = { onOpenStory(id) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.story_open)) }
-        }
-    }
-    weekly?.let { w -> item { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
-    patterns?.let { item { PatternsCard(it) } }
-    if (listOf(patterns, weekly, latestStory).all { it == null } && !logged) {
-        // 013 A-3 (E3): the first week — PROGRESS fills the empty tab.
-        item {
-            EmptyState(
-                stringResource(R.string.progress_insights_empty),
-                "",
-                bubble = app.kalil.ui.components.BubbleKind.PROGRESS,
-            )
+            if (topic == ChartTopic.WEIGHT) NewLow(points, state)
         }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.workoutsTab(
-    movement: app.kalil.ui.movement.MovementUi?,
-    onDeleteWorkout: (String) -> Unit,
-    onEditWorkout: app.kalil.ui.movement.WorkoutEdit,
-) {
-    val m = movement?.takeIf { it.summary != null }
-    if (m == null) {
-        item { EmptyState(stringResource(R.string.progress_workouts_empty), "") }
-    } else {
-        item { app.kalil.ui.movement.WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
+/** What the topic cards read (plan §4.1). */
+internal class TopicCards(
+    val state: ProgressUiState,
+    val patterns: app.kalil.habits.PatternsUi?,
+    val weekly: WeeklyReviewUi?,
+    val latestStory: String?,
+    val consistency: List<app.kalil.core.day.WeekBar>,
+)
+
+internal class TopicActions(
+    val onLogWeight: () -> Unit,
+    val onMaintenance: () -> Unit,
+    val onOpenStory: (String) -> Unit,
+)
+
+/**
+ * Plan §4.1 (D-110): each 1.9.3 card in its place under the chart — the Weight topic's „שקילה“, the maintenance,
+ * regain and unconfirmed-weigh-in notes and the summary tiles; the weekly summary and its Story under Calories;
+ * „ימים עם רישום“ and the patterns under every topic.
+ */
+private fun LazyListScope.topicCards(topic: ChartTopic, c: TopicCards, a: TopicActions) {
+    val state = c.state
+    if (topic == ChartTopic.WEIGHT) {
+        if (state.trend.isNotEmpty()) item(key = "summary") { Summary(state) }
+        item(key = "weigh") {
+            Button(onClick = a.onLogWeight, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.area_quick_weigh))
+            }
+        }
+        if (state.proposeMaintenance) item(key = "maintenance") { MaintenanceCard(a.onMaintenance) }
+        if (state.regainAlert) item(key = "regain") { RegainNote() }
+        if (state.unconfirmedDays.isNotEmpty()) {
+            item(key = "unconfirmed") {
+                Text(
+                    stringResource(R.string.progress_unconfirmed, state.unconfirmedDays.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    // 008 FR-E62: „ימים עם רישום“, under every topic (D-73's 8 weekly bars, no new metric).
+    if (c.consistency.any { it.logged > 0 }) item(key = "consistency") { ConsistencyCard(c.consistency) }
+    if (topic == ChartTopic.CALORIES) {
+        c.latestStory?.let { id ->
+            item(key = "story") {
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { a.onOpenStory(id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.story_open)) }
+            }
+        }
+        c.weekly?.let { w -> item(key = "weekly") { WeeklySummaryCard(w.weekStart, w.stats, w.narrative) } }
+    }
+    c.patterns?.let { item(key = "patterns") { PatternsCard(it) } }
+}
+
+/** Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data. */
+@Composable
+private fun NewLow(points: List<ChartPoint>, full: ProgressUiState) {
+    val trend = points.mapNotNull { it.trend }
+    if (trend.size > 1 && full.trend.isNotEmpty() && trend.last() <= full.trend.min()) {
+        Text(
+            stringResource(R.string.chart_new_low, kg(trend.last())),
+            style = MaterialTheme.typography.labelLarge,
+            color = KalilTheme.data.weightTrend,
+        )
     }
 }
 
@@ -296,21 +417,14 @@ private fun RegainNote() {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(
+/**
+ * 013 FR-I02: one text button that explains every target change, then the weekly targets with their reasons — the
+ * Target tab's cards, also the Calories full view's „איך נקבע היעד“ (014 T670, A-15).
+ */
+internal fun androidx.compose.foundation.lazy.LazyListScope.targetCards(
     state: ProgressUiState,
     onHowCalculated: (() -> Unit)?,
 ) {
-    if (state.targets.isEmpty()) item { EmptyState(stringResource(R.string.progress_target_empty), "") }
-    if (state.targets.isNotEmpty()) {
-        item {
-            Text(
-                stringResource(R.string.progress_targets),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp).semantics { heading() },
-            )
-        }
-    }
-    // 013 FR-I02: one text button that explains every target change (the weekly learning section).
     if (onHowCalculated != null) item(key = "calc_link") { app.kalil.ui.components.CalcLink(onHowCalculated) }
     if (state.targets.isNotEmpty()) {
         itemsIndexed(state.targets, key = { _, t -> t.id }) { i, t ->
@@ -328,194 +442,60 @@ private fun androidx.compose.foundation.lazy.LazyListScope.targetTab(
     }
 }
 
-/** Chart ranges (002 US-D7 #1): two weeks · one month · three months · all. */
-enum class ChartRange(val days: Int?) { TWO_WEEKS(14), MONTH(30), THREE_MONTHS(90), ALL(null) }
-
-/** The days shown for [range]: the last N days of the trend, re-indexed from 0 (Vico animates the rescale). */
-internal fun ProgressUiState.windowed(range: ChartRange): ProgressUiState {
-    val days = range.days ?: return this
-    val drop = (trend.size - days).coerceAtLeast(0)
-    if (drop == 0) return this
-    return copy(
-        trend = trend.drop(drop),
-        weighIns = weighIns.filter { it.first >= drop }.map { (it.first - drop) to it.second },
-        firstDay = firstDay?.plusDays(drop.toLong()),
-    )
+/**
+ * 014 T668 (FR-G04, plan §3.1): the weight points of [range] from `:core` `ChartSeries` — daily, oldest first, today
+ * last. [ProgressUiState.today] is the logical day (the clock); without it, the last day of the trend.
+ */
+internal fun ProgressUiState.weightPoints(range: ChartRange): List<app.kalil.core.chart.ChartPoint> {
+    val first = firstDay ?: return emptyList()
+    val trendByDay = trend.withIndex().associate { (i, kg) -> first.plusDays(i.toLong()) to kg }
+    val weighInsByDay = weighIns.associate { (i, kg) -> first.plusDays(i.toLong()) to kg }
+    val end = today ?: first.plusDays((trend.size - 1).coerceAtLeast(0).toLong())
+    return app.kalil.core.chart.ChartSeries.weight(weighInsByDay, trendByDay, end, range)
 }
 
 @Composable
-internal fun WeightChart(full: ProgressUiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { WeightChartContent(full) }
+internal fun WeightChart(
+    full: ProgressUiState,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { WeightChartContent(full, onOpenChart) }
 }
 
+/**
+ * 014 T669: the weight chart is a `KalilChart(WEIGHT)` — daily trend points from `ChartSeries`, today on the right
+ * (R-02), the goal line when the goal is near, the readout with the trend and the change over the range.
+ */
 @Composable
-private fun WeightChartContent(full: ProgressUiState) {
+private fun WeightChartContent(
+    full: ProgressUiState,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)?,
+) {
     var range by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf(ChartRange.MONTH)
     }
-    val state = remember(full, range) { full.windowed(range) }
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChartRange.entries.forEach { r ->
-            androidx.compose.material3.FilterChip(
-                selected = range == r,
-                onClick = { range = r },
-                label = { Text(stringResource(rangeLabel(r))) },
-            )
-        }
-    }
-    val trendColor = KalilTheme.data.weightTrend
-    val pointColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val model = remember(state.trend, state.weighIns) {
-        CartesianChartModel(
-            LineCartesianLayerModel.build {
-                series(state.trend.indices.toList(), state.trend)
-                if (state.weighIns.isNotEmpty()) {
-                    series(
-                        state.weighIns.map {
-                            it.first
-                        },
-                        state.weighIns.map { it.second },
-                    )
-                }
-            },
-        )
-    }
-    val trendLine = LineCartesianLayer.rememberLine(
-        fill = remember(trendColor) {
-            LineCartesianLayer.LineFill.single(Fill(trendColor))
-        },
-        // Trend band (US-D7 #2): a soft area under the trend, never mistaken for the data.
-        areaFill = remember(trendColor) {
-            LineCartesianLayer.AreaFill.single(Fill(trendColor.copy(alpha = BAND_ALPHA)))
+    val points = remember(full, range) { full.weightPoints(range) }
+    val shown = points.mapNotNull { it.trend } + points.mapNotNull { it.value }
+    app.kalil.ui.components.KalilChart(
+        topic = app.kalil.core.chart.ChartTopic.WEIGHT,
+        range = range,
+        points = points,
+        goal = full.goalKg?.takeIf { goalNear(it, shown) },
+        onRangeChange = { range = it },
+        onOpenFull = onOpenChart?.let { open ->
+            { open(app.kalil.ui.navigation.ChartFullDest(app.kalil.core.chart.ChartTopic.WEIGHT.name, range.name)) }
         },
     )
-    // Weigh-ins: dots only (transparent line), so daily noise never looks like the trend.
-    val dots = LineCartesianLayer.rememberLine(
-        fill = remember { LineCartesianLayer.LineFill.single(Fill(Color.Transparent)) },
-        pointProvider = LineCartesianLayer.PointProvider.single(
-            LineCartesianLayer.Point(rememberShapeComponent(fill = Fill(pointColor), shape = CircleShape), size = 6.dp),
-        ),
-    )
-    val lines = if (state.weighIns.isEmpty()) listOf(trendLine) else listOf(trendLine, dots)
-    // A weight chart from 0 kg hides every change: fit the y-axis to the data and the goal (± 1 kg).
-    // A goal far below the data would flatten the line, so it is shown only when it is near (review).
-    val data = state.trend + state.weighIns.map { it.second }
-    val shownGoal = state.goalKg?.takeIf { goalNear(it, data) }
-    val all = data + listOfNotNull(shownGoal)
-    val yRange = remember(all) {
-        CartesianLayerRangeProvider.fixed(
-            minY = kotlin.math.floor(all.min() - 1),
-            maxY = kotlin.math.ceil(all.max() + 1),
-        )
-    }
-    val weekly = remember(range) {
-        HorizontalAxis.ItemPlacer.aligned(spacing = { if (range == ChartRange.TWO_WEEKS) 2 else DAYS_PER_LABEL })
-    }
-    val locale = LocalConfiguration.current.locales[0]
-    val first = state.firstDay
-    val dates = remember(first, locale) {
-        val f = DateTimeFormatter.ofPattern("d/M", locale)
-        CartesianValueFormatter { _, x, _ -> first?.plusDays(x.toLong())?.format(f) ?: "" }
-    }
-    val description = stringResource(
-        R.string.progress_chart_cd,
-        state.latestTrendKg?.let { kg(it) } ?: "—",
-        state.change7Kg?.let { signedKg(it) } ?: "—",
-    )
-    // Goal line (US-D7 #2) with its label at the end, above the line (never on the data).
-    val goalLabel = stringResource(R.string.chart_goal)
-    val goalLine = shownGoal?.let { goal ->
-        val line = com.patrykandpatrick.vico.compose.common.component.rememberLineComponent(
-            fill = Fill(MaterialTheme.colorScheme.outline),
-            thickness = 1.dp,
-        )
-        val label = com.patrykandpatrick.vico.compose.common.component.rememberTextComponent(
-            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-        )
-        remember(goal, line, label, goalLabel) {
-            com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine(
-                y = { goal },
-                line = line,
-                labelComponent = label,
-                label = { goalLabel },
-            )
-        }
-    }
-    // Scrub (US-D7 #1): marker + value bubble; a frequent tick per day passed.
-    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
-    val marker = com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker(
-        label = com.patrykandpatrick.vico.compose.common.component.rememberTextComponent(
-            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        ),
-    )
-    val scrubTicks = remember(haptics) {
-        object : com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener {
-            private var lastX: Double? = null
-
-            /** One tick per weigh-in crossed, not per touch move (review). */
-            private fun tickOnNewPoint(
-                targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) {
-                val x = targets.firstOrNull()?.x ?: return
-                if (x != lastX) {
-                    lastX = x
-                    haptics.perform(app.kalil.ui.haptics.KalilHaptic.SEGMENT_FREQUENT_TICK)
-                }
-            }
-
-            override fun onShown(
-                marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker,
-                targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) = tickOnNewPoint(targets)
-
-            override fun onUpdated(
-                marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker,
-                targets: List<com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker.Target>,
-            ) = tickOnNewPoint(targets)
-
-            override fun onHidden(marker: com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker) {
-                lastX = null
-            }
-        }
-    }
-    // Re-audit R-02: time runs left → right in Hebrew too — a falling weight must never draw as a rising line.
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
-    ) {
-        CartesianChartHost(
-            chart = rememberCartesianChart(
-                rememberLineCartesianLayer(LineCartesianLayer.LineProvider.series(lines), rangeProvider = yRange),
-                startAxis = VerticalAxis.rememberStart(),
-                bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = dates, itemPlacer = weekly),
-                marker = marker,
-                markerVisibilityListener = scrubTicks,
-                decorations = listOfNotNull(goalLine),
-            ),
-            model = model,
-            // The chosen range at a glance: no scrolling, no zoom (the range chips change the window).
-            scrollState = rememberVicoScrollState(scrollEnabled = false),
-            zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp).semantics { contentDescription = description },
-        )
-    }
     // Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data.
-    if (state.trend.size > 1 && state.trend.last() <= full.trend.min()) {
+    val trend = points.mapNotNull { it.trend }
+    if (trend.size > 1 && trend.last() <= full.trend.min()) {
         Text(
-            stringResource(R.string.chart_new_low, kg(state.trend.last())),
+            stringResource(R.string.chart_new_low, kg(trend.last())),
             style = MaterialTheme.typography.labelLarge,
             color = KalilTheme.data.weightTrend,
         )
     }
 }
-
-private fun rangeLabel(r: ChartRange) = when (r) {
-    ChartRange.TWO_WEEKS -> R.string.chart_range_2w
-    ChartRange.MONTH -> R.string.chart_range_1m
-    ChartRange.THREE_MONTHS -> R.string.chart_range_3m
-    ChartRange.ALL -> R.string.chart_range_all
-}
-
-private const val BAND_ALPHA = 0.12f
 
 @Composable
 private fun Summary(state: ProgressUiState) {
@@ -538,11 +518,15 @@ private fun Summary(state: ProgressUiState) {
     }
 }
 
-private const val STACK_FONT_SCALE = 1.5f
-
 /** T479: a heading and rows that read as buttons (role Button, ≥ 48 dp, a chevron that mirrors in RTL). */
 @Composable
-private fun MoreSection(showWeighIns: Boolean, onWeighIns: () -> Unit, onPastFasts: () -> Unit) {
+private fun MoreSection(
+    showWeighIns: Boolean,
+    onWeighIns: () -> Unit,
+    onPastFasts: () -> Unit,
+    onWorkouts: (() -> Unit)? = null,
+    onHowTarget: (() -> Unit)? = null,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.progress_more),
@@ -556,6 +540,15 @@ private fun MoreSection(showWeighIns: Boolean, onWeighIns: () -> Unit, onPastFas
                     androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 }
                 MoreRow(stringResource(R.string.progress_past_fasts), onPastFasts)
+                // 014 A-7 (D-110): the Workouts tab's place — Movement lists them; 1 tap, as the tab was.
+                onWorkouts?.let {
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    MoreRow(stringResource(R.string.progress_tab_workouts), it)
+                }
+                onHowTarget?.let {
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    MoreRow(stringResource(R.string.full_how_target), it)
+                }
             }
         }
     }
@@ -607,7 +600,7 @@ private fun MaintenanceCard(onMaintenance: () -> Unit) {
 }
 
 @Composable
-private fun TargetCard(row: TargetRow) {
+internal fun TargetCard(row: TargetRow) {
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -771,8 +764,6 @@ internal fun signedKg(value: Double) = app.kalil.ui.components.signedLtr(
     String.format(LocalConfiguration.current.locales[0], "%+.1f", value),
 ) + " " + stringResource(R.string.unit_kg)
 
-private const val DAYS_PER_LABEL = 7
-
 @KalilPreviews
 @Composable
 private fun ProgressPreview() = KalilTheme { ProgressScreen(ProgressSamples.sample, {}, {}) }
@@ -794,10 +785,32 @@ object ProgressSamples {
             TargetRow("b", "2026-10-25", 1990, "NOT_ENOUGH_DATA", mapOf("complete" to "8", "required" to "10")),
         ),
         mode = Mode.LOSS,
+        today = LocalDate.of(2026, 11, 7),
     )
+
+    /** 30 days of calories ending on [sample]'s today: logged days around the target, a few unlogged, today so far. */
+    @Suppress("MagicNumber")
+    val calories: ChartFullData = LocalDate.of(2026, 11, 7).let { today ->
+        ChartFullData(
+            loading = false,
+            today = today,
+            days = (0L until 30L).associate { back ->
+                val day = today.minusDays(back)
+                val kcal = if (back == 0L) 1100.0 else 1700.0 + (back * 137) % 500
+                day to DayInput(kcal.takeIf { back % 9 != 4L }, 1950.0, entries = 3)
+            },
+        )
+    }
 }
 
 private const val GOAL_NEAR_KG = 5.0
+
+/** 014 T670: the Progress list (tests scroll it to the „עוד“ rows). */
+internal const val PROGRESS_LIST_TAG = "progress_list"
+
+/** 014 T675: the topic selector. */
+internal const val TOPICS_TAG = "progress_topics"
+internal const val TOPIC_INDICATOR_TAG = "progress_topic_indicator"
 
 /** The goal line fits the chart when it is within [GOAL_NEAR_KG] of the weights shown. */
 internal fun goalNear(goal: Double, data: List<Double>): Boolean =

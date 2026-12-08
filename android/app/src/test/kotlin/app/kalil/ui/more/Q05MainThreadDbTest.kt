@@ -88,7 +88,9 @@ class Q05MainThreadDbTest {
         tab("More")
         on(MoreRoute::class)
         // Changes is a sheet over the app (its own window takes Back on a phone): it is opened last.
-        val places = MoreItem.entries - MoreItem.CLAUDE - MoreItem.MED - MoreItem.CHANGES
+        // 014 A-25: „צומות קודמים“ is a sheet over More too (T678MoreTest opens it); its rows are read by More's
+        // view model, which this walk already runs whenever More shows.
+        val places = MoreItem.entries - MoreItem.CLAUDE - MoreItem.MED - MoreItem.CHANGES - MoreItem.PAST_FASTS
         places.forEach { item ->
             compose.onNodeWithTag(moreTag(item)).performScrollTo().performClick()
             compose.mainClock.advanceTimeBy(BACK_MS)

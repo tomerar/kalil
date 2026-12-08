@@ -157,7 +157,7 @@ private fun RowBody(
         color = if (selected == true) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
-            MaterialTheme.colorScheme.surface
+            LocalEntryRowColor.current ?: MaterialTheme.colorScheme.surface
         },
         modifier = Modifier.fillMaxWidth()
             .combinedClickable(
@@ -378,3 +378,6 @@ private fun EntryRowPreview() = KalilTheme {
 
 /** Above this font scale a row's name may take 4 lines (the ⋮ leaves less width). */
 private const val LARGE_FONT = 1.3f
+
+/** 014 T673 (FR-V21): the row's resting colour inside a card (Food's timeline cards give theirs); null = `surface`. */
+val LocalEntryRowColor = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.Color?> { null }

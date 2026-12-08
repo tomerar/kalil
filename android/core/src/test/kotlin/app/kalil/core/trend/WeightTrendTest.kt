@@ -28,7 +28,7 @@ class WeightTrendTest {
     }
 
     @Test
-    fun `an entry more than 2 kg off the trend is ignored until confirmed`() {
+    fun `F82_E1 an entry more than 2 kg off the trend is ignored until confirmed`() {
         val points = listOf(w(0, 92.0), w(1, 92.0), w(2, 95.5), w(3, 92.0))
         val t = WeightTrend.compute(points)
         assertThat(t[2].outlier).isTrue()

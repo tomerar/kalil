@@ -94,7 +94,7 @@ class F12SettingsFlowTest {
     }
 
     private fun progress() {
-        at200 { ProgressScreen(ProgressSamples.sample, {}, {}, movement = MovementSamples.week) }
+        at200 { ProgressScreen(ProgressSamples.sample, {}, {}) }
         assertNumbersFit(atLeast = 4)
     }
 

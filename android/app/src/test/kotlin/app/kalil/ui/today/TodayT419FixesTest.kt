@@ -108,13 +108,14 @@ class TodayT419FixesTest {
         until { runCatching { compose.onNodeWithText("Edit cups").assertExists() }.isSuccess } // the area is open
         assertThat(drinks()).isEmpty() // opening never logs water by surprise
         with(rig) {
-            compose.onNode(hasText("Other…") and hasClickAction()).performScrollTo().tap()
+            // 014 FR-V23 (ux §6): „עוד“ opens the amount and drink sheet (1.9.3: Other…)
+            compose.onNode(hasText("More") and hasClickAction()).performScrollTo().tap()
             compose.onNode(hasText("Coffee with milk") and hasClickAction()).performScrollTo().tap()
         }
         // The amount starts at the drink's usual cup; Save (its keypad ✓) logs it.
         compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
         until { drinks().map { it.drink } == listOf("coffee_milk") }
-        assertThat(rig.taps).isAtMost(3) // P10: the card, Other…, the drink (+ Save) — one fewer than 1.8
+        assertThat(rig.taps).isAtMost(3) // P10: the card, More, the drink (+ Save) — one fewer than 1.8
     }
 
     @Test

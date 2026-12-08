@@ -54,6 +54,15 @@ data class SizeRow(
 /** 008 FR-E60: one live entry's logical day and time. */
 data class DayTime(val logicalDay: String, val loggedAt: Long)
 
+/** 014 T670: one day's confirmed macro grams; [missing] = items with kcal and no macros (A-32). */
+data class DayMacrosRow(
+    val logicalDay: String,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val missing: Int,
+)
+
 /**
  * T416: one logical day's totals for History — counted kcal and meals (manual or confirmed, the adaptive target's
  * inputs), every live entry, and whether he marked the day complete.
@@ -228,6 +237,20 @@ interface FoodEntryDao : BaseDao<FoodEntryEntity> {
             ") GROUP BY logicalDay ORDER BY logicalDay DESC",
     )
     fun observeDayTotals(since: String): Flow<List<DayTotalsRow>>
+
+    /**
+     * 014 T670 (FR-G07, A-32): each day's confirmed macro grams since [since] — protein for the protein chart, all
+     * three for the Calories full view's split; `missing` = items with kcal but no protein, carbs or fat. Read only.
+     */
+    @Query(
+        "SELECT e.logicalDay AS logicalDay, COALESCE(SUM(i.proteinG), 0) AS proteinG, " +
+            "COALESCE(SUM(i.carbsG), 0) AS carbsG, COALESCE(SUM(i.fatG), 0) AS fatG, " +
+            "COUNT(CASE WHEN i.kcal > 0 AND i.proteinG + i.carbsG + i.fatG = 0 THEN 1 END) AS missing " +
+            "FROM food_entry e JOIN food_item i ON i.entryId = e.id AND i.deletedAt IS NULL " +
+            "WHERE e.deletedAt IS NULL AND e.aiStatus IN ('NONE', 'CONFIRMED') AND e.logicalDay >= :since " +
+            "GROUP BY e.logicalDay",
+    )
+    fun observeDayMacros(since: String): Flow<List<DayMacrosRow>>
 
     /** 008 FR-E60: when each live entry since [since] (any aiStatus) was eaten — `LoggedDay` reads them. */
     @Query("SELECT logicalDay, loggedAt FROM food_entry WHERE deletedAt IS NULL AND logicalDay >= :since")
@@ -485,6 +508,10 @@ interface MicroWorkoutLogDao : BaseDao<MicroWorkoutLogEntity> {
 interface StepDayDao : BaseDao<StepDayEntity> {
     @Query("SELECT * FROM step_day WHERE logicalDay = :day AND deletedAt IS NULL")
     fun observeDay(day: String): Flow<StepDayEntity?>
+
+    /** 014 T670: the stored step days since [since] (the Steps full view). Read only. */
+    @Query("SELECT * FROM step_day WHERE logicalDay >= :since AND deletedAt IS NULL")
+    fun observeSince(since: String): Flow<List<StepDayEntity>>
 
     @Query("SELECT * FROM step_day")
     suspend fun all(): List<StepDayEntity>

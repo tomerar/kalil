@@ -52,8 +52,8 @@ class F120RerunResultTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun close() {
+        rig.close() // BUG-156: its view models stop before Main is reset
         Dispatchers.resetMain()
-        rig.close()
     }
 
     private fun <T> real(block: suspend () -> T): T =

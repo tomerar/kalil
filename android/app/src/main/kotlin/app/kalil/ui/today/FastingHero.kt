@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -131,7 +130,7 @@ fun FastingSplitHero(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FastHistorySheet(history: List<FastHistoryRow>, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -183,7 +182,7 @@ private const val END = "end"
 
 /** "20:00" — a minute of the day; "–" when unknown. */
 private fun clock(minuteOfDay: Int?): String =
-    minuteOfDay?.let { "%02d:%02d".format(java.util.Locale.ROOT, it / HOUR, it % HOUR) } ?: "–"
+    minuteOfDay?.let { app.kalil.ui.components.hhmm(it) } ?: "–"
 
 @KalilPreviews
 @Composable

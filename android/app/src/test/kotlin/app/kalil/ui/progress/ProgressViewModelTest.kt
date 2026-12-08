@@ -44,7 +44,10 @@ class ProgressViewModelTest {
         )
         val s = ProgressViewModel.build(rows, goalKg = 80.0, mode = Mode.LOSS, history = history)
         assertThat(s.trend).hasSize(10)
-        assertThat(s.weighIns).hasSize(9) // the imported 96.0 is not drawn until confirmed
+        // Acceptance O-2 (owner 2026-12-08, BUG-174): every weigh-in is drawn — the imported 96.0 too, at the value
+        // logged (was: not drawn until confirmed); the trend still leaves it out until he confirms it.
+        assertThat(s.weighIns).hasSize(10)
+        assertThat(s.weighIns.map { it.second }).contains(96.0)
         assertThat(s.unconfirmedDays.map { it.toString() }).containsExactly("2026-11-10")
         assertThat(s.change7Kg!!).isLessThan(0.0)
         assertThat(s.targets.map { it.weekStart }).containsExactly("2026-11-08", "2026-11-01").inOrder()

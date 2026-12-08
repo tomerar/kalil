@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.core.food.roundKcal
 import app.kalil.core.model.MealSlot
+import app.kalil.ui.components.countPulse
 import app.kalil.ui.components.formatNumber
 import app.kalil.ui.components.isolate
 import app.kalil.ui.today.slotName
@@ -69,12 +72,28 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
     if (summary == null && tray.last == null) return
     var open by rememberSaveable { mutableStateOf(false) }
     val meal = tray.slot?.let { stringResource(slotName(it)) }.orEmpty()
+    // 014 T674 (FR-V31, §P MealTray amended): a floating 64 dp pill in ink above the keyboard / gesture inset, „סיום“
+    // in mint; the same lines and actions as 1.9.3.
+    val colors = MaterialTheme.colorScheme
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
     Surface(
-        tonalElevation = 3.dp,
-        shadowElevation = 3.dp,
-        modifier = modifier.fillMaxWidth().imePadding().testTag(TRAY_TAG),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+        color = colors.primary,
+        contentColor = colors.onPrimary,
+        shadowElevation = 6.dp,
+        modifier = modifier.fillMaxWidth()
+            .windowInsetsPadding(
+                androidx.compose.foundation.layout.WindowInsets.Companion.ime
+                    .union(androidx.compose.foundation.layout.WindowInsets.Companion.navigationBars),
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp).testTag(TRAY_TAG),
     ) {
-        Column(Modifier.navigationBarsPadding().animateContentSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(
+            // SC-V3 (BUG-171): under reduce motion the tray takes its new size at once.
+            Modifier.then(if (reduced) Modifier else Modifier.animateContentSize()).heightIn(min = 64.dp)
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
             // FR-W62: the tray's first action, on its own line (the meal's line stays whole at 200 %).
             if (summary != null) ScanMore(tray.scan, actions.onScanMore)
             if (summary != null) {
@@ -100,10 +119,18 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 8.dp),
+                            // 014 T671 (FR-V40): the tray count pulses on each save (the save moment inside Add).
+                            modifier = Modifier.padding(start = 8.dp).countPulse(summary.count),
                         )
                     }
-                    Button(onClick = actions.onDone, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Button(
+                        onClick = actions.onDone,
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        ),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Text(stringResource(R.string.tray_done))
                     }
                 }
@@ -131,7 +158,7 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                             Text(
                                 "${formatNumber(item.kcal.roundKcal())} ${stringResource(R.string.unit_kcal)}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = trayQuiet(),
                             )
                         }
                         IconButton(onClick = { actions.onRemove(item.entryId) }) {
@@ -144,7 +171,7 @@ fun MealTray(tray: TrayUi, actions: TrayActions, modifier: Modifier = Modifier) 
                         Text(
                             stringResource(R.string.tray_meal_total, meal, formatNumber(kcal)),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = trayQuiet(),
                             modifier = Modifier.padding(vertical = 4.dp),
                         )
                     }
@@ -195,23 +222,39 @@ private fun LastChange(change: TrayChange, actions: TrayActions) {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = trayQuiet(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (change.groupId != null) {
-            TextButton(onClick = actions.onUndo, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = actions.onUndo, colors = onInk(), modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.action_undo))
             }
         }
         if (quick != null) {
-            TextButton(onClick = { actions.onSaveQuick(quick) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = { actions.onSaveQuick(quick) },
+                colors = onInk(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(R.string.quick_save_action))
             }
         }
     }
 }
+
+/** The tray's second-level text: its own content colour at 85 % (≥ 4.5:1 on ink in both themes). */
+@Composable
+private fun trayQuiet() = androidx.compose.material3.LocalContentColor.current.copy(alpha = QUIET_ALPHA)
+
+/** Text buttons on the ink pill read in its content colour (the theme's text buttons are ink themselves). */
+@Composable
+private fun onInk() = androidx.compose.material3.ButtonDefaults.textButtonColors(
+    contentColor = androidx.compose.material3.LocalContentColor.current,
+)
+
+private const val QUIET_ALPHA = 0.85f
 
 const val TRAY_TAG = "meal_tray"
 const val TRAY_LAST_TAG = "meal_tray_last"

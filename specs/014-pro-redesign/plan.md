@@ -1,6 +1,6 @@
 # Plan: Kalil as a professional tool with a face (014) → v1.9.4
 
-**Base:** `main` with 1.9.3 merged (ab6ee287). File and line references were re-checked against that `main` on 2026-12-07 (`docs/reviews/2026-12-07_014-pre-build-check.md`); line numbers are approximate (~), T660 re-checks them once more.
+**Base:** `main` with 1.9.3 merged (ab6ee287). File and line references were re-checked against that `main` on 2026-12-07 (`docs/reviews/2026-12-07_014-pre-build-check.md`); line numbers are approximate (~). **T660 re-checked every file:line below against the code on 2026-12-07 (branch `014-pro-redesign` at `5b493ff`): all 20 references still point at the named code; none had drifted. One was made more precise (the FAB: defined in `FoodSelection.kt`, drawn by `FoodDayScreen.kt`).**
 **No schema change, no backup change:**
 - no new table, column, DataStore key or backup field;
 - `FROZEN_V6_SHA256` and backup format 4 stay.
@@ -20,7 +20,7 @@
 - `KalilAreaColors(food, water, weight, movement, fasting)`, provided through `LocalKalilAreaColors`, light and dark (exposed as `KalilTheme.area`).
 - **The same values in every theme.** Only the brand roles change per theme.
 - **Replaces** the per-area fields of `KalilDataColors` (`calories` `#C8742A`, `water`, `weight`, `movement`, `fasting`). Those fields delegate to `KalilAreaColors`, so the Compose callers (rings, charts, tiles) read one source.
-- **Resources:** notifications, the fasting Live Update and widgets read `res/values/colors.xml` (`data_fasting` in `FastingOngoing.kt` ~:159, `data_water` in `ReminderScheduler.kt` ~:375/514/537, `data_claude` in `ClaudeNotifier.kt` ~:204). T661 sets each `data_*` to the new accent and adds a test that each equals its `KalilAreaColors` accent. Widgets keep their layout (Out) but get the same `data_*` colours.
+- **Resources:** notifications, the fasting Live Update and widgets read `res/values/colors.xml` (`data_fasting` in `FastingOngoing.kt` ~:159, re-checked T660, `data_water` in `ReminderScheduler.kt` ~:375/514/537, re-checked T660, `data_claude` in `ClaudeNotifier.kt` ~:204, re-checked T660). T661 sets each `data_*` to the new accent and adds a test that each equals its `KalilAreaColors` accent. Widgets keep their layout (Out) but get the same `data_*` colours.
 
 | Area | Light accent | Light container | Light on-container | Light text (+ button fill) | Dark accent (= dark text, dark button) | Dark container | Dark on-container |
 |---|---|---|---|---|---|---|---|
@@ -63,11 +63,11 @@
 
 If a value fails, snap it to the nearest passing step of the same hue and log it in `ops/questions.md`.
 
-**Over-target colour:** `KalilDataColors.caloriesOver` (`KalilRing.kt:48`) no longer paints any ring or bar. The ring draws its over-lap in the same accent at 40 %. A test asserts that no chart or ring uses it.
+**Over-target colour:** `KalilDataColors.caloriesOver` (`KalilRing.kt` ~:48, re-checked T660) no longer paints any ring or bar. The ring draws its over-lap in the same accent at 40 %. A test asserts that no chart or ring uses it.
 
 ### 1.2 Shape and type (FR-V02)
 - **`ui/theme/Shape.kt`:**
-  - `KalilShapeScale` gains `tile = 28`, `sheet = 32`, `fab = 22`, `hero = 40`;
+  - `KalilShapeScale` gains `tile = 28`, `sheet = 32`, `fab = 22`, `hero = 40`; *(superseded by A-29: tile and sheet reuse M3's `largeIncreased` / `extraLarge` — `ui/theme/Shape.kt`)*
   - `CardShape` becomes 28 (from `large` 24); `HeroShape` stays 28;
   - sheets use 32 at the top.
 - **`ui/theme/Type.kt`:**
@@ -77,7 +77,7 @@ If a value fails, snap it to the nearest passing step of the same hue and log it
 - **Touch:** every new control sits in a 48 dp `minimumInteractiveComponentSize`, even where its visual is 44.
 
 ### 1.3 Motion (FR-V03)
-- **The scheme** (`ui/theme/KalilTheme.kt:27`): `MotionScheme.standard()` becomes `MotionScheme.expressive()`. `KalilMotion` already holds expressive values (its KDoc says the swap "changes nothing visible"); T662 proves it with the existing motion tests.
+- **The scheme** (`ui/theme/KalilTheme.kt` ~:27, re-checked T660): `MotionScheme.standard()` becomes `MotionScheme.expressive()`. `KalilMotion` already holds expressive values (its KDoc says the swap "changes nothing visible"); T662 proves it with the existing motion tests.
 - **Data never bounces:**
   - reuse the existing `KalilMotion.value()` spec (damping 1.0, stiffness 380); no new `dataSpatial`;
   - every ring, bar, line-draw and count uses it or a tween;
@@ -85,7 +85,7 @@ If a value fails, snap it to the nearest passing step of the same hue and log it
 - **Tokens:**
   - **kept as they are:** `ringFill` (no-bounce) and `stagger` (40 ms, cap 6);
   - **one new:** `countUp`, 600–900 ms `tween(easing = EaseOutCubic)`.
-- **Reduce motion:** every new animation reads `rememberReduceMotion()` (`KalilMotion.kt` ~:93), which combines Kalil's setting (`LocalReduceMotion`) with the system animator scale. For SC-V3, reuse the 1.9.3 `LocalBubbleFrameObserver` frame-clock seam and generalise it into `assertNoSpatialFrames`.
+- **Reduce motion:** every new animation reads `rememberReduceMotion()` (`KalilMotion.kt` ~:93, re-checked T660), which combines Kalil's setting (`LocalReduceMotion`) with the system animator scale. For SC-V3, reuse the 1.9.3 `LocalBubbleFrameObserver` frame-clock seam and generalise it into `assertNoSpatialFrames`.
 
 ### 1.4 Haptics (FR-V04)
 `ui/haptics/KalilHaptics.kt` already has the vocabulary. The new call sites:
@@ -99,14 +99,14 @@ Nothing new is added to the vocabulary.
 
 | Component | New or changed | What | Notes |
 |---|---|---|---|
-| `KalilScaffold` | new | floating pill nav, FAB slot, change-bar slot, content padding | replaces `ShortNavigationBar` (`KalilApp.kt` ~:417). **It never hides while a tab shows; it is absent in the add flow** (`AddFoodDest`, the tray: §P C3). Colours: container `primary`, selected pill `primaryContainer`, labels `onPrimary`. Font scale ≥ 1.5: unselected items are icon-only (labels kept in semantics). The bottom padding is the measured stack height (`SubcomposeLayout` or `onSizeChanged` → `PaddingValues`), so a two-line change bar at 200 % never covers the last row. The Claude unread dot sits on „עוד“. |
-| `KalilFab` | changed (`CaptureFab.kt`; in 1.9.3 drawn only by Food, `FoodSelection.kt` ~:135) | 64 dp, corner 22, `primaryContainer` (mint in „קליל“; other themes follow their scheme); `+` → `✓` morph | **moves into `KalilScaffold`, on all four tabs (D-109).** Tap = the `KalilFabMenu` sheet with the `TodayScreen.kt` `captureActions` order, restyled; long-press = `CaptureMethod.CLAUDE`, unchanged. The day: Food and Today → `rememberDayCapture` for the day on screen (the D-94 question; hidden on a day ahead, a closed day and in selection mode, as today); Progress and More → today. Keeps `kalilShared(SharedKeys.CAPTURE)`. The morph is driven by `SaveMomentState`. Fix the stale `KalilFabMenu.kt` KDoc. |
-| `ScreenHeader` | new | bubble (`BubbleSize.HEADER` 56) + title + subtitle + ≤ 2 actions or one chip | Built on the 1.9.3 `AreaScaffold` (`AreaScreens.kt` ~:75) and `BubbleTitle`. `BubbleSize` (`KalilBubble.kt` ~:94) becomes SMALL 40, HEADER 56, MEDIUM 72, LARGE 160; the 1.9.3 off-screen, lifecycle and reduce-motion gating (`LocalBubbleFrameObserver`) stays. The bubble is null on medication routes, while the low-intake line shows, and when another bubble is on screen. |
-| `RingCluster` | new | calorie ring 150 + three macro rings 42, footer with the Food action | reuses `KalilRing.kt` `drawProgressRing`; draws the over-lap (same accent, 40 %); medication protein line and chips in a slot under the macros |
-| `AreaTile` | changed (`AreaCard.kt`; Today's `HomeAreaCards`, `HomeCards.kt` ~:118) | container colour, corner 28, 120 dp, **one quick action**, `kalilShared(key)` | water = the last drink again („+N“, `waterPill` ~:201, kept for J16/SC-H3), weight שקילה, movement + אימון, fasting התחל/סיים (a new tile: Food moves into the hero); `span = 2` for weight when fasting is off; the water wave is `Canvas` + `rememberInfiniteTransition`, stopped under reduce-motion and off-screen |
+| `KalilScaffold` | new | floating pill nav, FAB slot, change-bar slot, content padding | replaces `ShortNavigationBar` (`KalilApp.kt` ~:417, re-checked T660). **It never hides while a tab shows; it is absent in the add flow** (`AddFoodDest`, the tray: §P C3). Colours: container `primary`, selected pill `primaryContainer`, labels `onPrimary`. Font scale ≥ 1.5: unselected items are icon-only (labels kept in semantics). The bottom padding is the measured stack height (`SubcomposeLayout` or `onSizeChanged` → `PaddingValues`), so a two-line change bar at 200 % never covers the last row. The Claude unread dot sits on „עוד“. |
+| `KalilFab` | changed (`CaptureFab.kt`; in 1.9.3 drawn only by Food, `FoodSelection.kt` ~:135 defines it, `FoodDayScreen.kt` ~:342 draws it; re-checked T660) | 64 dp, corner 22, `primaryContainer` (mint in „קליל“; other themes follow their scheme); `+` → `✓` morph | **moves into `KalilScaffold`, on all four tabs (D-109).** Tap = the `KalilFabMenu` sheet with the `TodayScreen.kt` `captureActions` order, restyled; long-press = `CaptureMethod.CLAUDE`, unchanged. The day: Food and Today → `rememberDayCapture` for the day on screen (the D-94 question; hidden on a day ahead, a closed day and in selection mode, as today); Progress and More → today. Keeps `kalilShared(SharedKeys.CAPTURE)`. The morph is driven by `SaveMomentState`. Fix the stale `KalilFabMenu.kt` KDoc. |
+| `ScreenHeader` | new | bubble (`BubbleSize.HEADER` 56) + title + subtitle + ≤ 2 actions or one chip | Built on the 1.9.3 `AreaScaffold` (`AreaScreens.kt` ~:75, re-checked T660) and `BubbleTitle`. `BubbleSize` (`KalilBubble.kt` ~:94, re-checked T660) becomes SMALL 40, HEADER 56, MEDIUM 72, LARGE 160; the 1.9.3 off-screen, lifecycle and reduce-motion gating (`LocalBubbleFrameObserver`) stays. The bubble is null on medication routes, while the low-intake line shows, and when another bubble is on screen. |
+| `RingCluster` | new | calorie ring 150 + three macro rings 42 *(superseded by A-3: a protein ring only, when `proteinTargetG` exists)*, footer with the Food action | reuses `KalilRing.kt` `drawProgressRing`; draws the over-lap (same accent, 40 %); medication protein line and chips in a slot under the macros |
+| `AreaTile` | changed (`AreaCard.kt`; Today's `HomeAreaCards`, `HomeCards.kt` ~:118, re-checked T660) | container colour, corner 28, 120 dp, **one quick action**, `kalilShared(key)` | water = the last drink again („+N“, `waterPill` ~:201 re-checked T660, kept for J16/SC-H3), weight שקילה, movement + אימון, fasting התחל/סיים (a new tile: Food moves into the hero); `span = 2` for weight when fasting is off; the water wave is `Canvas` + `rememberInfiniteTransition`, stopped under reduce-motion and off-screen |
 | `MealTimeline` | new (`ui/food/`) | rail (time, dot, line) + meal card states: logged, now, later, closed | reuses `MealSlotSection` content and the 012 item rows; the dot pulse is an infinite transition, off under reduce-motion |
 | `KalilChart` | new | readout + range + plot + full-view button; bar and line | wraps Vico (§3.2); fed by `:core` `ChartSeries` |
-| `ChartFullView` | new route | `ChartFullDest(topic, range)` | §3.4 |
+| `ChartFullView` | new route | `ChartFullDest(topic, range)` *(as built: `topic: String, range: String, section: String? = null` — A-15)* | §3.4 |
 | `SaveMoment` | new | a `CompositionLocal` controller: FAB morph, bubble hop, count-up trigger | driven by the write kinds in spec FR-V40; the change bar (D-89) is unchanged and stays the undo |
 | `AreaHero` | new | area-coloured hero container for area screens | Water glass, Weight chart-as-hero, Movement ring, Fasting clock |
 | `MealTray` | changed | floating 64 dp pill („סיום“ already in 1.9.3, `tray_done`) | amends §P MealTray (56 dp docked). Logic unchanged: each „+“ saves at once (D-90); the last-change line with „בטל“ and „סרוק עוד“ stay. |
@@ -130,6 +130,8 @@ data class ChartPoint(
 )
 data class ChartSummary(val average: Double?, val min: Double?, val max: Double?,
                         val daysOk: Int, val daysCounted: Int, val change: Double? = null)
+// as built: `change` lives in a separate WeightSummary(trendNow, change, weighIns, lowest); a bucket ChartPoint keeps
+// its own day points (`days`), and `summary` reads days, never buckets (T688, BUG-161)
 object ChartSeries {
     fun daily(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): List<ChartPoint>
     fun bucketed(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): List<ChartPoint>
@@ -143,7 +145,7 @@ data class DayInput(val value: Double?, val target: Double?,
                     val pendingPhotos: Int, val missingProtein: Boolean = false)
 ```
 **Rules:**
-- **Day kind:** `today` is the logical day (`logicalday/LogicalDay.kt` with the profile's `dayStartHour`, default 4; never a hard-coded 04:00). The kind follows the FR-G03 table, in this order:
+- **Day kind:** `today` is the logical day (`logicalday/LogicalDay.kt` with the profile's `dayStartHour`, default 4; never a hard-coded 04:00). The kind follows the FR-G03 table, in this order *(superseded by A-6: TODAY, PENDING, FASTED, PARTIAL, LOGGED, EMPTY — `ChartSeries.kind`)*:
   1. today (not over) → TODAY;
   2. `DayStateKind.FASTED` → FASTED (value 0);
   3. `DayStateKind.PARTIAL` → PARTIAL;
@@ -165,7 +167,7 @@ data class DayInput(val value: Double?, val target: Double?,
   - steps: the movement repo's daily history (`ui/movement/MovementCharts.kt` reads it today);
   - water: the day's drinks against `ProfileEntity.waterGoalMl` (default 2500);
   - weight: `trend/WeightTrend.kt`.
-- **Replaced:** `ChartRange` in `ProgressScreen.kt` (~:332; `TWO_WEEKS, MONTH, THREE_MONTHS, ALL`) and `ProgressUiState.windowed` (~:335). The old "ALL" range is gone; older history lives in the full view's table, Food's 📅 list and „כל השקילות“ (assumption #5).
+- **Replaced:** `ChartRange` in `ProgressScreen.kt` (~:332, re-checked T660; `TWO_WEEKS, MONTH, THREE_MONTHS, ALL`) and `ProgressUiState.windowed` (~:335, re-checked T660). The old "ALL" range is gone; older history lives in the full view's table, Food's 📅 list and „כל השקילות“ (assumption #5).
 - **Tests (SC-G1):**
   - windows of 7, 30, 13×7 and 12 months;
   - every `ChartDayKind`;
@@ -180,7 +182,7 @@ data class DayInput(val value: Double?, val target: Double?,
 
 ### 3.2 Vico mapping (`ui/components/KalilChart.kt`)
 - **Direction (D-106, keeps R-02):**
-  - the chart is laid out **LTR inside RTL screens**, exactly as `ProgressScreen.kt` (~:483) does today (`CompositionLocalProvider(LocalLayoutDirection provides Ltr)`);
+  - the chart is laid out **LTR inside RTL screens**, exactly as `ProgressScreen.kt` (~:483, re-checked T660) does today (`CompositionLocalProvider(LocalLayoutDirection provides Ltr)`);
   - points are in date order, oldest left, **today on the right**;
   - no series reversal and no `scaleX`;
   - the R-02 regression test ("a falling weight draws a falling line") stays and runs in he and en.
@@ -209,7 +211,7 @@ data class DayInput(val value: Double?, val target: Double?,
   - ← older, → newer, in both languages (the chart is LTR);
   - Home / End jump to the ends;
   - Escape clears the selection.
-- **Motion:** bars grow with `dataSpatial`, staggered left → right, 300 ms in total; the line draws in 1,000 ms; under reduce-motion, nothing animates.
+- **Motion:** bars grow with `dataSpatial`, staggered left → right, 300 ms in total; the line draws in 1,000 ms; under reduce-motion, nothing animates. *(Superseded by A-30: no `dataSpatial` token — `KalilMotion.value()`; as built see spec FR-G08's note.)*
 
 ### 3.3 Where `KalilChart` replaces existing charts
 | Screen | Today | 1.9.4 |
@@ -225,7 +227,7 @@ data class DayInput(val value: Double?, val target: Double?,
 | Fasting | week strip | 7 pills (`FastWeek`), not a chart |
 
 ### 3.4 Full view
-- **The route:** `@Serializable data class ChartFullDest(val topic: ChartTopic, val range: ChartRange)`. Typed Navigation 2.10, like the 011 destinations. It is a plain screen, not a sheet, because predictive back and the table need room. Process death restores the topic and range from the route.
+- **The route:** `@Serializable data class ChartFullDest(val topic: ChartTopic, val range: ChartRange)` *(as built: strings plus `section: String? = null`, A-15)*. Typed Navigation 2.10, like the 011 destinations. It is a plain screen, not a sheet, because predictive back and the table need room. Process death restores the topic and range from the route.
 - **What it shows:**
   - the chart at 220 dp;
   - the summary tiles (`ChartSummary`);
@@ -237,27 +239,27 @@ data class DayInput(val value: Double?, val target: Double?,
   - weight → that weigh-in's editor;
   - steps → nothing;
   - week and month rows → expand to their days.
-- **Transition:** it enters from the **end side**, spatial default, with predictive back. `KalilNavTransitions` (`SharedTransitions.kt` ~:56) is fade-through only, so T667 adds one `slideIntoContainer`/`slideOutOfContainer` pair for `ChartFullDest` (reduce-motion → fade).
+- **Transition:** it enters from the **end side**, spatial default, with predictive back. `KalilNavTransitions` (`SharedTransitions.kt` ~:56, re-checked T660) is fade-through only, so T667 adds one `slideIntoContainer`/`slideOutOfContainer` pair for `ChartFullDest` (reduce-motion → fade).
 
 ### 3.5 `:core` small rules (T690, test-first; reuse before writing)
 | Rule | File | Rule text |
 |---|---|---|
 | `GoalProgress` | new `core/target/GoalProgress.kt` | `(start − trend) / (start − goal)`, clamped 0–1 (the UI shows a whole %). Only in `Mode.LOSS` (`TargetCalculator.kt`) with start > goal; otherwise null → „שמירה על משקל“. `start` = the first weigh-in on record: no start weight is stored (`ProfileEntity` has `goalWeightKg` only). |
 | Walk minutes | **reuse** `core/habits/Walking.kt` | add `WalkMinutes.forRemaining(steps)`: null at or above the goal; else ⌈remaining ÷ `BRISK_STEPS` (100)⌉, capped at 90 |
-| Backup staleness | **reuse** `BackupAge.stale` (24 h; never backed up = not stale) and Today's `backupBroken` | no new rule. The first plan's 48 h `BackupFreshness` is dropped: two rules would disagree between Today and More. |
+| Backup staleness | **reuse** `BackupAge.stale` (24 h; never backed up = not stale) and Today's `backupBroken` | no new rule *(as built: Today's rule moved into `:core` as `BackupAge.broken`, and More's row words it through `BackupRow` / `BackupLine` — the same rule, shared; T688 PT-06 makes `BackupRow.line` branch on it)*. The first plan's 48 h `BackupFreshness` is dropped: two rules would disagree between Today and More. |
 | `FastWeek` | new `core/habits/FastWeek.kt` | 7 pills from `FastHistory`, the logical days ending today: FULL (reached the planned hours), SHORT (ended early), ACTIVE (today, running), NONE; plus the counts for the plural line |
 | Time bands | new `core/brand/BubbleMood.kt` (§5) | `dayStartHour` → 10:59 MORNING; 11:00 → the close-day time COMPANION; the close-day time → `dayStartHour` SLEEPY |
 
 ## 4. Screens — code touch points
 | Screen | Files | Change |
 |---|---|---|
-| Scaffold | `ui/KalilApp.kt` (~:417 the bar) | `KalilScaffold`; routes unchanged; the FAB moves from Food to the four tabs; `T612NavigationTest` D01 ("no FAB on Today") is updated on purpose |
-| Today | `ui/today/TodayScreen.kt` (list ~:615–745; `captureActions` ~:765), `HomeCards.kt`, `FastingHero.kt`, `components/AreaCard.kt` | §4.2 |
-| Food | `ui/food/FoodDayScreen.kt`, `FoodMeals.kt` | `MealTimeline`; the day row with swipe + ‹ ›; **a 24 dp gap between the header and the day summary**; item rows unchanged (012 D11-06); the FAB leaves `FoodSelection.kt`; the empty day's `empty_bubble` goes MEDIUM → LARGE 160 |
-| Add | `ui/add/*` (`AddFoodDest` stays a route) | styled as a sheet; two way tiles (צלם, Claude) + the field's scan icon (FR-W61); the tray floats; logic unchanged |
+| Scaffold | `ui/KalilApp.kt` (~:417 the bar, re-checked T660) | `KalilScaffold`; routes unchanged; the FAB moves from Food to the four tabs; `T612NavigationTest` D01 ("no FAB on Today") is updated on purpose |
+| Today | `ui/today/TodayScreen.kt` (list ~:615–745; `captureActions` ~:765; re-checked T660), `HomeCards.kt`, `FastingHero.kt`, `components/AreaCard.kt` | §4.2 |
+| Food | `ui/food/FoodDayScreen.kt`, `FoodMeals.kt` | `MealTimeline`; the day row with swipe + ‹ ›; **a 24 dp gap between the header and the day summary** *(as built 36 dp, question #11)*; item rows unchanged (012 D11-06); the FAB leaves `FoodSelection.kt`; the empty day's `empty_bubble` goes MEDIUM → LARGE 160 |
+| Add | `ui/add/*` (`AddFoodDest` stays a route) | styled as a sheet; two way tiles (צלם, Claude) *(superseded by A-9/A-37: „צלם ב-Claude“, „הדבק“, „הזן ידנית“, „האוכל שלי“, „צלם לאחר כך“)* + the field's scan icon (FR-W61); the tray floats; logic unchanged |
 | Progress | `ui/progress/ProgressScreen.kt`, `ProgressViewModel.kt` | §4.1 |
 | Areas | `ui/areas/AreaScreens.kt`, `ui/today/WaterCard.kt` (`DrinksCard`, `CupsEditor`), `ui/movement/*`, `ui/components/WeightDialog.kt` | `AreaHero` family, `KalilChart`, the bottom primary action; Water's buttons = his `DrinkCups.visible` + „עוד“ + „ערוך כוסות“; the weigh-in is already typed (± added) |
-| Fasting | **new** `ui/fasting/FastingAreaScreen.kt` + `FastingDest` | built from `ui/today/FastingHero.kt`, `components/FastingTimer.kt`, `FastWeek`, the past-fasts list (T463) (`FastingSplitHero`, `FastingCard`) and a link to `SettingsRoute(SettingsSection.MY_DAY.name)` (there is no FASTING section). More › צום opens `FastingDest` when fasting is on, otherwise MY_DAY as today (`KalilApp.kt` ~:927/935) |
+| Fasting | **new** `ui/fasting/FastingAreaScreen.kt` + `FastingDest` | *(as built: its own `FastingClock` for the live `H:MM:SS` and editable corners; the corners use `FastingTimer`'s `TimeText`, drift D14-06)* built from `ui/today/FastingHero.kt`, `components/FastingTimer.kt`, `FastWeek`, the past-fasts list (T463) (`FastingSplitHero`, `FastingCard`) and a link to `SettingsRoute(SettingsSection.MY_DAY.name)` (there is no FASTING section). More › צום opens `FastingDest` when fasting is on, otherwise MY_DAY as today (`KalilApp.kt` ~:927/935: `openMoreItem` and its `FASTING` branch, re-checked T660) |
 | More | `ui/more/MoreScreen.kt` | 3×2 `AreaTile` grid + list, including „צומות קודמים“; the backup row uses the `BackupBanner` style when Today's `backupBroken` is true (`BackupAge.stale` or a failed backup) |
 | Close day | `ui/closeday/*` | the CLOSED bubble at MEDIUM 72, ✓ draw, button → „היום נסגר ✓“; options unchanged |
 | Claude | `ui/claude/*` | header, chips; cards keep `actionsJson`, quick replies, feedback; data chips from `cardJson` |
@@ -276,7 +278,7 @@ data class DayInput(val value: Double?, val target: Double?,
 The „עוד“ menu keeps „צומות קודמים“ (→ `FastingDest` list) so T463's 2 taps stay.
 
 ### 4.2 Today — order and hero (spec FR-V20)
-- **The order is 1.9.3's** (`TodayScreen.kt` ~:615–745): header (unkeyed), `backup`, `sleep_line`, CoachMark 0, `what_moved`, `safety_card`, `hero`, CoachMark 1, `past`/`ahead`/`next`, `spotlight`, `coach_cards`, `areas`, `med`, `status`, `footer`.
+- **The order is 1.9.3's** (`TodayScreen.kt` ~:615–745, re-checked T660): header (unkeyed), `backup`, `sleep_line`, CoachMark 0, `what_moved`, `safety_card`, `hero`, CoachMark 1, `past`/`ahead`/`next`, `spotlight`, `coach_cards`, `areas`, `med`, `status`, `footer`.
 - **`hero` reads `TodayLayoutPolicy.Hero`** (`RING, FASTING, CALM`):
   - RING → `RingCluster` with the Food part, `CalcLink` under it, and `FastingCard` while Eating/Open;
   - FASTING → the restyled `FastingSplitHero` / `FastingCard`;
@@ -288,7 +290,7 @@ The „עוד“ menu keeps „צומות קודמים“ (→ `FastingDest` lis
 
 ## 5. The bubble (FR-V12/V13, D-104)
 - **`BubbleMood`** has two parts:
-  - **the rules:** a pure `:core` mapping, `app/kalil/core/brand/BubbleMood.kt`, test-first. Its inputs are the local time, the close-day time, the screen's companion kind, and one-shot events (`Saved`, `DayClosed`, `ClaudeReading`). It returns `MORNING, COMPANION, SLEEPY, NICE_JOB, CLOSED, THINKING`;
+  - **the rules:** a pure `:core` mapping, `app/kalil/core/brand/BubbleMood.kt`, test-first. Its inputs are the local time, the close-day time, the screen's companion kind, and one-shot events (`Saved`, `DayClosed`, `ClaudeReading`). It returns `MORNING, COMPANION, SLEEPY, NICE_JOB, CLOSED, THINKING`; *(as built since T688: `ClaudeReading` and the THINKING mood removed — no producer; the Claude screen keeps its own THINKING bubble, FR-V42, drift D14-04)*
   - **the UI controller:** in `ui/components/KalilBubble.kt`, it maps that enum to `BubbleKind`.
 - **No input that carries a value.** The event types hold no numbers (SC-V5, structural). The v4 water-goal cup is not built.
 - **Greeting text** (Today only): the 1.9.3 `Greeting.forHour` (`core/today/TodayHeader.kt`, 5/12/17/22) stays unchanged. Only the bubble follows the bands.

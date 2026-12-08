@@ -58,10 +58,10 @@ import app.kalil.med.enabledSites
 import app.kalil.med.log
 import app.kalil.med.suggestSite
 import app.kalil.notify.MedAlarmPlanner
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.movement.WalkingBar
-import app.kalil.ui.settings.hhmm
 import app.kalil.ui.theme.CardShape
 import java.time.DayOfWeek
 import java.time.Instant
@@ -414,7 +414,7 @@ private fun DoseEditSheet(
     }
     val future = at != null && at > now
     val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    androidx.compose.material3.ModalBottomSheet(
+    app.kalil.ui.components.KalilSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
         modifier = Modifier.testTag("med_dose_edit"),

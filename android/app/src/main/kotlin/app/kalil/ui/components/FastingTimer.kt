@@ -2,7 +2,7 @@ package app.kalil.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +59,11 @@ fun FastingTimer(
         val started = stringResource(R.string.fasting_started, ltr(startTime))
         val ends = stringResource(R.string.fasting_ends, ltr(endTime))
         if (onEditStart == null && onEditEnd == null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            // T684 (BUG-147): the two times wrap as wholes at large text („Started –“ over „Ends –“), never „End / s“.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
                 Text(started, style = MaterialTheme.typography.bodyMedium)
                 Text(ends, style = MaterialTheme.typography.bodyMedium)
             }
@@ -73,10 +77,21 @@ fun FastingTimer(
     }
 }
 
+/**
+ * A fast's start or end time: a 48 dp text button that says what it edits ([editLabel]), or plain text when it can't
+ * be edited. The Fasting area's corners use it too, in their own [style] and [color] (014 review PT-05).
+ */
 @Composable
-private fun TimeText(text: String, editLabel: String, onEdit: (() -> Unit)?) {
+internal fun TimeText(
+    text: String,
+    editLabel: String,
+    onEdit: (() -> Unit)?,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    plainModifier: Modifier = Modifier,
+) {
     if (onEdit == null) {
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(text, style = style, color = color, modifier = plainModifier)
     } else {
         TextButton(
             onClick = onEdit,
@@ -86,7 +101,7 @@ private fun TimeText(text: String, editLabel: String, onEdit: (() -> Unit)?) {
                     true
                 }
             },
-        ) { Text(text, style = MaterialTheme.typography.bodyMedium) }
+        ) { Text(text, style = style, color = color) }
     }
 }
 

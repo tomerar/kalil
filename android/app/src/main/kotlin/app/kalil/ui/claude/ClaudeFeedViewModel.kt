@@ -65,6 +65,8 @@ data class FeedItem(
     val reply: String?,
     /** Open correction → pinned at top with Accept / Edit / Dismiss. */
     val proposal: FeedProposal?,
+    /** 014 T681 (FR-V42): the meal changed after Claude looked — "based on data from" this HH:mm; null = fresh. */
+    val staleAt: String? = null,
 )
 
 @Immutable
@@ -132,7 +134,12 @@ class ClaudeFeedViewModel
             val zone = clock.zone()
             val visible = all.filter { it.deliverAt <= now && it.state != MessageState.EXPIRED && !expired(it, now) }
                 .map { toItem(it, zone) }
-            val (pinned, rest) = visible.partition { it.proposal != null }
+            val (open, rest) = visible.partition { it.proposal != null }
+            // 014 T681 (FR-V42): the stale line — the Accept rule, read again each minute and on each change.
+            val pinned = open.map { p ->
+                val at = all.firstOrNull { it.id == p.id }?.let { actions.staleSince(it) }
+                if (at == null) p else p.copy(staleAt = hhmm(at, zone))
+            }
             val filtered = rest.filter { f.matches(it.type) }
             val stamp = clock.stamp(now)
             val next = SyncWindow.nextClaudeRunMinute(LogicalDay.minuteOfDay(now, stamp.tzOffsetMin)) % MINUTES_PER_DAY
@@ -292,6 +299,9 @@ class ClaudeFeedViewModel
                     proposal = proposal,
                 )
             }
+
+            private fun hhmm(millis: Long, zone: java.time.ZoneId): String =
+                Instant.ofEpochMilli(millis).atZone(zone).let { "%02d:%02d".format(it.hour, it.minute) }
 
             private fun defaultRow(p: ProposedChange) = DiffRow(p.item.name, "—", p.item.kcal.roundKcal().toString())
 

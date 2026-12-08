@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
@@ -30,8 +31,10 @@ class OcclusionTest {
     private fun check(hebrew: Boolean, scale: Float) {
         RuntimeEnvironment.setQualifiers("+" + if (hebrew) "iw" else "en")
         RuntimeEnvironment.setFontScale(scale)
-        // 011 T611 (FR-H05): the FAB lives in Food only (home has none).
-        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
+        // 014 T664 (D-109): the FAB is the frame's — Food in the real frame (pill, „+“, measured padding).
+        compose.setContent {
+            KalilTheme { app.kalil.ui.InFrame { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) } }
+        }
         compose.waitForIdle()
         val nodes = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().all()
         val root = nodes.first().boundsInRoot
@@ -68,16 +71,21 @@ class OcclusionTest {
      */
     private fun footerClearOfFab(hebrew: Boolean) {
         RuntimeEnvironment.setQualifiers("+" + if (hebrew) "iw" else "en")
-        compose.setContent { KalilTheme { app.kalil.ui.food.FoodDayScreen(TodaySamples.emptyDay) } }
+        compose.setContent {
+            KalilTheme { app.kalil.ui.InFrame { app.kalil.ui.food.FoodDayScreen(TodaySamples.emptyDay) } }
+        }
         compose.waitForIdle()
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val fab = compose.onNode(
             androidx.compose.ui.test.hasContentDescription(ctx.getString(app.kalil.R.string.capture_open_menu)),
         ).fetchSemanticsNode().boundsInRoot
-        val footer = compose.onNode(
-            androidx.compose.ui.test.hasText(ctx.getString(app.kalil.R.string.close_day_open_footer)) and
-                androidx.compose.ui.test.hasClickAction(),
-        ).fetchSemanticsNode().boundsInRoot
+        val footerNode = androidx.compose.ui.test.hasText(ctx.getString(app.kalil.R.string.close_day_open_footer)) and
+            androidx.compose.ui.test.hasClickAction()
+        // 014 T680 (FR-V41): the empty day's page makes the list longer than the screen — the footer is checked
+        // where it rests, scrolled to the end of the list.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(footerNode)
+        compose.waitForIdle()
+        val footer = compose.onNode(footerNode).fetchSemanticsNode().boundsInRoot
         assertWithMessage(
             "„Close the day“ $footer under the FAB $fab (he=$hebrew)",
         ).that(footer.overlaps(fab)).isFalse()

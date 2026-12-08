@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -57,6 +59,8 @@ fun CaptureFab(
     onCamera: () -> Unit,
     actions: List<CaptureAction>,
     modifier: Modifier = Modifier,
+    /** 014 T671 (FR-V40): a logging save just happened — the „+“ turns into ✓ (a 350 ms spring turn) and back. */
+    confirmed: Boolean = false,
 ) {
     val cameraLabel = stringResource(R.string.capture_camera)
     val openLabel = stringResource(R.string.capture_open_menu)
@@ -64,7 +68,7 @@ fun CaptureFab(
     if (expanded) {
         val sheet = androidx.compose.material3.rememberModalBottomSheetState()
         app.kalil.ui.haptics.SheetSettleHaptics(sheet)
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = {
+        app.kalil.ui.components.KalilSheet(onDismissRequest = {
             onExpandedChange(false)
         }, sheetState = sheet) {
             // A-08: at 200 % text the rows scroll instead of falling off the sheet.
@@ -103,14 +107,15 @@ fun CaptureFab(
             }
         }
     }
+    // 014 FR-V11 (design-system §R): 64 dp, corner 22, `primaryContainer` (mint in „קליל“).
     Surface(
-        shape = app.kalil.ui.theme.KalilShapeScale.large,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = app.kalil.ui.theme.KalilShapeScale.fab,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shadowElevation = 3.dp,
         modifier = modifier
             .size(64.dp)
-            .clip(app.kalil.ui.theme.KalilShapeScale.large)
+            .clip(app.kalil.ui.theme.KalilShapeScale.fab)
             .semantics {
                 role = Role.Button
                 contentDescription = openLabel
@@ -133,10 +138,39 @@ fun CaptureFab(
             ),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(32.dp))
+            FabGlyph(confirmed)
         }
     }
 }
+
+/**
+ * The FAB's glyph: „+“, or ✓ while a save moment shows. The ✓ turns in on the spatial spring (FR-V40 „+“ → ✓); the
+ * caller never sets [confirmed] under reduce motion. Decorative: the button's label stays „Log something“ (A-10).
+ */
+@Composable
+private fun FabGlyph(confirmed: Boolean) {
+    val turn = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(confirmed) {
+        if (confirmed) {
+            turn.snapTo(-QUARTER_TURN)
+            turn.animateTo(0f, app.kalil.ui.theme.KalilMotion.Spatial.default())
+        } else {
+            turn.snapTo(0f)
+        }
+    }
+    Icon(
+        if (confirmed) Icons.Rounded.Check else Icons.Rounded.Add,
+        contentDescription = null,
+        modifier = Modifier.size(32.dp).graphicsLayer { rotationZ = turn.value }
+            .testTag(if (confirmed) FAB_CHECK_TAG else FAB_PLUS_TAG),
+    )
+}
+
+private const val QUARTER_TURN = 90f
+
+/** Test tags of the FAB's glyph (T671): „+“, or the save moment's ✓. */
+const val FAB_PLUS_TAG = "fab-plus"
+const val FAB_CHECK_TAG = "fab-check"
 
 /** 007 T526 (FR-M16): the sheet's split row — the main action at start, its trailing part at end, each ≥ 48 dp. */
 @Composable

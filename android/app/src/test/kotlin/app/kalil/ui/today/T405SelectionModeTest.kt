@@ -233,7 +233,7 @@ class T405SelectionModeTest {
             row("Egg").tap()
         }
         compose.onNodeWithText("2 נבחרו").assertExists()
-        bar("בחר הכול").performClick()
+        bar("בחר הכל").performClick()
         bar("מחק").performClick()
         compose.onNodeWithText("מחק 3 פריטים").assertExists()
         compose.onNodeWithText("השאר").assertExists()

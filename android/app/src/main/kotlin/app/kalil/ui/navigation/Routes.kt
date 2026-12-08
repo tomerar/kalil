@@ -27,6 +27,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object MovementDest
 
+/** 014 T691 (D-110, A-8): the fasting area — only while a fasting plan is on (it leaves at once when off). */
+@Serializable data object FastingDest
+
 /** P13: only while the medication module is on (the destination leaves at once when it is off). */
 @Serializable data object MedDest
 
@@ -105,6 +108,17 @@ object SettingsLinks {
  * (the „איך זה מחושב?“ links).
  */
 @Serializable data class AboutDest(val page: String = "WHAT", val section: String? = null)
+
+/**
+ * 014 T670 (FR-G07, plan §3.4, A-15): a chart's full view — [topic] and [range] are `ChartTopic` / `ChartRange` names
+ * (kept as strings like the other routes, so process death restores them); [section] = `TARGET` scrolls to
+ * „איך נקבע היעד“ on first composition.
+ */
+@Serializable data class ChartFullDest(val topic: String, val range: String, val section: String? = null) {
+    companion object {
+        const val TARGET = "TARGET"
+    }
+}
 
 /** 013 FR-C03 (A-15, A-32): the safety check from Settings › „היעד שלי“ or the home card. No argument (SC-C4). */
 @Serializable data object SafetyCheckDest

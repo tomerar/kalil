@@ -134,6 +134,16 @@ class ClaudeActions
             }
         }
 
+        /**
+         * 014 T681 (FR-V42, ux-flows §13): an open correction whose meal changed after Claude looked — the same rule as
+         * Accept ([changedSince]). Returns when Claude's data was from (`basedOn`, else its arrival), or null.
+         */
+        suspend fun staleSince(m: ClaudeMessageEntity): Long? {
+            val entryId = parseProposal(m.proposedChangeJson)?.entryIdOrNull ?: return null
+            val basedOn = basedOnUpdatedAt(m.proposedChangeJson, entryId)
+            return if (changedSince(entryId, m.createdAt, basedOn)) basedOn ?: m.createdAt else null
+        }
+
         /** Staleness rule lives in :core (T257, A3): exact with `basedOn`, time window without it. */
         private suspend fun changedSince(entryId: String, importedAt: Long, basedOn: Long?): Boolean {
             val e = food.get(entryId)?.takeIf { it.entry.deletedAt == null } ?: return false

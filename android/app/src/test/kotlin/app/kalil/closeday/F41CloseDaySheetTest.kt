@@ -221,8 +221,23 @@ class F41CloseDaySheetTest {
         until { state()?.state == null && state()?.skippedSlots == "" }
     }
 
+    /** T687 F83 I1: the day is closed, then the app is killed — a new Today on the same data still shows it closed. */
     @Test
-    fun `F41_R1 Reopen on Today - no state, the skips kept, Undo of Reopen closes it again`() {
+    fun `F83_I1 close the day, then kill the app - the day is still closed`() {
+        show()
+        openSheet()
+        tap(text("I didn't eat at all today"))
+        tap(text("Yes, I didn't eat"))
+        until { state()?.state == DayStateKind.FASTED }
+        until { !exists(text("Close the day") and heading) }
+        rig.restart() // the process death: a new view model on the same database
+        until { rig.restarted?.state?.value?.let { !it.loading && it.dayState == DayStateKind.FASTED } == true }
+        compose.scrollTo("Closed · didn't eat")
+        assertThat(state()?.state).isEqualTo(DayStateKind.FASTED)
+    }
+
+    @Test
+    fun `F41_R1 F83_R1 Reopen on Today - no state, the skips kept, Undo of Reopen closes it again`() {
         runBlocking {
             days.skip(today, setOf(MealSlot.BREAKFAST))
             days.setState(today, DayStateKind.COMPLETE)

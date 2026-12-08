@@ -1,5 +1,6 @@
 package app.kalil.core.target
 
+import app.kalil.core.habits.WalkMinutes
 import app.kalil.core.trend.WeightTrend
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -43,6 +44,10 @@ class MethodConstantsTest {
         "AdaptiveTdee.EARLY_WEEKS_DAYS" to AdaptiveTdee.EARLY_WEEKS_DAYS,
         "WeightTrend.ALPHA" to WeightTrend.ALPHA,
         "WeightTrend.OUTLIER_KG" to WeightTrend.OUTLIER_KG,
+        "WalkMinutes.BRISK_STEPS" to WalkMinutes.BRISK_STEPS,
+        "WalkMinutes.MAX_SUGGESTION_MIN" to WalkMinutes.MAX_SUGGESTION_MIN,
+        "ChartSeries.NEAR_TARGET" to app.kalil.core.chart.ChartSeries.NEAR_TARGET,
+        "ChartSeries.PROTEIN_OK" to app.kalil.core.chart.ChartSeries.PROTEIN_OK,
         "GoalCheck.HEALTHY_BMI_MIN" to GoalCheck.HEALTHY_BMI_MIN,
         "GoalCheck.ADULT_AGE" to GoalCheck.ADULT_AGE,
         "SafetyCheck.KIDNEY_PROTEIN_G_PER_KG" to SafetyCheck.KIDNEY_PROTEIN_G_PER_KG,

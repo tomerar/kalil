@@ -233,8 +233,9 @@ class T629FoodItemRowsTest {
         compose.waitUntilAtLeastOneExists(hasText("Amount of Pita"), 10_000)
         with(rig) { compose.onNodeWithText("Delete").tap() }
         until { items(id).map { it.name } == listOf("Hummus") }
-        // One item left: a plain meal row again (no label); its ⋮ Delete deletes the meal.
-        compose.onNodeWithText("\u2068From Claude\u2069 · \u206813:00\u2069").assertDoesNotExist()
+        // One item left: a plain meal row again (no label); its ⋮ Delete deletes the meal. BUG-157: the database has
+        // the one item before Food's flow re-emits — the label goes once the screen shows it (asserted, not assumed).
+        compose.waitUntilDoesNotExist(hasText("\u2068From Claude\u2069 · \u206813:00\u2069"), 10_000)
         with(rig) {
             compose.onNodeWithContentDescription("More options: Hummus").tap()
             compose.onNodeWithText("Delete").tap()

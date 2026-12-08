@@ -12,8 +12,21 @@ import kotlin.math.roundToInt
  */
 object WalkMinutes {
     const val BRISK_STEPS = 100L
+
+    /** 014 T690: the longest walk Kalil suggests, in minutes. */
+    const val MAX_SUGGESTION_MIN = 90
     private const val DAYS_IN_WEEK = 7L
     private const val MINUTES_PER_HOUR = 60
+
+    /**
+     * 014 T690 (plan §3.5, A-26): the brisk walk that covers [remainingSteps] to the day's goal —
+     * ⌈remaining ÷ [BRISK_STEPS]⌉ minutes, at most [MAX_SUGGESTION_MIN]; null at or past the goal.
+     */
+    fun forRemaining(remainingSteps: Long): Int? {
+        if (remainingSteps <= 0) return null
+        val minutes = (remainingSteps + BRISK_STEPS - 1) / BRISK_STEPS
+        return minutes.coerceAtMost(MAX_SUGGESTION_MIN.toLong()).toInt()
+    }
 
     fun cadence(buckets: List<Long>): Int = buckets.count { it >= BRISK_STEPS }
 

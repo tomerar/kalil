@@ -51,6 +51,10 @@ Daily weight jumps with water, salt and the scale.
 - **The trend line:** an exponential moving average (α = 0.1, about a 10-day memory).
 - **Outliers:** a weigh-in more than 2 kg from the trend is set aside unless you typed it yourself.
 - **Status:** this is a practical smoothing method, not a clinical one.
+- **The road to the goal (since 1.9.4):** in weight-loss mode the Weight area shows how much of the way is done:
+  (start − trend) ÷ (start − goal), between 0 and 100 %, rounded down to a whole percent (it never shows 100 % before
+  the goal). The start is the first confirmed weigh-in on record (an unconfirmed outlier is never the start). In
+  maintenance it shows no percentage. No date, no forecast and no pace claim.
 
 ## 4. Protein
 - **The starting rule:** 1.6 g per kg of *goal* weight, rounded to 5 g, set once when the profile is made.
@@ -65,6 +69,11 @@ Daily weight jumps with water, salt and the scale.
   - Source: EFSA NDA Panel, *EFSA Journal* 2010;8(3):1459.
 - **Steps:** the default is 8,000 a day. Mortality benefit levels off around 6,000–8,000 steps (age ≥ 60) and 8,000–10,000 (under 60).
   - Source: Paluch AE et al., *Lancet Public Health* 2022;7:e219–28.
+- **The walk suggestion (since 1.9.4):** with steps left to the day's goal, the Movement area suggests a brisk walk of
+  ⌈steps left ÷ 100⌉ minutes (about 100 steps a minute is a brisk, moderate pace), at most 90 minutes; none at the
+  goal. Source for the cadence: Tudor-Locke C et al., *Int J Behav Nutr Phys Act* 2011;8:79.
+- **Charts (since 1.9.4):** a calorie day counts as "on target" within ±10 % of that day's own target; a protein day
+  counts when it reaches at least 90 % of the protein target. These are display rules only — they change no target.
 - **BMI note:** a goal under BMI 18.5 gets a gentle warning, and under 18 years of age the app shows a note.
   - Source: WHO BMI classification.
 
@@ -107,6 +116,10 @@ Daily weight jumps with water, salt and the scale.
 | early weeks from (plan day 0 on or after) | 2026-12-07 | `AdaptiveTdee.EARLY_WEEKS_FROM` (new in 1.9.3) |
 | trend alpha | 0.1 | `WeightTrend.ALPHA` |
 | trend outlier kg | 2.0 | `WeightTrend.OUTLIER_KG` |
+| brisk steps per minute | 100 | `WalkMinutes.BRISK_STEPS` |
+| walk suggestion max minutes | 90 | `WalkMinutes.MAX_SUGGESTION_MIN` (new in 1.9.4) |
+| chart: near the calorie target (share) | 0.1 | `ChartSeries.NEAR_TARGET` (new in 1.9.4) |
+| chart: protein target met (share) | 0.9 | `ChartSeries.PROTEIN_OK` (new in 1.9.4) |
 | underweight BMI | 18.5 | `GoalCheck.HEALTHY_BMI_MIN` |
 | adult age | 18 | `GoalCheck.ADULT_AGE` |
 | activity factors | 1.2 / 1.375 / 1.55 / 1.725 | `ActivityLevel.SEDENTARY`, `ActivityLevel.LIGHT`, `ActivityLevel.MODERATE`, `ActivityLevel.ACTIVE` |

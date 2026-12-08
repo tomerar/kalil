@@ -411,7 +411,8 @@ class F01OnboardingFlowTest {
             // fold and are not composed yet, so each is scrolled to before it is checked (failed 08:14 UTC).
             scrollHomeTo(hasContentDescription(str(it) + ",", substring = true))
         }
-        compose.onAllNodes(hasContentDescription(str(app.kalil.R.string.capture_open_menu))).assertCountEquals(0)
+        // 014 D-109 (replaces 1.9's "home has no „+“"): the frame's one „+“ is on every tab, home included — once.
+        compose.onAllNodes(hasContentDescription(str(app.kalil.R.string.capture_open_menu))).assertCountEquals(1)
         // The status line sits below the area cards in home's lazy list: scroll the list to it.
         scrollHomeTo(androidx.compose.ui.test.hasTestTag(app.kalil.ui.today.STATUS_LINE_TAG))
         compose.onNodeWithTag(app.kalil.ui.today.STATUS_LINE_TAG).clickOnScreen()

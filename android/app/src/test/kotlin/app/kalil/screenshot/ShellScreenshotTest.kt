@@ -557,6 +557,12 @@ object MovementSamples {
                 app.kalil.core.habits.DayMovement(day, steps, micro)
             },
     )
+
+    /** 014 T677: the Movement area — the week above with its steps, ending on 2026-11-07 (6,240 of 8,000 today). */
+    val area = week.copy(
+        stepsWeek = listOf(7400, 9100, 5200, 8300, 6600, 10200, 6240),
+        today = java.time.LocalDate.of(2026, 11, 7),
+    )
     val settings = app.kalil.ui.settings.MovementSettingsUi(
         plans = listOf(plan),
         exercises = listOf(

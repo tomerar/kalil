@@ -223,7 +223,9 @@ class T611HomeTest {
     fun `T611 accept - at 360 dp the first viewport shows the hero, the next step and at least 3 cards`() {
         home()
         compose.onNodeWithTag(NEXT_STEP_TAG).assertIsDisplayed()
-        listOf("Food", "Water", "Weight").forEach { area ->
+        // 014 T667 (FR-V20, screen-map R1): "3 cards" = the hero's Food part + the first row of tiles (Water ·
+        // Movement); Weight sits in the second row of the 2×2 grid.
+        listOf("Food", "Water", "Movement").forEach { area ->
             compose.onNode(androidx.compose.ui.test.hasContentDescription("$area, ", substring = true))
                 .assertIsDisplayed()
         }

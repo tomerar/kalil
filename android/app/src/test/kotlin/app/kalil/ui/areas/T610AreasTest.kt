@@ -128,6 +128,7 @@ class T610AreasTest {
         }
         compose.onNodeWithContentDescription("Changes").performClick()
         assertThat(opened).isEqualTo(1)
+        // 014 T677 (FR-V23, A-22): „+ אימון“ is the area's 60 dp pill at the bottom — one tap, no scroll.
         compose.onNodeWithText("+ Workout").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Save"), 10_000)
     }

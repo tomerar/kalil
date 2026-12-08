@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
@@ -13,12 +15,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.dp
-import app.kalil.R
 import app.kalil.core.layout.LifeMode
 import app.kalil.screenshot.MedSamples
 import app.kalil.screenshot.MovementSamples
-import app.kalil.ui.areas.AreaScaffold
 import app.kalil.ui.areas.MovementAreaScreen
 import app.kalil.ui.areas.WeightAreaScreen
 import app.kalil.ui.claudemeal.ClaudeMealActions
@@ -28,20 +30,17 @@ import app.kalil.ui.claudemeal.ClaudeMealUiState
 import app.kalil.ui.claudemeal.SnapSourceList
 import app.kalil.ui.closeday.CloseDayActions
 import app.kalil.ui.closeday.CloseDayContent
-import app.kalil.ui.food.DayHeader
 import app.kalil.ui.onboarding.DaySetupScreen
 import app.kalil.ui.onboarding.DaySetupUiState
 import app.kalil.ui.onboarding.RestoreScreen
 import app.kalil.ui.onboarding.RestoreUiState
 import app.kalil.ui.progress.ProgressSamples
 import app.kalil.ui.progress.ProgressScreen
-import app.kalil.ui.progress.ProgressTab
 import app.kalil.ui.settings.SettingsPlace
 import app.kalil.ui.settings.SettingsTopBar
 import app.kalil.ui.settings.placeBubble
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.DrinksActions
-import app.kalil.ui.today.DrinksCard
 import app.kalil.ui.today.SnackContent
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
@@ -83,7 +82,9 @@ class T645BubblePlacementTest(private val fontScale: Float) {
             val texts = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
                 n.config.getOrNull(SemanticsProperties.EditableText)?.text.let { listOfNotNull(it) } +
                 n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-            texts.filter { banned(it) }.map { it to n.boundsInRoot }
+            // BUG-143: a node clipped out of the list (off screen) reports an empty rect at (0, 0) — it is not drawn,
+            // so it is never "next to" the bubble.
+            texts.filter { banned(it) }.map { it to n.boundsInRoot }.filterNot { it.second.isEmpty }
         }
 
     private fun assertPlaced(expected: BubbleKind?) {
@@ -153,8 +154,19 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(null)
     }
 
-    @Test fun `F72_G1 row 10 Today normal and in Travel - none`() {
+    // D-104 (014 FR-V12, amends 013 #7 / A-3): Today's header has the bubble — at 12:30 the companion band, FOOD.
+    @Test fun `F72_G1 row 10 D-104 Today in Travel - FOOD in the header`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.TRAVEL), {}) }
+        assertPlaced(BubbleKind.FOOD)
+    }
+
+    @Test fun `F72_G1 row 10 D-104 Today normal - FOOD in the header`() {
+        show { TodayScreen(TodaySamples.lunchtime, {}) }
+        assertPlaced(BubbleKind.FOOD)
+    }
+
+    @Test fun `F72_G1 row 10 A-1 Today normal with the dose card - no header bubble`() {
+        show { TodayScreen(TodaySamples.lunchtime, {}, medCard = {}) }
         assertPlaced(null)
     }
 
@@ -166,12 +178,8 @@ class T645BubblePlacementTest(private val fontScale: Float) {
     // --- areas (A-3) ---
 
     @Test fun `F72_G1 row 15 Water - WATER in the header, the ml is not a banned number`() {
-        show {
-            AreaScaffold(R.string.area_water, {}, {}, bubble = BubbleKind.WATER) {
-                item { DayHeader(TodaySamples.drinks, {}, {}, withKcal = false) }
-                item { DrinksCard(TodaySamples.drinks, DrinksActions()) }
-            }
-        }
+        // 014 T676: the real Water area (the glass, his cups, the list, the chart).
+        show { app.kalil.ui.areas.WaterAreaScreen(TodaySamples.drinks, DrinksActions()) }
         assertPlaced(BubbleKind.WATER)
     }
 
@@ -180,9 +188,11 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.MOVEMENT)
     }
 
-    @Test fun `F72_G1 row 16 Weight with weigh-ins - none (kg)`() {
-        show { WeightAreaScreen(ProgressSamples.sample, emptyList(), {}, {}, {}, { _, _ -> }, {}) }
-        assertPlaced(null)
+    // D-104 (014 FR-V12): the area's own kind in the header, 24 dp above the readout — ≥ 48 dp from the kg.
+    @Test fun `F72_G1 row 16 D-104 Weight with weigh-ins - WEIGHT in the header, clear of the kg`() {
+        val road = ProgressSamples.sample.copy(startKg = 94.0, goalShare = 0.2) // T676: the hero and the road
+        show { WeightAreaScreen(road, emptyList(), {}, {}, {}, { _, _ -> }, {}) }
+        assertPlaced(BubbleKind.WEIGHT)
     }
 
     @Test fun `E6 Weight with no weigh-ins - WEIGHT above the button`() {
@@ -196,14 +206,16 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.PROGRESS)
     }
 
-    @Test fun `E3 Progress insights in the first week - PROGRESS`() {
-        show { ProgressScreen(ProgressSamples.sample, {}, {}, initialTab = ProgressTab.INSIGHTS) }
+    // 014 T675 (D-107): the Insights tab is gone — its first week is a bar topic with no days yet.
+    @Test fun `E3 Progress in the first week - PROGRESS`() {
+        show { ProgressScreen(ProgressSamples.sample, {}, {}, initialTopic = app.kalil.core.chart.ChartTopic.CALORIES) }
         assertPlaced(BubbleKind.PROGRESS)
     }
 
-    @Test fun `F72_G1 row 19 Progress with a trend - none`() {
+    // D-104 (014 FR-V12): Progress's header has the bubble — the companion band, PROGRESS.
+    @Test fun `F72_G1 row 19 D-104 Progress with a trend - PROGRESS in the header`() {
         show { ProgressScreen(ProgressSamples.sample, {}, {}) }
-        assertPlaced(null)
+        assertPlaced(BubbleKind.PROGRESS)
     }
 
     // --- Food (A-3 E7, row 14) ---
@@ -213,9 +225,22 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.FOOD)
     }
 
-    @Test fun `F72_G1 row 14 a Food day with entries - none`() {
+    // D-104 (014 FR-V12): Food's header has the bubble, 24 dp above the day summary — ≥ 48 dp from its kcal.
+    @Test fun `F72_G1 row 14 D-104 a Food day with entries - FOOD in the header, clear of the kcal`() {
         show { app.kalil.ui.food.FoodDayScreen(TodaySamples.lunchtime) }
-        assertPlaced(null)
+        assertPlaced(BubbleKind.FOOD)
+    }
+
+    // --- More (014 FR-V12, D-104, A-1) ---
+
+    @Test fun `D-104 More - SETTINGS in the header`() {
+        show { app.kalil.ui.more.MoreScreen(app.kalil.ui.more.MoreUi()) {} }
+        assertPlaced(BubbleKind.SETTINGS)
+    }
+
+    @Test fun `D-104 A-1 More with the medication tile - SETTINGS (a neutral link, no dose data)`() {
+        show { app.kalil.ui.more.MoreScreen(app.kalil.ui.more.MoreUi(med = true)) {} }
+        assertPlaced(BubbleKind.SETTINGS)
     }
 
     // --- Settings places (A-3, A-20) ---
@@ -314,6 +339,40 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(null)
     }
 
+    // 014 FR-V12 (BUG-164, review M4): one bubble per screen. Today and Food got a header bubble in 1.9.4; a sheet with
+    // its own bubble (close day, all logged; the craving wait with the coach row) opens over them in the frame, and
+    // the 45 % scrim still shows the header — so the screen's bubble steps aside while the sheet's shows.
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    private fun overToday(sheet: @Composable () -> Unit, open: () -> Boolean) = show {
+        KalilScaffold(selected = app.kalil.ui.navigation.TopLevelDestination.TODAY, onSelect = {}) { _ ->
+            TodayScreen(TodaySamples.lunchtime, {})
+            if (open()) KalilSheet(onDismissRequest = {}) { sheet() }
+        }
+    }
+
+    private fun kinds() = bubbles.map { it.kind() }
+
+    @Test fun `BUG-164 FR-V12 the close-day sheet over Today - CLOSED only, FOOD back once it closes`() {
+        var open by androidx.compose.runtime.mutableStateOf(true)
+        overToday({ CloseDayContent(closeDay(open = false), confirmFasted = false, actions = CloseDayActions()) }) {
+            open
+        }
+        assertWithMessage("one bubble per screen").that(kinds()).containsExactly(BubbleKind.CLOSED)
+        open = false
+        compose.waitForIdle()
+        assertThat(kinds()).containsExactly(BubbleKind.FOOD)
+    }
+
+    @Test fun `BUG-164 FR-V12 the craving wait over Today - CRAVING only`() {
+        overToday({ snack(waiting = true, coach = true) }) { true }
+        assertWithMessage("one bubble per screen").that(kinds()).containsExactly(BubbleKind.CRAVING)
+    }
+
+    @Test fun `BUG-164 FR-V12 a sheet without a bubble leaves the header's`() {
+        overToday({ snack(waiting = true, coach = false) }) { true }
+        assertThat(kinds()).containsExactly(BubbleKind.FOOD)
+    }
+
     @Test fun `F72_G1 row 44 the photo source sheet - PHOTO`() {
         show { SnapSourceList(copyFirst = false, onCamera = {}, onGallery = {}, onCopy = {}) }
         assertPlaced(BubbleKind.PHOTO)
@@ -397,7 +456,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- medication (P13): never a bubble ---
 
-    @Test fun `F72_E1 rows 18 30 31 E16 medication screens, card, tasks and intro - none`() {
+    @Test fun `F72_E1 F77_E2 rows 18 30 31 E16 medication screens, card, tasks and intro - none`() {
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 app.kalil.ui.med.MedicationScreen(
@@ -410,6 +469,21 @@ class T645BubblePlacementTest(private val fontScale: Float) {
                 app.kalil.ui.med.MedEmptyState(onAdd = {}, onSkip = {})
             }
         }
+        assertPlaced(null)
+    }
+
+    @Test fun `F77_E2 Today showing the low-intake line - no bubble on the screen`() {
+        show {
+            TodayScreen(
+                TodaySamples.lunchtime,
+                {},
+                medCard = { app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.DAY) },
+            )
+        }
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToKeyAction())
+        list.performScrollToKey("med") // the line sits below the fold: bring it in to prove it is there
+        compose.onNode(androidx.compose.ui.test.hasText("You ate little today", substring = true)).assertExists()
+        list.performScrollToIndex(0) // back to the top, where a header or hero bubble would be
         assertPlaced(null)
     }
 

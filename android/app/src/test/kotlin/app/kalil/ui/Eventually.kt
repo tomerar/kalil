@@ -5,6 +5,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 
 /**
@@ -42,8 +43,8 @@ fun eventuallyIdle(what: () -> Any? = { null }, timeoutMs: Long = 10_000, check:
 }
 
 /**
- * 011 T611 (FR-H05): the "+" FAB („Log something“) lives in Food only — an app test that logs through it opens the
- * Food tab first (the +1 tap SC-H4 allows for the tab).
+ * 011 T611: an app test that logs through the "+" FAB („Log something“) on Food opens the Food tab first (the +1 tap
+ * SC-H4 allows for the tab). 014 T664 (D-109): the FAB is the frame's on all four tabs; on Food it logs for Food's day.
  */
 fun ComposeTestRule.toFoodTab() {
     val tab = androidx.compose.ui.test.hasText("Food") and androidx.compose.ui.test.isSelectable()
@@ -74,3 +75,55 @@ fun SemanticsNodeInteraction.clickOnScreen(timeoutMs: Long = 10_000) {
         runCatching { performScrollTo() }
     }
 }
+
+/**
+ * T687 (BUG-154, the lost-tap flakes T647 A-32 / F75_E3 and kin): Today's cards arrive in several emissions from Room
+ * and DataStore on other threads, which `waitForIdle` does not wait for — a banner or line landing above the target
+ * between the click's down and up moves it past the touch slop, Compose cancels the click, and the test waits 10 s for
+ * an effect that never comes. This clicks once the node has kept the same bounds for [STILL_POLLS] polls in a row
+ * (the screen has stopped moving), then clicks as [clickOnScreen] does. Still exactly one click.
+ */
+fun SemanticsNodeInteraction.clickWhenStill(timeoutMs: Long = 10_000) {
+    val end = System.currentTimeMillis() + timeoutMs
+    var last: androidx.compose.ui.geometry.Rect? = null
+    var still = 0
+    val seen = ArrayDeque<androidx.compose.ui.geometry.Rect?>()
+    while (still < STILL_POLLS) {
+        val now = runCatching { fetchSemanticsNode().boundsInRoot }.getOrNull()
+        still = if (now != null && now == last) still + 1 else 0
+        last = now
+        seen.addLast(now)
+        if (seen.size > STILL_POLLS * 2) seen.removeFirst()
+        check(System.currentTimeMillis() < end) { "the node never stopped moving in $timeoutMs ms: $seen" }
+        Thread.sleep(STILL_POLL_MS)
+    }
+    clickOnScreen(timeoutMs)
+}
+
+private const val STILL_POLLS = 3
+private const val STILL_POLL_MS = 50L
+
+/**
+ * BUG-154 (F04_G1 under load): a list that is still filling in can push the row it was just scrolled to out of
+ * composition. Scrolls the list to [target] and clicks it once it is still; a try that finds no still, on-screen row
+ * has not clicked, so it scrolls again. Still exactly one click.
+ */
+fun ComposeTestRule.scrollAndClickWhenStill(
+    target: androidx.compose.ui.test.SemanticsMatcher,
+    timeoutMs: Long = 10_000,
+) {
+    val end = System.currentTimeMillis() + timeoutMs
+    var last: Throwable? = null
+    while (System.currentTimeMillis() < end) {
+        val done = runCatching {
+            onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                .performScrollToNode(target)
+            onAllNodes(target)[0].clickWhenStill(TRY_MS)
+        }
+        if (done.isSuccess) return
+        last = done.exceptionOrNull()
+    }
+    throw IllegalStateException("no still row to click in $timeoutMs ms", last)
+}
+
+private const val TRY_MS = 2_000L

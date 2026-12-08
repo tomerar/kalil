@@ -14,8 +14,6 @@
     <string name="unit_g">גרם</string>
     <string name="unit_ml">מ״ל</string>
     <string name="unit_kg">ק״ג</string>
-
-    <string name="triple_rings_cd">טבעות יומיות. רישום %1$d%%, מים %2$d%%, תנועה %3$d%%</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
@@ -369,7 +367,7 @@
     <string name="weekly_title_same">היעד שלך נשאר %1$s קק״ל</string>
     <string name="weekly_changed">לפי מה שאכלת ומגמת המשקל, אתה שורף בערך %1$s קק״ל ביום — %2$s לעומת שבוע שעבר.</string>
     <string name="weekly_no_change">מה שאכלת והמגמה תואמים לתוכנית — אותו יעד, ממשיכים.</string>
-    <string name="weekly_not_enough">רק %1$d מתוך 14 הימים האחרונים היו מלאים (צריך %2$d), ולכן שום דבר לא השתנה. רשום הכול או סמן ימים כמלאים — בשבוע הבא זה יהיה מדויק יותר.</string>
+    <string name="weekly_not_enough">רק %1$d מתוך 14 הימים האחרונים היו מלאים (צריך %2$d), ולכן שום דבר לא השתנה. רשום הכל או סמן ימים כמלאים — בשבוע הבא זה יהיה מדויק יותר.</string>
     <string name="weekly_goal_reached">הגעת למשקל היעד 🎉 עבור לשמירה במסך ההתקדמות כדי לשמור עליו.</string>
     <string name="weekly_regain">המגמה שלך גבוהה ביותר מ-1.5 ק״ג מהיעד כבר שבוע. כמה ימים מסודרים יחזירו אותה — היעד שלך מכוון לזה.</string>
     <string name="weight_unusual">זה יותר מ-2 ק״ג מהמגמה שלך — אולי ספרה התחלפה בהקלדה, או שינוי אמיתי (ארוחה מלוחה, טיסה)? שמור אם זה נכון.</string>
@@ -383,7 +381,6 @@
     <string name="progress_trend">ממוצע ללא תנודות</string>
     <string name="progress_change_7">7 ימים</string>
     <string name="progress_change_30">30 ימים</string>
-    <string name="progress_chart_cd">גרף משקל. מגמה %1$s, שינוי ב-7 ימים %2$s.</string>
     <string name="progress_target_kcal">%1$s קק״ל</string>
     <string name="progress_week_of">שבוע %1$s</string>
     <string name="progress_maintenance_title">הגעת ליעד 🎉</string>
@@ -762,7 +759,7 @@
         <item quantity="two">%1$d נבחרו</item>
         <item quantity="other">%1$d נבחרו</item>
     </plurals>
-    <string name="select_all">בחר הכול</string>
+    <string name="select_all">בחר הכל</string>
     <string name="select_meal_cd">בחר %1$s</string>
     <string name="select_save_meal">שמור לאוכל שלי</string>
     <string name="select_save_meal_title">שמירה לאוכל שלי</string>
@@ -1027,12 +1024,16 @@
     <string name="whats_new_title">מה חדש בקליל %1$s</string>
     <string name="whats_new_ok">הבנתי</string>
     <string-array name="whats_new_items">
-        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
-        <item>לקליל יש פנים חדשות, ועכשיו הוא גם מסביר איך הוא מחשב.</item>
+        <!-- 014 T686 (copy.md § What's new): the three lines of 1.9.4 -->
+        <item>מראה חדש: צבע לכל תחום, וקליל בכל מסך.</item>
+        <item>גרפים שאפשר לפתוח, לגעת בכל יום ולראות את כל הנתונים.</item>
+        <item>כל שמירה מקבלת רגע קטן. ביטול תמיד בפס למטה.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->
     <string-array name="whats_new_items_med" />
+    <string name="whats_new_walk">להראות לך איפה הכל?</string>
+    <string name="walk_demo_bar">לדוגמה: נוסף יוגורט · בטל</string>
     <string name="exercise_use">להשתמש בתזכורות: %1$s</string>
     <string name="backup_error_integrity">נראה שנמחקו הרבה רשומות, אז עצרנו את הגיבוי כדי לשמור את הישן. מחקת בכוונה? אפשר להמשיך לגבות. לא? אפשר לשחזר.</string>
     <string name="feed_review_late">Claude לא שלח עדכון כבר 3 שעות. הנתונים שלך בטוחים.</string>
@@ -1127,10 +1128,74 @@
     <string name="widget_open_mark">○</string>
     <string name="widget_toolbar_label">קליל — רישום מהיר</string>
     <string name="widget_checklist_label">קליל — הרשימה של היום</string>
-    <string name="chart_range_2w">שבועיים</string>
-    <string name="chart_range_1m">חודש</string>
-    <string name="chart_range_3m">3 חודשים</string>
-    <string name="chart_range_all">הכול</string>
+    <!-- 014 T668 FR-G04: the chart ranges (copy.md §Charts). -->
+    <string name="range_week">שבוע</string>
+    <string name="range_month">חודש</string>
+    <string name="range_quarter">3 חודשים</string>
+    <string name="range_year">שנה</string>
+    <!-- 014 T669 FR-G01…G06: the chart readout, axis and TalkBack (copy.md §Charts). -->
+    <string name="topic_calories">קלוריות</string>
+    <string name="topic_weight">משקל</string>
+    <string name="topic_steps">צעדים</string>
+    <string name="topic_protein">חלבון</string>
+    <string name="readout_avg">ממוצע יומי · %s</string>
+    <string name="readout_range_week">7 הימים האחרונים</string>
+    <string name="readout_range_month">30 הימים האחרונים</string>
+    <string name="readout_range_quarter">13 השבועות האחרונים</string>
+    <string name="readout_range_year">12 החודשים האחרונים</string>
+    <string name="readout_detail">%1$s · יעד %2$s</string>
+    <string name="readout_trend">מגמה היום</string>
+    <string name="readout_trend_change">%1$s ק״ג %2$s</string>
+    <string name="readout_last_weighin">שקילה אחרונה %s</string>
+    <string name="in_week">ב-7 ימים</string>
+    <string name="in_month">ב-30 יום</string>
+    <string name="in_quarter">ב-13 שבועות</string>
+    <string name="in_year">ב-12 חודשים</string>
+    <string name="readout_day">יום %1$s · %2$s</string>
+    <string name="readout_today_partial">היום, עד עכשיו</string>
+    <string name="readout_not_logged">לא נרשם · הממוצע מתעלם מהיום הזה</string>
+    <string name="readout_fasted">צום</string>
+    <string name="readout_partial_day">יום חלקי · לא נכנס לממוצע</string>
+    <string name="readout_pending">ממתין לפרטים · לא נכנס לממוצע</string>
+    <string name="readout_protein_partial">חלק מהפריטים בלי חלבון</string>
+    <string name="readout_weighin">שקילה %s · מגמה ביום הזה</string>
+    <string name="readout_no_weighin">לא נשקלת ביום הזה · זו המגמה</string>
+    <string name="readout_bucket">ממוצע ליום · %1$d מתוך %2$d ימים רשומים</string>
+    <string name="readout_first_week">אחרי שבוע אראה ממוצע</string>
+    <string name="axis_goal">יעד</string>
+    <string name="chart_full_open">פתח את הגרף במסך מלא</string>
+    <string name="chart_a11y">%1$s, %2$s. %3$s %4$s. יעד %5$s. הנתונים המלאים במסך המלא.</string>
+    <!-- 014 T670 (FR-G07): the chart full view (copy.md §Charts) -->
+    <string name="full_avg">ממוצע ליום</string>
+    <string name="full_min">הכי נמוך</string>
+    <string name="full_max">הכי גבוה</string>
+    <string name="full_ok_cal">ימים קרובים ליעד</string>
+    <string name="full_ok_steps">ימים שהגיעו ליעד</string>
+    <string name="full_ok_protein">ימים ביעד החלבון</string>
+    <string name="full_ok_value">%1$d מתוך %2$d</string>
+    <string name="full_trend_now">מגמה עכשיו</string>
+    <string name="full_change">שינוי בתקופה</string>
+    <string name="full_weighins">שקילות</string>
+    <string name="full_lowest">השקילה הנמוכה</string>
+    <string name="full_split">חלוקה ממוצעת</string>
+    <string name="full_split_of">מתוך הקלוריות</string>
+    <string name="full_how_target">איך נקבע היעד</string>
+    <string name="full_table">כל הנתונים</string>
+    <plurals name="full_more_days">
+        <item quantity="one">ועוד יום אחד</item>
+        <item quantity="two">ועוד יומיים</item>
+        <item quantity="other">ועוד %d ימים</item>
+    </plurals>
+    <plurals name="full_more_weeks">
+        <item quantity="one">ועוד שבוע אחד</item>
+        <item quantity="two">ועוד שבועיים</item>
+        <item quantity="other">ועוד %d שבועות</item>
+    </plurals>
+    <plurals name="full_more_months">
+        <item quantity="one">ועוד חודש אחד</item>
+        <item quantity="two">ועוד חודשיים</item>
+        <item quantity="other">ועוד %d חודשים</item>
+    </plurals>
     <string name="chart_goal">יעד</string>
     <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
     <string name="life_mode_title">מצב חיים</string>
@@ -1139,7 +1204,7 @@
     <string name="life_mode_sick">חולה</string>
     <string name="life_mode_travel">בטיול</string>
     <string name="life_mode_break">הפסקה</string>
-    <string name="life_mode_normal_effects">הכול לפי התוכנית.</string>
+    <string name="life_mode_normal_effects">הכל לפי התוכנית.</string>
     <string name="life_mode_sick_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
     <string name="life_mode_travel_effects">בלי תזכורות לחלונות ארוחה. היעדים מוצגים. רצפים בהשהיה, צום ואימונים לפי רצונך. הימים האלה לא משנים את היעד שלך.</string>
     <string name="life_mode_break_effects">רק תזכורות מים. היעדים מוסתרים. רצפים, צום ואימונים בהשהיה. הימים האלה לא משנים את היעד שלך.</string>
@@ -1176,7 +1241,7 @@
     <string name="story_weight_detail">מגמה %1$s השבוע</string>
     <string name="story_weight_none_detail">שקילה אחת בשבוע הבא מספיקה כדי לראות את המגמה.</string>
     <string name="story_focus_title">דבר אחד לשבוע הזה</string>
-    <string name="story_focus_one_meal">תתעד ארוחה אחת ביום. זה הכול.</string>
+    <string name="story_focus_one_meal">תתעד ארוחה אחת ביום. זה הכל.</string>
     <string name="story_focus_water">מים: תשאיר בקבוק במקום שרואים.</string>
     <string name="story_focus_workouts">אימונים: תכניס את הבא ליומן.</string>
     <string name="story_focus_calories">אוכל: תתכנן הערב את הארוחה הראשונה של מחר.</string>
@@ -1301,10 +1366,7 @@
     <string name="onb_more_ways">דרכים נוספות</string>
     <string name="onb_step">שלב %1$d מתוך %2$d</string>
     <string name="rings_legend_open">הסבר על הטבעות</string>
-    <string name="rings_legend_title">שלוש הטבעות של היום</string>
-    <string name="rings_legend_log">רישום אוכל: %1$d%%</string>
-    <string name="rings_legend_water">מים: %1$d%%</string>
-    <string name="rings_legend_move">תנועה: %1$d%%</string>
+    <string name="rings_legend_title">הטבעות של היום</string>
     <string name="rings_legend_close">הבנתי</string>
     <string name="error_item_name">כתוב מה אכלת — למשל „חביתה“</string>
     <string name="error_item_kcal">קלוריות למזון הזה, בין 0 ל-%1$s</string>
@@ -1582,7 +1644,7 @@
     <string name="close_day_photo_more_cd">עוד לתמונה מ-%1$s</string>
     <string name="close_day_open_photo">פתח לפרטים</string>
     <string name="close_day_move_to">העבר ל%1$s</string>
-    <string name="close_day_close">סגור את היום</string>
+    <string name="close_day_close">לסגור את היום</string>
     <string name="close_day_partial">סגור כחלקי</string>
     <string name="close_day_partial_note">ימים חלקיים לא נכנסים לחישוב היעד</string>
     <string name="close_day_fasted">לא אכלתי היום בכלל</string>
@@ -2103,7 +2165,7 @@
     <string name="a11y_undo_action">בטל: %1$s</string>
     <plurals name="tray_line">
         <item quantity="one">%1$s: נוסף %2$d פריט · %3$s קק״ל</item>
-        <item quantity="two">%1$s: נוספו %2$d · %3$s קק״ל</item>
+        <item quantity="two">%1$s: נוספו שני פריטים · %3$s קק״ל</item>
         <item quantity="many">%1$s: נוספו %2$d · %3$s קק״ל</item>
         <item quantity="other">%1$s: נוספו %2$d · %3$s קק״ל</item>
     </plurals>
@@ -2188,6 +2250,8 @@
     <string name="coach_1">הקש על כרטיס כדי לפתוח את התחום</string>
     <string name="coach_2">כל יומן האוכל נמצא כאן, בלשונית „אוכל“</string>
     <string name="coach_3">אחרי כל שינוי, „בטל“ נשאר למטה עד שתסגור</string>
+    <!-- 014 T672 (A-19): CoachMark 2 on home, now that home has the „+“ (D-109). -->
+    <string name="coach_fab">הכפתור „+“ למטה מוסיף הכל. לחיצה ארוכה מצלמת ישר ב-Claude.</string>
     <!-- 012 הגדרות › בריאות ושעון, הקישור בתנועה (copy.md, A-21) -->
     <string name="health_workouts">אימונים מהשעון</string>
     <string name="health_workouts_sub">ריצות, חדר כושר והליכות של 30+ דקות נכנסים לתנועה לבד</string>
@@ -2202,7 +2266,7 @@
     <string name="health_sleep_denied">קליל לא קיבל גישה לשינה שלך. אפשר לאשר את זה ב-Health Connect.</string>
     <string name="sleep_line">ישנת %s שעות. אחרי לילה קצר החשקים עלולים להיות חזקים יותר. כדאי להכין נשנוש טוב לאחר הצהריים.</string>
     <string name="sleep_line_dismiss">הסתר להיום</string>
-    <string name="health_unavailable_any">Health Connect לא זמין בטלפון הזה — הכול עובד גם ידנית.</string>
+    <string name="health_unavailable_any">Health Connect לא זמין בטלפון הזה — הכל עובד גם ידנית.</string>
     <string name="health_needs_update_any">צריך לעדכן את Health Connect כדי שקליל יוכל לקרוא ממנו.</string>
     <string name="hc_rationale_extra">קליל קורא אימונים ושינה כדי למלא אותם בשבילך. הוא לא קורא קלוריות שנשרפו.</string>
     <string name="movement_connect_watch">לחבר את השעון</string>
@@ -2316,4 +2380,89 @@
     <string name="calc_source">מקור: %1$s</string>
     <string name="calc_disclaimer">מבוסס על הנחיות מקצועיות מפורסמות. זו לא המלצה רפואית; במצב רפואי — היוועצ/י ברופא/ה או בדיאטנ/ית.</string>
     <string name="calc_example">דוגמה — אחרי ההגדרה תראה/י כאן את המספרים שלך.</string>
+    <!-- 014 T666 (FR-V20, A-3, A-4): the ring cluster, the hero's Food part and the rewritten rings legend. -->
+    <string name="hero_left">קק״ל נשארו</string>
+    <string name="hero_over">קק״ל מעבר ליעד</string>
+    <string name="hero_eaten">אכלת %1$s מתוך %2$s</string>
+    <string name="hero_eaten_only">אכלת %1$s</string>
+    <string name="macro_amount">%1$d/%2$d ג׳</string>
+    <string name="hero_protein_a11y">חלבון %1$d מתוך %2$d גרם</string>
+    <string name="hero_rings_explain">מה הטבעות אומרות</string>
+    <string name="rings_legend_calories">הטבעת הגדולה: מה שאכלת מתוך היעד של היום, %1$d%%</string>
+    <string name="rings_legend_over">אחרי היעד היא ממשיכה בסיבוב שני, בהיר יותר, באותו צבע.</string>
+    <string name="rings_legend_protein">הטבעת הקטנה: חלבון מתוך היעד שלך, %1$d%%</string>
+    <!-- 014 T667: home's area tiles (copy.md › Navigation and headers; FR-V20, A-17) -->
+    <string name="tile_water_of">מתוך %1$s</string>
+    <string name="water_of">ליטר מתוך %1$s</string>
+    <string name="tile_fast_start">התחל</string>
+    <string name="tile_fast_end">סיים</string>
+    <string name="tile_fast_until">עד %1$s</string>
+    <string name="tile_fast_open">חלון האכילה פתוח</string>
+    <!-- 014 T673 (FR-V21, copy.md Food): the timeline -->
+    <string name="food_day_of">מתוך %1$s קק״ל</string>
+    <string name="meal_now">עכשיו</string>
+    <string name="usual_button">כרגיל · %1$s</string>
+    <!-- 014 T674 (FR-V31, copy.md Add) -->
+    <string name="add_title">מה אכלת?</string>
+    <string name="add_row_added_a11y">נוסף</string>
+    <!-- 014 T676 (copy.md §Areas) -->
+    <string name="water_goal_sub">יעד %1$s ליטר</string>
+    <string name="water_more">עוד</string>
+    <string name="water_more_a11y">כמות אחרת או משקה אחר</string>
+    <string name="weight_sub">מגמה, לא שקילה בודדת</string>
+    <string name="weight_road">הדרך ליעד</string>
+    <string name="weight_road_done">עברת %1$d%% מהדרך</string>
+    <string name="weight_maintain">שמירה על משקל</string>
+    <string name="all_weighins">כל השקילות</string>
+    <!-- 014 T691 (ux §9): אזור הצום -->
+    <string name="fast_until_close">עד שהוא נסגר</string>
+    <string name="fast_until_open">עד שהוא נפתח</string>
+    <string name="fast_week_line">%1$s, %2$s. זה בסדר.</string>
+    <plurals name="fast_full_count">
+        <item quantity="one">צום מלא אחד</item>
+        <item quantity="two">שני צומות מלאים</item>
+        <item quantity="other">%1$d צומות מלאים</item>
+    </plurals>
+    <plurals name="fast_short_count">
+        <item quantity="one">אחד קצר יותר</item>
+        <item quantity="two">שניים קצרים יותר</item>
+        <item quantity="other">%1$d קצרים יותר</item>
+    </plurals>
+    <string name="fast_lock">במסך הנעילה</string>
+    <string name="fast_settings">הגדרות צום</string>
+    <!-- 014 T677 (ux §8): אזור התנועה -->
+    <string name="move_left">עוד %1$s ליעד</string>
+    <plurals name="move_suggest">
+        <item quantity="one">הליכה של דקה אחת</item>
+        <item quantity="two">הליכה של שתי דקות</item>
+        <item quantity="other">הליכה של %1$d דקות</item>
+    </plurals>
+    <!-- 014 T678 (FR-V24, A-25): שורת הגיבוי במסך „עוד“ -->
+    <string name="backup_row_title">גיבוי אחרון</string>
+    <string name="backup_last">היום ב-%1$s</string>
+    <plurals name="backup_row_age">
+        <item quantity="one">הגיבוי האחרון לפני יום</item>
+        <item quantity="two">הגיבוי האחרון לפני יומיים</item>
+        <item quantity="other">הגיבוי האחרון לפני %1$d ימים</item>
+    </plurals>
+    <string name="backup_row_never">עוד לא היה גיבוי</string>
+    <!-- 014 T679 (FR-V32, ux §11): כפתור סגירת היום ורגע הסגירה -->
+    <string name="close_done">היום נסגר ✓</string>
+    <!-- 014 T680 (FR-V41, ux §12): יום אוכל ריק, לפי שעות היום -->
+    <string name="empty_morning">יום חדש, דף נקי</string>
+    <string name="empty_morning_sub">מה אכלת בבוקר? אפשר לצלם, לחפש, או לחזור על אתמול.</string>
+    <string name="empty_noon">מה אכלת היום?</string>
+    <string name="empty_noon_sub">צילום אחד מספיק. את השאר נשלים אחר כך.</string>
+    <string name="empty_evening">עוד לא רשמת היום. אפשר בקירוב</string>
+    <string name="empty_evening_sub">הערכה גסה עדיפה על יום ריק.</string>
+    <string name="empty_rough">הערכה גסה</string>
+    <string name="empty_snap">צלם ארוחה</string>
+    <string name="empty_like_yesterday">כמו אתמול בבוקר</string>
+    <!-- 014 T681 (FR-V42, ux §13): מסך Claude -->
+    <string name="claude_connected">מחובר · עודכן ב-%s</string>
+    <string name="claude_connect">חבר את Claude (2 דקות)</string>
+    <string name="claude_writing">Claude כותב</string>
+    <string name="claude_update">עדכן</string>
+    <string name="claude_keep">השאר</string>
+    <string name="claude_stale">מבוסס על נתונים מ-%s</string>
 </resources>

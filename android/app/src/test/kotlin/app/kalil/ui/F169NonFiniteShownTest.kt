@@ -112,7 +112,7 @@ class F169NonFiniteShownTest {
         assertThat(ui.isDirectory).isTrue()
         // Each of these rounds a value that cannot be NaN: a fraction coerced to 0..1, a typed distance checked to be
         // > 0 and ≤ the cap, the pace slider's own steps.
-        val bounded = setOf("TripleRings.kt", "WorkoutDialog.kt", "SetupScreen.kt")
+        val bounded = setOf("WorkoutDialog.kt", "SetupScreen.kt")
         val bare = ui.walkTopDown().filter { it.isFile && it.extension == "kt" && it.name !in bounded }
             .flatMap { f ->
                 f.readLines().mapIndexedNotNull { i, l -> "${f.name}:${i + 1}".takeIf { ".roundToInt()" in l } }

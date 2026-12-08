@@ -1,0 +1,508 @@
+package app.kalil.ui.progress
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kalil.R
+import app.kalil.core.chart.ChartDayKind
+import app.kalil.core.chart.ChartPoint
+import app.kalil.core.chart.ChartRange
+import app.kalil.core.chart.ChartSeries
+import app.kalil.core.chart.ChartTopic
+import app.kalil.core.chart.MacroSplit
+import app.kalil.data.entity.WeightEntryEntity
+import app.kalil.ui.components.KalilChart
+import app.kalil.ui.components.formatValue
+import app.kalil.ui.components.isolate
+import app.kalil.ui.components.ltr
+import app.kalil.ui.components.okRule
+import app.kalil.ui.components.readoutText
+import app.kalil.ui.components.signedLtr
+import app.kalil.ui.components.topicLabelRes
+import app.kalil.ui.components.unitOf
+import app.kalil.ui.navigation.kalilShared
+import app.kalil.ui.theme.CardShape
+import app.kalil.ui.theme.KalilTheme
+import java.time.LocalDate
+
+/** What a full-view row does on a tap (plan §3.4); week and month rows expand instead. */
+class ChartFullActions(
+    val onBack: () -> Unit = {},
+    /** Calories and protein: Food on that day. */
+    val onOpenFood: (LocalDate) -> Unit = {},
+    /** Water: Water on that day. */
+    val onOpenWater: (LocalDate) -> Unit = {},
+    /** 013 FR-I02: „איך זה מחושב?“ under „איך נקבע היעד“; null = not shown (tests). */
+    val onHowCalculated: (() -> Unit)? = null,
+)
+
+@Composable
+fun ChartFullRoute(
+    topic: ChartTopic,
+    initialRange: ChartRange,
+    section: String?,
+    actions: ChartFullActions,
+    viewModel: ChartFullViewModel = hiltViewModel(),
+    progress: ProgressViewModel = hiltViewModel(),
+    weighIns: WeighInsViewModel = hiltViewModel(),
+) {
+    LaunchedEffect(topic) { viewModel.show(topic) }
+    val data by viewModel.state.collectAsStateWithLifecycle()
+    val weight by progress.state.collectAsStateWithLifecycle()
+    val rows by weighIns.rows.collectAsStateWithLifecycle()
+    ChartFullScreen(
+        topic,
+        initialRange,
+        section,
+        data,
+        weight,
+        rows,
+        ChartFullActions(
+            onBack = actions.onBack,
+            onOpenFood = {
+                viewModel.openDay(it)
+                actions.onOpenFood(it)
+            },
+            onOpenWater = {
+                viewModel.openDay(it)
+                actions.onOpenWater(it)
+            },
+            onHowCalculated = actions.onHowCalculated,
+        ),
+        onEditWeighIn = weighIns::edit,
+        onDeleteWeighIn = weighIns::delete,
+    )
+}
+
+/**
+ * 014 T670 (FR-G07, plan §3.4): a chart's full view — the chart at 220 dp, four summary tiles, for calories the
+ * macro split and „איך נקבע היעד“ (the Target tab's cards, A-15: `section = TARGET` opens there), and „כל הנתונים“:
+ * every plotted value in a table, newest first (SC-G2: the rows are the chart's own points and readouts).
+ */
+@Suppress("LongParameterList", "LongMethod")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChartFullScreen(
+    topic: ChartTopic,
+    initialRange: ChartRange,
+    section: String?,
+    data: ChartFullData,
+    weight: ProgressUiState,
+    weighIns: List<WeightEntryEntity>,
+    actions: ChartFullActions,
+    onEditWeighIn: (WeightEntryEntity, Double) -> Unit = { _, _ -> },
+    onDeleteWeighIn: (String) -> Unit = {},
+) {
+    var range by rememberSaveable { mutableStateOf(initialRange) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val points = remember(topic, range, data, weight) { fullPoints(topic, range, data, weight) }
+    val goal = fullGoal(topic, points, data, weight)
+    val list = rememberLazyListState()
+    var scrolled by rememberSaveable { mutableStateOf(false) }
+    val target = section == app.kalil.ui.navigation.ChartFullDest.TARGET && topic == ChartTopic.CALORIES
+    val ready = !data.loading && !weight.loading
+    LaunchedEffect(target, ready) {
+        // A-15: open at „איך נקבע היעד“ once, when the list has its items (restored after process death).
+        if (target && ready && !scrolled) {
+            list.scrollToItem(HOW_TARGET_INDEX)
+            scrolled = true
+        }
+    }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(topicLabelRes(topic))) },
+                navigationIcon = {
+                    IconButton(onClick = actions.onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            state = list,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding(),
+                bottom = 32.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize().testTag(FULL_TAG),
+        ) {
+            item(key = "chart") {
+                KalilChart(topic, range, points, goal, onRangeChange = { range = it }, plotHeight = FULL_PLOT)
+            }
+            item(key = "tiles") { SummaryTiles(topic, points) }
+            if (topic == ChartTopic.CALORIES) {
+                item(key = "split") { SplitCard(macroSplit(points, data)) }
+                howTarget(weight, actions.onHowCalculated)
+            }
+            table(topic, range, points, goal) { p -> rowTap(topic, p, weighIns, actions) { editingId = it } }
+        }
+    }
+    editingId?.let { id -> weighIns.firstOrNull { it.id == id } }?.let { row ->
+        WeighInEditor(row, onSave = { onEditWeighIn(row, it) }, onDelete = { onDeleteWeighIn(row.id) }) {
+            editingId = null
+        }
+    }
+}
+
+/** The points the chart plots — the table reads the very same list (SC-G2). */
+internal fun fullPoints(
+    topic: ChartTopic,
+    range: ChartRange,
+    data: ChartFullData,
+    weight: ProgressUiState,
+): List<ChartPoint> =
+    when {
+        topic == ChartTopic.WEIGHT -> weight.weightPoints(range)
+        data.today == null -> emptyList()
+        else -> ChartSeries.series(data.days, data.today, range)
+    }
+
+internal fun fullGoal(
+    topic: ChartTopic,
+    points: List<ChartPoint>,
+    data: ChartFullData,
+    weight: ProgressUiState,
+): Double? =
+    when (topic) {
+        // FR-G03: the goal line shows today's target — a bucket's own days, never its average (BUG-170).
+        ChartTopic.CALORIES ->
+            points.flatMap { it.days.ifEmpty { listOf(it) } }.lastOrNull { it.target != null }?.target
+        ChartTopic.WEIGHT -> {
+            val shown = points.mapNotNull { it.trend } + points.mapNotNull { it.value }
+            weight.goalKg?.takeIf { goalNear(it, shown) }
+        }
+        else -> data.goal
+    }
+
+/** „חלוקה ממוצעת“ over the range's counted days (LOGGED and FASTED; a fast has no grams and is left out). */
+private fun macroSplit(points: List<ChartPoint>, data: ChartFullData): MacroSplit? {
+    val today = data.today ?: return null
+    val first = points.firstOrNull()?.start ?: return null
+    val counted = data.days.filter { (day, input) ->
+        day >= first && ChartSeries.kind(input, day, today) == ChartDayKind.LOGGED
+    }.keys
+    return MacroSplit.of(counted.mapNotNull { data.macros[it] })
+}
+
+private fun rowTap(
+    topic: ChartTopic,
+    p: ChartPoint,
+    weighIns: List<WeightEntryEntity>,
+    actions: ChartFullActions,
+    edit: (String) -> Unit,
+): (() -> Unit)? = when (topic) {
+    ChartTopic.CALORIES, ChartTopic.PROTEIN -> ({ actions.onOpenFood(p.start) })
+    ChartTopic.WATER -> ({ actions.onOpenWater(p.start) })
+    ChartTopic.WEIGHT -> weighIns.filter { it.deletedAt == null && it.logicalDay == p.start.toString() }
+        .maxByOrNull { it.updatedAt }?.let { row -> { edit(row.id) } }
+    ChartTopic.STEPS -> null
+}
+
+@Composable
+private fun SummaryTiles(topic: ChartTopic, points: List<ChartPoint>) {
+    val locale = LocalConfiguration.current.locales[0]
+    val unit = unitOf(topic)
+
+    fun v(x: Double?) =
+        x?.let { ltrIn(locale, formatValue(it, topic, locale)) + (unit?.let { u -> " $u" } ?: "") } ?: "—"
+    val tiles = if (topic == ChartTopic.WEIGHT) {
+        val s = ChartSeries.weightSummary(points)
+        listOf(
+            stringResource(R.string.full_trend_now) to v(s.trendNow),
+            stringResource(R.string.full_change) to (
+                s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '−')) + " $unit" } ?: "—"
+            ),
+            stringResource(R.string.full_weighins) to ltr(s.weighIns.toString()),
+            stringResource(R.string.full_lowest) to v(s.lowest),
+        )
+    } else {
+        val s = ChartSeries.summary(points, okRule(topic))
+        val ok = when (topic) {
+            ChartTopic.CALORIES -> R.string.full_ok_cal
+            ChartTopic.PROTEIN -> R.string.full_ok_protein
+            else -> R.string.full_ok_steps
+        }
+        listOf(
+            // T680 (FR-V41): no average in the first week — the readout says „אחרי שבוע אראה ממוצע“.
+            stringResource(R.string.full_avg) to v(s.average.takeUnless { ChartSeries.firstWeek(points) }),
+            stringResource(R.string.full_min) to v(s.min),
+            stringResource(R.string.full_max) to v(s.max),
+            stringResource(ok) to stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted),
+        )
+    }
+    // ux §Full view: a 2×2 grid, corner 20.
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                pair.forEach { (label, value) ->
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A-3: grams and share of the calories only — no carbs or fat target is stored, so none is shown. */
+@Composable
+private fun SplitCard(split: MacroSplit?) {
+    if (split == null) return
+    val locale = LocalConfiguration.current.locales[0]
+    val parts = listOf(
+        Triple(R.string.manual_protein, split.proteinPct, split.proteinG),
+        Triple(R.string.manual_carbs, split.carbsPct, split.carbsG),
+        Triple(R.string.manual_fat, split.fatPct, split.fatG),
+    )
+    val colors = listOf(KalilTheme.data.protein, KalilTheme.data.carbs, KalilTheme.data.fat)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag(SPLIT_TAG)) {
+        Text(
+            stringResource(R.string.full_split),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(8.dp))) {
+            parts.forEachIndexed { i, (_, pct, _) ->
+                if (pct > 0) {
+                    Box(
+                        Modifier.weight(pct.toFloat()).fillMaxHeight().background(colors[i]),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            ltr("$pct%"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = onMacro(colors[i]),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        parts.forEachIndexed { i, (name, pct, grams) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(colors[i]))
+                Text(
+                    stringResource(name) + " · " +
+                        isolate(
+                            ltr(formatValue(grams, ChartTopic.PROTEIN, locale)) + " " + stringResource(R.string.unit_g),
+                        ) +
+                        " · " + isolate("$pct%") + " " + stringResource(R.string.full_split_of),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+private fun onMacro(fill: Color): Color = if (fill.luminance() > LIGHT_FILL) ON_LIGHT_FILL else Color.White
+
+/** „איך נקבע היעד“ — the old Target tab: the link to „איך קליל מחשב“ and the weekly targets with their reasons. */
+private fun LazyListScope.howTarget(weight: ProgressUiState, onHowCalculated: (() -> Unit)?) {
+    item(key = HOW_TARGET_KEY) {
+        Text(
+            stringResource(R.string.full_how_target),
+            style = MaterialTheme.typography.titleMedium,
+            // 014 A-15: where the hero's ring lands (shared element; reduce motion → the route's fade).
+            modifier = Modifier.padding(top = 8.dp).kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
+                .semantics { heading() }.testTag(HOW_TARGET_KEY),
+        )
+    }
+    targetCards(weight, onHowCalculated)
+}
+
+@Suppress("LongParameterList")
+private fun LazyListScope.table(
+    topic: ChartTopic,
+    range: ChartRange,
+    points: List<ChartPoint>,
+    goal: Double?,
+    tap: (ChartPoint) -> (() -> Unit)?,
+) {
+    if (points.none { it.value != null || it.trend != null }) return
+    item(key = "table_title") {
+        Text(
+            stringResource(R.string.full_table),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+        )
+    }
+    item(key = "table") { Table(topic, range, points, goal, tap) }
+}
+
+@Composable
+private fun Table(
+    topic: ChartTopic,
+    range: ChartRange,
+    points: List<ChartPoint>,
+    goal: Double?,
+    tap: (ChartPoint) -> (() -> Unit)?,
+) {
+    val bucket = topic != ChartTopic.WEIGHT && (range == ChartRange.QUARTER || range == ChartRange.YEAR)
+    var all by rememberSaveable(range) { mutableStateOf(false) }
+    var open by rememberSaveable(range) { mutableStateOf<String?>(null) }
+    val newest = points.indices.reversed().toList()
+    val shown = if (all) newest else newest.take(TABLE_ROWS)
+    Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column {
+            shown.forEachIndexed { n, i ->
+                if (n > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                val p = points[i]
+                if (bucket) {
+                    val expanded = open == p.start.toString()
+                    TableRow(readoutText(topic, range, points, goal, i), topic, TABLE_ROW_TAG) {
+                        open = if (expanded) null else p.start.toString()
+                    }
+                    if (expanded) {
+                        val days = p.days // the week's or month's own days, oldest first
+                        days.indices.reversed().forEach { d ->
+                            TableRow(
+                                readoutText(topic, ChartRange.MONTH, days, goal, d),
+                                topic,
+                                TABLE_DAY_TAG,
+                                inset = true,
+                                onClick = tap(days[d]),
+                            )
+                        }
+                    }
+                } else {
+                    TableRow(readoutText(topic, range, points, goal, i), topic, TABLE_ROW_TAG, onClick = tap(p))
+                }
+            }
+            val rest = newest.size - shown.size
+            if (rest > 0) {
+                val res = when {
+                    !bucket -> R.plurals.full_more_days
+                    range == ChartRange.YEAR -> R.plurals.full_more_months
+                    else -> R.plurals.full_more_weeks
+                }
+                TextButton(onClick = { all = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(pluralStringResource(res, rest, rest))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TableRow(
+    r: app.kalil.ui.components.Readout,
+    topic: ChartTopic,
+    tag: String,
+    inset: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(start = if (inset) 32.dp else 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+            .semantics(mergeDescendants = true) {}
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(r.label, fontSize = 13.5.sp)
+            r.detail?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Spacer(Modifier.size(8.dp))
+        Text(
+            tableValue(r, topic, locale),
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+/** SC-G2: the number a row shows — the readout's number, formatted as the chart formats it. */
+internal fun tableValue(r: app.kalil.ui.components.Readout, topic: ChartTopic, locale: java.util.Locale): String =
+    r.number?.let { ltrIn(locale, formatValue(it, topic, locale)) + (r.unit?.let { u -> " $u" } ?: "") } ?: "—"
+
+/** [ltr] for a known locale, outside composition. */
+private fun ltrIn(locale: java.util.Locale, text: String): String =
+    if (android.text.TextUtils.getLayoutDirectionFromLocale(locale) == android.view.View.LAYOUT_DIRECTION_RTL) {
+        app.kalil.ui.components.ltrRun(text)
+    } else {
+        text
+    }
+
+internal const val FULL_TAG = "chart_full"
+internal const val SPLIT_TAG = "chart_full_split"
+internal const val TABLE_ROW_TAG = "chart_full_row"
+internal const val TABLE_DAY_TAG = "chart_full_day"
+internal const val HOW_TARGET_KEY = "how_target"
+private const val HOW_TARGET_INDEX = 3
+private const val TABLE_ROWS = 31
+private const val LIGHT_FILL = 0.6f
+private val ON_LIGHT_FILL = Color(0xFF1B1B1B)
+private val FULL_PLOT = 220.dp

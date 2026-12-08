@@ -82,6 +82,9 @@ Cold start < 1.5 s · Today render from DB < 300 ms · log action → UI update 
 APK < 30 MB · food search (1,000 own foods + bank) < 100 ms per query off the main thread (F34_E2) · background sync < 10 s per run · battery: no wakeups outside scheduled
 alarms/work.
 
+To check Compose skipping (1.9.4 T685, SC-V4): `./gradlew :app:assembleDebug -PcomposeReports` writes the Compose
+compiler's stability reports and metrics to `app/build/compose-reports` (off by default; nothing in CI sets it).
+
 ## 5. Security & privacy
 
 No secrets in git or backups; token scopes minimal (single data repo); network only to

@@ -311,6 +311,9 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   animations are off. Built as (011 drift D11-13): `surfaceContainer` and a `titleMedium` title (one step stronger,
   so the card reads on the `surface` home in both themes); the shared-element transition is not built in 1.9.0 — the
   areas use the app's standard screen transition (deferred in 011 tasks T611, 1.9.2).
+  *Amended in 1.9.4 (014 FR-V20/V50, drift D14-08): home's area cards became the 2×2 `AreaTile`s; tile → area is a
+  shared container (`kalilShared(…, area = true)`, `AREA_CONTENT_MILLIS` 250 on the design-system token, question
+  #50); reduce motion → the route's fade.*
 - **`ChangeBar`** (`ui/changes/ChangeBar.kt`): a docked contextual bar, **not a Snackbar** (no `SnackbarHost`, no
   snackbar look; design-research C1). It lives in the Scaffold `bottomBar` slot together with the navigation bar
   (content padding and the FAB lift come for free), full width with no side margins, `surfaceContainerHighest` /
@@ -321,6 +324,8 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   „בטל“ (or, after an undo, the effect verb „מחק שוב“ / „הוסף שוב“; never both) in `primary`, „שינויים (n)“, and an ✕ icon button (48 dp, label „סגור הודעה“). At 200 % font
   the actions wrap to a second row. It enters with a slide up + fade (`standard`, 200 ms) and leaves with a fade.
   It never times out. It is a polite live region. Lists get bottom padding = bar height + 8 dp.
+  *Amended in 1.9.4 (014 FR-V10, drift D14-08): the bar floats with 16 dp gutters over the floating nav pill
+  (`LocalChangeBarFloats` in `KalilScaffold`), not docked full width; same sentence, actions and rules.*
 - **Restored-row highlight.** After a revert or a "+" in the tray, the affected rows scroll into view and get a
   `primaryContainer` tint at 40 % that fades over 2 s. With animations off it is a static tint for 2 s. Built as
   (D11-13): the 1.4 DR-35 "just logged" highlight is reused (`Modifier.highlighted`, `secondaryContainer`, the motion
@@ -335,6 +340,15 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   multi-item entry the meal editor; both close back onto the tray. The ✕ stays.
   *Amended in 1.9.4 (014 FR-V31): a floating 64 dp pill (corner full, ink) above the content instead of docked; logic
   unchanged — each „+“ saves at once and „סיום“ only closes the flow (§R).*
+  **Built in 1.9.4 (014 T674):** the tray floats 16 dp from the sides and above the keyboard / navigation bar
+  (`ime ∪ navigationBars` insets), at least 64 dp tall, corner 32, `primary` ink with `onPrimary` text and shadow 6;
+  „סיום“ is a mint `primaryContainer` button; the meal line (`tray_line`, Hebrew „שני פריטים“ for two), the last
+  change with „בטל“, „סרוק עוד“, the expand list and tap-to-edit are unchanged. Add itself is the `AddFoodDest` route
+  drawn as a sheet (45 % scrim, top corners 32, 70 dp below the status bar, a 40×5 handle, „מה אכלת?“ heading and ✕
+  = „סיום“; no navigation bar). Under the field: the two 64 dp way tiles (corner 22: „צלם ב-Claude“ ink, „הדבק“ lit
+  after a Claude visit), then „הזן ידנית“, „האוכל שלי“ and „צלם לאחר כך“ (A-37, today's flow only). A row's „+“ is
+  a 40 dp `food.track` circle that turns `food.button` with ✓ once added (TalkBack state „נוסף“); the typed part of
+  a result's name is underlined in the food text tone.
 - **„סרוק עוד“** (012 FR-W62, `MealTray.ScanMore`): after a barcode log of the flow, a `FilledTonalButton`
   (QrCodeScanner icon, 48 dp, full width) is the tray's first line, above the meal line, for 10 s — the timer only
   (another tray action leaves it); with TalkBack on it never times out (WCAG 2.2.1). It opens the scanner again.
@@ -370,7 +384,12 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   Food card's „+ הוסף“; there the next-step button and every card pill are `FilledTonalButton`.
   *Amended in 1.9.4 by D-109: the 64 dp „+“ FAB is part of the frame on all four tabs, Today included (tap = the
   „+“ sheet, long-press = the Claude camera). It belongs to the frame, not the screen; Today's own primary action stays
-  the next-step card, and screen padding keeps every card pill clear of the FAB.*
+  the next-step card, and screen padding keeps every card pill clear of the FAB. As built (T664): `KalilScaffold`
+  draws the „+“ beside the floating pill; each tab hands the frame its capture (`FrameFab`: Today and Food for the day on
+  screen with the FT3-05 / F-D94 / selection hide rules, Progress and More for today through the day-lock ask, A-18);
+  the bottom stack sits below the content (Scaffold measures it), so no screen keeps a FAB lane (Food's footer and
+  snackbar lost theirs). At font scale ≥ 1.5 the „+“ sits above the pill at the end side and the pill takes the whole
+  width, so the selected tab's name stays on one line (BUG-133).*
 - **Motion and theme (material3 ≥ 1.5, design-research).** `MaterialExpressiveTheme` with the Kalil color scheme
   (dynamic color stays off by default) and `MotionScheme.standard()`, never `expressive()`: calm screens don't
   bounce. Shape morphing and wavy indicators are not used for data; the hero ring stays a custom Canvas with
@@ -420,7 +439,7 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
 - **Outline (DS-2, BUG-131):** on light surfaces `KalilBubble` draws a 1 dp ink outline at 12 % alpha from the picture's own silhouette, so the cream bubble never melts into the cream surface. None in dark.
 - **`BubbleTitle` (PT-10):** the one way to put a bubble beside a title — SMALL in area headers, MEDIUM in the close-day and photo sheets, 12 dp gap, the title keeps its own semantics.
 - **Sizes as built:** LARGE for onboarding, recovery screens and most empty states; the empty Food day uses FOOD **MEDIUM** (A-3: a list item after the meals with 48 dp above and below, away from the day's kcal).
-  *Amended in 1.9.4 (014 FR-V12/V41, D-104):* sizes are SMALL 40, **HEADER 56**, MEDIUM 72, LARGE 160. The empty Food day takes LARGE 160 and drops the header bubble while it shows. The headers of Food, Weight and Progress carry a bubble (013 #7 / A-3 superseded, with 24 dp gaps to the numbers); `T645BubblePlacementTest` rows change with D-104 named.
+  *Amended in 1.9.4 (014 FR-V12/V41, D-104):* sizes are SMALL 40, **HEADER 56**, MEDIUM 72, LARGE 160. The empty Food day takes LARGE 160 and drops the header bubble while it shows. The headers of Food, Weight and Progress carry a bubble (013 #7 / A-3 superseded, with 24 dp gaps to the numbers); `T645BubblePlacementTest` rows change with D-104 named. As built (T665): `ScreenHeader` on Today, Food, Progress and More (bubble at the start; the band from `:core` `BubbleMoods`, companion Today/Food FOOD, Progress PROGRESS, More SETTINGS), `AreaScaffold` with the area's kind at the end; Food's gap is 36 dp, because at 24 the bubble sat 40 dp from the day's kcal (the 48 dp rule wins).
 - **Never:** next to (same row, or within 48 dp of) a calorie, weight, protein or BMI number; on Today's home cards (one exception: SICK_DAY / BREAK MEDIUM replaces the icon of Today's CALM hero while that life mode is on — Travel keeps the normal hero, and with the medication module showing anything on Today there is none, A-21); on medication screens or notifications; on the safety check or its home card (A-36); twice on one screen; with a sad or angry face.
 - **The one exception (A-22, as built DS-8):** About › „על המותג“ shows the eight moods (WELCOME, MORNING, NICE_JOB, NUDGE, OOPS, CLOSED, GLOW, SLEEPY) at MEDIUM 72 dp in one row that scrolls sideways — no float, no pulse, decorative, no number on that page.
 - **The safety check (013 FR-C03):** no bubble (A-36); `SecureWindow` (`FLAG_SECURE`) while it shows, so Recents keeps no snapshot (R-9); the home card is a quiet card with a tonal „להתחיל“ and ✕ (DS-7); an accepted offer shows "label: before → after" rows and „היעד עודכן ✓“ with an in-screen „בטל“ (DS-13, A-2).
@@ -435,12 +454,12 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   - Contrast (measured 2026-12-07): text on cream and on its container ≥ 4.6:1; onButton on the button ≥ 5.8:1; accent marks ≥ 3:1 against the surface and the container.
   - Area colour is never the only channel: the name and icon are always shown, and no chart plots two areas.
   - Dark macros: protein `#A07CFF`, carbs `#2FA8C8`, fat `#BE9220`.
-  - Warnings (a broken backup: `BackupAge.stale` or a failed run, the same rule as Today) use the existing `BackupBanner` style, never an area colour.
+  - Warnings (a broken backup: `BackupAge.broken` — no folder, a failed run or stale — the same rule as Today) use the existing `BackupBanner` style, never an area colour.
 - **Shapes:** small 12, input 16, FAB 22, **card and tile 28**, sheet 32, hero media 40, and pills full. No shadows except the floating nav, the FAB, the sheets and the change bar.
 - **Type:** display 56/800, hero number 40/800 (proportional figures), screen title 26/800, card title 20/700, axis 12 (tabular). **Minimum 12 everywhere.**
 - **Touch:** 48 dp targets everywhere; a 44 visual sits inside a 48 target.
 - **Motion:** `MotionScheme.expressive()` for controls.
-  - **Data never bounces:** rings, bars, lines and counting numbers use damping 1.0 (`dataSpatial`) or a tween.
+  - **Data never bounces:** rings, bars, lines and counting numbers use damping 1.0 (`KalilMotion.value()`; no `dataSpatial` token, A-30) or a tween.
   - Tokens: spatial fast 350 / default 500 / slow 650 ms; `ringFill` (no bounce); `stagger` 40 ms (cap 6); `countUp` 600–900 ms `EaseOutCubic`; effects 150–300 ms.
   - Reduce motion: fades or nothing.
   - Nothing animates off-screen or in the background.
@@ -457,7 +476,15 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   - Tap or drag to read, with `SEGMENT_FREQUENT_TICK` per day; ←/→ older/newer; „⤢“ opens the full view (from the end side) with a table.
   - Never: a dashed grid, a second axis, two areas in one chart, a bouncing mark.
 - **Today's order is 1.9.3's** (header, backup, sleep line, „מה זז“, safety card, hero, next step, spotlight, coach cards, areas, med, status, footer); the hero is RING, FASTING or CALM (`TodayLayoutPolicy.Hero`). „מה זז“ › „הראה לי“ starts a three-step walk that writes nothing (FR-V51).
-- **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action. Fasting has its own area (`FastingDest`, D-110).
+- **Area screens:** one family. Header (back, title, bubble at the end) → hero in the area container → chart → list → one primary pill action (Water: none — his cups are the actions, question #37). Fasting has its own area (`FastingDest`, D-110).
+- **As built in 1.9.4 (T688; `ops/questions.md` v1.9.4 answers "assumed, to confirm"):**
+  - one bubble per screen also with sheets: a sheet that shows its own bubble (close day, the craving wait, the photo source) hides the screen's bubble while it is open, keeping its place (`LocalSheetBubbles`, BUG-164);
+  - the water tile's „+N“ plays the light SEGMENT_TICK of the 1.9.3 pill, not CONFIRM (#18);
+  - tile → area: the shared container on the design-system token (`AREA_CONTENT_MILLIS` 250), not 500 ms (#50);
+  - Progress keeps one range per topic in memory; weight opens on a month (#35);
+  - the weight chart shows its goal line only when the goal is within 5 kg of the plotted weights (#62);
+  - chart draw-in: one value spring for the bars' stagger and the line (A-12's per-column `ExtraStore` and clip reveal left for later, #61); only entering or a new range/topic grows — a saved value moves its own bar (BUG-162);
+  - full-view tiles on 3 months and a year count and average **days** (BUG-161); weight on those ranges is labelled at week / month starts (BUG-163); the goal line on bucketed ranges is today's target (BUG-170).
 
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
@@ -697,3 +724,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
   scan icon, Food item rows + group label, the home sleep line, the watch mark, `CorruptDataScreen`.
 - **v2.7** (2026-12-06): §R P17 a professional tool with a face (014, D-103…D-110); amended notes on §P (MealTray, the bottom bar, C5, motion) and §Q (HEADER 56).
 - **v2.8** (2026-12-07): §R checked against the 1.9.3 code (014 pre-build check): button/onButton roles and darker text tones with measured contrast, the FAB's day context and hide rules, the real Today order, the backup rule reused, the walk (FR-V51); §Q sizes for 1.9.4.
+- **v2.9** (2026-12-07): §P MealTray and Add food as built in 1.9.4 (014 T674): the floating tray, Add as a sheet, the way tiles, the „+“/✓ rows.

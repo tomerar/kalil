@@ -23,6 +23,7 @@ import app.kalil.data.repo.FoodRepository
 import app.kalil.data.repo.NewItem
 import app.kalil.data.starredFrom
 import app.kalil.food.LibraryRepository
+import app.kalil.ui.scrollAndClickWhenStill
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -76,10 +77,11 @@ class LoggingFlowTest {
         // Open the capture menu (long-press) — then: tap 1 "Favorite", tap 2 the meal.
         compose.onNodeWithContentDescription("Log something").performTouchInput { click() }
         compose.onNodeWithText("Add food").performTouchInput { click() }
-        compose.waitUntilAtLeastOneExists(hasText("Shakshuka + bread"), timeoutMillis = 10_000)
+        // 014 FR-V31 (ux §3): the way tiles sit under the field now, so his list starts lower — scroll to it (no tap).
         // Shown under Favorites and Recent; T407: the Favorites row's "+" logs its usual amount (a tap on the name
-        // opens the amount step instead).
-        compose.onAllNodes(hasContentDescription("Log Shakshuka + bread, the usual amount"))[0].performClick()
+        // opens the amount step instead). BUG-154: his lists arrive in several emissions and can push the row out of
+        // view after the scroll — scroll and tap once it is still (one tap).
+        compose.scrollAndClickWhenStill(hasContentDescription("Log Shakshuka + bread, the usual amount"))
 
         // 011 T609: Add food stays open — its tray counts the item; „סיום“ leaves (the item was saved at the "+").
         compose.waitUntilAtLeastOneExists(hasText("1 added · 520 kcal", substring = true), timeoutMillis = 10_000)

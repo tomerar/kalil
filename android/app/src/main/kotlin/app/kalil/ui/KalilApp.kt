@@ -2,17 +2,12 @@ package app.kalil.ui
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -33,6 +28,7 @@ import app.kalil.ui.add.ManualEntryRoute
 import app.kalil.ui.add.ReviewProposalRoute
 import app.kalil.ui.claude.ClaudeFeedRoute
 import app.kalil.ui.navigation.AddFoodDest
+import app.kalil.ui.navigation.AreaNavScope
 import app.kalil.ui.navigation.BarcodeDest
 import app.kalil.ui.navigation.ClaudeMealDest
 import app.kalil.ui.navigation.ClaudeRoute
@@ -123,7 +119,6 @@ fun KalilApp(
     val moreVm: app.kalil.ui.more.MoreViewModel = hiltViewModel()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val showBottomBar = TopLevelDestination.entries.any { destination?.hasRoute(it.route::class) == true }
 
     val appSnackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     // D-52: food is recognised in the Claude app. The first time, the 3 steps; then Claude opens at once (T353).
@@ -399,59 +394,48 @@ fun KalilApp(
             day = changesDay,
         )
     }
-    Scaffold(
-        snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
-        bottomBar = {
-            androidx.compose.foundation.layout.Column {
-                // 011 T609: the add flow has its own tray (line 2 = its last change); the bar waits until it ends.
-                if (!inOnboarding && destination?.hasRoute(AddFoodDest::class) != true) {
-                    app.kalil.ui.changes.ChangeBarHost(
-                        changeBar,
-                        onOpenChanges = { openChanges(null, null) },
-                        onOpenRow = openChangedRow,
-                    )
-                }
-                if (showBottomBar) {
-                    // 011 T612 (FR-H10): Today · Food · Progress · More; Claude's unread mark sits on More.
-                    val moreUi by moreVm.ui.collectAsStateWithLifecycle()
-                    androidx.compose.material3.ShortNavigationBar {
-                        TopLevelDestination.entries.forEach { top ->
-                            val selected = destination?.hasRoute(top.route::class) == true
-                            val badge = top == TopLevelDestination.MORE && claudeVisible && moreUi.claudeUnread
-                            val unreadCd = stringResource(app.kalil.R.string.nav_more_unread_cd)
-                            androidx.compose.material3.ShortNavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(top.route) {
-                                        popUpToToday(save = true)
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = {
-                                    androidx.compose.material3.BadgedBox(
-                                        badge = { if (badge) androidx.compose.material3.Badge() },
-                                    ) {
-                                        Icon(if (selected) top.selectedIcon else top.icon, contentDescription = null)
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(top.label),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                modifier = if (badge) {
-                                    Modifier.semantics { contentDescription = unreadCd }
-                                } else {
-                                    Modifier
-                                },
-                            )
-                        }
-                    }
-                }
+    // 014 T664 (A-18): on Progress and More the „+“ logs for today (the app's capture, no day).
+    val frameCapture: (CaptureMethod, MealSlot?) -> Unit = { method, slot ->
+        navController.capture(method, slot, openClaude, pasteFromClaude)
+    }
+    val frameCraving: () -> Unit = { claudeFood.record(app.kalil.core.claude.LoopEventType.CRAVING_OPEN) }
+    // 014 T664 (FR-V10, FR-V11, D-105, D-109): the frame — the floating pill and the „+“ on the four tabs, the change
+    // bar above them (and alone elsewhere, but not in the add flow, where the tray takes its place). The frame holds
+    // the shared-transition scope, so the FAB → Review transform reaches the „+“ in the frame.
+    val selectedTab = TopLevelDestination.entries.firstOrNull { destination?.hasRoute(it.route::class) == true }
+    val moreUi by moreVm.ui.collectAsStateWithLifecycle()
+    val bubbleClock = app.kalil.ui.components.rememberBubbleClock()
+    // 014 T671 (FR-V40, D-105): the save moment — fed by the journal's new changes (the bar's own source) and held
+    // while the add flow is on screen, so its hop plays once when „סיום“ returns.
+    val saveMoment = androidx.compose.runtime.remember { app.kalil.ui.components.SaveMomentController() }
+    androidx.compose.runtime.LaunchedEffect(changeBar, saveMoment) { changeBar.moments.collect(saveMoment::fire) }
+    val inAdd = destination?.hasRoute(AddFoodDest::class) == true
+    androidx.compose.runtime.LaunchedEffect(inAdd) { saveMoment.holdForAdd(inAdd) }
+    app.kalil.ui.components.KalilScaffold(
+        bubbleClock = bubbleClock,
+        saveMoment = saveMoment,
+        selected = selectedTab,
+        onSelect = { top ->
+            navController.navigate(top.route) {
+                popUpToToday(save = true)
+                launchSingleTop = true
+                restoreState = true
             }
+        },
+        moreUnread = claudeVisible && moreUi.claudeUnread,
+        snackbarHost = { androidx.compose.material3.SnackbarHost(appSnackbar) },
+        // 011 T609: the add flow has its own tray (line 2 = its last change); the bar waits until it ends.
+        changeBar = if (!inOnboarding && destination?.hasRoute(AddFoodDest::class) != true) {
+            {
+                app.kalil.ui.changes.ChangeBarHost(
+                    changeBar,
+                    onOpenChanges = { openChanges(null, null) },
+                    onOpenRow = openChangedRow,
+                    floating = app.kalil.ui.components.LocalChangeBarFloats.current,
+                )
+            }
+        } else {
+            null
         },
     ) { padding ->
         val reduced = app.kalil.ui.theme.rememberReduceMotion()
@@ -467,22 +451,36 @@ fun KalilApp(
         fun Reached(step: OnboardingStep) = androidx.compose.runtime.LaunchedEffect(Unit) {
             progress.reached(path, step)
         }
-        androidx.compose.animation.SharedTransitionLayout {
+        run {
             androidx.compose.runtime.CompositionLocalProvider(
-                app.kalil.ui.navigation.LocalSharedTransitionScope provides this,
                 app.kalil.ui.claudemeal.LocalCopyAndOpenClaude provides copyAndOpen,
                 app.kalil.ui.components.LocalPasteHint provides pasteHint,
                 app.kalil.ui.changes.LocalUndoAction provides undoAction,
                 app.kalil.ui.daylock.LocalDayLockHost provides dayLock,
+                // 014 T683: each tab's entrance plays once per session (memory and instance state only).
+                app.kalil.ui.components.LocalEntrance provides androidx.compose.runtime.saveable.rememberSaveable(
+                    saver = app.kalil.ui.components.EntranceLedger.Saver,
+                ) { app.kalil.ui.components.EntranceLedger() },
             ) {
                 NavHost(
                     navController = navController,
                     startDestination = if (startInOnboarding) OnboardingRestoreRoute else TodayRoute,
                     modifier = Modifier.navHostFrame(padding),
-                    enterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
+                    // 014 T683 (FR-V50): a tile → its area grows the tile (the shared element) and fades the area
+                    // in; back (and predictive back) shrinks it to the tile; everything else fades through.
+                    enterTransition = { with(app.kalil.ui.navigation.KalilNavTransitions) { navEnter(reduced) } },
                     exitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
-                    popEnterTransition = { app.kalil.ui.navigation.KalilNavTransitions.enter(reduced) },
+                    popEnterTransition = {
+                        with(app.kalil.ui.navigation.KalilNavTransitions) { navPopEnter(reduced) }
+                    },
                     popExitTransition = { app.kalil.ui.navigation.KalilNavTransitions.exit(reduced) },
+                    // BUG-144: predictive back seeks the same pop transitions (never Navigation's 70 % scale).
+                    predictivePopEnterTransition = {
+                        with(app.kalil.ui.navigation.KalilNavTransitions) { navPopEnter(reduced) }
+                    },
+                    predictivePopExitTransition = {
+                        with(app.kalil.ui.navigation.KalilNavTransitions) { navPredictivePopExit(reduced) }
+                    },
                 ) {
                     composable<TodayRoute> { home ->
                         ProvideNavScope {
@@ -531,11 +529,16 @@ fun KalilApp(
                                         onOpenSection = { s ->
                                             home.ifFront { navController.navigate(SettingsRoute(s.name)) }
                                         },
-                                        onOpenProgress = {
-                                            navController.navigate(ProgressRoute) {
-                                                popUpToToday(save = true)
-                                                launchSingleTop = true
-                                                restoreState = true
+                                        // 014 T672 (D-110, A-15): the ring → the Calories full view at the target.
+                                        onOpenTarget = {
+                                            home.ifFront {
+                                                navController.navigate(
+                                                    app.kalil.ui.navigation.ChartFullDest(
+                                                        app.kalil.core.chart.ChartTopic.CALORIES.name,
+                                                        app.kalil.core.chart.ChartRange.MONTH.name,
+                                                        app.kalil.ui.navigation.ChartFullDest.TARGET,
+                                                    ),
+                                                ) { launchSingleTop = true }
                                             }
                                         },
                                         onCapture = { method, slot ->
@@ -566,6 +569,12 @@ fun KalilApp(
                                                 navController.navigate(app.kalil.ui.navigation.MovementDest)
                                             }
                                         },
+                                        // 014 T691 (D-110): the fasting tile → the fasting area.
+                                        onOpenFasting = {
+                                            home.ifFront {
+                                                navController.navigate(app.kalil.ui.navigation.FastingDest)
+                                            }
+                                        },
                                     )
                                 }
                             }
@@ -578,7 +587,20 @@ fun KalilApp(
                         val leave = {
                             if (navController.currentBackStackEntry?.id == entry.id) navController.backToOrigin()
                         }
+                        // 014 T674 (A-37, BUG-089): „צלם לאחר כך“ in Add — the D-71 capture through today's state
+                        // (the activity-scoped view model the frame FAB uses); today's flow only.
+                        val todayVm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
+                            viewModelStoreOwner = androidx.activity.compose.LocalActivity.current
+                                as androidx.lifecycle.ViewModelStoreOwner,
+                            key = "frame_fab",
+                        )
+                        val snapLater = app.kalil.ui.closeday.rememberSnapNow(todayVm::snapNow)
                         AddFoodRoute(
+                            onSnapLater = if (day == null) {
+                                { slot -> snapLater.launch(slot ?: MealSlot.OTHER) }
+                            } else {
+                                null
+                            },
                             onBack = leave,
                             onLogged = {},
                             onDone = leave,
@@ -706,47 +728,121 @@ fun KalilApp(
                         }
                     }
                     // 011 T610: the areas; 🕒 opens „שינויים“ pre-filtered to the area.
-                    composable<app.kalil.ui.navigation.WaterDest> {
-                        app.kalil.ui.areas.WaterAreaRoute(
-                            onBack = { navController.popBackStack() },
-                            onOpenChanges = { day -> openChanges(app.kalil.core.journal.Area.WATER, day) },
-                        )
+                    composable<app.kalil.ui.navigation.WaterDest> { areaEntry ->
+                        AreaNavScope(navController, areaEntry) {
+                            app.kalil.ui.areas.WaterAreaRoute(
+                                onBack = { navController.popBackStack() },
+                                onOpenChanges = { day -> openChanges(app.kalil.core.journal.Area.WATER, day) },
+                                onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                                chartVm = hiltViewModel(),
+                            )
+                        }
                     }
-                    composable<app.kalil.ui.navigation.WeightDest> {
-                        app.kalil.ui.areas.WeightAreaRoute(
-                            onBack = { navController.popBackStack() },
-                            onOpenChanges = { openChanges(app.kalil.core.journal.Area.WEIGHT, null) },
-                        )
+                    composable<app.kalil.ui.navigation.WeightDest> { areaEntry ->
+                        AreaNavScope(navController, areaEntry) {
+                            app.kalil.ui.areas.WeightAreaRoute(
+                                onBack = { navController.popBackStack() },
+                                onOpenChanges = { openChanges(app.kalil.core.journal.Area.WEIGHT, null) },
+                                onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                            )
+                        }
                     }
-                    composable<app.kalil.ui.navigation.MovementDest> {
-                        app.kalil.ui.areas.MovementAreaRoute(
-                            onBack = { navController.popBackStack() },
-                            onOpenChanges = { openChanges(app.kalil.core.journal.Area.MOVEMENT, null) },
-                            onOpenSteps = {
-                                navController.navigate(
-                                    SettingsRoute(app.kalil.ui.navigation.SettingsSection.STEPS.name),
-                                )
-                            },
-                        )
+                    composable<app.kalil.ui.navigation.MovementDest> { areaEntry ->
+                        AreaNavScope(navController, areaEntry) {
+                            app.kalil.ui.areas.MovementAreaRoute(
+                                onBack = { navController.popBackStack() },
+                                onOpenChanges = { openChanges(app.kalil.core.journal.Area.MOVEMENT, null) },
+                                // 014 T677: the steps chart and its ⤢ full view.
+                                onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                                chartVm = hiltViewModel(),
+                                onOpenSteps = {
+                                    navController.navigate(
+                                        SettingsRoute(app.kalil.ui.navigation.SettingsSection.STEPS.name),
+                                    )
+                                },
+                            )
+                        }
                     }
-                    composable<app.kalil.ui.navigation.MedDest> {
-                        app.kalil.ui.areas.MedAreaRoute(
-                            onBack = { navController.popBackStack() },
-                            onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
-                        )
+                    // 014 T691 (D-110, A-5): the fasting area; „הגדרות צום“ → Settings › My day.
+                    composable<app.kalil.ui.navigation.FastingDest> { areaEntry ->
+                        AreaNavScope(navController, areaEntry) {
+                            val todayVm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
+                                viewModelStoreOwner = androidx.activity.compose.LocalActivity.current
+                                    as androidx.lifecycle.ViewModelStoreOwner,
+                                key = "frame_fab",
+                            )
+                            val today by todayVm.state.collectAsStateWithLifecycle()
+                            app.kalil.ui.fasting.FastingAreaRoute(
+                                onBack = { navController.popBackStack() },
+                                onOpenChanges = { openChanges(null, null) },
+                                onOpenSettings = {
+                                    navController.navigate(
+                                        SettingsRoute(app.kalil.ui.navigation.SettingsSection.MY_DAY.name),
+                                    )
+                                },
+                                lifted = today.dayOffset == 0 && today.fastLiftedToday,
+                            )
+                        }
+                    }
+                    composable<app.kalil.ui.navigation.MedDest> { areaEntry ->
+                        AreaNavScope(navController, areaEntry) {
+                            app.kalil.ui.areas.MedAreaRoute(
+                                onBack = { navController.popBackStack() },
+                                onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
+                            )
+                        }
                     }
                     composable<app.kalil.ui.navigation.MoreRoute> {
                         // 011 T612 (ux §8): each row opens its place; areas return here with Back.
-                        app.kalil.ui.more.MoreRoute(claudeVisible = claudeVisible, onOpen = { item ->
-                            navController.openMoreItem(item) { openChanges(null, null) }
-                        })
+                        // 014 T683 (FR-V50): its area tiles grow into their areas ([AreaScope]).
+                        ProvideNavScope {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                app.kalil.ui.navigation.LocalAreaFromMore provides true,
+                            ) {
+                                app.kalil.ui.more.MoreRoute(claudeVisible = claudeVisible, onOpen = { item, fastingOn ->
+                                    navController.openMoreItem(item, fastingOn) { openChanges(null, null) }
+                                })
+                            }
+                        }
+                        TodayFab(TopLevelDestination.MORE, frameCapture, frameCraving, coachClaude)
                     }
                     composable<ProgressRoute> {
                         ProvideNavScope {
                             ProgressRoute(
                                 onOpenStory = { navController.navigate(app.kalil.ui.navigation.StoryDest(it)) },
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
-                                onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
+                                onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                                onOpenWorkouts = { navController.navigate(app.kalil.ui.navigation.MovementDest) },
+                            )
+                            TodayFab(TopLevelDestination.PROGRESS, frameCapture, frameCraving, coachClaude)
+                        }
+                    }
+                    // 014 T670 (plan §3.4): the full view enters from the end side, spatial default;
+                    // reduce motion → fade.
+                    composable<app.kalil.ui.navigation.ChartFullDest>(
+                        enterTransition = {
+                            with(app.kalil.ui.navigation.KalilNavTransitions) { fullViewEnter(reduced) }
+                        },
+                        popExitTransition = {
+                            with(app.kalil.ui.navigation.KalilNavTransitions) { fullViewPopExit(reduced) }
+                        },
+                    ) { entry ->
+                        val dest = entry.toRoute<app.kalil.ui.navigation.ChartFullDest>()
+                        val topic = app.kalil.core.chart.ChartTopic.entries.firstOrNull { it.name == dest.topic }
+                        val range = app.kalil.core.chart.ChartRange.entries.firstOrNull { it.name == dest.range }
+                        val actions = app.kalil.ui.progress.ChartFullActions(
+                            onBack = { navController.popBackStack() },
+                            onOpenFood = { navController.openFood() },
+                            onOpenWater = { navController.navigate(app.kalil.ui.navigation.WaterDest) },
+                            onHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.WEEKLY) },
+                        )
+                        // 014 T672 (A-15): the ring → target shared element lands on „איך נקבע היעד“.
+                        ProvideNavScope {
+                            app.kalil.ui.progress.ChartFullRoute(
+                                topic = topic ?: app.kalil.core.chart.ChartTopic.WEIGHT,
+                                initialRange = range ?: app.kalil.core.chart.ChartRange.MONTH,
+                                section = dest.section,
+                                actions = actions,
                             )
                         }
                     }
@@ -902,6 +998,37 @@ fun KalilApp(
     }
 }
 
+/**
+ * 014 T664 (FR-V11, D-109, A-18): the „+“ of Progress and More — it captures for today, through today's state (an
+ * activity-scoped [app.kalil.ui.today.TodayViewModel]), so a closed today asks first (D-94); the craving sheet and the
+ * break-fast question are Food's ([app.kalil.ui.food.rememberFoodCapture]). Water, weight and a workout open their
+ * areas.
+ */
+@Composable
+private fun TodayFab(
+    tab: TopLevelDestination,
+    onCapture: (CaptureMethod, MealSlot?) -> Unit,
+    onCravingOpen: () -> Unit,
+    onOpenCoach: () -> Unit,
+) {
+    val vm: app.kalil.ui.today.TodayViewModel = hiltViewModel(
+        viewModelStoreOwner = androidx.activity.compose.LocalActivity.current as androidx.lifecycle.ViewModelStoreOwner,
+        key = "frame_fab",
+    )
+    val state by vm.state.collectAsStateWithLifecycle()
+    val today = app.kalil.ui.food.todayState(state)
+    val food = app.kalil.ui.food.rememberFoodCapture(vm, onCapture, onCravingOpen, onOpenCoach)
+    val capture = app.kalil.ui.food.rememberDayCapture(
+        today,
+        food.capture,
+        { method, slot, _ -> food.capture(method, slot) },
+        { _, slot -> food.capture(CaptureMethod.MANUAL, slot) },
+        onToday = {},
+        onOpenWater = { onCapture(CaptureMethod.WATER, null) },
+    )
+    app.kalil.ui.components.FrameFab(tab, capture.takeIf { !state.loading })
+}
+
 /** A new answer always gets a fresh review: one already open is replaced (the newest block wins, T351). */
 private fun NavHostController.openClaudeMeal() = navigate(ClaudeMealDest) {
     popUpTo<ClaudeMealDest> { inclusive = true }
@@ -924,7 +1051,11 @@ private fun NavHostController.openCalc(section: app.kalil.ui.about.CalcSection) 
     }
 
 /** 011 T612 (ux §8): a More row opens its place on top of More. */
-private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, openChanges: () -> Unit) {
+private fun NavHostController.openMoreItem(
+    item: app.kalil.ui.more.MoreItem,
+    fastingOn: Boolean,
+    openChanges: () -> Unit,
+) {
     val section = app.kalil.ui.navigation.SettingsSection.MY_DAY.name // „צום“: fasting is under „היום שלי“
     when (item) {
         app.kalil.ui.more.MoreItem.CLAUDE -> navigate(ClaudeRoute) { launchSingleTop = true }
@@ -932,12 +1063,18 @@ private fun NavHostController.openMoreItem(item: app.kalil.ui.more.MoreItem, ope
         app.kalil.ui.more.MoreItem.WEIGHT -> navigate(app.kalil.ui.navigation.WeightDest)
         app.kalil.ui.more.MoreItem.MOVEMENT -> navigate(app.kalil.ui.navigation.MovementDest)
         app.kalil.ui.more.MoreItem.MED -> navigate(app.kalil.ui.navigation.MedDest)
-        app.kalil.ui.more.MoreItem.FASTING -> navigate(SettingsRoute(section))
+        // A-8: on → the fasting area; off → Settings › My day (1.9.3).
+        app.kalil.ui.more.MoreItem.FASTING ->
+            if (fastingOn) navigate(app.kalil.ui.navigation.FastingDest) else navigate(SettingsRoute(section))
         app.kalil.ui.more.MoreItem.CHANGES -> openChanges()
         app.kalil.ui.more.MoreItem.DELETED -> navigate(app.kalil.ui.navigation.RecentlyDeletedDest)
         app.kalil.ui.more.MoreItem.MY_FOODS -> navigate(MyFoodsDest())
-        app.kalil.ui.more.MoreItem.SETTINGS -> navigate(SettingsRoute())
+        // 014 A-25: the backup row (and its „גבה עכשיו“) does what Today's BackupBanner does: Settings › Backup.
+        app.kalil.ui.more.MoreItem.SETTINGS, app.kalil.ui.more.MoreItem.BACKUP ->
+            navigate(SettingsRoute(app.kalil.ui.more.settingsSection(item)))
         app.kalil.ui.more.MoreItem.ABOUT -> navigate(app.kalil.ui.navigation.AboutDest())
+        // A-25: „צומות קודמים“ opens its sheet over More (MoreScreen holds it); nothing to navigate.
+        app.kalil.ui.more.MoreItem.PAST_FASTS -> Unit
     }
 }
 

@@ -1904,3 +1904,282 @@ Numbered list (T640 STEP 0, 2026-12-06; the review is `docs/reviews/2026-12-06_0
 - #31 (R-8) accepted safety offers stay visible to Claude and the data repo as ordinary targets: keep as is (a).
 - #21 (D12-01) the card → area shared-element transition (D11-13 / FR-H73): **in 1.9.4** (owner's choice; the 014
   redesign rebuilds home and the areas) — to be added to `specs/014-pro-redesign/` at its STEP 0.
+
+## 2026-12-07 — v1.9.4 (014): assumed, to confirm
+Logged by T660 (STEP 0). #1–#3 are the spec's open assumptions (spec › Clarifications › Assumed #3–#5); #4 comes from
+Amendment A-3. #5–#7 are the places where the T660 function table (`specs/014-pro-redesign/screen-map.md` §3, SC-V8)
+still finds a 1.9.3 item whose tap count would grow, or that has no named place, after Amendments A-1…A-33; per SC-V8
+none is accepted as growth, so (a) is the option that keeps the count and is what the build takes. (The table's other
+such rows — the ⚙ gear, the rings legend, the life-mode chip, Progress's first topic and its „עוד“ rows, More › צום,
+and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 and are not questions.)
+
+1. **Progress topics (spec #3, D-107).** (a) Four topics: קלוריות · משקל · צעדים · חלבון. (b) Five, adding שתייה
+   (the water chart also lives in the Water area). — status: assumed (a), to confirm.
+2. **"Near target" for calories (spec #4, FR-G07 „ימים ביעד“).** (a) Within ±10 % of that day's own target. (b) At or
+   under the day's target (a one-sided band, like steps' "at or above"). — status: assumed (a), to confirm.
+3. **The year range (spec #5, FR-G04).** (a) The last 12 calendar months, ending with this month; older days live in the
+   full view's table, Food's 📅 list and „כל השקילות“ (the 1.9.3 "All" range is gone). (b) Keep an „הכל“ range beside
+   „שנה“ (monthly points since the first entry). — status: assumed (a), to confirm.
+4. **Carbs/fat targets (A-3).** Assumed none — Today's ring cluster is calories + protein only; carbs/fat appear as
+   grams in the Calories full view, with no target. (a) As built. (b) Add carbs/fat targets later (would need stored
+   targets). — status: assumed (a), to confirm.
+5. **„צלם לאחר כך“ in Food (F9).** 1.9.3 Food meals have the chip „צלם לאחר כך“ (photo now, details later, D-71; 1 tap).
+   FR-V21's "now" meal has „צלם“, „כרגיל · N“ and „+ הוסף“ and does not say what „צלם“ does (A-9 makes Add's „צלם“
+   tile the Claude camera). (a) „צלם“ on the now card
+   **is** „צלם לאחר כך“ (same capture, `snap_later_cd` as its label; Claude stays on the FAB long-press and in Add), and
+   logged / later meals keep the chip in their card menu row. (b) „צלם“ = the Claude camera, and „צלם לאחר כך“ moves
+   to the FAB sheet (+1). — status: assumed (a), to confirm. (Related: BUG-089 is reopened — Add food has no
+   „צלם לאחר כך“; A-9 does not add it, so closing it needs this answer or a later task.)
+6. **„עוד N“ on a meal with more than four items (F15).** 1.9.3 Food shows every item row; an item opens its editor in
+    1 tap. FR-V21 folds items 5+ behind „עוד N“: 2 taps for them. (a) Food keeps every item visible (no fold; the per-meal
+    line on Today stays the short summary). (b) Fold, and remember the open state per meal for the session (still 2 the
+    first time). — status: assumed (a), to confirm.
+7. **„איך נקבע היעד“ from the Progress tab (P10, P11).** 1.9.3: Progress › Target tab = 1 tap (its „איך זה מחושב?“ =
+   2). 1.9.4 (D-110, A-7): the targets live in the Calories full view; from the Progress tab that is topic קלוריות +
+   „⤢“ = 2 (and 3 to „איך זה מחושב?“), because A-7's „עוד“ rows list only „כל השקילות“, „צומות קודמים“ and „אימונים“.
+   (From Today the ring opens it in 1, A-15.) (a) Add a fourth „עוד“ row, „איך נקבע היעד“ → `ChartFullDest(CALORIES,
+   section = TARGET)` (A-15), on every topic: 1 tap (2 to „איך זה מחושב?“). (b) Accept 2 from the Progress tab (1 from
+   Today). — status: assumed (a), to confirm.
+8. **The „+“ on Progress and More while Food shows another day (T664, A-18).** The day is shared (`SelectedDay`): if he
+   leaves Food on yesterday and opens Progress or More, the „+“ there captures for **today** (A-18), and Food's
+   „+“ still captures for the day it shows. (a) As built: Progress and More always mean today (a closed today asks
+   first, D-94). (b) Follow the day Food shows. — status: assumed (a), to confirm.
+9. **Today's header layout (T665, A-4).** The bubble, the greeting and ⋮ on the title row; beside the bubble, under the
+   greeting, one wrapping row: ‹ date › 📅, the visible ⚙ (1 tap), the rings' legend button, the planned-day words,
+   the life-mode chip and the week chip — every 1.9.3 tap count kept and the header about as tall as 1.9.3's (home's
+   cards stay where the tap tests find them). FR-V12 lists 📅 as action 1; it sits by the date (as 1.9.3). The week
+   chip and the legend button go into the hero card with the ring cluster in T666. (a) As built. (b) 📅 and ⚙ as
+   header actions (the greeting then wraps on a 360 dp phone). — status: assumed (a), to confirm.
+10. **Today's title on another day (T665).** The greeting is today's only (`Greeting.forHour`), so on another day the
+    header's title is the date and the subtitle row has ‹ › and the planned words. (a) As built. (b) Title „היום“ /
+    the tab name with the date in the subtitle. — status: assumed (a), to confirm.
+11. **Food's header gap (T665, FR-V12).** FR-V12 asks 24 dp between Food's header and the day summary; at 24 the
+    bubble sat 40 dp from the day's kcal, under the 48 dp rule. (a) 36 dp (the rule wins, the bubble stays). (b) 24 dp
+    and no Food header bubble. — status: assumed (a), to confirm.
+12. **The hero's TalkBack sentence (T666, A-3).** Kalil stores no carbs or fat target, so the hero reads the calorie
+    ring's sentence (`today_ring_cd` / `today_ring_cd_over`) and then „חלבון 85 מתוך 140 גרם“ — the protein sentence
+    only when a protein target exists. The Food part's numbers are not repeated there: it keeps the 1.9.3 Food card's
+    sentence („אוכל, … פותח אוכל“), the one the SC-H3 tap tests use. (a) As built. (b) One long sentence for the whole
+    hero. — status: assumed (a), to confirm.
+13. **The hero's height (T666, F15 G2).** Every hero variant (rings, fasting split, kitchen closed) keeps one height at
+    normal text so home's cards never jump when the fast starts or ends; the rings hero has some air around the
+    cluster. At 200 % text no height is reserved (every variant grows anyway) and the protein ring sits beside the
+    calorie ring while its words fit, else under it. (a) As built. (b) Each variant its own height (the cards move
+    when a fast starts). — status: assumed (a), to confirm.
+14. **The fasting tile on a cut-off kitchen (T667, A-17).** A-17 lists Open → „התחל“ and KitchenClosed → „סיים“, but a
+    cut-off kitchen has no fast Kalil can start or end (1.9.3 `FastControls.button` and `FastLog.startEarly`: intermittent
+    plans only), so such a button would do nothing. (a) As built: the tile shows „עד 21:00“ and „המטבח פתוח / סגור“ with
+    no action; „התחל“ while eating and „סיים“ (with the 1.9.3 confirmation) while fasting, as the 1.9.3 card. (b) Give
+    the cut-off a start/end of its own (new behaviour, a later task). — status: assumed (a), to confirm.
+15. **Where the fasting tile goes before the Fasting area (T667 → T691).** T691 builds `FastingDest`; until then the
+    tile opens Settings › „היום שלי“ (where More › צום goes in 1.9.3). (a) As built, T691 points it at `FastingDest`.
+    (b) Open the past fasts sheet meanwhile. — status: assumed (a), to confirm.
+16. **The water and movement tiles' words (T667).** The water tile reads „1.3“ over „ליטר מתוך 2.5“ (copy's `water_of`;
+    `tile_water_of` alone, „מתוך 2.5“, leaves the litres unsaid); the movement tile shows today's steps „6,240“ over
+    „מתוך 8,000“ while steps are on, else the 1.9.3 walking line; TalkBack keeps the 1.9.3 sentences (steps added in
+    front when shown). (a) As built. (b) The mockup's „1.3 ל׳“ with a new unit string. — status: assumed (a), to confirm.
+17. **The fasting tile on another day (T667, A-21).** No action there; it shows that day's fast from the history
+    (length and the D-57 outcome words) or „—“ when none started that day. (a) As built. (b) Hide the tile on other
+    days (the weight tile would then change width). — status: assumed (a), to confirm.
+18. **The water „+N“ haptic (T667, ux §1 says CONFIRM).** One CONFIRM per save (T663); the 1.9.3 pill plays the light
+    `SEGMENT_TICK` and the change bar confirms the save. (a) As built: the tick stays. (b) CONFIRM on the tile.
+    — status: assumed (a), to confirm.
+19. **The first date on the chart's x-axis (T669).** A date label that would sit closer to the plot's start
+    than half a step is left out (it was cut to „10.…“), so the month shows 3 dates + „היום“. (a) As built. (b) Shift
+    every label instead (moves the plot; Vico's shiftExtremeLabels broke the tap geometry). — status: assumed (a), to
+    confirm.
+20. **„איך נקבע היעד“ twice until T675 (T670, A-15/A-36).** The full view (calories, section TARGET) has the target
+    cards, and Progress's Target tab still shows them until T675 replaces the tabs; Progress › More gets the row that
+    opens the full view at that section. (a) As built. (b) Hide the Target tab now. — status: assumed (a), to confirm.
+21. **„הכי נמוך“ counts a fasted day (T670).** FASTED is a real 0 for calories, so the lowest tile can read „0 קק״ל“.
+    (a) As built (the summary counts LOGGED + FASTED). (b) The lowest of the eaten days only. — status: assumed (a),
+    to confirm.
+22. **The Weight area's own ⤢ (T670).** The full view opens from Progress's weight chart and „איך נקבע היעד“; the
+    Weight area's chart keeps no ⤢ until T676 rebuilds that area. (a) As built. (b) Wire it now. — status: assumed
+    (a), to confirm.
+23. **The hero's per-meal line (T672, A-35, copy `hero_meals_left`).** The Food part keeps the 1.9.3 per-meal line
+    („בוקר 520 · צהריים —“, the SC-H3 selector) under „אכלת … מתוך …“; the mockup's „3 ארוחות נשארו“ (`hero_meals_left`)
+    and a „עוד N“ fold are not added (FR-V20 names the per-meal line). (a) As built. (b) Replace the line with
+    „N ארוחות נשארו“ (new plural with the Hebrew two form, A-13; the SC-H3 selector moves). — status: assumed (a), to confirm.
+24. **The next step's buttons (T672, ux §1).** The card is ink (dark: mint); „צלם“ and the single-action buttons are
+    filled with mint, „כרגיל · N“ and „רשום ארוחת …“ have the 2 dp outline, „משהו אחר“ is a text button — the 1.9.3
+    buttons in their 1.9.3 order (the mockup puts „צלם“ first). (a) As built. (b) „צלם“ first at the start side.
+    — status: assumed (a), to confirm.
+25. **Where the ring lands (T672, A-15).** The RING shared element lands on the „איך נקבע היעד“ heading of the full view
+    (the section's first element; the target cards are built per week below it). The ring's TalkBack click label reads
+    „איך נקבע היעד“ (`full_how_target`, was „פתח התקדמות“). (a) As built. (b) Land on the first week's card.
+    — status: assumed (a), to confirm.
+26. **The now card's „צלם“ reads „צלם לאחר כך“ (T673, A-34).** A-34 makes the now meal's „צלם“ the D-71 capture; the
+    button shows its own words „צלם לאחר כך“ (`snap_later`, TalkBack `snap_later_cd`), not the mockup's bare „צלם“, so it is
+    never mistaken for „צלם ב-Claude“. (a) As built. (b) The short „צלם“ with the same TalkBack label.
+    — status: assumed (a), to confirm.
+27. **Food's meal headings drop the window range (T673, ux §2).** The rail shows the meal's start time; the heading keeps
+    the name only (at 200 % the range was cut, „08:00–09:3“). The windows stay in Settings › My day. (a) As built.
+    (b) Keep the range under the name. — status: assumed (a), to confirm.
+28. **A later meal keeps its small „+“ (T673, F6).** A tap anywhere on the dashed card opens Add for that meal; the
+    „+“ (TalkBack „הוסף לארוחת ערב“) stays as its second way (P8). (a) As built. (b) The card only.
+    — status: assumed (a), to confirm.
+29. **Food's opening stagger and the day-change slide (T673, ux §2 motion) are left to T683** (transitions map); T673
+    builds the now dot's pulse. (a) As built. (b) Build them in T673. — status: assumed (a), to confirm. Built in T683
+    (#52).
+30. **Add keeps the full meal picker row (T674, ux §3).** The mockup's compact „צהריים ▾“ chip in the header would move
+    the meal change and break the 1.9.3 tap counts (T609, F65); the picker row stays under the header, restyled with
+    the sheet. (a) As built. (b) The header chip (a tap-count change, needs a decision). — status: assumed (a), to confirm.
+31. **The tray keeps its one line `tray_line` (T674, A-13).** „צהריים: נוספו שני פריטים · 600 קק״ל“ — one line, as T609
+    reads it; A-13's „שני פריטים“ is the line's Hebrew "two" form, no separate `tray_count`/sum keys. (a) As built.
+    (b) Two lines, count and sum. — status: assumed (a), to confirm.
+32. **„צלם לאחר כך“ in Add only on today's flow (T674, A-37).** Another day's Add (from Food's 📅) has no chip: the D-71
+    capture always lands on today. (a) As built. (b) Show it and snap for today anyway. — status: assumed (a), to confirm.
+33. **The Weight topic keeps the three 1.9.3 summary tiles (T675, D-110).** Trend, 7 days and 30 days stay under the
+    weight chart (T479 F32_E1 reads them), beside the chart's own readout. (a) As built. (b) Drop them; the readout and
+    the Weight full view's tiles carry them. — status: assumed (a), to confirm.
+34. **No „חלבון בממוצע“ tile on Progress (T675, plan §4.1).** The mockup's protein-average tile is not in the D-110
+    card list; the protein topic's chart readout shows the average. (a) As built. (b) Add the tile under every topic.
+    — status: assumed (a), to confirm.
+35. **Each Progress topic keeps its own range in memory (T675, A-7).** Weight opens on a month (as 1.9.3 and T669),
+    the bar topics on a week; the header's dates follow the topic on screen. Nothing is stored. (a) As built. (b) One
+    range for all topics. — status: assumed (a), to confirm.
+36. **The weigh-in field opens empty, ± starts from the trend (T676, ux §7).** ux §7 says "pre-filled with the last
+    value"; 1.9.3's „שקילה“ opened an empty field (a pre-filled value saved by mistake would be a false weigh-in). The
+    ± 0.1 steppers start from the typed value, else the trend. (a) As built. (b) Pre-fill the last weigh-in.
+    — status: assumed (a), to confirm.
+37. **Water has no bottom pill (T676, ux §6).** His cups (56 dp, water button tone) are the area's actions; a 60 dp
+    pill would repeat the first cup. Weight's „שקילה“ is its pill (under the frame's change bar). (a) As built.
+    (b) A „+ כוס“ pill for the first cup. — status: assumed (a), to confirm.
+38. **The Water header keeps the area's name `area_water` (T676, ux §6).** Hebrew „שתייה“ as ux §6; English "Water"
+    (the home tile's word) — the 1.9.3 card title "Drinks" is gone (the header names the area). (a) As built.
+    (b) English "Drinks". — status: assumed (a), to confirm.
+39. **The fasting area always shows the fast now (T691, D-110).** `FastingDest` reads the plan and the fast log for now
+    (its own small view model), not Today's chosen day — Today on yesterday never empties it. Start/end/edit call what
+    Today's controls call (not journaled, A-5). (a) As built. (b) Follow Today's day. — status: assumed (a), to confirm.
+40. **The week line's words when nothing was shorter (T691, copy `fast_week_line`).** Shorter fasts → „5 צומות מלאים,
+    אחד קצר יותר. זה בסדר.“; only full fasts → the count alone („5 צומות מלאים“); no fasts → no line (no new string).
+    The card's heading reuses `readout_range_week` („7 הימים האחרונים“, no new key). (a) As built. (b) A new line for
+    "all full" (new copy). — status: assumed (a), to confirm.
+41. **„במסך הנעילה“ shows the phone's own switch (T691, ux §9).** There is no Kalil setting for the ongoing fast
+    notification (no new DataStore key, brief); the row shows whether the `fasting_live` channel is on and opens its
+    system page (the 010 FR-L32 hand-off). The line under it reuses the channel's name „צום פעיל“. (a) As built.
+    (b) A Kalil switch (a new stored setting). — status: assumed (a), to confirm.
+42. **The ring's two times (T691, ux §9).** Eating: „התחיל 12:00“ / „מסתיים 20:00“ (the window, plain text); fasting with
+    a running fast: its start and end as buttons (DR-33 edit, as Today's hero). The existing `fasting_started` /
+    `fasting_ends` words, no new „נפתח/נסגר“ keys. The FR-035 floor note („the fast is off for today“) shows under the
+    ring while Today is on today. (a) As built. (b) „נפתח“ / „נסגר“ labels (new copy). — status: assumed (a), to confirm.
+43. **The watch link keeps its 1.9.3 words (T677, ux §8).** copy.md's `move_connect_watch` „חבר את השעון (דקה)“ would
+    replace `movement_connect_watch` „לחבר את השעון“ (012 FR-W02, read by T624 and the Settings switch's flow); the
+    link, its ✕ and its permission flow are unchanged, so its words stay. `move_from_watch` = the existing
+    `workout_from_watch` „מהשעון“. (a) As built. (b) The new words (copy only). — status: assumed (a), to confirm.
+44. **English "A 18-minute walk" (T677, copy `move_suggest`).** copy.md's English is "A %d-minute walk", so 8, 11, 18 and
+    80–89 read "A 8-/18-minute walk" (not "An"). Hebrew is right. (a) As built (copy word for word). (b) "Walk for %d
+    minutes" (a copy change). — status: **fixed at T678 (b)**: the English reads "Walk for 1 minute" / "Walk for %d
+    minutes" (copy.md updated; Hebrew unchanged; goldens `area_movement_en_*` re-recorded).
+45. **Movement shows no ring or chart with steps off (T677, ux §8).** Without steps there is no number to draw: the
+    1.9.3 „חבר צעדים מהטלפון“ link stays, then the workouts and „+ אימון“. At or past the goal the ring is full and no
+    line or suggestion shows. (a) As built. (b) An empty ring with the link. — status: assumed (a), to confirm.
+46. **More's backup row when the last backup was before today's date but within the day (T678, copy `backup_last`).**
+    copy.md has only „היום ב-%s“; a backup from 22:00 yesterday is neither stale nor "today", so the row shows the
+    phone's short date and time („6.11.26, 22:00“). (a) As built. (b) A new „אתמול ב-%s“ string. — status: assumed (a),
+    to confirm.
+47. **Close-day ✓ rows show the meal's name only (T679, ux §11).** The mockup's „נשנוש • כרגיל“ second word has no
+    stored source for logged meals; a meal answered „לא אכלתי“ reads „נשנוש · לא אכלת“ (existing strings). The sheet's
+    button in Hebrew now reads „לסגור את היום“ (copy.md `close_button`, D8-08 same words as its heading) on the existing
+    key `close_day_close`; „היום נסגר ✓“ is the new `close_done`. (a) As built. (b) Size words on the ✓ rows (needs a
+    reading of the entry's size). — status: assumed (a), to confirm.
+48. **The empty Food page sits after the meals, and its days (T680, FR-V41, ux §12).** The mockup draws the page
+    alone; Food keeps every meal row above it so every 1.9.3 tap (per-meal „+“, „כמו אתמול“, the now card) keeps its
+    count (SC-H3/SC-V8), and the page replaces the MEDIUM `empty_bubble` there. It shows on today and on an earlier
+    empty day (an earlier day is over → the evening page with „הערכה גסה“); none on a day ahead, a closed day or a day
+    with a state (fasted, sick). „צלם ארוחה“ = the D-71 „צלם לאחר כך“ capture (A-34). Only Food has the page (Today's
+    hero is never blank). The charts' first week = fewer than 7 days from the first day with data in view → no
+    average in the readout or the full view's tile. (a) As built. (b) The page alone, the meals under a „ארוחות“
+    fold. — status: assumed (a), to confirm.
+49. **Claude data chips (T681, FR-V42).** A chip is a `cardJson` progress/table row whose label names an area (calories
+    and protein → Food's colours, P17; water; weight/trend; steps/workouts; fasting) and whose value has a number —
+    at most three, in the card's order; the card's own rows stay under them (their goals are not lost). The filter
+    chips reuse `feed_filter_*` (the same words as copy's `claude_filter_*`). „Typing“ shows while a pull runs (the
+    app has no live stream from Claude). The stale line „מבוסס על נתונים מ-%s“ (ux §13, not in copy.md's table) is
+    the Accept rule (`CorrectionStaleness`) on open corrections, with `basedOn` or the arrival time. Not connected: the
+    banner stays and the large THINKING page gains „חבר את Claude (2 דקות)“ (both → Settings › Claude). (a) As built.
+    (b) Chips replace the rows they show. — status: assumed (a), to confirm.
+50. **The tile → area container's timing (T683, FR-V50 "500 ms").** The container grows on the design-system token for
+    shared elements, `spatial.slow` (spring 0.8 / 200, ~500 ms to the eye; design-system §C), and the area's content
+    fades in from 250 ms for 250 ms (ux §14). (a) As built. (b) An exact 500 ms tween. — status: assumed (a), to confirm.
+51. **Today's medication card keeps its fade (T683, FR-V50 "the med card → its route").** The card opens Settings ›
+    התרופה שלי (1.9.3, 1 tap, kept), which has no area hero to grow into, so it keeps the tab fade-through; More's
+    „התרופה שלי“ tile grows into the medication place (`AREA_MED`). Today's tiles and More's tiles have their own keys
+    (`@more`), so a tab switch never pairs them. (a) As built. (b) The card opens the medication place (a tap-path
+    change). — status: assumed (a), to confirm.
+52. **Entrances (T683, ux §1 "Cards enter", ux §2 "Opening", question #29).** Today's cards (hero, next step,
+    spotlight, tiles, medication card) and Food's meals rise 14 dp and fade in, 40 ms apart with the delay capped at the
+    sixth (`staggerDelay`), on the first open of each tab in the session (memory and instance state only); only what is
+    on screen in the first frame enters. A Food day change slides the day's content 24 dp in from the swipe's side and
+    fades it in (300 ms). Reduce motion: none of it. (a) As built. (b) Every open of the tab. — status: assumed (a),
+    to confirm.
+53. **The walk's "seen" (T692, FR-V51 "offered once").** The walk stores nothing of its own. From „מה זז“ its end
+    (any step's „הבנתי“, or back) is the card's 1.9.0 „הבנתי“ (`WhatMovedSource.done`, DeviceLocalStore). From What's
+    new 1.9.4 „להראות לך איפה הכל?“ ends the notes exactly as „הבנתי“ does (the existing `whats_new_seen`), so it is
+    offered once with no new key; Settings › About's What's new has no offer. (a) As built. (b) A separate "walk seen"
+    flag (a new stored key). — status: assumed (a), to confirm.
+54. **The walk's buttons and words (T692, A-11 vs ux §15).** A-11 binds the 1.9.0 words: each card shows
+    „טיפ N מתוך 3“ + `coach_1…3`, „הבא“ (`coach_next_tip`) and „הבנתי“ (`coach_done`) as the end button on every step
+    (ux's „סיום“); step 1's words („הקש על כרטיס…“) sit at the Food part, as A-11 places them. Only `whats_new_walk`
+    and `walk_demo_bar` are new strings; `walk_step_*`, `walk_next/done`, `walk_step_cd` are not added. (a) As built.
+    (b) The ux §15 step words (`walk_step_*`) — needs A-11 lifted. — status: assumed (a), to confirm.
+55. **The walk and TalkBack (T692, FR-V51 "focus moves to its anchor").** While the walk shows it is modal: the frame
+    under it leaves the accessibility tree; the card is a polite live region read as one line („טיפ 1 מתוך 3: …“),
+    and the next node is the anchor itself (a node over the Food part / the „אוכל“ item with its own name); input focus
+    goes to „הבא“. Compose cannot move TalkBack's focus by code, so this is the nearest form. (a) As built. (b) Leave
+    the frame readable under the walk. — status: assumed (a), to confirm.
+56. **The water glass's colours (T684, BUG-149, SC-V2).** The words over the water were 2:1 (dark) and 3.3:1 (light).
+    The glass's water is now the water `button` role (light: the darker `#1A63AD`, not the accent `#1D6FC2`; dark: the
+    accent, unchanged) and the words on it `onButton` (white / ink); above the water they stay `onSurface`, drawn as
+    two copies with the water's copy clipped to the wave. (a) As built. (b) Keep the accent water and put the words on a
+    small backing pill instead. — status: assumed (a), to confirm.
+57. **The chosen chart range (T684, BUG-150, WCAG 1.4.11).** The selected Week / Month / 3 months / Year button is now
+    ink (light) / mint (dark) with its label in `onPrimary`, like Progress's topic pill; it was a 1.1:1 mint tint.
+    (a) As built. (b) Keep the tint and bring back M3's check icon (the labels then shrink or wrap at 100 %).
+    — status: assumed (a), to confirm.
+58. **BUG-145: F20 F05_G1 vs the empty Food day's „צלם ארוחה“ (T687).** The 1.3 check "no Snap a meal" guards the
+    logging sheet (no in-app photo/text AI, D-52); the empty day's „צלם ארוחה“ is the D-71 photo-for-later capture
+    (FR-V41/T680, A-24). (a) As built: the check skips only the empty-day page's node (still covers the sheet and the
+    rest of the screen) and the case runs on a fixed clock in all three bands. (b) Rename the empty page's button
+    (e.g. „צלם לאחר כך“) so the unscoped check holds — copy.md change. — status: assumed (a), to confirm.
+59. **Older view-model tests that close their database without stopping their view models (T687).** The BUG-155 shape
+    (a view model's Room read outliving `TestDb.close`, failing the next test in the fork) still exists in about 30 older
+    view-model tests (e.g. `EditEntryViewModelTest`, `ClaudeMealViewModelTest`, `SetupViewModelTest`); none failed in
+    T687's stress rounds or full runs. (a) Leave them; fix one the first time it fails, with its stack. (b) Register and
+    stop every hand-built view model in all of them now (test-only, a sweep across ~30 files). — status: assumed (a),
+    to confirm.
+60. **The chart's selection in the full view (T688, review L4, FR-G07 "with the same range and selection").** The ⤢
+    opens the full view with the card's range; a day selected on the card is not carried over (the route has topic,
+    range and section only). (a) As built: the full view opens on the range's summary; its table lists every day. (b)
+    Carry the selected day in the route and open the full view with it selected (a route field, no stored data). —
+    status: assumed (a), to confirm.
+61. **Ponytail items left for later (T688, PT-02, PT-03, PT-04, PT-07; drift D14-05).** Each changes shared UI or the
+    chart's drawing with no device here to measure: PT-02 Water area and the „+ › שתייה“ sheet share one body; PT-03 the
+    tile's line reuses `WeekSparkline` (that one has a heading, dots and runs right→left in Hebrew — the tile is LTR, R-02,
+    so the merge changes looks and goldens); PT-04 the chart model built once, the bars grown by an `ExtraStore` fraction
+    and the line by a clip reveal (A-12's route, FR-G08's 1,000 ms line); PT-07 one small view model for the „+“ on
+    Progress and More instead of a second `TodayViewModel`. (a) As built: leave them for 1.9.5 with a device run (T685's
+    manual steps). (b) Do them in 1.9.4 before the release. — status: assumed (a), to confirm.
+62. **The weight chart's goal line (T688, drift D14-09, FR-G03 "a goal line where there is a goal").** The Weight chart
+    draws the goal line only when the goal is within 5 kg of the weights it plots (`GOAL_NEAR`), so a far goal does not
+    squash the trend into a flat line. (a) As built. (b) Always draw it (the axis stretches to the goal). — status:
+    assumed (a), to confirm.
+63. **O-2: an unconfirmed weigh-in on the chart (BUG-174, acceptance O-2).** The owner's 120.0 (5.12) is 3 kg off the
+    trend and was not typed in the dialog, so it waits for his OK: the trend leaves it out (today's trend 117.36 → the
+    „117.4“ of his screenshot) and 1.9.3 did not draw it at all. (a) As built: the chart draws every stored weigh-in —
+    this one too, at the value logged, a solid dot like the others; the trend and the target are unchanged, and
+    Progress still asks him to confirm it. (b) Draw an unconfirmed
+    one hollow (ring only) until he confirms it. — status: assumed (a), to confirm.
+64. **O-1: which cards follow the 60 % rule (BUG-173).** (a) As built: every card with words and one button in a row —
+    the Food part, the next step, the area cards, Food's meal header („העתק להיום“ broke „Breakfas/t“) and its
+    not-logged line, the change rows — through one `WordsAndAction` layout; the ≥ 150 % layouts are unchanged.
+    (b) Only the two cards named in O-1. — status: assumed (a), to confirm.
+65. **O-2: the month range and 8.11 (BUG-174).** „חודש“ is the last 30 days (9.11–8.12), so the 117.0 of 8.11 sits one
+    day before it; the week and month show 120.0 and 117.5, „3 חודשים“ and the full view's table all three. (a) As
+    built. (b) Make the month 31 days. — status: assumed (a), to confirm.
+
+66. **For 1.9.5 (found during O-2, not fixed now — owner 2026-12-08: only O-1/O-2 in 1.9.4).** At 200 % in Hebrew the
+    weight readout's second line wraps inside the change („… • −1.6“ / „ק״ג ב-30 יום“): readable, but the number and its
+    unit sit on two lines (golden `area_weight_light_he_200pct`). (a) Leave as is. (b) In 1.9.5 keep each part of the
+    line whole (a no-break space between number and unit, or one part per line at large text). — status: open, 1.9.5.

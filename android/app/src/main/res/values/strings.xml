@@ -21,7 +21,6 @@
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->
-    <string name="triple_rings_cd">Daily rings. Log %1$d%%, water %2$d%%, move %3$d%%</string>
     <string name="metric_of_goal">of %1$s</string>
     <!-- Accessibility sentence parts (translators may reorder) -->
     <string name="a11y_pair">%1$s, %2$s</string>
@@ -391,7 +390,6 @@
     <string name="progress_trend">Average, no daily swings</string>
     <string name="progress_change_7">7 days</string>
     <string name="progress_change_30">30 days</string>
-    <string name="progress_chart_cd">Weight chart. Trend %1$s, change over 7 days %2$s.</string>
     <string name="progress_target_kcal">%1$s kcal</string>
     <string name="progress_week_of">Week of %1$s</string>
     <string name="progress_maintenance_title">You\'re at your goal 🎉</string>
@@ -1018,14 +1016,20 @@
     <string name="restore_kind_earlier">Earlier copy — kept when another install took over the folder</string>
     <string name="restore_kind_safety">Safety copy — your data just before a restore</string>
     <!-- The version whats_new_items describe: update both at each release (kalil-release). -->
-    <string name="whats_new_version" translatable="false">1.9.3</string>
+    <string name="whats_new_version" translatable="false">1.9.4</string>
     <string-array name="whats_new_items">
-        <!-- 013 FR-B09 (copy.md whats_new_193): the one line of 1.9.3 -->
-        <item>Kalil has a new face, and now explains how it calculates.</item>
+        <!-- 014 T686 (copy.md § What's new): the three lines of 1.9.4 -->
+        <item>A new look: one colour per area, and Kalil on every screen.</item>
+        <item>Charts you can open, touch any day, and see every number.</item>
+        <item>Every save gets a small moment. Undo is always in the bar below.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
-    <!-- 1.9.3 has no medication line (FR-B09: one line). -->
+    <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->
     <string-array name="whats_new_items_med" />
+    <!-- 014 T692 (owner #8): What's new 1.9.4 offers the walk once. -->
+    <string name="whats_new_walk">Show you where everything is?</string>
+    <!-- 014 T692 (FR-V51): the walk's demo change bar — a picture, nothing is written. -->
+    <string name="walk_demo_bar">For example: Yogurt added · Undo</string>
     <string name="exercise_use">Use in prompts: %1$s</string>
     <string name="backup_error_integrity">It looks like many records were deleted, so we paused backups to keep the old one. Deleted on purpose? You can keep backing up. Not? You can restore.</string>
     <string name="feed_review_late">Claude hasn\'t sent an update for 3 hours. Your data is safe.</string>
@@ -1119,10 +1123,71 @@
     <string name="widget_open_mark">○</string>
     <string name="widget_toolbar_label">Kalil — quick log</string>
     <string name="widget_checklist_label">Kalil — today\'s checklist</string>
-    <string name="chart_range_2w">2W</string>
-    <string name="chart_range_1m">1M</string>
-    <string name="chart_range_3m">3M</string>
-    <string name="chart_range_all">All</string>
+    <!-- 014 T668 FR-G04: the chart ranges (copy.md §Charts). -->
+    <string name="range_week">Week</string>
+    <string name="range_month">Month</string>
+    <string name="range_quarter">3 months</string>
+    <string name="range_year">Year</string>
+    <!-- 014 T669 FR-G01…G06: the chart readout, axis and TalkBack (copy.md §Charts). -->
+    <string name="topic_calories">Calories</string>
+    <string name="topic_weight">Weight</string>
+    <string name="topic_steps">Steps</string>
+    <string name="topic_protein">Protein</string>
+    <string name="readout_avg">Daily average · %s</string>
+    <string name="readout_range_week">the last 7 days</string>
+    <string name="readout_range_month">the last 30 days</string>
+    <string name="readout_range_quarter">the last 13 weeks</string>
+    <string name="readout_range_year">the last 12 months</string>
+    <string name="readout_detail">%1$s · target %2$s</string>
+    <string name="readout_trend">Trend today</string>
+    <string name="readout_trend_change">%1$s kg %2$s</string>
+    <string name="readout_last_weighin">Last weigh-in %s</string>
+    <string name="in_week">in 7 days</string>
+    <string name="in_month">in 30 days</string>
+    <string name="in_quarter">in 13 weeks</string>
+    <string name="in_year">in 12 months</string>
+    <string name="readout_day">%1$s · %2$s</string>
+    <string name="readout_today_partial">Today, so far</string>
+    <string name="readout_not_logged">Not logged · the average skips this day</string>
+    <string name="readout_fasted">Fast</string>
+    <string name="readout_partial_day">Partial day · not in the average</string>
+    <string name="readout_pending">Needs details · not in the average</string>
+    <string name="readout_protein_partial">Some items have no protein</string>
+    <string name="readout_weighin">Weigh-in %s · that day\'s trend</string>
+    <string name="readout_no_weighin">No weigh-in that day · this is the trend</string>
+    <string name="readout_bucket">Daily average · %1$d of %2$d days logged</string>
+    <string name="readout_first_week">After a week I\'ll show an average</string>
+    <string name="axis_goal">Target</string>
+    <string name="chart_full_open">Open the chart full screen</string>
+    <string name="chart_a11y">%1$s, %2$s. %3$s %4$s. Target %5$s. All the numbers are in the full view.</string>
+    <!-- 014 T670 (FR-G07): the chart full view (copy.md §Charts) -->
+    <string name="full_avg">Daily average</string>
+    <string name="full_min">Lowest</string>
+    <string name="full_max">Highest</string>
+    <string name="full_ok_cal">Days near the target</string>
+    <string name="full_ok_steps">Days at the goal</string>
+    <string name="full_ok_protein">Days at the protein goal</string>
+    <string name="full_ok_value">%1$d of %2$d</string>
+    <string name="full_trend_now">Trend now</string>
+    <string name="full_change">Change in period</string>
+    <string name="full_weighins">Weigh-ins</string>
+    <string name="full_lowest">Lowest weigh-in</string>
+    <string name="full_split">Average split</string>
+    <string name="full_split_of">of calories</string>
+    <string name="full_how_target">How the target is set</string>
+    <string name="full_table">All the data</string>
+    <plurals name="full_more_days">
+        <item quantity="one">1 more day</item>
+        <item quantity="other">%d more days</item>
+    </plurals>
+    <plurals name="full_more_weeks">
+        <item quantity="one">1 more week</item>
+        <item quantity="other">%d more weeks</item>
+    </plurals>
+    <plurals name="full_more_months">
+        <item quantity="one">1 more month</item>
+        <item quantity="other">%d more months</item>
+    </plurals>
     <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
     <string name="life_mode_title">Life mode</string>
@@ -1289,10 +1354,7 @@
     <string name="onb_more_ways">More ways</string>
     <string name="onb_step">Step %1$d of %2$d</string>
     <string name="rings_legend_open">Explain the rings</string>
-    <string name="rings_legend_title">Today\'s three rings</string>
-    <string name="rings_legend_log">Food logged: %1$d%%</string>
-    <string name="rings_legend_water">Water: %1$d%%</string>
-    <string name="rings_legend_move">Movement: %1$d%%</string>
+    <string name="rings_legend_title">Today’s rings</string>
     <string name="rings_legend_close">Got it</string>
     <string name="error_item_name">Write what you ate — for example “omelette”</string>
     <string name="error_item_kcal">Calories for this food, between 0 and %1$s</string>
@@ -2143,6 +2205,8 @@
     <string name="coach_1">Tap a card to open its area</string>
     <string name="coach_2">Your full food diary lives here, in the Food tab</string>
     <string name="coach_3">After every change, Undo stays at the bottom until you close it</string>
+    <!-- 014 T672 (A-19): CoachMark 2 on home, now that home has the „+“ (D-109). -->
+    <string name="coach_fab">The „+“ button below adds anything. Long-press snaps straight in Claude.</string>
     <!-- 012 Settings › Health & watch, Movement's link (copy.md, A-21) -->
     <string name="health_workouts">Workouts from your watch</string>
     <string name="health_workouts_sub">Runs, gym and walks of 30+ min appear in Movement by themselves</string>
@@ -2268,4 +2332,85 @@
     <string name="calc_source">Source: %1$s</string>
     <string name="calc_disclaimer">Based on published professional guidelines. Not medical advice; with a medical condition, talk to a doctor or dietitian.</string>
     <string name="calc_example">Example — after setup you’ll see your own numbers here.</string>
+    <!-- 014 T666 (FR-V20, A-3, A-4): the ring cluster, the hero's Food part and the rewritten rings legend. -->
+    <string name="hero_left">kcal left</string>
+    <string name="hero_over">kcal over the target</string>
+    <string name="hero_eaten">%1$s of %2$s eaten</string>
+    <string name="hero_eaten_only">%1$s eaten</string>
+    <string name="macro_amount">%1$d/%2$d g</string>
+    <string name="hero_protein_a11y">Protein %1$d of %2$d grams</string>
+    <string name="hero_rings_explain">What the rings say</string>
+    <string name="rings_legend_calories">The big ring: food eaten of today’s target, %1$d%%</string>
+    <string name="rings_legend_over">Past the target it goes on in a second, lighter lap of the same colour.</string>
+    <string name="rings_legend_protein">The small ring: protein of your target, %1$d%%</string>
+    <!-- 014 T667: home's area tiles (copy.md › Navigation and headers; FR-V20, A-17) -->
+    <string name="tile_water_of">of %1$s</string>
+    <string name="water_of">L of %1$s</string>
+    <string name="tile_fast_start">Start</string>
+    <string name="tile_fast_end">End</string>
+    <string name="tile_fast_until">Until %1$s</string>
+    <string name="tile_fast_open">Eating window open</string>
+    <!-- 014 T673 (FR-V21, copy.md Food): the timeline -->
+    <string name="food_day_of">of %1$s kcal</string>
+    <string name="meal_now">Now</string>
+    <string name="usual_button">Usual · %1$s</string>
+    <!-- 014 T674 (FR-V31, copy.md Add) -->
+    <string name="add_title">What did you eat?</string>
+    <string name="add_row_added_a11y">Added</string>
+    <!-- 014 T676 (copy.md §Areas) -->
+    <string name="water_goal_sub">Goal %1$s L</string>
+    <string name="water_more">More</string>
+    <string name="water_more_a11y">Another amount or drink</string>
+    <string name="weight_sub">The trend, not one weigh-in</string>
+    <string name="weight_road">The way to the goal</string>
+    <string name="weight_road_done">%1$d%% of the way</string>
+    <string name="weight_maintain">Maintaining weight</string>
+    <string name="all_weighins">All weigh-ins</string>
+    <!-- 014 T691 (ux §9): the fasting area -->
+    <string name="fast_until_close">until it closes</string>
+    <string name="fast_until_open">until it opens</string>
+    <string name="fast_week_line">%1$s, %2$s. That\'s fine.</string>
+    <plurals name="fast_full_count">
+        <item quantity="one">1 full fast</item>
+        <item quantity="other">%1$d full fasts</item>
+    </plurals>
+    <plurals name="fast_short_count">
+        <item quantity="one">1 shorter</item>
+        <item quantity="other">%1$d shorter</item>
+    </plurals>
+    <string name="fast_lock">On the lock screen</string>
+    <string name="fast_settings">Fasting settings</string>
+    <!-- 014 T677 (ux §8): the Movement area -->
+    <string name="move_left">%1$s to the goal</string>
+    <plurals name="move_suggest">
+        <item quantity="one">Walk for 1 minute</item>
+        <item quantity="other">Walk for %1$d minutes</item>
+    </plurals>
+    <!-- 014 T678 (FR-V24, A-25): More's backup row -->
+    <string name="backup_row_title">Last backup</string>
+    <string name="backup_last">Today at %1$s</string>
+    <plurals name="backup_row_age">
+        <item quantity="one">Last backup 1 day ago</item>
+        <item quantity="other">Last backup %1$d days ago</item>
+    </plurals>
+    <string name="backup_row_never">No backup yet</string>
+    <!-- 014 T679 (FR-V32, ux §11): the close-day button and its closed moment -->
+    <string name="close_done">Day closed ✓</string>
+    <!-- 014 T680 (FR-V41, ux §12): an empty Food day, by the time band -->
+    <string name="empty_morning">A new day, a clean page</string>
+    <string name="empty_morning_sub">What did you have this morning? Snap, search, or repeat yesterday.</string>
+    <string name="empty_noon">What did you eat today?</string>
+    <string name="empty_noon_sub">One photo is enough. The rest can wait.</string>
+    <string name="empty_evening">Nothing logged yet today. Rough is fine</string>
+    <string name="empty_evening_sub">A rough guess beats an empty day.</string>
+    <string name="empty_rough">Rough guess</string>
+    <string name="empty_snap">Snap a meal</string>
+    <string name="empty_like_yesterday">Like yesterday morning</string>
+    <!-- 014 T681 (FR-V42, ux §13): the Claude screen -->
+    <string name="claude_connected">Connected · updated at %s</string>
+    <string name="claude_connect">Connect Claude (2 minutes)</string>
+    <string name="claude_writing">Claude is writing</string>
+    <string name="claude_update">Update</string>
+    <string name="claude_keep">Keep</string>
+    <string name="claude_stale">Based on data from %s</string>
 </resources>

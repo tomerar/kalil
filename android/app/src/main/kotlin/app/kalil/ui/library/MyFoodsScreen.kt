@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -420,7 +419,7 @@ private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (Stri
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AmountSheet(step: AmountStep, slot: MealSlot?, onEvent: (MyFoodsEvent) -> Unit) {
-    ModalBottomSheet(
+    app.kalil.ui.components.KalilSheet(
         onDismissRequest = { onEvent(MyFoodsEvent.Dismiss) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {

@@ -11,7 +11,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,6 +21,7 @@ import app.kalil.core.target.SafetyAnswer
 import app.kalil.data.KalilDatabase
 import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.settings.SettingsStore
+import app.kalil.ui.clickWhenStill
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -76,7 +76,7 @@ class T647SafetyAppTest {
     private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), WAIT_MS)
 
     private fun tap(text: String) =
-        compose.onNodeWithText(text).apply { runCatching { performScrollTo() } }.performClick()
+        compose.onNodeWithText(text).apply { runCatching { performScrollTo() } }.clickWhenStill()
 
     /** The Bundle Android would keep across a process death, as text (its parcel in UTF-16 and UTF-8, and walked). */
     private fun savedState(): String {
@@ -135,7 +135,7 @@ class T647SafetyAppTest {
     fun `F75_E3 SCC4_bundle F75_I1 the home card, no answer in the Bundle, a process death restarts the check clean`() {
         val before = runBlocking { db.profileDao().get() }
         waitFor("A 30-second safety check for your target") // DS-7
-        compose.onNode(hasTestTag(SAFETY_CARD_TAG)).performClick()
+        compose.onNode(hasTestTag(SAFETY_CARD_TAG)).clickWhenStill() // BUG-154: home still filling in
         waitFor("Does any of these apply to you?")
         compose.onNodeWithText("None of these").assertIsOn() // the default
         tap("Kidney disease")
@@ -177,7 +177,8 @@ class T647SafetyAppTest {
     @Test
     fun `A-32 the card's ✕ puts it away for good`() {
         waitFor("A 30-second safety check for your target") // DS-7
-        compose.onNode(hasContentDescription("Dismiss") and hasAnyAncestor(hasTestTag(SAFETY_CARD_TAG))).performClick()
+        compose.onNode(hasContentDescription("Dismiss") and hasAnyAncestor(hasTestTag(SAFETY_CARD_TAG)))
+            .clickWhenStill() // BUG-154: a lost ✕ while home still filled in
         compose.waitUntil(WAIT_MS) { runBlocking { local.safetyCheckDone() } }
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(SAFETY_CARD_TAG)).fetchSemanticsNodes().isEmpty() }
         compose.activityRule.scenario.recreate()

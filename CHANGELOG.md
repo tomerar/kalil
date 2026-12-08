@@ -3,6 +3,48 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.4] — 2026-12-08 — a clearer look, charts you can read
+No schema or backup change (schema 6, backup format 4, `ALGORITHM_VERSION` 1). Every number on screen comes from data
+Kalil already stores; every 1.9.3 place keeps its tap count (P17, D-103…D-110).
+### Added
+- **Charts you can read** (one `KalilChart` everywhere): an axis on the right, today on the right, your target as a line,
+  week · month · 3 months · year, touch any day to read it, and ⤢ for the full view with summary tiles and a table equal
+  to the plot. A missing day is a dot, never a 0 bar; today and unfinished days never enter an average.
+- **Progress topics** Calories · Weight · Steps · Protein (opens on Weight, as before).
+- **A Fasting area** (More › צום or the home tile): the fast now, a ring and the clock, start / end as before.
+- **„הראה לי“ — a short walk** through the new home, offered once from What's new (it writes nothing).
+- **The save moment:** a small ✓ on the „+“ and a bubble nod when you add something; undo stays in the bar below.
+### Changed
+- **One colour per area** (food, water, weight, movement, fasting), the same in every theme and never the only cue.
+- **The Kalil bubble in every header**, reacting to what you do and the time of day — never to your numbers, never on
+  medication screens.
+- **Floating navigation and a „+“ on all four tabs** (tap = the full add sheet, long-press = Claude); rounded cards and
+  sheets, expressive motion (nothing moves with reduce motion).
+- Today: a calorie ring with a protein ring (only when you have a protein target) and area tiles; Food: a meal
+  timeline; Add opens as a sheet; More, the area screens, sheets, empty days and the Claude screen restyled.
+- What's new: three lines for 1.9.4.
+- מראה חדש: צבע לכל תחום, הבועה בכל כותרת, גרפים עם ציר, יעד ומבט מלא, נושאי התקדמות, אזור צום, „הראה לי“ קצר, רגע
+  קטן בכל שמירה — בלי שינוי בנתונים או בגיבוי.
+### Fixed
+Found in the new 1.9.4 parts before release, each with a regression test (`ops/qa/bugs.md` BUG-133…BUG-174):
+- Accessibility at 200 % and in Hebrew: tab names, ring numbers, tile captions, range buttons, month labels and More's
+  tiles no longer cut or break words (BUG-133, 136, 137, 139, 146–148, 151, 153); the water glass's words and the
+  chart's selected range now meet contrast (BUG-149, 150); the quick exercise button reads in full (BUG-152).
+- Charts: correct day counts and goal lines in the full view, no re-grow on every save, stable selection and labels,
+  the day start respected (BUG-138, 140, 141, 161–163, 165, 167–170).
+- The rings filled under the cold-start blink (BUG-134); a widget cold start missed Snap (BUG-135); predictive back
+  shrank screens under reduce motion (BUG-144); two bubbles under a sheet (BUG-164); Add's tray animated under reduce
+  motion (BUG-171); smaller fixes BUG-142, 166.
+- From the owner's screenshots (acceptance O-1, O-2): words beside a long button no longer wrap a word per line —
+  the button goes under them when they would get less than 60 % of the card (BUG-173); the weight chart reads with
+  sparse weigh-ins and a jump: every weigh-in a solid dot (one waiting for your OK too), at least three axis numbers,
+  „שקילה אחרונה“ in the readout (BUG-174).
+- Test harness only (no change in the app): BUG-143, 145, 154–160, 172.
+### Known issues
+- To confirm with the owner: the full view's selection carry-over, a few ponytail simplifications left for later, and
+  the weight chart's goal line, an unconfirmed weigh-in drawn as a dot, the 60 % rule's reach and the month's 30 days
+  (`ops/questions.md` #60–#65).
+
 ## [1.9.3] — 2026-12-07 — the Kalil bubble
 No schema or backup change (schema 6, backup format 4, `ALGORITHM_VERSION` 1). Existing plans keep exactly the same
 targets (P16, D-99…D-102).

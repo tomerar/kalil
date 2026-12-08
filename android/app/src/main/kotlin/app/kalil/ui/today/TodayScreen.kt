@@ -1,8 +1,6 @@
 package app.kalil.ui.today
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -27,6 +23,7 @@ import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.SelfImprovement
@@ -35,7 +32,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -71,12 +67,10 @@ import app.kalil.ui.components.CaptureAction
 import app.kalil.ui.components.KalilPreviews
 import app.kalil.ui.components.KalilRing
 import app.kalil.ui.components.NextActionCard
-import app.kalil.ui.components.TripleRings
-import app.kalil.ui.components.animatedCount
 import app.kalil.ui.components.formatNumber
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.ltr
-import app.kalil.ui.food.hhmm
-import app.kalil.ui.navigation.kalilShared
+import app.kalil.ui.components.staggerIn
 import app.kalil.ui.theme.KalilTheme
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -96,7 +90,8 @@ fun TodayRoute(
     onCapture: (CaptureMethod, MealSlot?) -> Unit = { _, _ -> },
     /** 008: a photo waiting for details, by entry id, on any day (the close-day sheet's „פתח לפרטים“). */
     onOpenReview: (String) -> Unit = {},
-    onOpenProgress: () -> Unit = {},
+    /** 014 T672 (D-110, A-15): the hero's ring → the Calories full view at „איך נקבע היעד“. */
+    onOpenTarget: () -> Unit = {},
     /** Bumped by the widgets' Weight button: open the weight dialog. */
     weightRequest: Int = 0,
     /** 008 FR-E20: bumped by the launcher shortcut „צלם ארוחה“ — the camera, the meal by the clock. */
@@ -117,8 +112,10 @@ fun TodayRoute(
     /** 011 T611 (ux §2.2): the area cards open Food, Water, Weight and Movement (null water = the drinks sheet). */
     onOpenFood: () -> Unit = {},
     onOpenWaterArea: (() -> Unit)? = null,
-    onOpenWeight: () -> Unit = onOpenProgress,
+    onOpenWeight: () -> Unit = {},
     onOpenMovement: () -> Unit = {},
+    /** 014 T691 (D-110): the fasting tile opens the fasting area; null = Settings › My day (1.9.3). */
+    onOpenFasting: (() -> Unit)? = null,
     /** 005 T473 (A-10 rule 7): the craving sheet opened by his tap (the chip, + › בא לי לנשנש) — a loop stat. */
     onCravingOpen: () -> Unit = {},
     /** 013 FR-C03 (A-32): the one-time safety card opens the check. */
@@ -266,6 +263,7 @@ fun TodayRoute(
     // 011 T613 (FR-H60): „מסך „היום“ התחדש“, once, when the data is from before 1.9.
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
+    val walk = LocalWalk.current // 014 T692: the frame's walk (null alone in a test)
     // 013 FR-C03 (A-32): the one-time safety card for existing users — re-read on every return to home.
     val safetyVm = hiltViewModel<app.kalil.ui.safety.SafetyCardViewModel>()
     val safetyShown by safetyVm.show.collectAsStateWithLifecycle()
@@ -280,7 +278,7 @@ fun TodayRoute(
             state = state.copy(moveRing = movement.ring),
             movement = movement,
             layout = viewModel.frozenLayout,
-            onOpenProgress = onOpenProgress,
+            onOpenTarget = onOpenTarget,
             onOpenClaude = onOpenClaude,
             onMicroDone = movementViewModel::microDone,
             onKeysPrompt = viewModel::keysPromptSeen,
@@ -343,6 +341,7 @@ fun TodayRoute(
             onOpenFood = onOpenFood,
             onOpenWeight = onOpenWeight,
             onOpenMovement = onOpenMovement,
+            onOpenFasting = onOpenFasting,
             onCloseDay = { closeDaySheet = state.day },
             onReopenDay = viewModel::reopenDay,
             morning = MorningActions({ closeDaySheet = it }, viewModel::hideMorning),
@@ -351,7 +350,12 @@ fun TodayRoute(
             mealMove = mealMove,
             onMealMove = viewModel::answerMealMove,
             medCard = medCard,
-            whatMoved = if (moved) ({ WhatMovedCard(onDone = movedVm::done) }) else null,
+            whatMoved = if (moved) {
+                // T692 (FR-V51): „הראה לי“ starts the walk; its end is the card's „הבנתי“ (the one "seen" mark).
+                { WhatMovedCard(onDone = movedVm::done, onShowMe = walk?.let { w -> { w.start(movedVm::done) } }) }
+            } else {
+                null
+            },
             // One card at a time: the safety card waits until „מה זז“ is done.
             safetyCard = if (safetyShown && !moved) {
                 { app.kalil.ui.safety.SafetyCard(onOpen = onOpenSafetyCheck, onDismiss = safetyVm::dismiss) }
@@ -426,7 +430,10 @@ fun TodayRoute(
             workoutDialog = false
         }
     }
-    app.kalil.ui.AfterColdStartBlink { app.kalil.ui.settings.WhatsNewOnUpdate() } // R-7 (b)
+    // R-7 (b); T692 (owner #8): What's new 1.9.4 offers the walk once — it shows once, as every What's new.
+    app.kalil.ui.AfterColdStartBlink {
+        app.kalil.ui.settings.WhatsNewOnUpdate(onWalk = walk?.let { w -> { w.start() } })
+    }
     if (waterSheet) {
         // T414a–c: on an earlier day the sheet's cups log onto that day (its date is shown in the sheet).
         val day = state.day.takeIf { state.dayOffset > 0 }
@@ -479,6 +486,8 @@ fun TodayScreen(
     onOpenFood: () -> Unit = {},
     onOpenWeight: () -> Unit = {},
     onOpenMovement: () -> Unit = {},
+    /** 014 T691 (D-110): the fasting tile → `FastingDest`; null = Settings › My day (screen tests, 1.9.3). */
+    onOpenFasting: (() -> Unit)? = null,
     /** A-14: whether the Claude app is on the phone (the next step's small „צלם ב-Claude“); null = ask the phone. */
     claudeInstalled: Boolean? = null,
     /** 008 FR-E04: the footer row „לסגור את היום“ and „+ N תמונות ממתינות“ open the close-day sheet. */
@@ -489,7 +498,8 @@ fun TodayScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** Frozen at resume by [TodayRoute] (US-D3 #3); computed now when absent (previews, tests). */
     layout: app.kalil.core.layout.TodayLayout? = null,
-    onOpenProgress: () -> Unit = {},
+    /** 014 T672 (D-110, A-15): the ring tap → the Calories full view at „איך נקבע היעד“ (1 tap, was Progress). */
+    onOpenTarget: () -> Unit = {},
     onOpenLifeMode: () -> Unit = {},
     /** ‹ day › (T318): earlier days to fix a forgotten meal; delete by swipe (U-D-06, U-D-07). */
     onPreviousDay: () -> Unit = {},
@@ -549,6 +559,13 @@ fun TodayScreen(
         onToday,
         onOpenWater,
     )
+    // 014 T664 (FR-V11, D-109, amends 011 FR-H05): the frame's „+“ captures for the day shown, with Food's hide rules —
+    // none on a day ahead (FT3-05) or a closed day (F-D94). It belongs to the frame; Today's own primary action stays
+    // the next-step card.
+    app.kalil.ui.components.FrameFab(
+        app.kalil.ui.navigation.TopLevelDestination.TODAY,
+        capture.takeIf { !ahead && !state.dayComplete },
+    )
     // FT3-03: an earlier day's tile logs onto that day (with Undo), as its "More drinks" does; a day ahead's goes to
     // today (its card says so).
     val addWater: (Int) -> Unit = when {
@@ -605,14 +622,33 @@ fun TodayScreen(
             )
         }
     }
+    // 014 FR-V12 (D-104, A-1): the header's bubble — none while the medication module shows anything on Today, and none
+    // while the calm hero has its own (one bubble per screen); else the time band with Today's companion, FOOD.
+    // 014 T671 (A-5, D-88): a fast started or ended from its own controls stays unjournaled — the hop only.
+    val moment = app.kalil.ui.components.LocalSaveMoment.current
+    val startFast: () -> Unit = {
+        onStartFast()
+        moment?.fast()
+    }
+    val endFast: () -> Unit = {
+        onEndFast()
+        moment?.fast()
+    }
+    val medicationShown = medCard != null || LocalMedHero.current != null
+    val headerBubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.FOOD)
+        .takeIf { !medicationShown && calmBubble(state.lifeMode, medicationShown) == null }
+    // 014 T683 (ux §1 "Cards enter"): on Today's first open in the session the cards rise in, 40 ms apart (cap 6).
+    val entrance = app.kalil.ui.components.rememberEntrance("today")
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             LazyColumn(
-                // ux §2.1 item 8: room for the change bar and the bottom bar; home has no FAB (FR-H05).
+                // 014 FR-V10: the frame keeps its bottom stack (nav, „+“, change bar) below the list.
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(BENTO_GAP), // design-system v2 §E (DR-B07)
             ) {
-                item {
+                // 014 T685 (SC-V4): every item has a stable key, so items above (the banner, a tip) never shift
+                // the others' state or the scroll position.
+                item(key = "header") {
                     Header(
                         state,
                         onOpenSettings,
@@ -623,7 +659,7 @@ fun TodayScreen(
                         onOpenRecentlyDeleted,
                         onOpenMyFoods,
                         onOpenCalendar,
-                        onRingsHintSeen,
+                        bubble = headerBubble,
                     )
                 }
                 // P6: a broken backup stays an inline banner (data safety), never in the sheet — at the top, where 1.8
@@ -637,105 +673,118 @@ fun TodayScreen(
                 if (sleepLine != null && state.dayOffset == 0) item(key = "sleep_line") { sleepLine() }
                 // A8: the first-Today tips, each next to what it explains.
                 if (state.coachMark == 0) {
-                    item { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
+                    item(key = "coach_0") { CoachMark(state.coachMark, onCoachNext, onCoachSkip) }
                 }
                 if (whatMoved != null && state.dayOffset == 0) item(key = "what_moved") { whatMoved() }
                 if (safetyCard != null && state.dayOffset == 0) item(key = "safety_card") { safetyCard() }
                 item(key = "hero") {
-                    Column {
-                        HeroSlot(
+                    Box(Modifier.staggerIn(entrance, 0)) {
+                        // 014 T666 (FR-V20, A-2, A-4): the ring cluster (or the fasting / calm hero), the week chip and
+                        // the rings' legend in its top row, and Today's Food part in every variant.
+                        HeroSection(
                             plan.hero,
                             state,
-                            onOpenProgress,
-                            FastActions(onStartFast, onEndFast, onEditFastStart, onEditFastEnd, fastEditRefused),
+                            onOpenTarget,
+                            FastActions(startFast, endFast, onEditFastStart, onEditFastEnd, fastEditRefused),
                             onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
                             // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
-                            calmBubble = calmBubble(state.lifeMode, medCard != null || LocalMedHero.current != null),
+                            calmBubble = calmBubble(state.lifeMode, medicationShown),
+                            food = HeroFood(
+                                onOpenFood = onOpenFood,
+                                // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only
+                                // (A-15).
+                                onAddFood = { capture(CaptureMethod.FAVORITE, currentMeal(state)) }.takeIf { !ahead },
+                                onReopenFood = onReopenDay.takeIf { !ahead },
+                            ),
+                            onRingsHintSeen = onRingsHintSeen,
+                            onHowCalculated = onHowCalculated,
                         )
-                        // 009 FR-RX21: under the ring, outside its click (each chip is its own TalkBack stop).
-                        LocalMedHero.current?.let { h ->
-                            h.gap?.let { ProteinGapChips(it, h.onChip, Modifier.padding(horizontal = 16.dp)) }
+                    }
+                }
+                if (state.coachMark == 1) item(key = "coach_1") { CoachMark(1, onCoachNext, onCoachSkip) }
+                if (past) {
+                    item(key = "past") {
+                        Box(Modifier.staggerIn(entrance, 1)) {
+                            NextActionCard(
+                                text = stringResource(R.string.past_day_text),
+                                actionLabel = stringResource(R.string.past_day_add),
+                                // F1-27 (D-94): manual entry for that day (re-audit E-10), behind the same closed-day
+                                // ask as the Food card's „+ הוסף“ (on an earlier day MANUAL opens manual entry there).
+                                onAction = { capture(CaptureMethod.MANUAL, null) },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
                         }
-                        // 013 FR-I02: under the calorie line, outside the ring's click; none while targets rest (CALM).
-                        if (onHowCalculated != null && plan.hero != app.kalil.core.layout.Hero.CALM) {
-                            app.kalil.ui.components.CalcLink(
-                                onHowCalculated,
-                                Modifier.align(Alignment.CenterHorizontally),
+                    }
+                } else if (ahead) {
+                    item(key = "ahead") {
+                        Box(Modifier.staggerIn(entrance, 1)) {
+                            NextActionCard(
+                                text = stringResource(R.string.ahead_day_text),
+                                actionLabel = stringResource(R.string.ahead_day_today),
+                                onAction = onToday,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                    }
+                } else {
+                    item(key = "next") {
+                        Box(Modifier.staggerIn(entrance, 1)) {
+                            NextAction(
+                                state.nextAction,
+                                capture,
+                                NextActions(
+                                    onOpenLifeMode,
+                                    addWater,
+                                    onOpenClaude,
+                                    state.day,
+                                    morning,
+                                    HomeNext(
+                                        usualChip,
+                                        usual.ui?.slot,
+                                        usual.onLog,
+                                        onCraving.takeIf { state.cravingChip },
+                                        claude,
+                                    ),
+                                ),
+                                state.lapse,
                             )
                         }
                     }
                 }
-                if (state.coachMark == 1) item { CoachMark(1, onCoachNext, onCoachSkip) }
-                if (past) {
-                    item(key = "past") {
-                        NextActionCard(
-                            text = stringResource(R.string.past_day_text),
-                            actionLabel = stringResource(R.string.past_day_add),
-                            // F1-27 (D-94): manual entry for that day (re-audit E-10), behind the same closed-day
-                            // ask as the Food card's „+ הוסף“ (on an earlier day MANUAL opens manual entry there).
-                            onAction = { capture(CaptureMethod.MANUAL, null) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                } else if (ahead) {
-                    item(key = "ahead") {
-                        NextActionCard(
-                            text = stringResource(R.string.ahead_day_text),
-                            actionLabel = stringResource(R.string.ahead_day_today),
-                            onAction = onToday,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    }
-                } else {
-                    item(key = "next") {
-                        NextAction(
-                            state.nextAction,
-                            capture,
-                            NextActions(
-                                onOpenLifeMode,
-                                addWater,
-                                onOpenClaude,
-                                state.day,
-                                morning,
-                                HomeNext(
-                                    usualChip,
-                                    usual.ui?.slot,
-                                    usual.onLog,
-                                    onCraving.takeIf { state.cravingChip },
-                                    claude,
-                                ),
-                            ),
-                            state.lapse,
-                        )
-                    }
-                }
                 plan.spotlight?.takeIf { it != app.kalil.core.layout.Spotlight.ClaudeNote && !past && !ahead }?.let {
                     item(key = "spotlight") {
-                        Spotlight(it, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
+                        Box(Modifier.staggerIn(entrance, 2)) {
+                            Spotlight(it, movement, capture, onMicroDone, state.claudeNote, onOpenClaude)
+                        }
                     }
                 }
-                // 011 T613: the third tip points at the area cards (home has no FAB since T611; FR-H05).
+                // 014 A-19: the third tip points at the frame „+“ (D-109); the key stays `coach_cards`.
                 if (state.coachMark == 2) item(key = "coach_cards") { CoachMark(2, onCoachNext, onCoachSkip) }
                 item(key = "areas") {
-                    HomeAreaCards(
-                        state,
-                        movement,
-                        HomeAreaActions(
-                            onOpenFood = onOpenFood,
-                            // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only (A-15).
-                            onAddFood = { capture(CaptureMethod.FAVORITE, currentMeal(state)) }.takeIf { !ahead },
-                            onReopenFood = onReopenDay.takeIf { !ahead },
-                            onOpenWater = onOpenWater,
-                            onAddDrink = addDrink.takeIf { state.dayOffset == 0 },
-                            onOpenWeight = onOpenWeight,
-                            onWeigh = { onCapture(CaptureMethod.WEIGHT, null) }.takeIf { state.dayOffset == 0 },
-                            onOpenMovement = onOpenMovement,
-                            onWorkout = { onCapture(CaptureMethod.WORKOUT, null) }.takeIf { state.dayOffset == 0 },
-                        ),
-                    )
+                    Box(Modifier.staggerIn(entrance, 3)) {
+                        HomeAreaCards(
+                            state,
+                            movement,
+                            HomeAreaActions(
+                                onOpenWater = onOpenWater,
+                                onAddDrink = addDrink.takeIf { state.dayOffset == 0 },
+                                onOpenWeight = onOpenWeight,
+                                onWeigh = { onCapture(CaptureMethod.WEIGHT, null) }.takeIf { state.dayOffset == 0 },
+                                onOpenMovement = onOpenMovement,
+                                onWorkout = { onCapture(CaptureMethod.WORKOUT, null) }.takeIf { state.dayOffset == 0 },
+                                // 014 T691 (D-110): the fasting tile opens the fasting area.
+                                onOpenFasting = onOpenFasting
+                                    ?: { onOpenSection(app.kalil.ui.navigation.SettingsSection.MY_DAY) },
+                                fast = FastActions(startFast, endFast).takeIf { state.dayOffset == 0 },
+                            ),
+                            columns = plan.columns,
+                        )
+                    }
                 }
                 // P13: the medication card only while the module is on (today only, as 1.8).
-                if (medCard != null && state.dayOffset == 0) item(key = "med") { medCard() }
+                if (medCard != null && state.dayOffset == 0) {
+                    item(key = "med") { Box(Modifier.staggerIn(entrance, 4)) { medCard() } }
+                }
                 if (status.isNotEmpty()) {
                     item(key = "status") {
                         StatusLine(status.size, { statusOpen = true }, Modifier.padding(horizontal = 16.dp))
@@ -815,14 +864,8 @@ private fun Header(
     onOpenRecentlyDeleted: () -> Unit = {},
     onOpenMyFoods: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
-    onRingsHintSeen: () -> Unit = {},
+    bubble: app.kalil.ui.components.BubbleKind? = null,
 ) {
-    // U-D-11: the three rings explain themselves on tap (a legend with words and numbers).
-    var legend by rememberSaveable { mutableStateOf(false) } // F1-36a
-    val openLegend = {
-        legend = true
-        if (state.ringsHint) onRingsHintSeen() // T478 (A-6): a tap on the rings or on the hint sets it
-    }
     Column(Modifier.fillMaxWidth()) {
         HeaderRow(
             state,
@@ -834,28 +877,18 @@ private fun Header(
             onOpenRecentlyDeleted,
             onOpenMyFoods,
             onOpenCalendar,
-            openLegend,
+            bubble,
         )
-        // T478 (A-6, P1): one time, after the first-Today tour — the rings have words behind a tap.
-        if (state.ringsHint) {
-            Box(
-                Modifier.align(Alignment.End)
-                    .heightIn(min = 48.dp)
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = openLegend)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(R.string.rings_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
     }
-    if (legend) RingsLegend(state, onDismiss = { legend = false })
 }
 
+/**
+ * 014 T665 (FR-V12, A-4): Today's `ScreenHeader` — the greeting (or the date on another day) with the HEADER bubble
+ * and ⋮ (`cd_avatar_menu`: the avatar menu, each item at its 1.9.3 tap count); beside the bubble, under the title,
+ * ‹ date › 📅, the visible ⚙ (1 tap, R-17 / A-09), the planned-day words and the life-mode chip. The week chip and the
+ * rings' legend live in the hero's top row (T666, A-4).
+ * No taller than the 1.9.3 header, so home's cards stay where the tap budgets found them (SC-H3/SC-H4).
+ */
 @Composable
 private fun HeaderRow(
     state: TodayUiState,
@@ -867,165 +900,102 @@ private fun HeaderRow(
     onOpenRecentlyDeleted: () -> Unit,
     onOpenMyFoods: () -> Unit,
     onOpenCalendar: () -> Unit,
-    onOpenLegend: () -> Unit,
+    bubble: app.kalil.ui.components.BubbleKind?,
 ) {
-    // P5-01 (BUG-079): at 200 % text the greeting and the chips get the full width (rows of their own) — beside the
-    // arrows, rings, gear and avatar „Good afternoon“ broke mid-word and „This week: 3 of 3“ took three lines.
-    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= app.kalil.ui.components.STACK_FONT_SCALE
     val greeting = state.greeting?.let { stringResource(greetingRes(it)) }
-    val chips: @Composable () -> Unit = { HeaderChips(state) }
-    if (large && greeting != null) {
-        Text(
-            greeting,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
-            ),
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
-        )
-    }
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal; the calendar by the date jumps (T416).
-        IconButton(
-            onClick = onPreviousDay,
-            enabled = state.dayOffset < TodayViewModel.MAX_DAYS_BACK,
-        ) {
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.cd_previous_day),
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            // DR-32: a time-of-day greeting (headlineSmall, §H), the date under it, and the logging streak.
-            if (greeting != null && !large) {
-                Text(greeting, style = MaterialTheme.typography.headlineSmall)
-            }
-            // A FlowRow: at 200 % text the calendar moves under the date instead of squeezing it.
+    val date = formatDay(state.day)
+    app.kalil.ui.components.ScreenHeader(
+        title = greeting ?: date,
+        bubble = bubble,
+        subtitle = {
+            // One FlowRow beside the bubble (P5-01: at 200 % or on a narrow phone the parts wrap, never squeezed).
             androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(),
                 itemVerticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    formatDay(state.day),
-                    style = if (greeting != null) {
-                        MaterialTheme.typography.bodyMedium
-                    } else {
-                        MaterialTheme.typography.headlineSmall
-                    },
-                    color = if (greeting != null) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-                // T416 (L9, P8): the calendar to any past day, next to the date it changes (the Diary tab is the other
-                // way). In the FlowRow: at 200 % it moves under the date instead of squeezing it.
+                // ‹ day › (T318, U-D-06): step a day back to fix a forgotten meal.
+                IconButton(onClick = onPreviousDay, enabled = state.dayOffset < TodayViewModel.MAX_DAYS_BACK) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.cd_previous_day),
+                    )
+                }
+                if (greeting != null) Text(date, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
+                    IconButton(onClick = onNextDay) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.cd_next_day),
+                        )
+                    }
+                }
+                // T416 (L9, P8): the calendar to any past day, next to the date it changes.
                 IconButton(onClick = onOpenCalendar) {
                     Icon(
                         Icons.Rounded.CalendarMonth,
                         contentDescription = stringResource(R.string.history_open_calendar),
                     )
                 }
-                if (!large) chips()
+                // R-17 / A-09: Settings has its own visible gear (P5, 1 tap); the menu keeps life mode and Claude.
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
+                }
+                // The day's words: „Tomorrow · planned“ and the life-mode chip (1 tap); the week chip and the rings'
+                // legend are the hero's (T666, A-4).
+                PlannedWords(state, Modifier.padding(end = 8.dp))
+                LifeModeChip(state, onOpenLifeMode, Modifier.padding(end = 8.dp))
             }
-            if (!large) LifeModeChip(state, onOpenLifeMode)
+        },
+        actions = {
+            AvatarMenu(onOpenSettings, onOpenLifeMode, onOpenCoach, onOpenRecentlyDeleted, onOpenMyFoods)
+        },
+    )
+}
+
+/** ⋮ (A-10: `cd_avatar_menu`): the 1.9.3 avatar menu — Settings, life mode, Claude, recently deleted, my foods. */
+@Composable
+private fun AvatarMenu(
+    onOpenSettings: () -> Unit,
+    onOpenLifeMode: () -> Unit,
+    onOpenCoach: () -> Unit,
+    onOpenRecentlyDeleted: () -> Unit,
+    onOpenMyFoods: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menu = true }) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.cd_avatar_menu))
         }
-        if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
-            IconButton(onClick = onNextDay) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.cd_next_day),
-                )
-            }
-        }
-        Box(
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clickable(onClickLabel = stringResource(R.string.rings_legend_open), onClick = onOpenLegend),
-            contentAlignment = Alignment.Center,
-        ) { TripleRings(state.logRing, state.waterRing, state.moveRing) }
-        // R-17 / A-09: Settings has its own visible gear (P5); the menu keeps life mode and Claude.
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
-        }
-        // Avatar → Settings & Life mode (002 US-D3 #1).
-        var menu by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.cd_avatar_menu))
-            }
-            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            listOf(
+                R.string.settings_title to onOpenSettings,
+                R.string.life_mode_menu to onOpenLifeMode,
+                R.string.coach_menu to onOpenCoach, // Re-audit E-04: never hidden behind the Claude tab
+                R.string.recently_deleted_title to onOpenRecentlyDeleted, // DR-04: 30 days
+                R.string.my_foods_title to onOpenMyFoods, // P8 (owner): My foods from Today too
+            ).forEach { (label, open) ->
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.settings_title)) },
+                    text = { Text(stringResource(label)) },
                     onClick = {
                         menu = false
-                        onOpenSettings()
-                    },
-                )
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.life_mode_menu)) },
-                    onClick = {
-                        menu = false
-                        onOpenLifeMode()
-                    },
-                )
-                // Re-audit E-04: the coach needs only the Google key — never hidden behind the Claude tab.
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.coach_menu)) },
-                    onClick = {
-                        menu = false
-                        onOpenCoach()
-                    },
-                )
-                // DR-04: deleted meals, water, weights and workouts come back from here (30 days).
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.recently_deleted_title)) },
-                    onClick = {
-                        menu = false
-                        onOpenRecentlyDeleted()
-                    },
-                )
-                // P8 (owner): My foods from Today too, not only from the add sheet and Settings.
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(R.string.my_foods_title)) },
-                    onClick = {
-                        menu = false
-                        onOpenMyFoods()
+                        open()
                     },
                 )
             }
         }
-    }
-    if (large) {
-        androidx.compose.foundation.layout.FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) { chips() }
-        LifeModeChip(state, onOpenLifeMode, Modifier.padding(horizontal = 16.dp))
     }
 }
 
-/** The header's day words: „Tomorrow · planned“ and the week's consistency chip (beside the date, or under it). */
+/** FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today. */
 @Composable
-private fun HeaderChips(state: TodayUiState) {
-    // FT2-09: a day ahead says so — "Tomorrow · planned" or "Planned" — never looks like today.
-    if (state.dayOffset < 0) {
-        Text(
-            stringResource(
-                if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-    }
-    // 008 FR-E61: consistency, not a streak — today only, none in Sick/Break, none with nothing to count.
-    val paused = !app.kalil.core.lifemode.LifeModeRules.effects(state.lifeMode).showTargets
-    // BUG-032: the open state lives outside the chip's condition, so it survives a process death.
-    var consistencySheet by rememberSaveable { mutableStateOf(false) }
-    val week = state.consistency.week
-    if (week != null && state.dayOffset == 0 && !paused) {
-        ConsistencyChip(week, { consistencySheet = true })
-        if (consistencySheet) ConsistencySheet(state.consistency.bars) { consistencySheet = false }
-    }
+private fun PlannedWords(state: TodayUiState, modifier: Modifier = Modifier) {
+    if (state.dayOffset >= 0) return
+    Text(
+        stringResource(if (state.dayOffset == -1) R.string.today_ahead_tomorrow else R.string.today_ahead_planned),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.tertiary,
+        modifier = modifier,
+    )
 }
 
 /** A neutral chip (never a data colour) that says which life mode is on; tap to change. */
@@ -1041,78 +1011,12 @@ private fun LifeModeChip(state: TodayUiState, onOpenLifeMode: () -> Unit, modifi
     )
 }
 
-@Composable
-private fun Hero(state: TodayUiState, onPending: (() -> Unit)? = null) {
-    val e = state.energy
-    val over = e.overKcal > 0
-    // DR-30: the hero numbers roll on the value spring; TalkBack reads the exact numbers (cd below).
-    val shown = animatedCount(if (over) e.overKcal else e.remainingKcal, "hero")
-    val eaten = animatedCount(e.eatenKcal, "eaten")
-    val value = if (over) "+${formatNumber(shown)}" else formatNumber(shown)
-    val caption = stringResource(leftCaption(state, over))
-    val fraction = ltr("${formatNumber(eaten)} / ${formatNumber(e.targetKcal)}")
-    val consumed = stringResource(R.string.today_consumed_of, fraction)
-    val cd = if (over) {
-        stringResource(R.string.today_ring_cd_over, formatNumber(e.overKcal), formatNumber(e.targetKcal))
-    } else {
-        stringResource(
-            ringCd(state), // FT2-09, FT3-04
-            formatNumber(e.remainingKcal),
-            formatNumber(e.targetKcal),
-        )
-    }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        KalilRing(
-            progress = e.progress,
-            value = value,
-            unit = stringResource(R.string.unit_kcal),
-            caption = "$caption\n$consumed",
-            contentDescription = cd,
-            size = 220.dp,
-            hero = true,
-        )
-        PendingPhotosLine(state.pendingPhotos, onPending)
-        val medHero = LocalMedHero.current // 009 T570: null while the module is off (the 1.7.0 hero)
-        val proteinText = stringResource(
-            if (medHero?.firstMeal == true) R.string.med_protein_first else R.string.today_protein,
-            ltr("${formatNumber(state.proteinG)} / ${formatNumber(state.proteinTargetG)}"),
-        )
-        Column(
-            Modifier.fillMaxWidth().padding(top = 12.dp).semantics(mergeDescendants = true) {
-                contentDescription =
-                    proteinText
-            },
-        ) {
-            Text(proteinText, style = MaterialTheme.typography.labelLarge)
-            val reduced = app.kalil.ui.theme.rememberReduceMotion()
-            val protein by androidx.compose.animation.core.animateFloatAsState(
-                if (state.proteinTargetG >
-                    0
-                ) {
-                    (state.proteinG.toFloat() / state.proteinTargetG).coerceIn(0f, 1f)
-                } else {
-                    0f
-                },
-                app.kalil.ui.theme.KalilMotion.ringFill(reduced),
-                label = "protein",
-            )
-            LinearProgressIndicator(
-                progress = { protein },
-                color = KalilTheme.data.protein,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                drawStopIndicator = {},
-            )
-        }
-    }
-}
-
 /**
  * 008 FR-E24 (P1): while photos wait for details the total is never mistaken for complete — „+ 2 תמונות ממתינות“
  * under it.
  */
 @Composable
-private fun PendingPhotosLine(count: Int, onOpen: (() -> Unit)?) {
+internal fun PendingPhotosLine(count: Int, onOpen: (() -> Unit)?) {
     if (count <= 0) return
     val text = androidx.compose.ui.platform.LocalResources.current.getQuantityString(
         R.plurals.pending_photos_line,
@@ -1136,7 +1040,7 @@ private fun PendingPhotosLine(count: Int, onOpen: (() -> Unit)?) {
 
 /** DR-33: the kcal ring on the end side of the fasting split hero (no protein bar: there is no room). */
 @Composable
-private fun CompactRing(state: TodayUiState) {
+internal fun CompactRing(state: TodayUiState) {
     val e = state.energy
     val over = e.overKcal > 0
     val value = formatNumber(if (over) e.overKcal else e.remainingKcal).let { if (over) "+$it" else it }
@@ -1163,7 +1067,7 @@ private fun CompactRing(state: TodayUiState) {
  * FT2-09: a day ahead is planned, not "left today" (FT3-09: over target there is "as planned", no "tomorrow"). FT3-04:
  * an earlier day says "left that day".
  */
-private fun ringCd(state: TodayUiState): Int = when {
+internal fun ringCd(state: TodayUiState): Int = when {
     state.dayOffset < 0 -> R.string.today_ring_cd_planned
     state.dayOffset > 0 -> R.string.today_ring_cd_past
     else -> R.string.today_ring_cd
@@ -1305,51 +1209,6 @@ private fun NextActionHero(
     }
 }
 
-@Composable
-private fun RingsLegend(state: TodayUiState, onDismiss: () -> Unit) {
-    val colors = app.kalil.ui.theme.KalilTheme.data
-    val pct = { v: Float -> (v.coerceIn(0f, 1f) * PERCENT).toInt() }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.rings_legend_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                LegendRow(colors.calories, stringResource(R.string.rings_legend_log, pct(state.logRing)))
-                LegendRow(colors.water, stringResource(R.string.rings_legend_water, pct(state.waterRing)))
-                LegendRow(colors.movement, stringResource(R.string.rings_legend_move, pct(state.moveRing)))
-            }
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.rings_legend_close))
-            }
-        },
-    )
-}
-
-@Composable
-private fun LegendRow(color: androidx.compose.ui.graphics.Color, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(12.dp).background(color, androidx.compose.foundation.shape.CircleShape))
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-@Composable
-private fun HeroSlot(
-    hero: app.kalil.core.layout.Hero,
-    state: TodayUiState,
-    onOpenProgress: () -> Unit,
-    fast: FastActions = FastActions(),
-    onPending: (() -> Unit)? = null,
-    calmBubble: app.kalil.ui.components.BubbleKind? = null,
-) {
-    // One hero height for every variant: the anchors below never move between states (US-D3 #2, F15 G2).
-    Box(Modifier.fillMaxWidth().heightIn(min = HERO_MIN_HEIGHT), contentAlignment = Alignment.Center) {
-        HeroContent(hero, state, onOpenProgress, fast, onPending, calmBubble)
-    }
-}
-
 /**
  * 013 A-21 (placement-map row 11): Sick → SICK_DAY, Break → BREAK replace the CALM hero's icon — Today's only bubble.
  * Travel keeps the normal hero; with the medication module showing anything on Today there is none (P13).
@@ -1364,82 +1223,6 @@ internal fun calmBubble(
         mode == app.kalil.core.layout.LifeMode.BREAK -> app.kalil.ui.components.BubbleKind.BREAK
         else -> null
     }
-
-@Composable
-private fun HeroContent(
-    hero: app.kalil.core.layout.Hero,
-    state: TodayUiState,
-    onOpenProgress: () -> Unit,
-    fast: FastActions,
-    onPending: (() -> Unit)?,
-    calmBubble: app.kalil.ui.components.BubbleKind? = null,
-) {
-    // Hidden delight #1 (002 T237): long-press the ring → a mini timeline of the day (TalkBack: long-press action).
-    var timeline by rememberSaveable { mutableStateOf(false) } // F1-36a
-    val haptics = app.kalil.ui.haptics.rememberKalilHaptics()
-    if (timeline) DayTimelineSheet(state, onDismiss = { timeline = false })
-    when (hero) {
-        // Ring → Progress › target (shared element, US-D5 #1).
-        app.kalil.core.layout.Hero.RING -> Box(
-            Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.RING)
-                .combinedClickable(
-                    onClickLabel = stringResource(R.string.cd_open_progress),
-                    onClick = onOpenProgress,
-                    onLongClickLabel = stringResource(R.string.timeline_title),
-                    onLongClick = {
-                        haptics.perform(app.kalil.ui.haptics.KalilHaptic.LONG_PRESS) // DR-29
-                        timeline = true
-                    },
-                    hapticFeedbackEnabled = false,
-                ),
-        ) {
-            Column {
-                Hero(state, onPending)
-                // Eating window / cut-off open: the fasting card stays under the ring (review: was lost).
-                // (Only these states: a fast starting while Today is visible must not push the anchors — F15 M1.)
-                if (state.fasting is app.kalil.core.habits.FastState.Eating ||
-                    state.fasting is app.kalil.core.habits.FastState.Open
-                ) {
-                    FastingCard(
-                        state.fasting,
-                        state.fastLiftedToday,
-                        Modifier.padding(16.dp),
-                        fast.takeIf { state.dayOffset == 0 },
-                    )
-                }
-            }
-        }
-        // The fasting hero while fasting; if the fast ended while Today was open, the ring (never an empty box).
-        app.kalil.core.layout.Hero.FASTING -> when (val fasting = state.fasting) {
-            // DR-33: the split hero — the fasting timer (start side) and the kcal ring (end side).
-            is app.kalil.core.habits.FastState.Fasting -> FastingSplitHero(
-                fasting,
-                state.fastTimes,
-                state.fastStreak,
-                state.fastHistory,
-                fast.takeIf { state.dayOffset == 0 },
-            ) { CompactRing(state) }
-            is app.kalil.core.habits.FastState.KitchenClosed ->
-                FastingCard(
-                    state.fasting,
-                    state.fastLiftedToday,
-                    Modifier.padding(horizontal = 16.dp),
-                    fast.takeIf { state.dayOffset == 0 },
-                )
-            else -> Hero(state, onPending)
-        }
-        app.kalil.core.layout.Hero.CALM -> app.kalil.ui.components.SpotlightTile(
-            icon = Icons.Rounded.SelfImprovement,
-            title = stringResource(R.string.calm_title),
-            body = stringResource(R.string.calm_body),
-            accent = MaterialTheme.colorScheme.onSecondaryContainer, // neutral, never a data color (FR-D09)
-            actionLabel = null,
-            onAction = {},
-            modifier = Modifier.padding(horizontal = 16.dp),
-            bubble = calmBubble,
-        )
-    }
-}
 
 /** The one spotlight (US-D3 #1): only this slot changes between states. */
 @Composable
@@ -1485,6 +1268,11 @@ private fun Spotlight(
             ltr("+1"),
             onMicroDone,
             m,
+            actionDescription = stringResource(
+                R.string.a11y_pair,
+                stringResource(R.string.micro_title),
+                stringResource(R.string.micro_done),
+            ),
         )
         // DR-28 (ux-flows §2.6): the latest unread Claude card, collapsed, with "All messages".
         app.kalil.core.layout.Spotlight.ClaudeNote -> if (note != null) {
@@ -1591,12 +1379,11 @@ internal fun DayFooter(
     state: TodayUiState,
     onCloseDay: () -> Unit,
     onReopen: () -> Unit,
-    /** 013 review DS-3 (BUG-128): Food's FAB sits at the bottom end — the footer keeps out of its lane. */
-    fabLane: Boolean = false,
 ) {
     // 008 FR-E04, FR-E09: the switch became a door — open → „לסגור את היום“ (the sheet); closed → its state + reopen.
     androidx.compose.foundation.layout.Column(
-        Modifier.padding(start = 16.dp, end = if (fabLane) FAB_LANE else 16.dp, top = 8.dp, bottom = 96.dp),
+        // 014 T664 (FR-V10): the frame keeps the bottom stack (nav, „+“, change bar) out of the list: no FAB lane.
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
     ) {
         val closed = state.dayState
         if (closed == null) {
@@ -1628,16 +1415,11 @@ internal fun DayFooter(
 
 internal const val WATER_STEP_ML = 250
 
-/** DS-3: the capture FAB (64 dp) with its 16 dp margin on both sides — the footer's end padding beside it. */
-private val FAB_LANE = 96.dp
-
 /** FT2-04: from this font scale the meal-move answers stack. */
 private const val LARGE_FONT = 1.5f
 
 private val BENTO_GAP = 12.dp
-private const val PERCENT = 100
 private const val MINUTES_PER_HOUR = 60
-private val HERO_MIN_HEIGHT = 300.dp
 private const val FALLBACK_MINUTE = 13 * MINUTES_PER_HOUR
 
 @KalilPreviews
@@ -1649,7 +1431,8 @@ private fun CoachMark(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     val text = when (step) {
         0 -> R.string.coach_ring
         1 -> R.string.coach_next
-        else -> R.string.coach_1
+        // 014 A-19: home has the frame „+“ now (D-109); „מה זז“ keeps coach_1…3 (A-11).
+        else -> R.string.coach_fab
     }
     androidx.compose.material3.Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -1690,7 +1473,7 @@ private const val COACH_MARKS = app.kalil.data.settings.SettingsStore.COACH_MARK
 /** The day in time order: meals and water with their times (hidden delight, never needed for anything). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
+internal fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
     val water = stringResource(R.string.timeline_water)
     val kcal = stringResource(R.string.unit_kcal)
     val ml = stringResource(R.string.unit_ml)
@@ -1703,7 +1486,7 @@ private fun DayTimelineSheet(state: TodayUiState, onDismiss: () -> Unit) {
         val (h, m) = time.split(":").map { it.toIntOrNull() ?: 0 }
         Math.floorMod(h * MINUTES_PER_HOUR + m - DAY_START_MIN, MINUTES_PER_DAY_UI)
     }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleLarge)
             if (rows.isEmpty()) {

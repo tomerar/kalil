@@ -165,6 +165,8 @@ data class TodayUiState(
     val dayState: app.kalil.core.day.DayStateKind? = null,
     /** Fasting / cut-off state for the live card (T079); Off when no plan. */
     val fasting: app.kalil.core.habits.FastState = app.kalil.core.habits.FastState.Off,
+    /** BUG-166: the minute of day [fasting] was read at (its „in N min“ count from here); null = the screen's clock. */
+    val fastAtMinute: Int? = null,
     /** DR-33: the running fast's times for the split hero (today only); null = none. */
     val fastTimes: FastTimesUi? = null,
     /** DR-05: completed fasts in a row (broken early fasts never count against it, D-57). */
@@ -794,15 +796,16 @@ class TodayViewModel
                 greeting = if (d.offset == 0) Greeting.forHour(d.minute / MINUTES_PER_HOUR) else null,
                 consistency = x.consistency,
                 claudeNote = x.note?.second,
-                backupBroken = s.backupFolderUri == null ||
-                    s.lastBackupError != null ||
-                    // R06: silently stopped (no error, just old)
-                    app.kalil.core.backup.BackupAge.stale(
-                        s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
-                        clock.nowMillis(),
-                    ),
+                // R06 + 014 A-25: one rule with More's backup row (no folder, a failure, or silently stopped).
+                backupBroken = app.kalil.core.backup.BackupAge.broken(
+                    folderChosen = s.backupFolderUri != null,
+                    failed = s.lastBackupError != null,
+                    lastBackupAt = s.lastBackupAt[app.kalil.data.settings.BackupLayer.FOLDER],
+                    nowMillis = clock.nowMillis(),
+                ),
                 // A past day shows no live fast (its "now" would be a made-up 23:59, review L3).
                 fasting = if (d.offset != 0) app.kalil.core.habits.FastState.Off else fast,
+                fastAtMinute = d.minute,
                 lifeMode = life.mode,
                 dayOffset = d.offset,
                 cravingChip = app.kalil.core.today.TodayRules.cravingChip(d.minute),

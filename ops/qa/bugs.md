@@ -2,6 +2,341 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-174 The weight chart could not be read with sparse weigh-ins and a 3 kg jump — S2 — status: verified
+Flow: F81 / FR-G02, FR-G04 (shape: edge — sparse weigh-ins, an unconfirmed jump)  ·  Build: 1.9.3 (owner screenshots 2026-12-08, acceptance O-2), checked on 1.9.4
+Steps: Weigh-ins 117.0 (8.11), 120.0 (5.12, from the scale — 3 kg off the trend, so waiting for his OK) and 117.5 (8.12 = today) → Weight / Progress chart, week and month.
+Expected: every weigh-in a visible dot (the 120.0 too), at least 3 value labels covering the trend and the weigh-ins, nothing clipped, the readout says the trend and the last weigh-in, a tap on 5.12 shows 120.0 with that day's trend, the full view's table lists all three.        Actual: weigh-ins at 35 % alpha; an unconfirmed weigh-in left out of the chart altogether; `ChartSeries.ticks` allowed 2 ticks; the readout on open named only the trend and its change.
+Fix: weigh-ins are solid accent 6 dp dots in a 1.5 dp card-coloured ring (YEAR still without them); `ProgressViewModel.build` gives the chart every stored weigh-in — an unconfirmed outlier at its logged value — while the trend still leaves it out until he confirms it (question #63); `ChartSeries.ticks` never returns fewer than `MIN_TICKS` = 3 (a smaller request is refused); the readout on open adds „שקילה אחרונה 117.5 ק״ג“ (`readout_last_weighin`, he + en). On this fixture the trend today is 117.36 → „117.4“. Evidence: ChartTicksO2Test „O-2 ticks never fall below 3 …“ red → green (+ two property tests); O2WeightChartTest (values; readout + tap on 5.12 in week and month, en + he; the table, en + he) 5/5 red → green; ProgressViewModelTest's outlier line changed on purpose (O-2); goldens `chart_weight_o2_{week,month}_*` (light/dark, en/he).
+### BUG-173 Words squeezed beside a long button: one word per line — S2 — status: verified
+Flow: F60 / F78 (shape: edge — an earlier closed day, four meals, 100 % font)  ·  Build: 1.9.3 (owner screenshots 2026-12-08, acceptance O-1), still in 1.9.4
+Steps: Today › ‹ once to a closed day with four meals.
+Expected: the per-meal line and the past-day card's words read in whole lines.        Actual: `Row(body.weight(1f), button)` measured the button first; beside „היום סגור ✓ · פתח מחדש“ and „הוסף ארוחה ליום הזה“ the words got what was left — one word per line („ארוחת / בוקר / • 550 …“). The cards stacked only at font scale ≥ 1.5. The same squeeze broke Food's „Breakfas/t“ beside „Copy to today“.
+Fix: one `WordsAndAction` layout (no library): the button stays beside the words only while they keep ≥ 60 % of the width, else it goes under them, at the end. Used by `HeroFoodPart`, `NextActionCard`, `AreaCard`, the meal header (`MealSlotSection`), its not-logged line and the change rows (`ChangesSheet`); the ≥ 150 % paths are unchanged. Evidence: O1WordsBesideButtonTest (360 dp and 411 dp, en + he: every words slot ≥ 60 % of its row, no line of the Food part or the past-day card holds a single word) 4/4 red → green; goldens `today_past_closed{,_360}_*` and the re-recorded Today/Food/components goldens.
+### BUG-172 T692's walk test opened the 1.9.4 What's new over the walk after the version bump — S4 (test harness) — status: verified
+Flow: F78 U1 / SC-V9 (shape: first-time — an updated install)  ·  Build: 1.9.4 T689 (the full gate after `PATCH=4`)
+Steps: `T692WalkWritesNothingAppTest` seeds `whats_new_seen` = the literal "1.9.3" → versionName is now 1.9.4 = `whats_new_version`.
+Expected: an updated install that already closed this version's notes; only the walk's card shows.        Actual: What's new 1.9.4 opened too (`WhatsNew.shouldShow`, correct), so „הבנתי“ / "Got it" matched two nodes.
+Fix: the test seeds `whats_new_seen` from `R.string.whats_new_version` (version-independent); no app change. Evidence: the T689 gate red („expected 1 node, found 2: Got it“) → green.
+### BUG-171 Add's tray grew by animation under reduce motion — S3 — status: verified
+Flow: F84 G1 / SC-V3 (shape: edge — reduce motion)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L7, since 1.9.0
+Steps: Reduce motion on → Add food with one item in the tray → a second line comes („הוסר…“ / „נוסף…“).
+Expected: the tray takes its new size at once.        Actual: `animateContentSize` grew it over frames (SpatialFrames: TRAY moved).
+Fix: `MealTray` skips `animateContentSize` under `rememberReduceMotion()`. Evidence: T683TransitionsTest „BUG-171 …“ red (the tray moved) → green.
+### BUG-170 The full view's goal line on 3 months / a year was the last bucket's average target — S3 — status: verified
+Flow: F81 E2 / FR-G03 (shape: mixed — a target that changed)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L6
+Steps: The target moves to 1,850 today; the week's earlier days were 1,950 → Calories full view on „3 חודשים“ or „שנה“.
+Expected: the goal line reads today's target, 1,850.        Actual: the last bucket's average of its days' targets (≈1,936).
+Fix: `fullGoal` reads the bucket's own days (`ChartPoint.days`, BUG-161), the last with a target. Evidence: T670ChartFullTest „BUG-170 …“ red on QUARTER and YEAR → green on all four ranges.
+### BUG-169 A full-view row opened Food on today, then slid to the tapped day — S3 — status: verified
+Flow: F81 G4 (shape: interruption — the screen ahead of a read)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L5
+Steps: Calories full view → tap a day row.
+Expected: Food opens on that day.        Actual: `openDay` set the day after a suspended read of „today“ while the screen navigated at once; Food showed today first and `rememberDayShift` slid.
+Fix: `ChartFullViewModel.openDay` sets the day synchronously from the data's logical day (the read stays only as a fallback before the data loads). Evidence: ChartFullOpenDayTest „BUG-169 …“ red (no pick when the call returned) → green.
+### BUG-168 A chart's selection jumped to another date when the window moved by a day — S3 — status: verified
+Flow: F81 / FR-G05 (shape: interruption — a new day)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L4
+Steps: Select a day on a chart → the logical day changes (same point count).
+Expected: the selection clears (FR-G05).        Actual: the same index stayed selected and named a different date.
+Fix: the selection's saved key adds the window's first day. Evidence: T669KalilChartTest „BUG-168 …“ red (still „· 4.12“) → green. The card → full view selection hand-off (FR-G07 "and selection") is question #60.
+### BUG-167 Progress and the full view kept yesterday as TODAY across the day start — S3 — status: verified
+Flow: F81 E3 (shape: interruption — the day start while open)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L3
+Steps: Progress or a full view on screen at 04:00 (the profile's day start).
+Expected: the new day is TODAY; yesterday counts.        Actual: „today“ was read once per topic (full view) or only when weights/profile/targets emitted (Progress).
+Fix: `DayClock.todays()` (`dayTicks`: re-read each minute, emit on change) is combined into both view models. Evidence: DayTicksTest „BUG-167 …“ red (read once) → green; the view models' wiring read in review.
+### BUG-166 The fasting tile's „עד HH:MM“ was a minute off for part of every minute — S4 — status: verified
+Flow: F78 / A-17 (shape: edge — two clocks)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L2
+Steps: Today with an eating window; Today's minute ticker and the header clock fire at different seconds.
+Expected: „עד 20:00“ all the time.        Actual: „עד 20:01“ for the seconds between the two ticks.
+Fix: `TodayUiState.fastAtMinute` (the minute the fast was read at) is the tile's base; the header clock only when it is missing. Evidence: T667AreaTileTest „BUG-166 …“ red („Until 20:01“) → green.
+### BUG-165 A protein day of quick calories only plotted as a counted 0 — S3 — status: verified
+Flow: F81 / A-32 (shape: bad — unknown data)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) L1
+Steps: Log only quick calories (kcal, no macros) on a day → Progress › Protein.
+Expected: the day's protein is unknown: no bar, not in the average or „ימים ביעד החלבון“.        Actual: a 0 bar, counted, pulling the average down.
+Fix: `:core` `DayInput.protein(grams, target, missing)`: no known protein and some unknown items → no value (EMPTY). A real 0 (items with carbs or fat, no protein) stays 0. Evidence: ChartSeriesTest „BUG-165 …“ red with the old mapping (LOGGED 0) → green.
+### BUG-164 Two bubbles at once: the header's under a sheet that has its own — S2 — status: verified
+Flow: F77 / FR-V12 "one bubble per screen" (shape: mixed — a sheet over a tab)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M4, new in 1.9.4 (D-104 header bubbles)
+Steps: Today → close the day with every meal logged (or the craving wait with the coach row).
+Expected: one bubble: the sheet's CLOSED (or CRAVING).        Actual: the header's bubble still showed through the 45 % scrim — two bubbles.
+Fix: `KalilSheet` marks its content (`LocalInSheet`); a bubble there claims the frame's `SheetBubbles`; every other bubble keeps its place empty while a claim is open. Evidence: T645BubblePlacementTest „BUG-164 …“ ×3 at 100 % and 200 % (frame + Today + sheet) red (FOOD + CLOSED) → green; FOOD returns when the sheet closes; a sheet with no bubble leaves the header's.
+### BUG-163 Weight on 3 months / a year repeated month labels on arbitrary days — S3 — status: verified
+Flow: F81 / FR-G02 (shape: edge — 365 daily points)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M3
+Steps: Weight area or full view → „שנה“ (or „3 חודשים“).
+Expected: a label on the 1st of every 2nd month (3 months: the first day of every 3rd week), where the bars put theirs.        Actual: a label every 2nd (3rd) day, each its month's name — „ינו׳ ינו׳ פבר׳…“.
+Fix: `dailyLabelIndices` gives a daily series on QUARTER / YEAR its label days; the bottom axis uses them. Evidence: T669KalilChartTest „BUG-163 …“ ×2 red → green.
+### BUG-162 Every saved value re-grew the whole chart from the base — S3 — status: verified
+Flow: F80 / FR-G08 (shape: good — a save on an area)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M2
+Steps: Water area → tap a cup (or steps sync, or a meal logged while Progress shows).
+Expected: the other bars stay; only the changed one moves.        Actual: all bars collapsed to the base and grew again (the grow was keyed on the point list).
+Fix: the grow is keyed on topic and range only. Evidence: T669KalilChartTest „BUG-162 …“ red (frame 1: the first bar gone) → green over 600 ms of frames.
+### BUG-161 The full view's tiles counted weeks or months as days — S2 — status: verified
+Flow: F81 / FR-G07, SC-G1 (shape: mixed — uneven weeks)  ·  Build: 1.9.4 T688 (review 2026-12-08_194-fresh-review.md) M1
+Steps: Calories full view → „3 חודשים“ with 60 logged days.
+Expected: „ימים קרובים ליעד“ = N מתוך 60 (days); „ממוצע ליום“ = the mean over the logged days.        Actual: „… מתוך 13“ (weeks), and the mean of the weekly means (a 1-day week weighed as much as a 7-day week).
+Fix: a bucket keeps its own day points (`ChartPoint.days`); `ChartSeries.summary` reads days. The table's expanded rows read the same list (the app's `bucketDays` removed). ChartSeriesTest „G1 the summary of buckets…“ asserted `daysCounted == 13` — changed ON PURPOSE (SC-G1/FR-G07) to 90 days. Evidence: ChartSeriesTest „BUG-161 …“ ×2 red → green.
+### BUG-160 T628 F68_G1 read the stored day before ✕ had written it — S4 (test harness) — status: verified
+Flow: F68 G1 (shape: interruption — the screen ahead of the disk)  ·  Build: 1.9.4 T687 (since 1.9.2)
+Steps: `T628SleepLineTest` „F68_G1 a 5_10 night …“ — T687 full run 3 (1 in 2895 failed).
+Expected: after ✕ the device-local file says the day.        Actual: „expected 2026-11-07, but was null“ (line 115):
+`HealthConnectSleep.dismiss` sets the hidden day in memory (the line goes at once), then writes the file on
+`Dispatchers.IO`; the test read the file as soon as the line was gone. This is the real T628 full-run flake that
+BUG-158 (the leaked scopes) did not explain. As built the app is right: the screen first, the one-line write after.
+Fix: the test waits (`eventually`, 10 s) for the stored day, then asserts it as before. Evidence: full run 3 red at
+line 115 → T628 green under load and in the two full runs after the fix.
+### BUG-159 T627's privacy check read a random id as the night's 310 minutes — S4 (test harness) — status: verified
+Flow: F68 R2 / SC-W3 (shape: edge — random data)  ·  Build: 1.9.4 T687 (since 1.9.2)
+Steps: `T627SleepPrivacyTest` „F68_R2 SCW3_backup …“ — T687 full run 1 (1 in 2894 failed).
+Expected: the backup holds no trace of the 5:10 night.        Actual: „backup has 310“ — the check matched `310`
+anywhere not next to a digit, so a random entry id (UUID, e.g. „…-4a310b…“) set it off; which ids a run makes is
+chance, hence one red run in many.
+Fix: `assertNoSleep` takes UUIDs and 16+-character hex fingerprints out before it looks; a bare 310 anywhere else (a
+number, a quoted value, „310 min“, next to a short hex word) still fails. Evidence: new `T627SleepPrivacyTest` „BUG-159
+the check ignores 310 inside a random id and still finds the night everywhere else“ red without the filter („ids has
+310“) → green; the four probes still fail the check; full run 2 green.
+### BUG-158 T628's DataStore ran on GlobalScope and its view models were never stopped — S4 (test harness) — status: verified
+Flow: F68 (shape: interruption — teardown)  ·  Build: 1.9.4 T687 (since 1.9.2)
+Steps: `T628SleepLineTest` in a full run (it failed once under full-run load in T683–T686, green alone).
+Expected: a test ends what it starts.        Actual: `sleep()` opened its DataStore on `GlobalScope` (never cancelled,
+one per test) and the `SleepLineViewModel`s (a tick waiting for 14:00) were left running into the rest of the fork —
+the leak shape of BUG-155/156. Not reproduced in 5 rounds under CPU load; T628's own red run came later (BUG-160).
+Fix: a test-owned `CoroutineScope(IO + SupervisorJob())` cancelled in `@After`, the view models registered and stopped
+(`stopViewModels`) before the database closes. Evidence: T628 green in the T687 stress rounds and both full runs; no
+assertion changed.
+### BUG-157 T629 FR-W52 checked the label gone before Food re-read the meal — S4 (test harness) — status: verified
+Flow: F69 / FR-W52 (shape: interruption — the screen one emission behind the database)  ·  Build: 1.9.4 T687 (since
+1.9.2)
+Steps: `T629FoodItemRowsTest` „FR-W52 the item editor's Delete …“ under load (T687 stress run b, round 1).
+Expected: after the database holds one item, the screen shows a plain meal row.        Actual: `until { items == [Hummus] }`
+waited on Room, then `assertDoesNotExist` ran at once — Food's flow had not re-emitted, the „From Claude · 13:00“ label
+was still on screen (line 237).
+Fix: wait for the label to go (`waitUntilDoesNotExist`, 10 s) — the same assertion, synchronised to the screen.
+Evidence: stress b round 1 red (line 237) → green in the three later rounds under load.
+### BUG-156 Four tests reset Main before their rig's view models stopped — S4 (test harness) — status: verified
+Flow: F65 / QA-23 family (shape: interruption — teardown under load)  ·  Build: 1.9.4 T687 (since 1.9.0)
+Steps: `R3OneUndoSurfaceTest` (also `F120RerunResultTest`, `F125LabelClosedDayTest`, `F124bMacroCapTest`) in a run
+with the other rig classes.
+Expected: each test ends its own work before it resets `Dispatchers.Main`.        Actual: `@After` called
+`resetMain()` first and `rig.close()` second; the rig's view models were still running on Main → „Dispatchers.Main is
+used concurrently with setting it“ in two R3 tests, and the next test's `setUp` failed on the same race.
+Fix: `rig.close()` (which stops the view models, QA-23 `stopViewModels`) before `resetMain()` in all four. Evidence:
+the T687 rig run (all 48 `TodayRig` classes + the 7 flaky ones) red (2 × R3) → green; no assertion changed. The
+same order was fixed in six view-model tests that stop theirs after `resetMain` (T671SaveMomentFlow, F110, ChangeBarVM,
+ChangesVM, T647SafetyCheck, T647SafetyPrivacy).
+### BUG-155 The clipboard banner tests left a Room read running past the database's close — S4 (test harness) — status: verified
+Flow: F05 G4 / B2 (shape: interruption — teardown under load)  ·  Build: 1.9.4 T687 (since 1.3.0)
+Steps: `ClaudeClipboardViewModelTest` then any `runTest`-based test in the same fork (Compose rules included), with the
+CPU busy (T687 stress run: 3 busy cores).
+Expected: a test's view models end before its database closes.        Actual: `vm.check()` launches `pending()`
+(`FoodRepository.importedEntry` on Room's thread); F05_B2 / E1 only `Thread.sleep(300)` after it, so under load the
+read was still running when `@After` closed the database → „connection pool has been closed“; kotlinx-coroutines kept
+the exception and failed the **next** class's test with `UncaughtExceptionsBeforeTest` — T608 F65_G4 in stress round
+2 (its stack is the clipboard view model's), and the T608 J15 / F05 full-run failures logged in T683–T686.
+Fix: the test registers each view model and DataStore scope it makes and ends them in `@After` (`stopViewModels`,
+`scope.cancel()`) before `resetMain()` and `t.close()`. Evidence: stress round 2 red (T608 F65_G4, stack above) →
+the T687 stress rounds green; no assertion changed, no timeout raised.
+### BUG-154 A tap on a home card still moving was lost (T647 A-32 / F75_E3, LoggingFlowTest F04_G1) — S4 (test harness) — status: verified
+Flow: F75 / F04 (shape: interruption — data arriving during a tap)  ·  Build: 1.9.4 T687 (A-32 since 1.9.3)
+Steps: T647 under load (stress round 1): home opens, the safety card shows → `performClick()` on it.
+Expected: the check opens.        Actual: „Does any of these apply to you?“ never came (10 s, line 139); the same lost
+tap as A-32's ✕ (T686 note). Home's cards arrive in several emissions from Room and DataStore on other threads, which
+`waitForIdle` does not wait for: a line landing above the card between the click's down and up moves it past the touch
+slop and Compose cancels the click. Add food's lists (F04_G1) arrive the same way.
+Fix: `clickWhenStill()` (`ui/Eventually.kt`): one click once the node kept the same bounds for 3 polls in a row;
+used by T647's taps and `TodayRig.tap()` (every rig tap-count test — selectors and counts unchanged, still one click).
+F04_G1 under load showed the row could leave composition after the scroll (bounds null): `scrollAndClickWhenStill`
+scrolls and clicks in one loop; a try that did not click scrolls again. Evidence: stress round 1 red (T647 F75_E3 at
+line 139), stress b round 2 red (F04_G1, the row gone) → green in three more rounds under load and both full runs.
+### BUG-153 The hero ring cut „kcal over the target“ at 200 % — S2 (a11y) — status: verified
+Flow: F78 E6 / FR-V02 (shape: edge — 200 % text, a big over)  ·  Build: 1.9.4 T687 (since T666)
+Steps: font 200 % → Today with 9,999 kcal eaten (8,049 over), English or Hebrew, light or dark.
+Expected: the number and its words fit in the ring, nothing cut.        Actual: the caption's second line („the
+target“ / „ליעד“) was clipped: the hero number was measured first and took the height (its sp line height kept
+growing with the font: 82 dp at 200 %), leaving the caption 21 dp for two lines.
+Fix: `KalilRing` measures the hero's number after the caption too (weighted, as BUG-147 did for the small rings), and
+the hero number's line height follows its capped size (em). Evidence: `T687TodayQaTest` „F78_E6 BUG-153 …“ en + he
+red („kcal over the target is taller than its box: 134 > 62 px“; picture checked) → green; 200 % hero goldens
+re-recorded.
+### BUG-152 The quick exercise's button read only „+1“ to TalkBack — S2 (a11y) — status: verified
+Flow: F78 / design-system §Accessibility (shape: edge — TalkBack)  ·  Build: 1.9.4 T684 (since 1.0)
+Steps: Today with the micro-workout spotlight → TalkBack on its button.
+Expected: a name that says what the button does (WCAG 4.1.2).        Actual: „+1, button“, away from its title.
+Fix: `SpotlightTile(actionDescription)`; the micro tile passes „תרגיל קצר, בוצע“ / "Quick exercise, Done" (existing
+`a11y_pair`, `micro_title`, `micro_done`; no new copy). Evidence: `T684AccessibilityTest` „BUG-152 …“ red → green.
+### BUG-151 Progress's month labels ran into each other in Hebrew at 200 % („17.1024.1031.10“) — S2 (a11y) — status: verified
+Flow: F79 / FR-G02 (shape: edge — 200 % text, Hebrew)  ·  Build: 1.9.4 T675 (found in T684, golden
+`progress_light_he_200pct`)
+Steps: Hebrew, font 200 % → Progress › Weight, month range.
+Expected: labels thin out so none overlap (English at 200 % shows „24.10 · Today“).        Actual: four dates in one run.
+Cause: Vico's aligned placer thins the labels only when the widest label is wider than their spacing; at 200 % in
+Hebrew the month's 7-day spacing (211.7 px) was a hair wider than „17.10“ (211 px), so the dates were drawn edge to
+edge with no gap (English measured 212 px against 202 px and thinned to every 14 days).
+Fix: `KalilChart`'s placer measures every label and asks for an 8 dp gap between neighbours (`LABEL_GAP`). Evidence:
+canvas text (no semantics); the placer's inputs were logged in the golden run (max 211 / spacing 211.7 → [1, 8, 15,
+22, 29]) and the goldens re-recorded: `progress_light_he_200pct` and the other 200 % charts; looked at.
+### BUG-150 The chart's selected range differed from the others by a 1.1:1 tint only — S2 (a11y) — status: verified
+Flow: F79 / FR-G03 (shape: edge — low vision)  ·  Build: 1.9.4 T669
+Steps: any chart (Progress, an area, the full view) → the Week / Month / 3 months / Year buttons, light.
+Expected: the chosen range stands out by 3:1 (WCAG 1.4.11), like Progress's topics (ink pill).
+Actual: `#D5E7DD` on the card — 1.2:1 — and the check icon removed (`icon = {}`); dark was 2:1 on the page.
+Fix: the selected segment uses `primary` / `onPrimary` (ink in light, mint in dark), as `TopicSelector`.
+Evidence: `T684AccessibilityTest` „BUG-150 … light“ red (1.23) → green; dark green; chart goldens re-recorded.
+### BUG-149 The water glass's words were 2:1 on the wave in dark, 3.3:1 in light — S2 (a11y) — status: verified
+Flow: F80 / FR-V01 SC-V2 (shape: edge — contrast)  ·  Build: 1.9.4 T676
+Steps: Water area, dark → „L of 2.5“ under the litres, over the wave.
+Expected: text ≥ 4.5:1, the 60 sp litres ≥ 3:1, on whatever is behind them.
+Actual: dark — `onSurface` on the light accent `#5AA6F0` = 2.0:1 (the litres' lower half too); light — ink on
+`#1D6FC2` = 3.3:1.
+Fix: the water is the area's `button` role and the words on it its `onButton` (FR-V01: a filled area with words on it);
+the words are drawn twice, the second copy clipped to the wave (`WaterWave(onWave)`), so above the water they stay
+`onSurface`. Evidence: `T684AccessibilityTest` „BUG-149 … dark“ red (2.00) and „… light“ red (3.34) → green; goldens
+`area_water_*` re-recorded.
+### BUG-148 More's „My medication“ tile broke the word at 200 % („medicatio / n“) — S2 (a11y) — status: verified
+Flow: F82 / P5 (shape: edge — 200 % text)  ·  Build: 1.9.4 T678
+Steps: English, font 200 % → More (two tiles per row).
+Expected: whole words.        Actual: „My / medicatio / n“.
+Fix: `WholeWordText` — a label that steps down (never below 12 sp) until no word breaks; More's tile labels use it.
+Two tiles per row stay (T678's 200 % test). Evidence: `A11ySweepTest.more` (new word-break check) red → green.
+### BUG-147 Small rings cut their numbers at 200 % („13:1(“, „820 k(“, „Steps“) and the fast's times broke („End / s“) — S2 (a11y) — status: verified
+Flow: F78 / F80 / P5 (shape: edge — 200 % text)  ·  Build: 1.9.4 (the split hero since 1.2; the steps ring T677)
+Steps: Today with a fast running, or the Movement area, font 200 %.
+Expected: every number whole inside its ring; „Started – / Ends –“ as words.
+Actual: a non-hero `KalilRing` drew its number with no shrink and a 44 sp fixed line height, and its unit with an
+uncapped 12 sp floor (24 sp at 200 %): the fasting timer showed „13:1(“, the kcal ring „820 k(“, the steps ring cut
+„Steps“; `FastingTimer`'s two times in a squeezed row broke „Ends“.
+Fix: the non-hero number autosizes (as the hero's) with an em line height and takes what the caption leaves; the unit's
+floor is 12 sp capped like the ring's other text; the two times are a `FlowRow` (whole items).
+Evidence: `A11ySweepTest.todayFasting` / `.movement` (new cut check, en + he) red → green; goldens re-recorded.
+### BUG-146 Settings › Movement cut „30 min“ at 200 % — S3 (a11y) — status: verified
+Flow: F09 / P5 (shape: edge — 200 % text)  ·  Build: since 1.0 (found by the T684 sweep)
+Steps: Settings › Workouts and quick exercises → a planned workout, font 200 %.
+Expected: „30 min“ readable beside − and +.        Actual: the time button, the text and three icon buttons share one
+row; the text got 22 dp and was cut („30 דק׳“ broke in Hebrew).
+Fix: from 150 % the time button takes its own line. Evidence: `A11ySweepTest.movementSettings` red → green.
+### BUG-145 F20 F05_G1 fails when Food shows the empty-day page („Snap a meal“) — S4 (test vs T680) — status: verified (T687)
+Flow: F05 / F83 (shape: first-time)  ·  Build: 1.9.4 T680 (found in the T683 gate; fails the same on T682 `8e44f790`)
+Steps: `F20FirstRunAppTest.F05_G1` — a fresh app, the Food tab, „+“ (Log something).
+Expected (test): no "Snap a meal" anywhere (1.3 removed the in-app photo AI).        Actual: Food's empty-day page
+(T680, FR-V41) shows its action `empty_snap` "Snap a meal" = the D-71 snap-for-later capture (A-24/A-34), so the
+assertion meets a legitimate button. The page shows by the real clock's band, so the test passes or fails by the hour.
+Not changed in T683/T685: the assertion is a 1.3 rule, and changing it needs the coordinator's ruling (T687 QA): either
+scope it to the logging sheet or rename the page's action. The app is not wrong.
+Ruling (T687): the case's intent is the 1.3 rule (D-52: Gemini removed) that the **logging sheet** has no in-app photo
+or text AI („Snap a meal“ was the old Gemini camera, „Write what you ate“ its text box). The empty page's „צלם ארוחה“ is
+FR-V41/T680's spec'd D-71 photo-for-later capture (A-24/A-34; no AI), a different action — the app is right. Fix
+(harness): the class runs on a fixed clock (`@UninstallModules(TimeModule)`, Bangkok 2026-12-08, 13:00 by default) and
+F05_G1 runs once per band (08:00 morning, 13:00 noon, 22:00 evening). The check "no Snap a meal" now skips only nodes
+inside `EMPTY_DAY_TAG` and still covers the sheet and the rest of the screen; a new assertion proves the empty page's
+button is there in the morning/noon bands (count 1) and not in the evening (count 0), so the narrowing is never vacuous.
+Evidence: `F20FirstRunAppTest` F05_G1 morning / noon / evening green; the morning and noon cases count 1 empty-page
+„Snap a meal“, which the old unscoped `assertDoesNotExist` failed on (red at 08:00–21:00 on the real clock). Question #58.
+### BUG-144 Predictive back shrank the screen to 70 % — under reduce motion too — and the full view shrank instead of leaving — S2 — status: verified
+Flow: F84 / FR-V50, SC-V3 (shape: edge — reduce motion; interruption — the back gesture)  ·  Build: 1.9.4 T683
+Steps: Reduce motion on (or the system's animations off) → open an area or the full chart view → start the back
+gesture from the edge and hold it halfway.
+Expected: with reduce motion nothing spatial moves; the full view slides toward the end side (FR-V50).
+Actual: Navigation's default predictive transitions (`predictivePopExitTransition` = `scaleOut(0.7)`) took over during
+the gesture, ignoring Kalil's pop transitions: the screen scaled down to 70 % even under reduce motion, and the full
+view shrank instead of sliding out.
+Fix: the NavHost passes `predictivePopEnterTransition` / `predictivePopExitTransition` (`KalilNavTransitions.navPopEnter`
+/ `navPredictivePopExit`): the same pop transitions, a fade under reduce motion, and for the full view a linear slide
+toward the end side (a seek maps the gesture onto the spec's time; a spring would be gone by halfway). Evidence:
+`T683TransitionsTest` „SC-V3 reduce motion - tile to area, back and predictive back move nothing“ red (area_list,
+fast_clock … moved: the 0.7 scale) → green; „BUG-144 predictive back on the full view slides it toward the end side“
+red (left 0 → off-screen at once with the spring) → green.
+### BUG-143 The bubble-distance check counted off-screen text at the screen's corner — S4 (test harness) — status: verified
+Flow: F72 / FR-V12 (shape: edge — 200 % text)  ·  Build: 1.9.4 T675
+Steps: `T645BubblePlacementTest` row 19 at font 2 on the T675 Progress (the Weight topic's summary tiles stack, the
+last tiles below the list's fold).
+Expected: only text on screen is measured against the 48 dp rule.        Actual: a tile clipped out of the list reports
+an empty rect at (0, 0), so „-0.4 kg“ read as 23 dp from the header bubble and the test failed.
+Fix: the check skips nodes with empty bounds (not drawn). Evidence: `T645BubblePlacementTest` „row 19 D-104 Progress
+with a trend“ [font 2] red („-0.4 kg is within 48 dp“, gap 67.9 px) → green; the app is unchanged.
+### BUG-142 A later meal's card cut the rail's dot while selecting — S4 — status: verified
+Flow: F39 / FR-V21 (shape: edge — selection mode)  ·  Build: 1.9.4 T673 (golden review of `today_selection_*`)
+Steps: Food at lunchtime; long-press a breakfast row (selection mode).
+Expected: each meal on the timeline keeps its time, a whole dot and its line; nothing opens Add while selecting.
+Actual: selection hides the later card's „+“, so the one-row card was 38 dp — the rail's 12 dp dot was cut at its
+bottom — and a tap on the card still opened Add.
+Fix: a later card is at least 56 dp (`MealTimeline` `LATER_MIN`), and its tap is off while selecting. Evidence:
+`T673FoodTimelineTest` „BUG-142 while selecting …“ red (card height < 56) → green; goldens `today_selection_*`.
+### BUG-141 The chart's Hebrew day label read „יום יום ב׳“ — S3 — status: verified
+Flow: F81 / FR-G05, FR-G07 (shape: i18n — Hebrew)  ·  Build: 1.9.4 T670 (golden review of the full view)
+Steps: Hebrew; select a day on the chart, or open the full view's table.
+Expected: copy.md `readout_day` „יום %1$s · %2$s“ → „יום ב׳ · 7.12“.
+Actual: %1$s got the short weekday name, which in Hebrew is already „יום ב׳“, so the label doubled the word.
+Fix: `readoutWeekday` gives Hebrew the day's letter (narrow name), other languages the short name. Evidence:
+`T670ChartFullTest` „BUG-141 Hebrew - a day row reads one day word“ red („but was: יום יום ב׳ · 7.12“) → green; goldens
+`chart_full_*_he_*`.
+
+
+### BUG-140 The chart's value axis rounded a 0.25 step („90.2“ for 90.25, „90.8“ for 90.75) — S3 — status: verified
+Flow: F81 / FR-G01 (shape: edge — a narrow weight range)  ·  Build: 1.9.4 T670 (golden review of the full view)
+Steps: a weight range of under 1 kg (trend 90.0 → 90.7); `ChartSeries.ticks` picks a 0.25 step.
+Expected: every axis label is its tick (90, 90.25, 90.5, 90.75).
+Actual: the label used 1 decimal for any step ≥ 0.1, so 90.25 drew as „90.2“ and 90.75 as „90.8“.
+Fix: `axisNumber` uses as many decimals as the step needs (0–2). Evidence: `T669KalilChartTest` „BUG-140 axis labels
+show every tick exactly“ red („but was [90, 90.2, 90.5, 90.8]“) → green; goldens `chart_full_weight_*`.
+
+### BUG-139 At 200 % the chart's „3 months“ range button was cut („3 חודשי…“) — S3 — status: verified
+Flow: F81 / FR-G01, P5 (shape: edge — 200 % text)  ·  Build: 1.9.4 T669 (golden review + full-suite gate)
+Steps: Progress › Weight at 200 % text; the four range buttons Week · Month · 3 months · Year in one row.
+Expected: every label whole (P5), no text under 12 sp (FR-V02).
+Actual: the 4th of the width left „months“ no room; with a 12 sp auto-size floor it still overflowed.
+Fix: from 150 % text the range buttons stand in two rows of two (`RangeRow`, the shared `STACK_FONT_SCALE`); a label
+may wrap between words. Evidence: `F12SettingsFlowTest` „F12_E1 Progress at 200 percent font …“ en + he red on the
+T669 draft („"3 months" is clipped at 200 %“) → green; goldens `chart_*_large_*`, `progress_*_200pct`.
+
+### BUG-138 The new chart rounded Vico's x with `roundToInt` (NaN would crash) — S4 — status: verified
+Flow: F81 / FR-G01 (shape: edge — non-finite input)  ·  Build: 1.9.4 T669 (full-suite gate)
+Steps: KalilChart maps Vico's x (marker targets, axis labels, column provider) to a day index.
+Expected: no shown or drawn number goes through a bare `roundToInt` in `ui` (BUG-102 RR3); a NaN x gives no day.
+Actual: three `x.roundToInt()` calls in `KalilChart.kt` — a NaN or infinite x would throw instead of selecting nothing.
+Fix: `Double.plotIndex()` (finite → the nearest index, else null) at the three places. Evidence:
+`F169NonFiniteShownTest` „BUG-102 RR3 …“ red on the T669 draft → green.
+
+### BUG-137 A home tile's caption broke inside a word beside its pill („8,0/00“, „Tren/d“) — S3 — status: verified
+Flow: F78 / FR-V20 (shape: edge — narrow tile)  ·  Build: 1.9.4 T667 (golden review, `components_tiles_*`)
+Steps: Today, the 2×2 tiles (Movement „of 8,000“ + „+ Workout“, Weight „Trend 92.6“ + „Weigh in“).
+Expected: the caption keeps whole words; the pill moves under it when both do not fit.
+Actual: the caption shared the row with a 48 dp pill and wrapped mid-word in the space left; a first FlowRow fix then
+clipped the wrapped pill, because a 2×2 row takes its height from intrinsics and FlowRow under-reported its height.
+Fix: `AreaTile`'s caption/pill row is one small layout (`CaptionPillPolicy`): one line while both fit whole, else the
+pill under the caption at the end, with intrinsics by the same rule. Evidence: `T667AreaTileTest` „BUG-137 … never
+breaks inside a word“ red on the 1st layout („of 8,000“ broke at 7) → green; „A-17 eating …“ checks the pill is whole
+inside its tile (red with FlowRow: the 48 dp pill drawn 36 dp high at the tile's edge) → green.
+
+### BUG-136 At 200 % the hero ring showed „kcal“ — „left“ fell out of the ring — S2 — status: verified
+Flow: F78 / FR-V20 (shape: edge — 200 % font)  ·  Build: 1.9.4 T666 (golden review, `today_lunch_*_200pct`)
+Steps: font size 200 %, Today.  Expected: „820 / kcal left“ whole inside the ring (FR-V02: captions ≥ 12 sp).
+Actual: the caption's 12 sp floor was applied after the font scale (12 × 2 on screen, past the ring's 1.3× cap) and
+bodyMedium's fixed 20 sp line height stayed 20 × 2, so „kcal left“ wrapped and its second line was cut off.
+Fix: `KalilRing` floors the caption at 12 sp as seen at his font size within the ring's cap (`MIN_TEXT_SP * cap`), and
+the caption's line height follows its size. Evidence: `T666RingClusterTest` 200 % (native graphics) „kcal left“ had
+visual overflow → none; the FR-V02 source check asserts the floor.
+
+### BUG-135 A widget cold start ran out its 3 s Snap wait while the rings counted up — S3 — status: verified
+Flow: F37 / V1-01 (shape: interruption — widget or reminder cold start without window focus)  ·  Build: 1.9.4 T666
+Steps: start Snap from the widget (Kalil has no window focus yet, so the clipboard is hidden).  Expected: nothing is
+decided before focus.  Actual: the new rings' fill and count-up ran in the unfocused window and took frame time out of
+the 3 s wait, so „Not now — open Claude“ could show before focus (1 of 2 runs alone; full run red).
+Fix: an unfocused window shows the rings' value at once (as under reduce motion); the motion plays only where he can
+see it. Evidence: `T460SnapAppTest` V1-01 red in the T666 full record run and 1 of 2 alone → green 3 of 3 and full run.
+
+### BUG-134 The new rings filled under the cold-start blink, and the blink was never seen — S3 — status: verified
+Flow: F71 G4 (shape: first-time — launcher cold start)  ·  Build: 1.9.4 T666 (full record run)
+Steps: onboarded app, start Kalil from the launcher.  Expected: the bubble blinks once over Today, then Today's rings
+fill in front of him (A-14, FR-V20).  Actual: the ring cluster's fill and count-up ran under the blink's ink, so he never
+saw them fill, and the frames they kept busy ran the whole blink before Today was first idle (no blink observed).
+Fix: `RingCluster` and its macro rings wait at 0 while `LocalColdStartBlinking` is true and fill once the blink is over.
+Evidence: `T644ColdStartAppTest` F71_G4 red on the T666 draft (no blink within 10 s; green on the T665 tree) → green.
+
+### BUG-133 At 200 % the selected tab's name wrapped one letter per line — S2 — status: verified
+Flow: F77 E1 (shape: edge — 200 % font)  ·  Build: 1.9.4 T664 (golden review, `change_bar_docked_*_200pct`)
+Steps: font size 200 %, any tab.  Expected: the floating pill shows the selected tab's name on one line, whole; the
+others icon-only (§P).  Actual: the pill shared the row with the 64 dp „+“, the selected tab got about 60 dp and „אוכל“
+wrapped into four one-letter lines (the pill grew tall).
+Fix: at font scale ≥ 1.5 the „+“ sits above the pill (end side) and the pill takes the whole width; only the selected
+tab takes the spare width; tab names never wrap (`maxLines = 1`, `softWrap = false`). Evidence:
+`F77FrameTest` „F77_E1 BUG-133 … en / he“ (native graphics, every tab selected in turn) red on the T664 draft → green.
+
 ### BUG-132 Two privacy tests matched the wall clock and an object hash — S4 (test harness) — status: verified
 Flow: F68 SC-W3, F49 G2 (shape: edge — timing)  ·  Build: 1.9.3 T652 (gate after the version bump, step C)
 Steps: run `T627SleepPrivacyTest` at 05:10 UTC, and `F49ProteinLowIntakeTest` F49_G2 when the semantics config's hash
@@ -366,13 +701,27 @@ Fix: `AlarmCoordinator.recompute` tells the planners whose channels' access chan
 the lock, never on the process's first recompute); `FastingAlarms` updates the ongoing notification at once.
 Regression test F19FastingLiveTest „F19_R1 notifications back on mid-fast …“ (BUG-090).
 
-### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: deferred to 1.9.2 (D11-10)
+### BUG-089 Add food has no „צלם לאחר כך“ chip — S4 — status: verified (T674, 2026-12-07; fixed in 1.9.4)
 Flow: T609 add flow, ux §13.1, mockup 5 (shapes: good)  ·  Build: 1.9.1 finish (Phase 5 review P5-08)
 Steps: Food → „+ הוסף“ (Add food).
 Expected (ux §13.1, mockup 5): a „צלם לאחר כך“ chip at the top of Add food.
 Actual: no chip here (Food's meals, home and the launcher shortcut have it); with it the barcode-in-field and
 „סרוק עוד“ details of D11-10 are not built either.
 Fix: none in 1.9.1 — deferred with D11-10 to 1.9.2 (owner); `ops/questions.md` › v1.9.1 finish #7.
+Re-check (T660, 1.9.3 code at `5b493ff`): **still open.** 1.9.2 built D11-10 as FR-W60…W63 (tray item editor, the scan
+icon in the search field, „סרוק עוד“, the 2 s tint) — the chip was not among them, and no 1.9.2/1.9.3 task or test
+covers it. Evidence: `add/AddFoodScreen.kt` ~:308–319 draws the Claude split row (`CaptureMethod.CLAUDE` / `PASTE`) and
+the manual link only; `R.string.snap_later` / `snap_later_cd` are used only by `food/FoodMeals.kt` ~:370 (Food's meal
+cards); `CaptureMethod` has no snap-later member; no test under `android/app/src/test` looks for „Snap for later“ in
+Add (only `T608FoodAreaTest` and `F42SnapNowTest`, both on Food / the shortcut). 014 Amendment A-9 makes Add's „צלם“
+tile the Claude camera, so 1.9.4 does not close it as planned; the fix waits on `ops/questions.md` › v1.9.4 #5 (then a
+failing test first (Add food shows „צלם לאחר כך“ before typing,
+one tap writes the pending photo for the flow's meal)).
+Fix (T674, A-37): Add food's ways row ends with a „צלם לאחר כך“ chip (`snap_later`, TalkBack `snap_later_cd` with the
+meal's name; `ADD_SNAP_LATER_TAG`) — the same D-71 capture as Food's now card (`rememberSnapNow(TodayViewModel::snapNow)`
+in `AddFoodDest`), only in today's flow (another day's Add has none). Regression test: T674AddSheetTest „A-37 BUG-089
+Add has the Snap for later chip …“ (red on the 1.9.3 code: no node; green) + „A-37 another day's flow has no Snap for
+later“. Status: verified.
 
 ### BUG-088 „טעות הקלדה“ in the weigh-in warning and its notification — S4 — status: verified
 Flow: F04 weigh-in (unusual value), Constitution IV copy (shapes: first-time)  ·  Build: 1.9.1 finish (Phase 5 review

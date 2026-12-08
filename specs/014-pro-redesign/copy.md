@@ -38,12 +38,18 @@
 | `hero_left` | קק״ל נשארו | kcal left |
 | `hero_over` | קק״ל מעבר ליעד | kcal over the target |
 | `hero_eaten` | אכלת %1$s מתוך %2$s | %1$s of %2$s eaten |
-| `hero_meals_left` *(plural)* | ארוחה אחת נשארה / %d ארוחות נשארו | 1 meal left / %d meals left |
-| `hero_add` | + הוסף | + Add |
-| `hero_reopen` | פתח מחדש | Reopen |
+| `hero_meals_left` *(plural; dropped at build — A-35, question #23)* | ארוחה אחת נשארה / %d ארוחות נשארו | 1 meal left / %d meals left |
+| `hero_add` *(as built: the existing `area_quick_add`, cd `area_quick_add_cd` „Add food“, SC-H3)* | + הוסף | + Add |
+| `hero_reopen` *(as built: the existing `day_locked_pill`, T612a F-D94)* | היום סגור ✓ · פתח מחדש | Day closed ✓ · Reopen |
 | `macro_amount` | %1$d/%2$d ג׳ | %1$d/%2$d g |
-| `hero_a11y` | נשארו %1$s קלוריות מתוך %2$s. חלבון %3$d מתוך %4$d גרם, פחמימות %5$d מתוך %6$d, שומן %7$d מתוך %8$d. | %1$s calories left of %2$s. Protein %3$d of %4$d grams, carbs %5$d of %6$d, fat %7$d of %8$d. |
-| `hero_over_a11y` | %1$s קלוריות מעבר ליעד של %2$s. | %1$s calories over the %2$s target. |
+| `hero_a11y` *(as built, T666, A-3)* | one TalkBack node reads two sentences in order: the calorie ring's existing `today_ring_cd` (and its `_past` / `_planned` forms, FT2-09) — „נשארו 820 קילוקלוריות מתוך 1,950“ — then `hero_protein_a11y` „חלבון %1$d מתוך %2$d גרם“. **Without a protein target** (the second form, A-3) the protein sentence is left out. No carbs or fat. | the same: `today_ring_cd` („820 kilocalories left of 1,950“), then `hero_protein_a11y` „Protein %1$d of %2$d grams“; without a protein target only the first |
+| `hero_over_a11y` *(as built)* | the existing `today_ring_cd_over` („%1$s קילוקלוריות מעל היעד של %2$s“) | the existing `today_ring_cd_over` („%1$s kilocalories over the target of %2$s“) |
+| `hero_eaten_only` (new, A-2: Sick / Break) | אכלת %s | %s eaten |
+| `hero_rings_explain` (new, A-4: the hero's 48 dp control; click label stays `rings_legend_open`) | מה הטבעות אומרות | What the rings say |
+| `rings_legend_title` (reworded, A-4) | הטבעות של היום | Today’s rings |
+| `rings_legend_calories` (new; replaces `rings_legend_log`) | הטבעת הגדולה: מה שאכלת מתוך היעד של היום, %d%% | The big ring: food eaten of today’s target, %d%% |
+| `rings_legend_over` (new) | אחרי היעד היא ממשיכה בסיבוב שני, בהיר יותר, באותו צבע. | Past the target it goes on in a second, lighter lap of the same colour. |
+| `rings_legend_protein` (new; replaces `rings_legend_water` / `_move`) | הטבעת הקטנה: חלבון מתוך היעד שלך, %d%% | The small ring: protein of your target, %d%% |
 | `usual_button` | כרגיל · %s | Usual · %s |
 | `tile_water_again` | +%s | +%s |
 | `tile_water_again_a11y` | שוב %1$s, %2$s מ״ל | %1$s again, %2$s ml |
@@ -63,7 +69,7 @@
 | `food_day_of` | מתוך %s קק״ל | of %s kcal |
 | `meal_now` | עכשיו | Now |
 | `meal_later` | בהמשך | Later |
-| `meal_more_items` *(plural)* | עוד אחד / עוד %d | 1 more / %d more |
+| `meal_more_items` *(plural; dropped at build — no fold, question #23)* | עוד אחד / עוד %d | 1 more / %d more |
 | `day_closed_row` | היום סגור ✓ · פתח מחדש | Day closed ✓ · Reopen |
 
 ## Add
@@ -100,6 +106,7 @@
 | `readout_detail` | %1$s · יעד %2$s | %1$s · target %2$s |
 | `readout_trend` | מגמה היום | Trend today |
 | `readout_trend_change` | %1$s ק״ג %2$s | %1$s kg %2$s |
+| `readout_last_weighin` | שקילה אחרונה %s | Last weigh-in %s |
 | `in_week` / `in_month` / `in_quarter` / `in_year` | ב-7 ימים / ב-30 יום / ב-13 שבועות / ב-12 חודשים | in 7 days / in 30 days / in 13 weeks / in 12 months |
 | `readout_day` | יום %1$s · %2$s | %1$s · %2$s |
 | `readout_today_partial` | היום, עד עכשיו | Today, so far |
@@ -143,7 +150,7 @@
 | `weight_first` | השקילה הראשונה פותחת את הגרף | Your first weigh-in starts the chart |
 | `weight_button` | שקילה | Weigh in |
 | `move_left` | עוד %s ליעד | %s to the goal |
-| `move_suggest` *(plural)* | הליכה של דקה אחת / הליכה של שתי דקות / הליכה של %d דקות | A 1-minute walk / A %d-minute walk |
+| `move_suggest` *(plural)* | הליכה של דקה אחת / הליכה של שתי דקות / הליכה של %d דקות | Walk for 1 minute / Walk for %d minutes |
 | `move_from_watch` | מהשעון | From the watch |
 | `move_connect_watch` | חבר את השעון (דקה) | Connect the watch (1 minute) |
 | `fast_open` / `fast_in` | חלון האכילה פתוח / בצום | Eating window open / Fasting |
@@ -195,6 +202,35 @@
 | `walk_demo_bar` | לדוגמה: נוסף יוגורט · בטל | For example: Yogurt added · Undo |
 | `walk_next` / `walk_done` | הבא / סיום | Next / Done |
 | `walk_step_cd` (a11y) | שלב %1$d מתוך 3: %2$s | Step %1$d of 3: %2$s |
+
+## Reused or dropped at build (T688, drift D14-02)
+Keys above that are not in `res/values*/strings.xml`. **Reused** = the text shows under an existing key; **dropped** = the
+place was not built (an Amendment or a logged answer). Nothing here is shown with new text.
+
+| copy.md key | As built |
+|---|---|
+| `day_closed_row` | reused `day_locked_pill` |
+| `water_edit_cups` | reused `drinks_edit_cups` |
+| `past_fasts` | reused `progress_past_fasts` |
+| `to_workouts` | reused `progress_tab_workouts` |
+| `claude_filter_*` | reused `feed_filter_*` (`all`, `corrections` = „תיקונים“, `summaries`, `insights`) |
+| `tile_weight_action`, `weight_button` | reused `area_quick_weigh` |
+| `tile_move_action` | reused `area_quick_workout` |
+| `tile_water_again` | reused the 1.9.3 `waterPill` text (J16) |
+| `tray_count`, `tray_sum` | one line `tray_line` (with „שני פריטים“, question #31) |
+| `fast_start` | reused `fast_start_now` |
+| `fast_open`, `fast_in` | reused `fast_kitchen_open` and the 1.9.3 fasting keys |
+| `close_button` | reused `close_day_close` (008) |
+| `move_connect_watch` | the 1.9.3 watch link's words (question #43) |
+| `hero_meals_left`, `meal_more_items` | dropped (A-35, question #23) |
+| `add_usual_head`, `add_results`, `add_row_a11y` | not built — Add's list keeps its 1.9.3 words (T674 restyle, no logic change) |
+| `progress_title`, `progress_sub_range` | not built — Progress's header keeps its existing words |
+| `protein_avg` | dropped (question #34) |
+| `insight_title` | not built |
+| `weight_first` | not built |
+| `full_col_day`, `full_col_period`, `full_col_logged` | dropped (the table has no header row; each row reads its own date) |
+| `tile_weight_trend`, `tile_weight_action_a11y` | not built — the tile's own sentence speaks; the action is `area_quick_weigh` |
+| `walk_step_*`, `walk_next`, `walk_done`, `walk_step_cd` | dropped — A-11 binds `coach_1…3`, `coach_next_tip`, `coach_done`, `coach_step` |
 
 ## Dropped from v4
 - „בקצב בטוח“ (a pace claim without a check).

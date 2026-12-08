@@ -44,13 +44,13 @@ import app.kalil.med.enabledSites
 import app.kalil.notify.MedAlarmPlanner
 import app.kalil.ui.components.AreaCard
 import app.kalil.ui.components.AreaPill
+import app.kalil.ui.components.hhmm
 import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.med.MedCardUi
 import app.kalil.ui.med.uiDirection
 import app.kalil.ui.med.withScheme
 import app.kalil.ui.settings.TimeDialog
-import app.kalil.ui.settings.hhmm
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -220,7 +220,7 @@ private fun DoseSheet(
         onClose()
         actions.onAnswer(dose, status, at, siteOf(site).takeIf { status == DoseStatus.TAKEN })
     }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose) {
+    app.kalil.ui.components.KalilSheet(onDismissRequest = onClose) {
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).testTag("med_dose_sheet"),
             verticalArrangement = Arrangement.spacedBy(8.dp),

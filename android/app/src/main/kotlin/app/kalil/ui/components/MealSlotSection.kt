@@ -23,7 +23,8 @@ import androidx.compose.ui.unit.dp
 import app.kalil.R
 import app.kalil.ui.theme.KalilTheme
 
-enum class MealSlotState { LOGGED, MISSED, UPCOMING }
+/** 014 T673 (FR-V21): NOW = the open meal with nothing logged yet; its body is the `now` row. */
+enum class MealSlotState { LOGGED, MISSED, UPCOMING, NOW }
 
 /**
  * Meal-window header (name, time range, kcal) + entries, or a soft empty row (§8, ux-flows §2.5):
@@ -45,9 +46,16 @@ fun MealSlotSection(
     headerStart: (@Composable () -> Unit)? = null,
     /** T406: the "+" (add to this meal), after the kcal. */
     headerEnd: (@Composable () -> Unit)? = null,
+    /** 014 T673 (FR-V21): a chip after the name — the now meal's „עכשיו“. */
+    badge: (@Composable () -> Unit)? = null,
+    /** 014 T673 (FR-V21): the now meal's actions, its body in [MealSlotState.NOW]. */
+    now: (@Composable () -> Unit)? = null,
+    /** 014 T673 (FR-V21): a later meal on the timeline says „בהמשך“ on its heading's line (one compact row). */
+    laterInline: Boolean = false,
     entries: @Composable () -> Unit = {},
 ) {
     val dim = state == MealSlotState.UPCOMING
+    val inline = laterInline && dim
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(
@@ -64,10 +72,29 @@ fun MealSlotSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             headerStart?.invoke()
-            MealHeading(title, timeRange, kcal, dim, Modifier.weight(1f))
-            headerEnd?.invoke()
+            // O-1 (BUG-173): beside „העתק להיום“ and „+“ the meal's name broke mid-word („Breakfas/t“) — the actions go
+            // under the heading, at the end, when beside them it would get < 60 % of the row.
+            WordsAndAction(
+                {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MealHeading(title, timeRange, kcal, dim, Modifier.weight(1f))
+                        if (inline) LaterText(Modifier.padding(start = 8.dp))
+                    }
+                },
+                {
+                    if (badge != null || headerEnd != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            badge?.invoke()
+                            headerEnd?.invoke()
+                        }
+                    }
+                },
+                Modifier.weight(1f),
+                gap = 0.dp,
+                stackGap = 0.dp,
+            )
         }
-        MealBody(state, onSnap, snapLabel, entries)
+        if (!inline) MealBody(state, onSnap, snapLabel, now ?: {}, entries)
         footer?.invoke()
     }
 }
@@ -105,20 +132,32 @@ private fun MealHeading(title: String, timeRange: String, kcal: Int?, dim: Boole
 }
 
 @Composable
-private fun MealBody(state: MealSlotState, onSnap: () -> Unit, snapLabel: String?, entries: @Composable () -> Unit) {
+private fun MealBody(
+    state: MealSlotState,
+    onSnap: () -> Unit,
+    snapLabel: String?,
+    now: @Composable () -> Unit,
+    entries: @Composable () -> Unit,
+) {
     Column {
         when (state) {
             MealSlotState.LOGGED -> entries()
+            MealSlotState.NOW -> now()
             MealSlotState.MISSED -> MissedLine(onSnap, snapLabel)
-            MealSlotState.UPCOMING -> Text(
-                stringResource(R.string.meal_later),
-                style = MaterialTheme.typography.bodyMedium,
-                // 013 review DS-9 (BUG-129): full onSurfaceVariant — 4.5:1 on every surface (was 3.8:1 at 70 %).
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            MealSlotState.UPCOMING -> LaterText(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
     }
+}
+
+@Composable
+private fun LaterText(modifier: Modifier) {
+    Text(
+        stringResource(R.string.meal_later),
+        style = MaterialTheme.typography.bodyMedium,
+        // 013 review DS-9 (BUG-129): full onSurfaceVariant — 4.5:1 on every surface (was 3.8:1 at 70 %).
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -148,13 +187,13 @@ private fun MissedLine(onSnap: () -> Unit, snapLabel: String?) {
             button()
         }
     } else {
-        Row(
+        // O-1 (BUG-173): under the line when beside the button it would get < 60 % of the row.
+        WordsAndAction(
+            { line(Modifier) },
+            button,
             Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            line(Modifier.weight(1f))
-            button()
-        }
+            gap = 0.dp,
+        )
     }
 }
 

@@ -10,6 +10,7 @@ import app.kalil.data.TestDb
 import app.kalil.data.settings.SettingsStore
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,7 +35,21 @@ class ClaudeClipboardViewModelTest {
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    /**
+     * BUG-155: the view models this test makes and the DataStores it opens. A `check()` still reading Room when @After
+     * closed the database threw „connection pool has been closed“ on Room's thread; kotlinx-coroutines kept it and
+     * failed the next `runTest` test in the fork (UncaughtExceptionsBeforeTest — T608 J15 / F65_G4 in full runs).
+     * They end here, before Main is reset and the database is closed (the QA-23 shape).
+     */
+    private val made = mutableListOf<ClaudeClipboardViewModel>()
+    private val stores = mutableListOf<kotlinx.coroutines.CoroutineScope>()
+
+    private fun clipboardVm(settings: SettingsStore, inbox: ClaudeMealInbox) =
+        ClaudeClipboardViewModel(ctx, settings, inbox, t.dayClock, food).also { made += it }
+
     @After fun close() {
+        app.kalil.ui.today.stopViewModels(made)
+        stores.forEach { it.cancel() }
         Dispatchers.resetMain()
         t.close()
     }
@@ -42,11 +57,14 @@ class ClaudeClipboardViewModelTest {
     private val meal = "4 תפוחים — כ-380 קק״ל.\n```kalil\n{\"kalil\":\"meal\",\"v\":1,\"items\":[{\"name\":\"תפוח\"," +
         "\"kcal\":380,\"proteinG\":2,\"carbsG\":100,\"fatG\":1,\"confidence\":0.85}]}\n```"
 
-    private fun store() = SettingsStore(
-        PreferenceDataStoreFactory.create(scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO)) {
-            File(ctx.cacheDir, "clip-${System.nanoTime()}.preferences_pb")
-        },
-    )
+    private fun store(): SettingsStore {
+        val scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).also { stores += it }
+        return SettingsStore(
+            PreferenceDataStoreFactory.create(scope = scope) {
+                File(ctx.cacheDir, "clip-${System.nanoTime()}.preferences_pb")
+            },
+        )
+    }
 
     private fun copy(text: String) = clipboard.setPrimaryClip(ClipData.newPlainText("Claude", text))
 
@@ -62,7 +80,7 @@ class ClaudeClipboardViewModelTest {
     fun `F05_G4 copied instead of shared - offered once, Import hands it to the review, no auto-save`() {
         val settings = store()
         val inbox = ClaudeMealInbox()
-        val vm = ClaudeClipboardViewModel(ctx, settings, inbox, t.dayClock, food)
+        val vm = clipboardVm(settings, inbox)
         copy(meal)
         vm.check()
         vm.settle(expectOffer = true)
@@ -100,7 +118,7 @@ class ClaudeClipboardViewModelTest {
 
     @Test
     fun `SM-F-07 a meal imported by Share or Paste stops being offered on the next focus`() {
-        val vm = ClaudeClipboardViewModel(ctx, store(), ClaudeMealInbox(), t.dayClock, food)
+        val vm = clipboardVm(store(), ClaudeMealInbox())
         copy(meal)
         vm.check()
         vm.settle(expectOffer = true)
@@ -111,7 +129,7 @@ class ClaudeClipboardViewModelTest {
 
     @Test
     fun `SM-F-07 Import then Back without Confirm - the banner comes back on the next focus`() {
-        val vm = ClaudeClipboardViewModel(ctx, store(), ClaudeMealInbox(), t.dayClock, food)
+        val vm = clipboardVm(store(), ClaudeMealInbox())
         copy(meal)
         vm.check()
         vm.settle(expectOffer = true)
@@ -123,7 +141,7 @@ class ClaudeClipboardViewModelTest {
 
     @Test
     fun `SM-F-07 an imported meal that was undone is offered again`() {
-        val vm = ClaudeClipboardViewModel(ctx, store(), ClaudeMealInbox(), t.dayClock, food)
+        val vm = clipboardVm(store(), ClaudeMealInbox())
         copy(meal)
         val logged = confirmImport()
         vm.check()
@@ -136,7 +154,7 @@ class ClaudeClipboardViewModelTest {
     @Test
     fun `F05_B2 No - never offered again for that meal, even when copied again later`() {
         val settings = store()
-        val vm = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock, food)
+        val vm = clipboardVm(settings, ClaudeMealInbox())
         copy(meal)
         vm.check()
         vm.settle(expectOffer = true)
@@ -144,7 +162,7 @@ class ClaudeClipboardViewModelTest {
         // Root cause of a load-only flake: decline() stores the "no" asynchronously; wait until it is stored.
         real { while (settings.claudeDismissed().isEmpty()) kotlinx.coroutines.delay(10) }
         copy(meal) // a new clip with the same meal
-        val again = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock, food)
+        val again = clipboardVm(settings, ClaudeMealInbox())
         again.check()
         Thread.sleep(300)
         assertThat(again.offer.value).isNull()
@@ -155,7 +173,7 @@ class ClaudeClipboardViewModelTest {
         val settings = store()
         listOf("buy milk", "רואה חומוס. מה יש מעל?").forEach { text ->
             copy(text)
-            val vm = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock, food)
+            val vm = clipboardVm(settings, ClaudeMealInbox())
             vm.check()
             Thread.sleep(300)
             assertThat(vm.offer.value).isNull()
@@ -164,7 +182,7 @@ class ClaudeClipboardViewModelTest {
             .fingerprint
         real { settings.rememberLegacyClaudeImport(fp, t.clock.millis()) }
         copy(meal)
-        val vm = ClaudeClipboardViewModel(ctx, settings, ClaudeMealInbox(), t.dayClock, food)
+        val vm = clipboardVm(settings, ClaudeMealInbox())
         vm.check()
         Thread.sleep(300)
         assertThat(vm.offer.value).isNull()

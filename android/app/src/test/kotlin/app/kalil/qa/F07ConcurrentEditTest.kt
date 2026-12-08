@@ -200,6 +200,23 @@ class F07ConcurrentEditTest : FlowTest() {
     }
 
     @Test
+    fun `F83_M1 014 T681 the stale line - the Accept rule, with the time Claude's data was from`() = runTest {
+        val id = lunch()
+        val seen = food.get(id)!!.entry.updatedAt
+        val change = """{"op":"ADD_ITEM","entryId":"$id","item":{"name":"Oil","grams":14,"kcal":120,"fatG":14}}"""
+        val fresh = claudeProposesBasedOn(change, id, seen)
+        assertThat(actions().staleSince(t.db.claudeMessageDao().byId(fresh)!!)).isNull()
+        hours(1)
+        val e = food.get(id)!!
+        food.save(e.entry, e.items.map { it.copy(grams = 150.0) })
+        val old = claudeProposesBasedOn(change, id, seen)
+        assertThat(actions().staleSince(t.db.claudeMessageDao().byId(old)!!)).isEqualTo(seen)
+        // a message with no proposal is never stale
+        assertThat(actions().staleSince(t.db.claudeMessageDao().byId(fresh)!!.copy(proposedChangeJson = null)))
+            .isNull()
+    }
+
+    @Test
     fun `F07_M5 meal deleted while editing - Keep mine brings it back with the draft (SM-F-11)`() = runTest {
         val id = lunch()
         val form = editor(id)

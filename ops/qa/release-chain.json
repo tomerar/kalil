@@ -178,5 +178,203 @@
   "task": "final question round + tell owner to press Run workflow",
   "status": "done",
   "evidence": "2026-12-07: one AskUserQuestion round with screenshots; all 1.9.2 and 1.9.3 assumptions confirmed (a); R-8 keep; D12-01 → 1.9.4; owner told to press Actions › release › Run workflow (D-92)."
+ },
+ {
+  "release": "1.9.4",
+  "task": "T660",
+  "status": "done",
+  "evidence": "Goldfish 79fd81e, A-1…A-37, screen map ea163f1, baseline in build log"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T661",
+  "status": "done",
+  "evidence": "KalilAreaColors + delegation + colors.xml; ThemeQualityTest SC-V2 30 schemes; 184 goldens re-recorded; 2529 app tests green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T662",
+  "status": "done",
+  "evidence": "shape 28/22/40, KalilTheme.type, labelSmall 12, MotionScheme.expressive, countUp, SpatialFrames helper; 370 goldens; 2542 app tests (F01 load flake, green alone)"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T663",
+  "status": "done",
+  "evidence": "close-day CONFIRM once; one CONFIRM per save (T663HapticsTest 4); scrub SEGMENT_FREQUENT_TICK kept"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T690",
+  "status": "done",
+  "evidence": "GoalProgress, WalkMinutes.forRemaining, FastWeek test-first (17 tests); core 1037, app verify 2546 green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T664",
+  "status": "done",
+  "evidence": "KalilScaffold frame: floating pill + 64dp FAB on all four tabs via FrameFab slots (D-109, A-18, A-22); F77FrameTest 10; BUG-133 fixed; 32 goldens; full verify 2556/0 failed/1 skipped"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T665",
+  "status": "done",
+  "evidence": "ScreenHeader on the four tabs + AreaScaffold, BubbleSize.HEADER 56, :core BubbleMood test-first (8), T665ScreenHeaderTest 30, T645 rows 10/14/16/19 amended (D-104) + A-1 row; 208 goldens; full suite 2592/0 failed/1 skipped"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T666",
+  "status": "done",
+  "evidence": "RingCluster + hero card (A-2/A-3/A-4); T666RingClusterTest 13; BUG-134..136; 116 goldens; verify 2605/0 failed/1 skipped, core 1045"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T667",
+  "status": "done",
+  "evidence": "T667AreaTileTest 13 + T667WaterWaveFramesTest 5; BUG-137 red->green; 76 goldens; ktlint+detekt+core 1045+lintDebug+verifyRoborazziDebug 2624 tests 0 failed 1 skipped"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T668",
+  "status": "done",
+  "evidence": "ChartSeriesTest 28 + ChartRangeTest 4 green; :core:test 1073; 16 goldens (range chips)"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T669",
+  "status": "done",
+  "evidence": "KalilChart on Vico 3.3.1; T669KalilChartTest 16 + ChartsScreenshotTest 10; full verify 2650/0 failed; spike: ScrubController drops vertical drags"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T670",
+  "status": "done",
+  "evidence": "ChartFullDest + ChartFullScreen; SC-G2 table = plot; MacroSplitTest 4, T670ChartFullTest 15, T670WeighInRowTest 1; full verify 2669/0 failed"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T671",
+  "status": "done",
+  "evidence": "SaveMomentTest 6, T671SaveMomentFlowTest 3, T671SaveMomentTest 9; verifyRoborazziDebug 2681/0 failed; no goldens"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T672",
+  "status": "done",
+  "evidence": "938600ac+final; T672TodayTest 5 + TodayStatesScreenshotTest 24 goldens; 136 goldens; verify 2689/0 failed; lint/detekt/ktlint/core green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T673",
+  "status": "done",
+  "evidence": "MealTimeline + now card (A-34) + day summary; T673FoodTimelineTest 7; 52 goldens; verify 2695/0 failed; tap tests green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T674",
+  "status": "done",
+  "evidence": "Add as a sheet, way tiles, snap-later chip (BUG-089 closed), floating tray; T674AddSheetTest 7; 40 goldens; 2703 tests green after StringParity fix"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T675",
+  "status": "done",
+  "evidence": "T675ProgressTest 13 green; ProgressTabsTest, T645, T648 on purpose (D-107/D-110); 20 progress goldens; BUG-143; gate 2716 (3 load flakes green alone)"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T676",
+  "status": "done",
+  "evidence": "T676AreasTest 14 new; 24 area goldens re-recorded; gate 2730 tests, 2 full-run flakes green alone; ktlint/detekt/lint green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T691",
+  "status": "done",
+  "evidence": "FastingDest + FastDial; T691 tests 23; 12 new goldens; 391115ae"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T677",
+  "status": "done",
+  "evidence": "Movement area; T677MovementAreaTest 9; 4 goldens re-recorded; full gate 2754/3 flaky"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T678",
+  "status": "done",
+  "evidence": "MoreScreen tiles/list/backup row (BackupAge.broken shared with Today), T678MoreTest 8 + BackupRowTest 4; verify 2770 green after goldens; lint green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T679",
+  "status": "done",
+  "evidence": "KalilSheet on all 22 sheets, close-day ticks/All logged/Day closed hold, T679SheetsTest 7; verify 2770 green after goldens; lint green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T680",
+  "status": "done",
+  "evidence": "EmptyDayTest 9, ChartSeriesTest +2, T680EmptyStatesTest 12; verify 2782 (3 expected, fixed); goldens food_empty_day x4"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T681",
+  "status": "done",
+  "evidence": "ClaudeChipsTest 5 red->green, T681ClaudeScreenTest 9, F07 +1; 30 goldens; verify 2792 (6 expected goldens re-recorded); lint green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T682",
+  "status": "done",
+  "evidence": "CardShape on safety/backup/movement cards, P-45 spelling; 36 goldens; verify 2792 (6 expected goldens + known flake T629 FR-W52 green alone); lint green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T683",
+  "status": "done",
+  "evidence": "T683TransitionsTest 15 green; BUG-144 red→green; gate 2811 tests, 2 failed = BUG-145 (pre-existing) + T608 J15 flake; lint/detekt/ktlint green; no goldens"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T684",
+  "status": "done",
+  "evidence": "a11y review docs/reviews/2026-12-08_194-design-a11y-review.md; BUG-146..152 fixed; A11ySweepTest 16 screens x LTR/RTL x 100/200% + T684AccessibilityTest 5; 110 goldens; verify 2855 (BUG-145 + A-32 flake)"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T685",
+  "status": "done",
+  "evidence": "T685PerformanceTest 4 green; FoodBenchmark added (device); lazy keys; compose report 0 non-skippable; APK +305,440 B (+1.4 %); device steps in ops/manual-tests.md Performance 1.9.4"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T686",
+  "status": "done",
+  "evidence": "whats_new 1.9.4 three lines + walk offer (whats_new_seen, no new key); T692WalkTest T686 x3, FT2-07/F46_U1 updated on purpose"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T692",
+  "status": "done",
+  "evidence": "WalkOverlay 3 steps coach_1..3; T692WalkTest 6 + T692WalkWritesNothingAppTest SC-V9 (all tables, journal, settings DataStore unchanged); 12 new goldens; T613 unchanged green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T687",
+  "status": "done",
+  "evidence": "QA F77-F84 113 cases (106 A, 7 D), coverage 1077/1077; BUG-145, BUG-153..160 fixed; full runs 4+5 back to back green 2895/0 failed; core 1119; lint/detekt green"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T688",
+  "status": "done",
+  "evidence": "fresh 11/11 fixed (BUG-161..171), drift 9/11 fixed (D14-03/11 to T689), ponytail 7/11 applied (4 -> q#61); gate green: core 1121, app 2910/0 failed, 16 goldens"
+ },
+ {
+  "release": "1.9.4",
+  "task": "T689",
+  "status": "done",
+  "evidence": "O-1 23ca2cd0 + O-2 8b1f633d; gate green (:core 1124, :app 2922/0 failed); beta 118 rebuilt sha256 210180a7…b9cb52c5, cert 3f247ba3…, smoke OK"
  }
 ]
