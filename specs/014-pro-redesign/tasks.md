@@ -277,6 +277,6 @@ Bug fixes only, no new feature (owner 2026-12-08: fix every acceptance finding, 
 the public release). Plan and order: `ops/qa/fix-1.9.5-plan.md`; each fix has its bug entry and regression test in
 `ops/qa/bugs.md` (BUG-175…BUG-203).
 
-- [ ] **T693** v1.9.5 fixes: acceptance findings #1–#28 (`docs/reviews/2026-12-08_194-acceptance.md`) and question #66.
+- [x] **T693** v1.9.5 fixes: acceptance findings #1–#28 (`docs/reviews/2026-12-08_194-acceptance.md`) and question #66.
   S2 first (#1 BUG-175, #2 BUG-176), then S3 #3–#13, then S4 #14–#28 and #66. Gate: two full green runs on the Windows
   PC (incl. #27), the emulator checks (#1, #2, #8, #11, #12 in he/en, light/dark, 200 %), a fresh review of the diff.

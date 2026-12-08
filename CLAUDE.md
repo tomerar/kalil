@@ -262,6 +262,14 @@ Android project lives in `android/`.
   173/174 = the owner's acceptance O-1 words beside a long button, O-2 weight chart readability);
   QA 1077/1077 incl. F77–F84, :core 1124, :app 2922. No schema/backup change (schema 6, `FROZEN_V6_SHA256` unchanged,
   backup format 4, goldens byte-identical). Local beta 1.9.4-beta.118 as a chat file; next run number 119.
+- 2026-12-08: 1.9.5 fix pass (T693, fixes only): all 1.9.4 acceptance findings #1–#28 + question #66 as BUG-175…203,
+  each with a regression test (`ops/qa/fix-1.9.5-plan.md`): the frame „+“ always uses today (BUG-175), `ChartSeries.firstWeek`
+  from the first stored day with data (BUG-176), start over unadopts the data repo (177), recovery preselects this app's own
+  regular backup (178), tray undo, Claude twin, CLOSE_DAY `day=x`, reminder day, day start, HC zone, readouts, „ימים עם
+  רישום“ today-on-the-right, the walk (anchor, insets, rotation), Windows test portability (201), "on purpose" lines (202).
+  BUG-199 (hero 244 dp) kept as built, to confirm; BUG-204 test race fixed; BUG-205 Windows DataStore rename flake (host,
+  1 of 2974 per full run, passes on re-run). No schema/backup change (schema 6, backup format 4). Fresh review R1–R4 fixed;
+  QA 1077/1077, :core 1130, :app 2974. Local beta 1.9.5-beta.119 as a chat file; next run number 120.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.
