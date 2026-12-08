@@ -88,11 +88,13 @@ class O1WordsBesideButtonTest {
                 spoken = stringResource(R.string.a11y_area_card, stringResource(R.string.area_food), summary)
                 past = stringResource(R.string.past_day_text)
                 val e = state.energy
+                val eaten = stringResource(
+                    R.string.hero_eaten,
+                    ltr(formatNumber(e.eatenKcal)),
+                    ltr(formatNumber(e.targetKcal)),
+                )
                 hero = listOf(
-                    Probe(
-                        stringResource(R.string.hero_eaten, ltr(formatNumber(e.eatenKcal)), ltr(formatNumber(e.targetKcal))),
-                        MaterialTheme.typography.titleMedium,
-                    ),
+                    Probe(eaten, MaterialTheme.typography.titleMedium),
                     Probe(summary, MaterialTheme.typography.bodyMedium),
                 )
                 density = LocalDensity.current
@@ -125,9 +127,12 @@ class O1WordsBesideButtonTest {
         }
 
         // The past-day card: its words are real text nodes.
-        val pastWords = compose.onNode(hasTestTag(WORDS_TAG) and hasAnyDescendant(hasText(past)), useUnmergedTree = true)
-            .fetchSemanticsNode()
-        assertThat(pastWords.boundsInRoot.width).isAtLeast(pastWords.parent!!.boundsInRoot.width * MIN_WORDS_SHARE - 1f)
+        val pastWords = compose.onNode(
+            hasTestTag(WORDS_TAG) and hasAnyDescendant(hasText(past)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNode()
+        val pastRow = pastWords.parent!!.boundsInRoot
+        assertThat(pastWords.boundsInRoot.width).isAtLeast(pastRow.width * MIN_WORDS_SHARE - 1f)
         val out = mutableListOf<TextLayoutResult>()
         compose.onNode(hasText(past), useUnmergedTree = true).fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult].action?.invoke(out)

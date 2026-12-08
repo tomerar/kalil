@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 
 /** The words' share of the width below which the button goes under them (acceptance O-1). */
 const val MIN_WORDS_SHARE = 0.6f
@@ -48,7 +47,7 @@ fun WordsAndAction(
         }
         val gapPx = gap.roundToPx()
         val actionWidth = actionM.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
-        val beside = actionM.isEmpty() || width - actionWidth - gapPx >= (width * MIN_WORDS_SHARE).roundToInt()
+        val beside = actionM.isEmpty() || width - actionWidth - gapPx >= (width * MIN_WORDS_SHARE).toInt()
         val wordsWidth = if (beside && actionM.isNotEmpty()) width - actionWidth - gapPx else width
         val loose = Constraints(maxWidth = width, maxHeight = constraints.maxHeight)
         val actions = actionM.map { it.measure(loose) }

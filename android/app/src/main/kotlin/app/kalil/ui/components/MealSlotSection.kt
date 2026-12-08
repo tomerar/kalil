@@ -72,10 +72,27 @@ fun MealSlotSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             headerStart?.invoke()
-            MealHeading(title, timeRange, kcal, dim, Modifier.weight(1f))
-            if (inline) LaterText(Modifier.padding(start = 8.dp))
-            badge?.invoke()
-            headerEnd?.invoke()
+            // O-1 (BUG-173): beside „העתק להיום“ and „+“ the meal's name broke mid-word („Breakfas/t“) — the actions go
+            // under the heading, at the end, when beside them it would get < 60 % of the row.
+            WordsAndAction(
+                {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MealHeading(title, timeRange, kcal, dim, Modifier.weight(1f))
+                        if (inline) LaterText(Modifier.padding(start = 8.dp))
+                    }
+                },
+                {
+                    if (badge != null || headerEnd != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            badge?.invoke()
+                            headerEnd?.invoke()
+                        }
+                    }
+                },
+                Modifier.weight(1f),
+                gap = 0.dp,
+                stackGap = 0.dp,
+            )
         }
         if (!inline) MealBody(state, onSnap, snapLabel, now ?: {}, entries)
         footer?.invoke()
