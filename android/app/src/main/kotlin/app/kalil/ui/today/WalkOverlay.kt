@@ -70,7 +70,6 @@ import app.kalil.ui.components.nextStepButtonColors
 import app.kalil.ui.components.nextStepTextColors
 import app.kalil.ui.theme.KalilMotion
 import app.kalil.ui.theme.rememberReduceMotion
-import kotlin.math.roundToInt
 
 /** The places the walk points at: published by Today's Food part and the frame's pill (plan §5.1). */
 enum class WalkAnchor { FOOD_PART, FOOD_NAV, NAV_PILL, DEMO_BAR }
@@ -184,10 +183,10 @@ private fun AnchorNode(hole: Rect, label: String) {
     Box(
         Modifier
             .layout { m, c ->
-                val w = hole.width.roundToInt().coerceAtLeast(0)
-                val h = hole.height.roundToInt().coerceAtLeast(0)
+                val w = hole.width.toInt().coerceAtLeast(0)
+                val h = hole.height.toInt().coerceAtLeast(0)
                 val p = m.measure(Constraints.fixed(w, h))
-                layout(c.maxWidth, c.maxHeight) { p.place(hole.left.roundToInt(), hole.top.roundToInt()) }
+                layout(c.maxWidth, c.maxHeight) { p.place(hole.left.toInt(), hole.top.toInt()) }
             }
             .semantics {
                 contentDescription = label
@@ -211,7 +210,7 @@ private fun DemoBar(walk: WalkState, origin: Offset, shown: Boolean) {
             .layout { m, c ->
                 val gutter = with(density) { GUTTER.roundToPx() }
                 val p = m.measure(c.copy(minWidth = 0, minHeight = 0, maxWidth = c.maxWidth - 2 * gutter))
-                val bottom = pill?.top?.roundToInt() ?: (c.maxHeight - with(density) { NO_PILL.roundToPx() })
+                val bottom = pill?.top?.toInt() ?: (c.maxHeight - with(density) { NO_PILL.roundToPx() })
                 layout(c.maxWidth, c.maxHeight) {
                     p.place(gutter, bottom - with(density) { BAR_GAP.roundToPx() } - p.height)
                 }
@@ -254,8 +253,8 @@ private fun WalkCard(walk: WalkState, step: Int, hole: Rect?) {
                 val p = m.measure(c.copy(minWidth = 0, minHeight = 0, maxWidth = c.maxWidth - 2 * gutter))
                 val y = when {
                     hole == null -> (c.maxHeight - p.height) / 2
-                    hole.center.y > c.maxHeight / 2f -> hole.top.roundToInt() - gap - p.height
-                    else -> hole.bottom.roundToInt() + gap
+                    hole.center.y > c.maxHeight / 2f -> hole.top.toInt() - gap - p.height
+                    else -> hole.bottom.toInt() + gap
                 }.coerceIn(gutter, (c.maxHeight - p.height - gutter).coerceAtLeast(gutter))
                 layout(c.maxWidth, c.maxHeight) { p.place(IntOffset(gutter, y)) }
             }

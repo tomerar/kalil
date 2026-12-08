@@ -208,7 +208,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The APK delta is noted.
 - [x] **T686 What's new:** `whats_new_version` → 1.9.4 and three `whats_new_items` lines (copy.md §What's new: the new look, charts you can open, the save moment), shown by the existing `ui/settings/WhatsNew.kt` with the `:core` `WhatsNew.shouldShow` rule unchanged. Plus the walk offer („להראות לך איפה הכל?“) as its action (T692).
 
-- [ ] **T692 „הראה לי“ walk** (Amendments A-2, A-11) (FR-V51, D12-01; plan §5.1; after T686).
+- [x] **T692 „הראה לי“ walk** (Amendments A-2, A-11) (FR-V51, D12-01; plan §5.1; after T686).
   - `WhatMovedCard`'s „הראה לי“ starts a three-step `WalkOverlay` on Today: the hero's „+ הוסף“, the „אוכל“ nav item, a demo change bar.
   - **It writes nothing** (SC-V9): a test counts rows in every table and journal entries before and after.
   - Offered once from What's new 1.9.4 (owner #8). TalkBack moves focus to each anchor; reduce motion → no movement; back or „סיום“ ends it.

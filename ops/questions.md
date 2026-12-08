@@ -2114,3 +2114,18 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     on screen in the first frame enters. A Food day change slides the day's content 24 dp in from the swipe's side and
     fades it in (300 ms). Reduce motion: none of it. (a) As built. (b) Every open of the tab. — status: assumed (a),
     to confirm.
+53. **The walk's "seen" (T692, FR-V51 "offered once").** The walk stores nothing of its own. From „מה זז“ its end
+    (any step's „הבנתי“, or back) is the card's 1.9.0 „הבנתי“ (`WhatMovedSource.done`, DeviceLocalStore). From What's
+    new 1.9.4 „להראות לך איפה הכל?“ ends the notes exactly as „הבנתי“ does (the existing `whats_new_seen`), so it is
+    offered once with no new key; Settings › About's What's new has no offer. (a) As built. (b) A separate "walk seen"
+    flag (a new stored key). — status: assumed (a), to confirm.
+54. **The walk's buttons and words (T692, A-11 vs ux §15).** A-11 binds the 1.9.0 words: each card shows
+    „טיפ N מתוך 3“ + `coach_1…3`, „הבא“ (`coach_next_tip`) and „הבנתי“ (`coach_done`) as the end button on every step
+    (ux's „סיום“); step 1's words („הקש על כרטיס…“) sit at the Food part, as A-11 places them. Only `whats_new_walk`
+    and `walk_demo_bar` are new strings; `walk_step_*`, `walk_next/done`, `walk_step_cd` are not added. (a) As built.
+    (b) The ux §15 step words (`walk_step_*`) — needs A-11 lifted. — status: assumed (a), to confirm.
+55. **The walk and TalkBack (T692, FR-V51 "focus moves to its anchor").** While the walk shows it is modal: the frame
+    under it leaves the accessibility tree; the card is a polite live region read as one line („טיפ 1 מתוך 3: …“),
+    and the next node is the anchor itself (a node over the Food part / the „אוכל“ item with its own name); input focus
+    goes to „הבא“. Compose cannot move TalkBack's focus by code, so this is the nearest form. (a) As built. (b) Leave
+    the frame readable under the walk. — status: assumed (a), to confirm.

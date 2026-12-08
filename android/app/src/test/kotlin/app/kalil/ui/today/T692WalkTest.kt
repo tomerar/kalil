@@ -35,8 +35,9 @@ import org.robolectric.annotation.Config
 /**
  * 014 T692 (FR-V51, D12-01, A-11; qa-flows F78 U1/U2; ux §15): the „הראה לי“ walk in the frame — three steps with the
  * 1.9.0 tips' words at their anchors (Today's Food part, the „אוכל“ nav item, a demo change bar above the pill),
- * „הבא“ and „הבנתי“ on each step, back ends it at any step, TalkBack reads only the walk while it shows and reaches each
- * anchor after its card, and under reduce motion nothing moves. T686 (owner #8): What's new offers it; About does not.
+ * „הבא“ and „הבנתי“ on each step, back ends it at any step, TalkBack reads only the walk while it shows and reaches
+ * each anchor after its card, and under reduce motion nothing moves. T686 (owner #8): What's new offers it; About
+ * does not.
  * SC-V9 (writes nothing) is proved in the real app by [T692WalkWritesNothingAppTest].
  */
 @RunWith(AndroidJUnit4::class)

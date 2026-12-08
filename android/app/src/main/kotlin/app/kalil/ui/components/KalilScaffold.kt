@@ -220,8 +220,8 @@ private fun Frame(
             snackbarHost = snackbarHost,
             bottomBar = {
                 Column {
-                    // A-22: an area's pill sits right under the change bar, which floats above it (no tab is selected on
-                    // an area screen).
+                    // A-22: an area's pill sits right under the change bar, which floats above it (no tab is
+                    // selected on an area screen).
                     val area = areaSlot.action.takeIf { selected == null }
                     val floats = selected != null || area != null
                     if (changeBar != null) {

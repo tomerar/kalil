@@ -355,7 +355,8 @@
  {
   "release": "1.9.4",
   "task": "T692",
-  "status": "todo"
+  "status": "done",
+  "evidence": "WalkOverlay 3 steps coach_1..3; T692WalkTest 6 + T692WalkWritesNothingAppTest SC-V9 (all tables, journal, settings DataStore unchanged); 12 new goldens; T613 unchanged green"
  },
  {
   "release": "1.9.4",
