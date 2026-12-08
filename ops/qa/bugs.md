@@ -37,11 +37,11 @@ Flow: F01 / F78 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Restore a backup → Today.
 Expected: One first-run card at a time.        Actual: Two stacked (acceptance #23).
 Fix: a finished restore starts the first-Today tips (`RestoreViewModel` → `setCoachMark(0)`) and, for data from before 1.9, „מה זז“; Today now shows one: „מה זז“ waits while the tips run (`coachMark != null`), and the safety card waits for both (it already waited for „מה זז“) — the order of the list (tips first; questions 1.9.5 #5). Evidence: BUG197OneFirstRunCardTest › BUG-197 after a restore the first-Today tip shows alone, then What moved red → green; goldens none.
-### BUG-196 The change bar's label became „בוצע שינוי“ after a configuration change — S4 — status: open
+### BUG-196 The change bar's label became „בוצע שינוי“ after a configuration change — S4 — status: not reproduced
 Flow: F64 (shape: interruption — dark mode / font change)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: A change → switch dark mode.
 Expected: The same specific label.        Actual: The generic „בוצע שינוי“ (acceptance #22).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: none — not reproduced. The bar holds no UI state of its own: `ChangeBarViewModel` (activity-retained) rebuilds `BarUi` from the journal on every emission, and each journal row of a group carries the same `summaryJson`, so a recreation re-reads the same sentence; the generic words come only from a null summary or an empty sentence (`ChangeSentence`). Regression guard added. Evidence: BUG196BarAfterRecreateTest › the bar keeps its sentence after the activity is recreated / after a switch to dark mode („+night“) / after a font scale change (2.0) / an undone change / a two-item add — green before and after (never red); goldens none. Questions 1.9.5 #6: the exact device steps are needed.
 ### BUG-195 The change bar said „1500 מ״ל“ while the pill said „+1,500“ — S4 — status: verified
 Flow: F82 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Water pill „+1,500“.

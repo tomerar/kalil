@@ -2210,3 +2210,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
 5. **BUG-197: which first-run card first after a restore.** A finished restore of data from before 1.9 starts the
    first-Today tips and „מה זז“ together. Now one at a time: (a) as built — the tips first (they lead Today's list),
    then „מה זז“, then the safety card. (b) „מה זז“ first, then the tips. — status: assumed (a), to confirm.
+6. **BUG-196: „בוצע שינוי“ after a dark-mode / font change — not reproduced.** A recreation (plain, „+night“, font 2.0)
+   after a water add, its undo, or a two-item add keeps the bar's own sentence in the Robolectric app test; the bar
+   reads everything from the journal. (a) Keep the regression test and close it; reopen with the exact steps if it is
+   seen again on the phone (what the bar said before, which change, how the mode was switched). (b) Hold 1.9.5 until
+   it is found on the emulator. — status: assumed (a), to confirm.
