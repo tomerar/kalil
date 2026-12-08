@@ -905,7 +905,7 @@ private fun Header(
 
 /**
  * 014 T665 (FR-V12, A-4): Today's `ScreenHeader` — the greeting (or the date on another day) with the HEADER bubble
- * and ⋮ (`cd_avatar_menu`: the avatar menu, each item at its 1.9.3 tap count); beside the bubble, under the title,
+ * and ⋮ (`cd_avatar_menu`: the avatar menu, each item at its 1.9.3 tap count); under that row, full width (BUG-198),
  * ‹ date › 📅, the visible ⚙ (1 tap, R-17 / A-09), the planned-day words and the life-mode chip. The week chip and the
  * rings' legend live in the hero's top row (T666, A-4).
  * No taller than the 1.9.3 header, so home's cards stay where the tap budgets found them (SC-H3/SC-H4).
@@ -928,8 +928,10 @@ private fun HeaderRow(
     app.kalil.ui.components.ScreenHeader(
         title = greeting ?: date,
         bubble = bubble,
-        subtitle = {
-            // One FlowRow beside the bubble (P5-01: at 200 % or on a narrow phone the parts wrap, never squeezed).
+        // BUG-198 (mockup: two rows): the date row is full width under the greeting row, so ‹ date › 📅 ⚙ fit on one
+        // row at 100 % (beside the bubble the ⚙ wrapped to a third row).
+        below = {
+            // One FlowRow (P5-01: at 200 % or on a narrow phone the parts wrap, never squeezed).
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.fillMaxWidth(),
                 itemVerticalAlignment = Alignment.CenterVertically,
@@ -941,7 +943,14 @@ private fun HeaderRow(
                         contentDescription = stringResource(R.string.cd_previous_day),
                     )
                 }
-                if (greeting != null) Text(date, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (greeting != null) {
+                    Text(
+                        date,
+                        style = MaterialTheme.typography.bodyMedium
+                            .copy(fontSize = app.kalil.ui.components.SUBTITLE_SP),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (state.dayOffset > -app.kalil.core.food.CopyPlan.MAX_DAYS_AHEAD) { // CR-07: up to a week ahead
                     IconButton(onClick = onNextDay) {
                         Icon(

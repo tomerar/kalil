@@ -27,11 +27,11 @@ Flow: F77 (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Today with two meals.
 Expected: The hero fits its content.        Actual: Empty space under the content (acceptance #25).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-198 The Today header used three rows — S4 — status: open
+### BUG-198 The Today header used three rows — S4 — status: verified
 Flow: F77 / ux (shape: good)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Today, 100 % font.
 Expected: Two rows as in the mockup.        Actual: The gear alone on a third row (acceptance #24).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: Today's ‹ date › 📅 ⚙ row moved from `ScreenHeader`'s `subtitle` (beside the bubble, too narrow) to its full-width `below` slot, so at 100 % the header is two rows: bubble · greeting · ⋮, then ‹ date › 📅 ⚙ (the date keeps the subtitle's 13 sp, `SUBTITLE_SP` now internal). Same controls, same one tap each, 48 dp touch targets; at ≥ 150 % the FlowRow still wraps. Evidence: BUG198TodayHeaderTest › BUG-198 en / he 100 percent - the gear sits on the date row red (gear 144 px lower) → green, › BUG-198 200 percent - every header control stays 48 dp green; goldens home_*, today_* 100 % variants (90 PNGs).
 ### BUG-197 Two first-run cards stacked after a restore — S4 — status: verified
 Flow: F01 / F78 (shape: first-time)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Restore a backup → Today.
