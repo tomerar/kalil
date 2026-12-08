@@ -28,6 +28,7 @@ Read `.specify/memory/constitution.md` before any change — it overrides everyt
 - `specs/012-watch-and-finish/` — **P15 the watch fills in, never decides** (1.9.2, D-95…D-98): spec FR-W01…W73 (watch workouts, sleep line, Food item rows D11-06, add-flow D11-10, corrupt-DB A-25), plan (no schema change), tasks T620–T635 (Amendments A-1…A-34 bind), qa-flows F66–F70, copy, mockups
 - `specs/013-bubble-brand/` — **P16 calm brand, colourful data** (1.9.3, D-99…D-102): the Kalil bubble (ChatGPT art in `docs/brand/bubble/chatgpt/`), „על קליל“ + `docs/nutrition-method.md`, safer calculations (early weeks, sedentary default, safety check with nothing stored); spec FR-B/I/C, plan, placement-map, tasks T640–T652 (Amendments A-1…A-36 bind), qa-flows F71–F76, copy
 - `specs/014-pro-redesign/` — **P17 one colour per area, data you can read** (1.9.4, D-103…D-110): spec FR-V01…V51 + FR-G01…G08 (KalilChart), plan (area colour roles, ChartSeries in `:core`, Vico mapping; no schema change), ux-flows (screen by screen, with pictures in `screens/`), copy, screen-map.md (SC-V1/SC-V8: every 1.9.3 item keeps its place and tap count), tasks T660–T692 (Amendments A-1…A-37 bind), qa-flows F77–F84, mockups.html (approved v4; spec §E wins where they differ), architect review `docs/reviews/2026-12-06_014-architect-review.md`, pre-build check against the 1.9.3 code `docs/reviews/2026-12-07_014-pre-build-check.md`, Goldfish review `docs/reviews/2026-12-07_014-goldfish-review.md`
+- `specs/015-data-charts/` — **P18 every number shows how it was made** (1.9.6, D-111…D-118): research, gaps (before/after pictures), spec FR-D01…D43, plan (Vico 3.4.0, `WeightPace`/`GoalDate` in `:core`; no schema change), ux-flows, copy, mockups.html, tasks T700–T716, qa-flows F85–F90
 - `specs/005-polish-flow/` — polish + shorter Claude loop (1.4.2): research, gaps (with evidence), spec, tasks T470–T482, qa-flows F30–F33
 
 ## Skills & plugins (mandatory)
@@ -262,6 +263,8 @@ Android project lives in `android/`.
   173/174 = the owner's acceptance O-1 words beside a long button, O-2 weight chart readability);
   QA 1077/1077 incl. F77–F84, :core 1124, :app 2922. No schema/backup change (schema 6, `FROZEN_V6_SHA256` unchanged,
   backup format 4, goldens byte-identical). Local beta 1.9.4-beta.118 as a chat file; next run number 119.
+
+- 2026-12-08: 015 specced (1.9.6, after 1.9.5 and the public release): charts you can read and analysis you can trust — P18, D-111…D-118. Owner answers: projected goal date always, as a date (D-112, amends FR-V23); calories + weight stacked with one crosshair (D-114); energy balance in the Calories full view, learned weeks only, never watch calories (D-113); full view zoom/pan + landscape (D-115); comparison = a tile (D-116); no insight sentence (D-117); every chart (D-118). No schema/backup change. Next: STEP 0 Goldfish (T700), then T701…T716.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.

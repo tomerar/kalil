@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalil 015 — גרפים וניתוח (מוקאפים)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Kalil light tokens (Color.kt, KalilAreaColors.kt on main e0cbbddb) */
+:root{--bg:#F4EFE3;--card:#F9F3E5;--tile:#F1EADB;--ink:#1B1A17;--mute:#5F5A50;--rule:#D8D0BE;--brand:#0F3B30;
+--food:#B5631C;--foodC:#FBE7D3;--foodT:#9A5214;--weight:#1E7A5A;--weightT:#1A6E51;--weightC:#D3EEE2;
+--move:#D9475A;--moveC:#FBDDE1;--water:#1D6FC2;--waterC:#D9EAFB}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E3D5;font:15px/1.45 Rubik,Arial,sans-serif;color:var(--ink)}
+.page{max-width:1200px;margin:0 auto;padding:24px 16px}
+.page>h1{font-size:28px;margin:0 0 4px}.page>p{color:var(--mute);margin:0 0 20px;max-width:75ch}
+.shot{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-bottom:40px}
+.note{flex:1 1 300px;max-width:460px;background:#fff8;border-radius:16px;padding:16px;font-size:14px}
+.note h2{font-size:18px;margin:0 0 8px}.note li{margin-bottom:4px}
+.phone{width:392px;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 2px 14px #0002;padding:16px 16px 20px;flex:none}
+.phone.land{width:820px;padding:10px 16px 14px}
+body.solo{background:var(--bg)}body.solo .page{padding:0;max-width:none}body.solo .page>h1,body.solo .page>p,body.solo .note{display:none}
+body.solo .shot{display:none;margin:0}body.solo .shot.on{display:block;position:absolute;left:0;top:0}body.solo .phone{box-shadow:none;border-radius:0}
+.bar{display:flex;align-items:center;gap:12px;height:48px;font-size:22px;font-weight:700;margin-bottom:6px}
+.bar .back{font-size:22px}
+.topics{display:grid;grid-template-columns:repeat(4,1fr);background:var(--tile);border-radius:99px;padding:4px;margin:4px 0 12px;font-size:14px;text-align:center}
+.topics span{padding:10px 0;border-radius:99px}.topics .on{background:var(--brand);color:#fff;font-weight:700}
+.card{background:var(--card);border-radius:28px;padding:14px 14px 8px;margin-bottom:12px}
+.ro{min-height:72px}.ro .l{font-size:13px;color:var(--mute)}.ro .v{font-size:30px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.ro .v small{font-size:13px;font-weight:500;color:var(--mute);margin-inline-start:4px}.ro .d{font-size:13px;color:var(--mute)}
+.rorow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.full{width:44px;height:44px;border-radius:14px;background:var(--tile);display:grid;place-items:center;font-size:18px;flex:none}
+.ranges{display:flex;border:1px solid #7a7466;border-radius:99px;overflow:hidden;margin:8px 0 6px;font-size:14px}
+.ranges span{flex:1;text-align:center;padding:12px 0;border-inline-start:1px solid #7a7466}.ranges span:first-child{border:0}
+.ranges .on{background:var(--brand);color:#fff;font-weight:700}.ranges .all{flex:.7;background:var(--weightC);font-weight:700}
+svg.plot{display:block;width:100%;direction:ltr;touch-action:none;cursor:crosshair}
+svg text{font:12px Rubik,Arial,sans-serif;fill:var(--mute);font-variant-numeric:tabular-nums}
+svg text.b{font-weight:700;fill:var(--ink)}
+.line{font-size:14px;color:var(--weightT);margin:6px 2px 4px}.line a{color:var(--weightT);font-weight:700;text-decoration:underline}
+.line.n{color:var(--mute)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.t{background:var(--tile);border-radius:20px;padding:12px 14px}.t .l{font-size:13px;color:var(--mute)}
+.t .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.t .d{font-size:12.5px;color:var(--mute)}
+.t.new{box-shadow:inset 0 0 0 2px var(--weight)}.t .tag{font-size:11px;font-weight:700;color:var(--weightT)}
+h3{font-size:17px;margin:14px 2px 8px}
+.sheet{background:var(--card);border-radius:32px 32px 0 0;padding:10px 18px 20px;margin:0 -16px -20px;box-shadow:0 -4px 18px #0002}
+.grab{width:36px;height:4px;border-radius:2px;background:#bbb;margin:0 auto 14px}
+.sheet p{margin:0 0 10px;font-size:15px}.sheet .num{font-weight:700}
+.dim{opacity:.45;filter:grayscale(.3);pointer-events:none}
+.stack{display:flex;flex-direction:column;gap:8px}
+.state{background:var(--card);border-radius:20px;padding:12px 14px}.state b{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-bottom:2px}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--mute);margin:2px 2px 6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px dashed var(--foodT);vertical-align:middle;margin-inline-end:4px}
+.legend i.g{border-top:2px solid #555}.legend i.bd{border:0;height:10px;background:color-mix(in srgb,var(--foodC) 60%,transparent);outline:1px solid #e6c9ab}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.spark{background:var(--card);border-radius:20px;padding:12px 14px;margin-bottom:10px}
+.cmp{display:flex;gap:10px}.cmp>div{flex:1}.cmp b{font-size:12px;display:block;margin-bottom:4px}
+.bad{color:#990f3d}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>015 — גרפים שקל לקרוא, ניתוח שאפשר לסמוך עליו → 1.9.6</h1>
+<p>מוקאפים עם נתונים לדוגמה. גוררים או לוחצים על כל גרף כדי לקרוא יום. בגרפים של המסך המלא: גלגלת או צביטה מגדילות. ה־spec גובר על התמונה (spec.md). התמונות הקודמות של 1.9.4 נמצאות ב־screens/before/.</p>
+
+<section class="shot" id="s01"><div class="phone">
+ <div class="bar">התקדמות</div>
+ <div class="topics"><span class="on">קלוריות</span><span>משקל</span><span>צעדים</span><span>חלבון</span></div>
+ <div class="card" data-chart="cal" data-range="30"></div>
+</div><div class="note"><h2>01 · התקדמות › קלוריות (הכרטיס)</h2><ul>
+<li>FR-D01: הגרף 220dp במקום 170dp.</li><li>FR-D02: רשת בחצי עוצמה, ואין קו רשת שעובר דרך קו היעד.</li>
+<li>FR-D03: „קק״ל“ מעל הציר.</li><li>FR-D04: פס היעד ±10% (רק בקלוריות), באותו כלל של „ימים קרובים ליעד“.</li>
+<li>FR-D05: קו אנכי (crosshair) ביום שנבחר, בכל נושא.</li></ul></div></section>
+
+<section class="shot" id="s02"><div class="phone">
+ <div class="bar">התקדמות</div>
+ <div class="topics"><span>קלוריות</span><span class="on">משקל</span><span>צעדים</span><span>חלבון</span></div>
+ <div class="card" data-chart="weight" data-range="30"></div>
+ <div class="line">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־14 במרץ · <a>איך חישבתי</a></div>
+ <div class="tiles">
+  <div class="t"><div class="l">מגמה</div><div class="v">81.0 ק״ג</div><div class="d">ממוצע ללא תנודות</div></div>
+  <div class="t"><div class="l">7 ימים</div><div class="v"><span dir="ltr">−0.4</span> ק״ג</div></div>
+  <div class="t"><div class="l">30 ימים</div><div class="v"><span dir="ltr">−1.4</span> ק״ג</div></div>
+  <div class="t new"><div class="tag">חדש</div><div class="l">קצב</div><div class="v"><span dir="ltr">−0.5</span> ק״ג בשבוע</div><div class="d">0.6% מהמשקל</div></div>
+ </div>
+</div><div class="note"><h2>02 · התקדמות › משקל</h2><ul>
+<li>FR-D20/21: קוביית „קצב“ רביעית (שיפוע המגמה ב־21 יום). שום קובייה קיימת לא יורדת.</li>
+<li>FR-D22: שורת התאריך המשוער מתחת לגרף. התאריך מעוגל ליום ראשון, אז הוא לא קופץ כל יום.</li>
+<li>P18: „איך חישבתי“ פותח את החישוב עם המספרים שלו (מסך 06).</li><li>נקודות השקילה נשארות מלאות (O-2).</li></ul></div></section>
+
+<section class="shot" id="s03"><div class="phone">
+ <div class="bar"><span class="back">→</span>קלוריות</div>
+ <div data-chart="cal" data-range="30" data-full="1" data-energy="1"></div>
+ <div class="legend"><span><i class="g"></i>יעד</span><span><i class="bd"></i>טווח היעד ±10%</span><span><i></i>הוצאה משוערת</span></div>
+ <div class="tiles">
+  <div class="t"><div class="l">ממוצע ליום</div><div class="v">1,780 קק״ל</div></div>
+  <div class="t new"><div class="tag">חדש</div><div class="l">לעומת 30 הימים שלפני</div><div class="v"><span dir="ltr">−50</span> קק״ל ליום</div><div class="d">לפני: 1,830</div></div>
+  <div class="t"><div class="l">הכי נמוך</div><div class="v">1,120 קק״ל</div><div class="d">היה 0 בגלל יום צום (G-06)</div></div>
+  <div class="t"><div class="l">הכי גבוה</div><div class="v">2,351 קק״ל</div></div>
+  <div class="t"><div class="l">ימים קרובים ליעד</div><div class="v">11 מתוך 23</div></div>
+  <div class="t new"><div class="tag">חדש</div><div class="l">פער משוער</div><div class="v"><span dir="ltr">~570</span> ליום</div><div class="d">אכלת 1,780 · הוצאה <span dir="ltr">~2,350</span></div></div>
+ </div>
+ <h3>חלוקה ממוצעת</h3><div style="height:28px;border-radius:14px;overflow:hidden;display:flex;font-size:12px;font-weight:700;color:#fff;text-align:center;line-height:28px"><span style="flex:32;background:#A9780B">32%</span><span style="flex:43;background:#2A86B4">43%</span><span style="flex:25;background:#7A5AF0">25%</span></div>
+</div><div class="note"><h2>03 · המסך המלא של קלוריות</h2><ul>
+<li>FR-D01: הגרף 300dp. FR-D10: צביטה מגדילה, ואז גרירה מזיזה. הקשה כפולה או „הכל“ מחזירות.</li>
+<li>FR-D31: קו מקווקו „הוצאה משוערת“, מדרגה לכל שבוע שנלמד (מ־target_history), לא מהשעון (D-97).</li>
+<li>FR-D30: השוואה לתקופה הקודמת כמספר בקובייה, בלי צבע לכיוון.</li>
+<li>FR-D06: „הכי נמוך“ מחושב רק מימים רשומים.</li><li>אחרי החלוקה: „קלוריות ומשקל יחד“ (מסך 05), „איך נקבע היעד“, והטבלה.</li></ul></div></section>
+
+<section class="shot" id="s04"><div class="phone">
+ <div class="bar"><span class="back">→</span>משקל</div>
+ <div data-chart="weight" data-range="90" data-full="1"></div>
+ <div class="tiles">
+  <div class="t"><div class="l">מגמה עכשיו</div><div class="v">81.0 ק״ג</div></div>
+  <div class="t"><div class="l">שינוי בתקופה</div><div class="v"><span dir="ltr">−4.1</span> ק״ג</div></div>
+  <div class="t new"><div class="tag">חדש</div><div class="l">קצב</div><div class="v"><span dir="ltr">−0.5</span> ק״ג בשבוע</div><div class="d">0.6% מהמשקל</div></div>
+  <div class="t new"><div class="tag">חדש</div><div class="l">תאריך משוער</div><div class="v">14 במרץ</div><div class="d">בקצב הזה · איך חישבתי</div></div>
+  <div class="t"><div class="l">שקילות</div><div class="v">71</div></div>
+  <div class="t"><div class="l">השקילה הנמוכה</div><div class="v">80.6 ק״ג</div></div>
+ </div>
+</div><div class="note"><h2>04 · המסך המלא של משקל</h2><ul>
+<li>FR-D25: שש קוביות, כולל „קצב“ ו„תאריך משוער“.</li><li>עד 5 מספרים על הציר במסך המלא (FR-D02).</li><li>אחרי הקוביות: „קלוריות ומשקל יחד“, ואז הטבלה.</li></ul></div></section>
+
+<section class="shot" id="s05"><div class="phone">
+ <div class="bar"><span class="back">→</span>קלוריות</div>
+ <h3 style="margin-top:0">קלוריות ומשקל יחד</h3>
+ <div data-chart="pair" data-range="30"></div>
+</div><div class="note"><h2>05 · קלוריות ומשקל יחד</h2><ul>
+<li>D-114 / FR-D33: שני גרפים אחד מעל השני, עם ציר זמן אחד וקו אנכי אחד. אף פעם לא שני צירי Y על אותו גרף.</li>
+<li>לכל גרף ציר משלו מימין, עם היחידה שלו. התאריכים מופיעים רק מתחת לגרף התחתון.</li>
+<li>גרירה על כל אחד מהגרפים בוחרת את אותו יום בשניהם, ותיק אחד של רטט לכל יום.</li></ul></div></section>
+
+<section class="shot" id="s06"><div class="phone" style="padding-bottom:20px">
+ <div class="dim"><div class="bar">התקדמות</div><div class="card" data-chart="weight" data-range="30"></div></div>
+ <div class="sheet"><div class="grab"></div><h3 style="margin-top:0">איך חישבתי</h3>
+  <p>המגמה שלך עברה מ־<span class="num">‎82.4‎</span> ל־<span class="num">‎81.0‎</span> ק״ג ב־21 הימים האחרונים: <span class="num"><span dir="ltr">−0.47</span></span> ק״ג בשבוע.</p>
+  <p>עד היעד <span class="num">‎78.0‎</span> נשארו <span class="num">‎3.0‎</span> ק״ג. ‎3.0 ÷ 0.47‎ ≈ <span class="num">‎6.4‎</span> שבועות.</p>
+  <p>זו הערכה. היא מתעדכנת עם כל שקילה, ומעוגלת לשבוע.</p>
+  <p style="color:var(--weightT);font-weight:700">איך קליל מחשב ←</p></div>
+</div><div class="note"><h2>06 · „איך חישבתי“ (P18, FR-D24)</h2><ul><li>כל מספר נגזר מראה מאיפה הגיע, עם המספרים שלו.</li><li>כשהקצב מהיר מ־1% בשבוע, נוספת השורה „לחישוב התאריך השתמשתי בקצב של 1% בשבוע, הקצב הבטוח.“</li></ul></div></section>
+
+<section class="shot" id="s07"><div class="phone">
+ <div class="bar">שורת התאריך: כל המצבים</div>
+ <div class="stack">
+  <div class="state"><b>OnDate</b><span class="line" style="margin:0">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־14 במרץ · <a>איך חישבתי</a></span></div>
+  <div class="state"><b>NotEnough (שבועיים אחרי ההתחלה)</b><span class="line n">תאריך משוער יופיע אחרי עוד 3 שקילות</span></div>
+  <div class="state"><b>NotDown (יציב או עולה)</b><span class="line n">המגמה לא יורדת כרגע, אז עוד אין תאריך משוער</span></div>
+  <div class="state"><b>Far (יותר מ־104 שבועות)</b><span class="line n">בקצב הזה זה ייקח יותר משנתיים</span></div>
+  <div class="state"><b>Reached</b><span class="line">הגעת ליעד</span></div>
+  <div class="state"><b>Maintain / אין יעד</b><span class="line n">(אין שורה)</span></div>
+  <div class="state"><b>מהר מדי (שני חלונות מעל 1%)</b><span class="line" style="margin:0">בקצב הזה תגיע ל־‎78‎ ק״ג בערך ב־1 בפברואר · <a>איך חישבתי</a></span><div class="line" style="margin:4px 0 0">אתה יורד יותר מ־1% בשבוע. מותר לאכול קצת יותר, וזה עוזר לשמור על התוצאה.</div></div>
+ </div>
+</div><div class="note"><h2>07 · GoalDate: כל התוצאות (FR-D22, D23)</h2><ul><li>הבעלים ביקש: תמיד, כתאריך. כשאי אפשר לחשב תאריך ביושר, שורה רגועה אומרת למה.</li><li>בלי אדום, בלי אייקון אזהרה, בלי התראה.</li></ul></div></section>
+
+<section class="shot" id="s08"><div class="phone land">
+ <div class="bar" style="height:40px;font-size:18px"><span class="back">→</span>קלוריות</div>
+ <div data-chart="cal" data-range="30" data-full="1" data-energy="1" data-land="1" data-zoom="1"></div>
+</div><div class="note"><h2>08 · לרוחב, בתצוגה מוגדלת</h2><ul><li>FR-D11: שורה אחת לקריאה ולטווחים, והגרף ממלא את שאר הגובה.</li><li>בתצוגה מוגדלת מופיע „הכל“, והציר מתאים את עצמו לימים שרואים (FR-D10).</li><li>סיבוב שומר נושא, טווח, יום שנבחר וזום.</li></ul></div></section>
+
+<section class="shot" id="s09"><div class="phone">
+ <div class="bar"><span class="back">→</span>תנועה</div>
+ <div class="card" data-chart="steps" data-range="7"></div>
+ <div class="card"><h3 style="margin:4px 2px">אימונים</h3><div style="font-size:15px;margin:0 2px 8px">השבוע: 2 מתוך 3 · שבועיים ברצף<br>הליכה השבוע: 70 / 90 דק׳</div>
+  <div data-chart="micro" data-range="7" style="margin:0 -2px"></div></div>
+</div><div class="note"><h2>09 · תנועה</h2><ul><li>FR-D40: גרף הצעדים הישן והכפול (MovementHistory) יוצא.</li><li>„תרגילים קצרים“ עובר ל־KalilChart(MICRO), עם אותם טווחים, קריאה ומסך מלא.</li><li>יום שלא ידוע כמה צעדים היו בו מסומן כנקודה, לא כעמודה של 0.</li></ul></div></section>
+
+<section class="shot" id="s10"><div class="phone">
+ <div class="bar">סטנדרט: היום מימין</div>
+ <div class="spark"><div class="cmp"><div><b class="bad">לפני (1.9.4, בעברית)</b><svg class="plot" id="spb" viewBox="0 0 160 60"></svg></div><div><b>אחרי (015)</b><svg class="plot" id="spa" viewBox="0 0 160 60"></svg></div></div>
+ <div style="font-size:12.5px;color:var(--mute);margin-top:6px">שתייה, 7 הימים האחרונים. הנקודה הגדולה היא היום.</div></div>
+ <div class="card" data-chart="water" data-range="7"></div>
+</div><div class="note"><h2>10 · ספארקליין ושתייה</h2><ul><li>FR-D41: ב־WeekSparkline היום תמיד מימין, כמו בכל הגרפים (R-02).</li><li>גרף השתייה מקבל את אותו מראה, ובמסך המלא את ההשוואה לתקופה הקודמת.</li></ul></div></section>
+</div>
+
+<script>
+const solo=new URLSearchParams(location.search).get('s');
+if(solo){document.body.classList.add('solo');document.getElementById('s'+solo)?.classList.add('on')}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const today=new Date(2026,11,7);
+const dayOf=i=>{const d=new Date(today);d.setDate(d.getDate()-i);return d};
+const he=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const fmt=n=>n.toLocaleString('en-US');
+function series(kind,n){seed=kind.length*97+n;const out=[];
+ for(let k=n-1;k>=0;k--){const d=dayOf(k);let v,kd='L';
+  if(kind==='cal'){v=Math.round(1500+rnd()*800);if(k%11===4){v=0;kd='F'}if(k%13===6){v=null;kd='E'}if(k===0){v=1090;kd='T'}if(k===2||k===12){kd='P';v=Math.round(700+rnd()*300)}}
+  if(kind==='steps'){v=Math.round(5000+rnd()*5500);if(k===0){v=6240;kd='T'}}
+  if(kind==='water'){v=Math.round(1500+rnd()*1200);if(k===0){v=1250;kd='T'}}
+  if(kind==='micro'){v=Math.round(rnd()*3);if(k===4){v=null;kd='E'}if(k===0)kd='T'}
+  if(kind==='weight'){const t=85.1-(n-1-k)*(4.1/(n-1))+Math.sin(k/5)*.15;v=(k%3===1)?null:+(t+(rnd()-.5)*1.1).toFixed(1);out.push({d,v,kd:k===0?'T':(v==null?'E':'L'),tr:+t.toFixed(2)});continue}
+  out.push({d,v,kd})}return out}
+function ticks(min,max,maxT){const span=Math.max(max-min,0.1);let best;for(const m of [1,2,2.5,5]){for(let p=-2;p<6;p++){const s=m*10**p;const a=Math.floor(min/s)*s,b=Math.ceil(max/s)*s;const c=Math.round((b-a)/s)+1;if(c>=3&&c<=maxT&&(!best||s<best.s))best={a,b,s}}}
+ const r=[];for(let x=best.a;x<=best.b+1e-9;x+=best.s)r.push(+x.toFixed(2));return r}
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e}
+const unitOf={cal:'קק״ל',weight:'ק״ג',steps:'צעדים',water:'מ״ל',micro:'פעמים'};
+const accOf={cal:'--food',weight:'--weight',steps:'--move',water:'--water',micro:'--move'};
+const goalOf={cal:1900,steps:8000,water:2500};
+const nameOf={cal:'קלוריות',steps:'צעדים',water:'שתייה',micro:'תרגילים קצרים',weight:'משקל'};
+
+/* draw one plot into svg; returns {x(i), n, h} */
+function plot(svg,kind,pts,o){svg.innerHTML='';const W=o.w,H=o.h,PL=6,PR=46,PT=20,PB=o.noX?6:24;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+ const n=pts.length,isW=kind==='weight';const acc=css(accOf[kind]);
+ let lo,hi;if(isW){const vs=pts.flatMap(p=>[p.tr,p.v].filter(x=>x!=null));lo=Math.min(...vs)-.3;hi=Math.max(...vs)+.3;if(o.goal&&o.goal>lo-5)lo=Math.min(lo,o.goal-.3)}else{lo=0;hi=Math.max(...pts.map(p=>p.v||0),o.goal||0,o.energy?2500:0)}
+ const tk=ticks(lo,hi,o.maxT||4),y0=tk[0],y1=tk[tk.length-1];
+ const slot=(W-PL-PR)/n,x=i=>PL+slot*(i+.5),y=v=>PT+(H-PT-PB)*(1-(v-y0)/(y1-y0));
+ // band
+ if(kind==='cal'&&o.goal){el('rect',{x:PL,y:y(o.goal*1.1),width:W-PL-PR,height:y(o.goal*.9)-y(o.goal*1.1),fill:css('--foodC'),'fill-opacity':.6},svg)}
+ // grid (skip near goal)
+ tk.forEach((t,i)=>{const yy=y(t);const near=o.goal&&Math.abs(yy-y(o.goal))<8;if(!near||i===0)el('line',{x1:PL,x2:W-PR,y1:yy,y2:yy,stroke:css('--rule'),'stroke-opacity':i===0?1:.5},svg);
+  const tx=el('text',{x:W-PR+6,y:yy+4},svg);tx.textContent=isW?t.toFixed(t%1?1:0):fmt(t)});
+ const u=el('text',{x:W-PR+6,y:PT-8},svg);u.textContent=unitOf[kind];
+ // marks
+ const marks=[];
+ if(isW){let d='';pts.forEach((p,i)=>{d+=(i?'L':'M')+x(i)+','+y(p.tr)});
+  if(o.goal)null;
+  el('path',{d,fill:'none',stroke:acc,'stroke-width':2.5,'stroke-linejoin':'round'},svg);
+  if(n<=120)pts.forEach((p,i)=>{if(p.v!=null&&p.kd!=='T')marks.push(el('circle',{cx:x(i),cy:y(p.v),r:4.5,fill:acc,stroke:css('--card'),'stroke-width':1.5},svg))});
+  el('circle',{cx:x(n-1),cy:y(pts[n-1].tr),r:5,fill:css('--card'),stroke:acc,'stroke-width':2.5},svg)}
+ else{const bw=Math.min(24,slot*.62);pts.forEach((p,i)=>{let m;
+  if(p.kd==='E')m=el('circle',{cx:x(i),cy:y(0)-3,r:2.5,fill:'#9a948a'},svg);
+  else if(p.kd==='F')m=el('rect',{x:x(i)-bw/2,y:y(0)-2,width:bw,height:2,fill:acc},svg);
+  else{const top=y(p.v),r=Math.min(4,bw/2);m=el('path',{d:`M${x(i)-bw/2},${y(0)}V${top+r}Q${x(i)-bw/2},${top} ${x(i)-bw/2+r},${top}H${x(i)+bw/2-r}Q${x(i)+bw/2},${top} ${x(i)+bw/2},${top+r}V${y(0)}Z`,fill:acc,'fill-opacity':(p.kd==='T'||p.kd==='P')?.45:1},svg);m.dataset.a=(p.kd==='T'||p.kd==='P')?.45:1}
+  marks.push(m)})}
+ // goal line
+ if(o.goal&&!isW){el('line',{x1:PL,x2:W-PR,y1:y(o.goal),y2:y(o.goal),stroke:'#1B1A17','stroke-opacity':.55,'stroke-width':1.5},svg);
+  const g=el('text',{x:W-PR-4,y:y(o.goal)-5,'text-anchor':'end',class:'b'},svg);g.textContent='יעד '+fmt(o.goal)}
+ if(isW&&o.goal&&o.goal>=y0){el('line',{x1:PL,x2:W-PR,y1:y(o.goal),y2:y(o.goal),stroke:'#1B1A17','stroke-opacity':.55,'stroke-width':1.5},svg);const g=el('text',{x:W-PR-4,y:y(o.goal)-5,'text-anchor':'end',class:'b'},svg);g.textContent='יעד '+o.goal}
+ // energy dashed step line (learned weeks; first learned week = 24 days ago)
+ if(o.energy){const est=i=>{const k=n-1-i;return k>24?null:k>17?2410:k>10?2380:k>3?2350:2340};let d='',on=false;
+  pts.forEach((p,i)=>{const e=est(i);if(e==null){on=false;return}const xa=x(i)-slot/2,xb=x(i)+slot/2;d+=(on?'L':'M')+xa+','+y(e)+'L'+xb+','+y(e);on=true});
+  el('path',{d,fill:'none',stroke:css('--foodT'),'stroke-width':1.5,'stroke-dasharray':'4 4'},svg);
+  const t=el('text',{x:x(n-25)-slot/2+2,y:y(2410)-6,class:'b',fill:css('--foodT')},svg);t.style.fill=css('--foodT');t.textContent='הוצאה משוערת ~2,350'}
+ // x labels
+ if(!o.noX){const every=n<=7?1:n<=31?7:n<=100?21:60;for(let i=n-1;i>=0;i-=every){const t=el('text',{x:x(i),y:H-6,'text-anchor':'middle',class:i===n-1?'b':''},svg);
+  const d=pts[i].d;t.textContent=i===n-1?'היום':n<=7?he[d.getDay()]:`${d.getDate()}.${d.getMonth()+1}`}}
+ const cross=el('line',{x1:0,x2:0,y1:PT-4,y2:H-PB,stroke:'#1B1A17','stroke-opacity':.55,'stroke-width':1,visibility:'hidden'},svg);
+ return {n,slot,PL,cross,marks,W,H,PB}}
+
+function readoutHTML(kind,pts,sel,o){const u=unitOf[kind];
+ if(kind==='weight'){if(sel==null)return `<div class="l">מגמה היום</div><div class="v">${pts.at(-1).tr.toFixed(1)}<small>ק״ג</small></div><div class="d">שקילה אחרונה 80.8 · <span dir="ltr">−1.4</span> ק״ג ב־30 יום</div>`;
+  const p=pts[sel];return `<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v">${p.tr.toFixed(1)}<small>ק״ג</small></div><div class="d">${p.v!=null?'שקילה '+p.v+' · מגמה ביום הזה':'לא נשקלת ביום הזה · זו המגמה'}</div>`}
+ const counted=pts.filter(p=>p.kd==='L'||p.kd==='F');const avg=Math.round(counted.reduce((s,p)=>s+(p.v||0),0)/Math.max(1,counted.length));
+ const lbl=pts.length===7?'7 הימים האחרונים':'30 הימים האחרונים';
+ if(sel==null)return `<div class="l">ממוצע יומי · ${lbl}</div><div class="v">${kind==='cal'?'1,780':fmt(avg)}<small>${u}</small></div><div class="d">‎${pts[0].d.getDate()}.${pts[0].d.getMonth()+1}–${today.getDate()}.12‎${o.goal?' · יעד '+fmt(o.goal):''}${kind==='cal'?' · טווח היעד ±10%':''}</div>`;
+ const p=pts[sel];const det={E:'לא נרשם · הממוצע מתעלם מהיום הזה',F:'צום',P:'יום חלקי · לא נכנס לממוצע',T:'היום, עד עכשיו'}[p.kd]||(o.goal?nameOf[kind]+' · יעד '+fmt(o.goal):nameOf[kind]);
+ return `<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v">${p.v==null?'—':fmt(p.v)}<small>${p.v==null?'':u}</small></div><div class="d">${det}</div>`}
+
+function wire(svgs,geo,onSel){svgs.forEach((svg,k)=>{const g=geo[k];const pick=e=>{const r=svg.getBoundingClientRect();const px=(e.clientX-r.left)*g.W/r.width;let i=Math.floor((px-g.PL)/g.slot);i=Math.max(0,Math.min(g.n-1,i));onSel(i)};
+ svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);pick(e)});svg.addEventListener('pointermove',e=>{if(e.buttons)pick(e)})})}
+function select(geo,i){geo.forEach(g=>{g.cross.setAttribute('visibility','visible');const xx=g.PL+g.slot*(i+.5);g.cross.setAttribute('x1',xx);g.cross.setAttribute('x2',xx);
+ g.marks.forEach((m,j)=>m.setAttribute(m.tagName==='circle'&&!m.dataset.a?'opacity':'fill-opacity',j===i?(m.dataset.a||1):(m.dataset.a||1)*.3))})}
+
+document.querySelectorAll('[data-chart]').forEach(host=>{const kind=host.dataset.chart,n=+host.dataset.range,full=!!host.dataset.full,land=!!host.dataset.land;
+ const W=land?788:(host.classList.contains('card')?332:360);
+ const rangeHTML=`<div class="ranges"><span class="${n===7?'on':''}">שבוע</span><span class="${n===30?'on':''}">חודש</span><span class="${n===90?'on':''}">3 חודשים</span><span>שנה</span>${host.dataset.zoom?'<span class="all">הכל</span>':''}</div>`;
+ if(kind==='pair'){const cal=series('cal',n),wt=series('weight',n);
+  host.innerHTML=`<div class="ro" id="pr"></div>${rangeHTML}<svg class="plot"></svg><svg class="plot"></svg>`;
+  const [a,b]=host.querySelectorAll('svg');const ga=plot(a,'cal',cal,{w:W,h:200,goal:1900,noX:true}),gb=plot(b,'weight',wt,{w:W,h:184});
+  const ro=host.querySelector('#pr');const base=`<div class="l">30 הימים האחרונים</div><div class="v" style="font-size:24px">ממוצע 1,780<small>קק״ל</small> · <span dir="ltr">−1.4</span><small>ק״ג</small></div><div class="d">קלוריות מעל, מגמת המשקל מתחת · אותם ימים</div>`;
+  ro.innerHTML=base;const geo=[ga,gb];
+  wire([a,b],geo,i=>{select(geo,i);const p=cal[i],w=wt[i];ro.innerHTML=`<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v" style="font-size:24px">${p.v==null?'—':fmt(p.v)}<small>קק״ל</small> · ${w.tr.toFixed(1)}<small>ק״ג</small></div><div class="d">${w.v!=null?'שקילה '+w.v:'לא נשקלת ביום הזה'}</div>`});
+  select(geo,n-6);ro.innerHTML=(()=>{const p=cal[n-6],w=wt[n-6];return `<div class="l">יום ${he[p.d.getDay()]} · ${p.d.getDate()}.${p.d.getMonth()+1}</div><div class="v" style="font-size:24px">${fmt(p.v||0)}<small>קק״ל</small> · ${w.tr.toFixed(1)}<small>ק״ג</small></div><div class="d">${w.v!=null?'שקילה '+w.v:'לא נשקלת ביום הזה'}</div>`})();return}
+ let pts=series(kind,n);if(host.dataset.zoom)pts=pts.slice(-12);
+ const goal=kind==='weight'?(full?null:78):goalOf[kind];
+ const o={goal,energy:!!host.dataset.energy,maxT:full?5:4};
+ const H=land?250:full?300+24:220+24;
+ host.innerHTML=land?`<div class="lrow"><div class="ro" style="min-height:0"></div><div style="width:380px">${rangeHTML}</div></div><svg class="plot"></svg>`
+  :`<div class="rorow"><div class="ro"></div>${full?'':'<div class="full">⤢</div>'}</div>${rangeHTML}<svg class="plot"></svg>`;
+ const svg=host.querySelector('svg'),ro=host.querySelector('.ro');const g=plot(svg,kind,pts,{...o,w:W,h:H});
+ ro.innerHTML=readoutHTML(kind,pts,null,o);
+ wire([svg],[g],i=>{select([g],i);ro.innerHTML=readoutHTML(kind,pts,i,o)});
+ const pre={s01:24,s03:null,s09:null};const sec=host.closest('section').id;
+ if(sec==='s01'){select([g],n-9);ro.innerHTML=readoutHTML(kind,pts,n-9,o)}
+ if(host.dataset.zoom){select([g],8);ro.innerHTML=readoutHTML(kind,pts,8,o)}});
+
+/* sparklines */
+(function(){const v=[1800,2100,1600,2400,2200,1900,1250],acc=css('--water');
+ for(const [id,rev] of [['spb',true],['spa',false]]){const s=document.getElementById(id);const vals=rev?[...v].reverse():v;const x=i=>10+i*23.3,y=t=>52-(t-1200)/1300*44;
+  el('path',{d:vals.map((t,i)=>(i?'L':'M')+x(i)+','+y(t)).join(''),fill:'none',stroke:acc,'stroke-width':3,'stroke-linejoin':'round'},s);
+  vals.forEach((t,i)=>{const today=rev?i===0:i===6;el('circle',{cx:x(i),cy:y(t),r:today?5:2.5,fill:acc},s)})}})();
+</script>
+</body>
+</html>
