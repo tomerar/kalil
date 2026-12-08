@@ -421,11 +421,17 @@ private fun ChartPlot(
                 fill = remember(accent) { LineCartesianLayer.LineFill.single(Fill(accent)) },
                 stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 2.5.dp),
             )
-            val weighInDot = rememberShapeComponent(fill = Fill(accent.copy(alpha = 0.35f)), shape = CircleShape)
+            // O-2 (BUG-174): every weigh-in is data — a solid accent 6 dp dot in a card-coloured ring (was 35 %).
+            val weighInDot = rememberShapeComponent(
+                fill = Fill(accent),
+                shape = CircleShape,
+                strokeFill = Fill(card),
+                strokeThickness = WEIGH_IN_RING,
+            )
             val dots = LineCartesianLayer.rememberLine(
                 fill = remember { LineCartesianLayer.LineFill.single(Fill(Color.Transparent)) },
                 pointProvider = LineCartesianLayer.PointProvider.single(
-                    LineCartesianLayer.Point(weighInDot, size = 6.dp),
+                    LineCartesianLayer.Point(weighInDot, size = WEIGH_IN_DOT + WEIGH_IN_RING * 2),
                 ),
             )
             val ring = rememberShapeComponent(
@@ -756,6 +762,8 @@ private val MAX_BAR = 24.dp
 private const val BAR_SHARE = 0.62f
 private val CAP = 2.dp
 private val DOT = 5.dp
+private val WEIGH_IN_DOT = 6.dp
+private val WEIGH_IN_RING = 1.5.dp
 private const val MONTH_LABEL_EVERY = 7
 private const val QUARTER_LABEL_EVERY = 3
 
@@ -905,11 +913,19 @@ private fun weightReadout(range: ChartRange, points: List<ChartPoint>, p: ChartP
     if (p == null) {
         val s = ChartSeries.weightSummary(points)
         val change = s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '\u2212')) }
+        // O-2 (BUG-174): the readout on open names the last weigh-in beside the trend („שקילה אחרונה 117.5“).
+        val last = points.lastOrNull { it.value != null }?.value?.let { kg ->
+            val shown = isolate("${formatValue(kg, ChartTopic.WEIGHT, locale)} $unit")
+            stringResource(R.string.readout_last_weighin, shown)
+        }
+        val changed = change?.let { c ->
+            stringResource(R.string.readout_trend_change, c, stringResource(inRangeRes(range)))
+        }
         return Readout(
             stringResource(R.string.readout_trend),
             s.trendNow,
             unit,
-            change?.let { stringResource(R.string.readout_trend_change, it, stringResource(inRangeRes(range))) },
+            listOfNotNull(last, changed).joinToString(" · ").ifEmpty { null },
         )
     }
     val label = stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))

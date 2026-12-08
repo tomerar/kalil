@@ -2165,3 +2165,17 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     draws the goal line only when the goal is within 5 kg of the weights it plots (`GOAL_NEAR`), so a far goal does not
     squash the trend into a flat line. (a) As built. (b) Always draw it (the axis stretches to the goal). — status:
     assumed (a), to confirm.
+63. **O-2: an unconfirmed weigh-in on the chart (BUG-174, acceptance O-2).** The owner's 120.0 (5.12) is 3 kg off the
+    trend and was not typed in the dialog, so it waits for his OK: the trend leaves it out (today's trend 117.36 → the
+    „117.4“ of his screenshot) and 1.9.3 did not draw it at all. (a) As built: the chart draws every stored weigh-in —
+    this one too, at the value logged, a solid dot like the others; the trend and the target are unchanged, and
+    Progress still asks him to confirm it. (b) Draw an unconfirmed
+    one hollow (ring only) until he confirms it. — status: assumed (a), to confirm.
+64. **O-1: which cards follow the 60 % rule (BUG-173).** (a) As built: every card with words and one button in a row —
+    the Food part, the next step, the area cards, Food's meal header („העתק להיום“ broke „Breakfas/t“) and its
+    not-logged line, the change rows — through one `WordsAndAction` layout; the ≥ 150 % layouts are unchanged.
+    (b) Only the two cards named in O-1. — status: assumed (a), to confirm.
+65. **O-2: the month range and 8.11 (BUG-174).** „חודש“ is the last 30 days (9.11–8.12), so the 117.0 of 8.11 sits one
+    day before it; the week and month show 120.0 and 117.5, „3 חודשים“ and the full view's table all three. (a) As
+    built. (b) Make the month 31 days. — status: assumed (a), to confirm.
+

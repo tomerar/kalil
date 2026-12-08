@@ -39,7 +39,7 @@ data class TargetRow(
 @Immutable
 data class ProgressUiState(
     val loading: Boolean = true,
-    /** x = day index from [firstDay]; logged weights only (outliers excluded). */
+    /** x = day index from [firstDay]; every logged weight (O-2: an unconfirmed outlier too, at its logged value). */
     val weighIns: List<Pair<Int, Double>> = emptyList(),
     /** Trend per day from [firstDay]. */
     val trend: List<Double> = emptyList(),
@@ -151,8 +151,12 @@ class ProgressViewModel
                 }
                 return ProgressUiState(
                     loading = false,
-                    weighIns = trend.filter { !it.interpolated && !it.outlier }
-                        .map { (it.day.toEpochDay() - first!!.toEpochDay()).toInt() to it.weightKg },
+                    // O-2 (BUG-174): every stored weigh-in is a dot on the chart — one far off the trend and not yet
+                    // confirmed too (at the value he logged); the trend still leaves it out until he confirms it.
+                    weighIns = trend.filter { !it.interpolated || it.outlier }.mapNotNull { t ->
+                        val kg = if (t.outlier) points.lastOrNull { it.day == t.day }?.kg else t.weightKg
+                        kg?.let { (t.day.toEpochDay() - first!!.toEpochDay()).toInt() to it }
+                    },
                     trend = trend.map { it.trendKg },
                     firstDay = first,
                     latestTrendKg = trend.lastOrNull()?.trendKg,

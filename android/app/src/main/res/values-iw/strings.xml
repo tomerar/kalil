@@ -1146,6 +1146,7 @@
     <string name="readout_detail">%1$s · יעד %2$s</string>
     <string name="readout_trend">מגמה היום</string>
     <string name="readout_trend_change">%1$s ק״ג %2$s</string>
+    <string name="readout_last_weighin">שקילה אחרונה %s</string>
     <string name="in_week">ב-7 ימים</string>
     <string name="in_month">ב-30 יום</string>
     <string name="in_quarter">ב-13 שבועות</string>

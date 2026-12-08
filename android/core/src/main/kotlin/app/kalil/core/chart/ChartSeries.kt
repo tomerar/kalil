@@ -257,10 +257,12 @@ object ChartSeries {
         kcal > 0 && protein + carbs + fat == 0.0
 
     /**
-     * FR-G02: 2–[maxTicks] round ticks (1, 2, 2.5 or 5 × 10ⁿ apart) that cover [min]–[max]; bars start at 0
-     * ([startAtZero]). A flat series still gets a small span.
+     * FR-G02: [MIN_TICKS]–[maxTicks] round ticks (1, 2, 2.5 or 5 × 10ⁿ apart) that cover [min]–[max]; bars start at
+     * 0 ([startAtZero]). A flat series still gets a small span. Acceptance O-2 (BUG-174): never fewer than 3 labelled
+     * values — one or two numbers cannot be read as a scale.
      */
     fun ticks(min: Double, max: Double, startAtZero: Boolean, maxTicks: Int = 4): List<Double> {
+        require(maxTicks >= MIN_TICKS) { "a value axis needs at least $MIN_TICKS ticks" }
         val lo = if (startAtZero) minOf(0.0, min) else min
         var hi = maxOf(max, lo)
         if (hi - lo < EPSILON) hi = lo + if (lo == 0.0) 1.0 else maxOf(abs(lo) * FLAT_SPAN, MIN_SPAN)
@@ -272,7 +274,9 @@ object ChartSeries {
                 val first = floor(lo / step + EPSILON)
                 val last = ceil(hi / step - EPSILON)
                 val count = (last - first).roundToLong() + 1
-                if (count in 2..maxTicks) return (0 until count).map { clean((first + it) * step) }
+                if (count in MIN_TICKS..maxTicks) return (0 until count).map { clean((first + it) * step) }
+                // Never 2: one more step above still covers [lo]–[hi] (and ends the search for a small maxTicks).
+                if (count < MIN_TICKS) return (0 until MIN_TICKS).map { clean((first + it) * step) }
             }
             exponent++
         }
@@ -304,6 +308,8 @@ object ChartSeries {
 
     private fun clean(v: Double): Double = (v * ROUND).roundToLong() / ROUND
 
+    /** Acceptance O-2: the fewest labelled values a value axis shows. */
+    const val MIN_TICKS = 3
     private val MANTISSAS = listOf(1.0, 2.0, 2.5, 5.0)
     private const val TEN = 10.0
     private const val ROUND = 1e9

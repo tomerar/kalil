@@ -12,6 +12,7 @@ import app.kalil.core.chart.DayInput
 import app.kalil.core.day.DayStateKind
 import app.kalil.core.history.DayTotals
 import app.kalil.ui.components.KalilChart
+import app.kalil.ui.progress.weightPoints
 import app.kalil.ui.theme.LocalReduceMotion
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,6 +98,31 @@ class ChartsScreenshotTest {
                 emptyList(),
                 app.kalil.ui.progress.ChartFullActions(),
             )
+        }
+    }
+
+    /**
+     * O-2 (BUG-174): the owner's own data shape — 117.0 (8.11), 120.0 (5.12, unconfirmed) and 117.5 (8.12 = today):
+     * every weigh-in a solid dot, 3+ value ticks, nothing clipped at either edge, the readout „מגמה היום · שקילה
+     * אחרונה“.
+     */
+    @Test
+    fun `O-2 the owner's three weigh-ins - week and month, light and dark, en and he`() {
+        val state = app.kalil.ui.progress.O2WeightChartTest.fixture()
+        for (range in listOf(ChartRange.WEEK, ChartRange.MONTH)) {
+            captureMatrix("chart_weight_o2_${range.name.lowercase()}", variants) {
+                CompositionLocalProvider(LocalReduceMotion provides true) {
+                    KalilChart(
+                        topic = ChartTopic.WEIGHT,
+                        range = range,
+                        points = state.weightPoints(range),
+                        goal = null,
+                        onRangeChange = {},
+                        modifier = Modifier.padding(16.dp),
+                        onOpenFull = {},
+                    )
+                }
+            }
         }
     }
 

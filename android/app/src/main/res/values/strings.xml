@@ -1141,6 +1141,7 @@
     <string name="readout_detail">%1$s · target %2$s</string>
     <string name="readout_trend">Trend today</string>
     <string name="readout_trend_change">%1$s kg %2$s</string>
+    <string name="readout_last_weighin">Last weigh-in %s</string>
     <string name="in_week">in 7 days</string>
     <string name="in_month">in 30 days</string>
     <string name="in_quarter">in 13 weeks</string>

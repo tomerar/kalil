@@ -106,6 +106,7 @@
 | `readout_detail` | %1$s · יעד %2$s | %1$s · target %2$s |
 | `readout_trend` | מגמה היום | Trend today |
 | `readout_trend_change` | %1$s ק״ג %2$s | %1$s kg %2$s |
+| `readout_last_weighin` | שקילה אחרונה %s | Last weigh-in %s |
 | `in_week` / `in_month` / `in_quarter` / `in_year` | ב-7 ימים / ב-30 יום / ב-13 שבועות / ב-12 חודשים | in 7 days / in 30 days / in 13 weeks / in 12 months |
 | `readout_day` | יום %1$s · %2$s | %1$s · %2$s |
 | `readout_today_partial` | היום, עד עכשיו | Today, so far |
