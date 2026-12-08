@@ -314,7 +314,8 @@
  {
   "release": "1.9.4",
   "task": "T680",
-  "status": "todo"
+  "status": "done",
+  "evidence": "EmptyDayTest 9, ChartSeriesTest +2, T680EmptyStatesTest 12; verify 2782 (3 expected, fixed); goldens food_empty_day x4"
  },
  {
   "release": "1.9.4",

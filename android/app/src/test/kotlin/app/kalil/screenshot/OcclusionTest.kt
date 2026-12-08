@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.ui.theme.KalilTheme
 import app.kalil.ui.today.TodaySamples
@@ -78,10 +79,13 @@ class OcclusionTest {
         val fab = compose.onNode(
             androidx.compose.ui.test.hasContentDescription(ctx.getString(app.kalil.R.string.capture_open_menu)),
         ).fetchSemanticsNode().boundsInRoot
-        val footer = compose.onNode(
-            androidx.compose.ui.test.hasText(ctx.getString(app.kalil.R.string.close_day_open_footer)) and
-                androidx.compose.ui.test.hasClickAction(),
-        ).fetchSemanticsNode().boundsInRoot
+        val footerNode = androidx.compose.ui.test.hasText(ctx.getString(app.kalil.R.string.close_day_open_footer)) and
+            androidx.compose.ui.test.hasClickAction()
+        // 014 T680 (FR-V41): the empty day's page makes the list longer than the screen — the footer is checked
+        // where it rests, scrolled to the end of the list.
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(footerNode)
+        compose.waitForIdle()
+        val footer = compose.onNode(footerNode).fetchSemanticsNode().boundsInRoot
         assertWithMessage(
             "„Close the day“ $footer under the FAB $fab (he=$hebrew)",
         ).that(footer.overlaps(fab)).isFalse()

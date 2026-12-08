@@ -2083,3 +2083,19 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     button in Hebrew now reads „לסגור את היום“ (copy.md `close_button`, D8-08 same words as its heading) on the existing
     key `close_day_close`; „היום נסגר ✓“ is the new `close_done`. (a) As built. (b) Size words on the ✓ rows (needs a
     reading of the entry's size). — status: assumed (a), to confirm.
+48. **The empty Food page sits after the meals, and its days (T680, FR-V41, ux §12).** The mockup draws the page
+    alone; Food keeps every meal row above it so every 1.9.3 tap (per-meal „+“, „כמו אתמול“, the now card) keeps its
+    count (SC-H3/SC-V8), and the page replaces the MEDIUM `empty_bubble` there. It shows on today and on an earlier
+    empty day (an earlier day is over → the evening page with „הערכה גסה“); none on a day ahead, a closed day or a day
+    with a state (fasted, sick). „צלם ארוחה“ = the D-71 „צלם לאחר כך“ capture (A-34). Only Food has the page (Today's
+    hero is never blank). The charts' first week = fewer than 7 days from the first day with data in view → no
+    average in the readout or the full view's tile. (a) As built. (b) The page alone, the meals under a „ארוחות“
+    fold. — status: assumed (a), to confirm.
+49. **Claude data chips (T681, FR-V42).** A chip is a `cardJson` progress/table row whose label names an area (calories
+    and protein → Food's colours, P17; water; weight/trend; steps/workouts; fasting) and whose value has a number —
+    at most three, in the card's order; the card's own rows stay under them (their goals are not lost). The filter
+    chips reuse `feed_filter_*` (the same words as copy's `claude_filter_*`). „Typing“ shows while a pull runs (the
+    app has no live stream from Claude). The stale line „מבוסס על נתונים מ-%s“ (ux §13, not in copy.md's table) is
+    the Accept rule (`CorrectionStaleness`) on open corrections, with `basedOn` or the arrival time. Not connected: the
+    banner stays and the large THINKING page gains „חבר את Claude (2 דקות)“ (both → Settings › Claude). (a) As built.
+    (b) Chips replace the rows they show. — status: assumed (a), to confirm.

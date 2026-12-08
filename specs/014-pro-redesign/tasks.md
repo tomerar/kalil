@@ -176,7 +176,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
 - [x] **T679 Sheets: close day + weigh-in + others** (FR-V30, V32; ux-flows §11).
   - Every existing sheet gets the 32 corner, the handle and the scrim.
   - Close day: the tick draw and the MEDIUM 72 bubble (only when everything is logged and no medication line shows); every 008 option and „בטל“ kept; no total.
-- [ ] **T680 Empty and first-time states** (Amendments A-16, A-24) (FR-V41; ux-flows §12).
+- [x] **T680 Empty and first-time states** (Amendments A-16, A-24) (FR-V41; ux-flows §12).
   - The three time bands with the LARGE 160 bubble; on Food it replaces the MEDIUM `empty_bubble` and the header bubble is dropped while it shows.
   - „כמו אתמול בבוקר“ only when it applies.
   - The charts' first week.

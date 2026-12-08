@@ -62,8 +62,9 @@ class EmptyDayActions(
  */
 @Composable
 internal fun EmptyDayPage(band: EmptyBand, actions: EmptyDayActions, modifier: Modifier = Modifier) {
-    val reduced = rememberReduceMotion()
-    var played by rememberSaveable { mutableStateOf(reduced) }
+    // Reduce motion, and the golden harness (its rest pose, [LocalBubbleMotion]): everything is shown at once.
+    val still = rememberReduceMotion() || !app.kalil.ui.components.LocalBubbleMotion.current
+    var played by rememberSaveable { mutableStateOf(still) }
     val pop = remember { Animatable(if (played) 1f else 0f) }
     val parts = remember { List(PARTS) { Animatable(if (played) 1f else 0f) } }
     LaunchedEffect(Unit) {
