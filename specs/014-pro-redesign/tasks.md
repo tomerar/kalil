@@ -215,7 +215,7 @@ The open points in spec › Clarifications › Assumed (#3–#5) are logged by T
   - The 1.9.0 tips (`coach_1…3`) and `T613WhatMovedTest` stay green.
 
 ## Phase 6 — QA and release
-- [ ] **T687 QA F77–F84** in seven shapes (kalil-qa), registered in `android/scripts/qa_coverage.py`.
+- [x] **T687 QA F77–F84** in seven shapes (kalil-qa), registered in `android/scripts/qa_coverage.py`.
   - The whole suite is green (F01–F84).
   - The T660 function table is walked (SC-V8), and SC-V7 is proved with kalil-migration's check.
   - Device steps go in `ops/manual-tests.md` › "QA pass 1.9.4".
