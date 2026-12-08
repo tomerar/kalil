@@ -284,7 +284,8 @@
  {
   "release": "1.9.4",
   "task": "T676",
-  "status": "todo"
+  "status": "done",
+  "evidence": "T676AreasTest 14 new; 24 area goldens re-recorded; gate 2730 tests, 2 full-run flakes green alone; ktlint/detekt/lint green"
  },
  {
   "release": "1.9.4",
