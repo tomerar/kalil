@@ -2186,7 +2186,7 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     unit sit on two lines (golden `area_weight_light_he_200pct`). (a) Leave as is. (b) In 1.9.5 keep each part of the
     line whole (a no-break space between number and unit, or one part per line at large text). — status: fixed in 1.9.5 (BUG-203).
 
-## 2026-12-08 — v1.9.5 fix pass: assumed, to confirm
+## 2026-12-08 — v1.9.5 fix pass: assumed, answered by the owner (all (a))
 
 1. **BUG-178: the recovery screen when no backup in the folder is ours.** The one-tap restore now takes this install's
    newest file, else this app's, and another app's (e.g. `app.kalil.beta`) only when the folder holds none of ours. The
@@ -2199,14 +2199,13 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
    reminder's). (b) Log it on the reminder's own day instead. — status: answered (a) by the owner 2026-12-08.
 3. **BUG-182: the close-day tap needs Kalil's token.** The question's tap now carries Kalil's internal token; a question
    already in the shade from before 1.9.5 has none, so its tap opens Kalil without the sheet (once; the next evening's
-   question has it). (a) As built. (b) Also trust a token-less tap when its day is a real date. — status: assumed (a),
-   to confirm.
+   question has it). (a) As built. (b) Also trust a token-less tap when its day is a real date. — status: answered (a) by the owner 2026-12-08.
 4. **BUG-186: where the „ימים עם רישום“ bars start.** They now start at the week of the first data day — the same day
    the chip already counts from (G8-20: the profile's creation or the first logged day, whichever is first), so no 0
    bars for the time before Kalil had data; a week after it with nothing logged still shows 0 (a real gap). At large
    text (> 115 %) every other date is shown, counted back from this week. (a) As built. (b) Start at the first
    *logged* week even when the profile is older (hides the weeks between install and the first log). — status:
-   assumed (a), to confirm.
+   answered (a) by the owner 2026-12-08.
 5. **BUG-197: which first-run card first after a restore.** A finished restore of data from before 1.9 starts the
    first-Today tips and „מה זז“ together. Now one at a time: (a) as built — the tips first (they lead Today's list),
    then „מה זז“, then the safety card. (b) „מה זז“ first, then the tips. — status: answered (a) by the owner 2026-12-08.
