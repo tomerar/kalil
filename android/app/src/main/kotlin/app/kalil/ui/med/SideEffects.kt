@@ -296,7 +296,11 @@ fun SideEffectSheet(
     onDismiss: () -> Unit,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    app.kalil.ui.components.KalilSheet(onDismissRequest = onDismiss, sheetState = sheet, modifier = Modifier.testTag("se_sheet")) {
+    app.kalil.ui.components.KalilSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        modifier = Modifier.testTag("se_sheet"),
+    ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

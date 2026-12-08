@@ -1,6 +1,9 @@
 package app.kalil.ui.closeday
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -29,8 +32,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -39,8 +42,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,7 +85,6 @@ import app.kalil.ui.today.showUndo
 import app.kalil.ui.today.slotName
 import app.kalil.ui.today.talkBackOn
 import coil3.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -132,7 +134,7 @@ fun CloseDayRoute(
     val undoLabel = stringResource(R.string.action_undo)
     // 014 FR-V32: once closed, the button reads „היום נסגר ✓“ until the sheet leaves.
     var done by rememberSaveable(day) { mutableStateOf(false) }
-    CloseDayClosedHaptic(viewModel.closed, onDismiss, onClosed = { done = true })
+    CloseDayClosedHaptic(viewModel.closed, onClosed = { done = true }, onDismiss = onDismiss)
     LaunchedEffect(viewModel) {
         viewModel.undo.collect { u ->
             if (snackbar.showUndo(sheetUndoText(resources, u), undoLabel, talkBackOn(context))) viewModel.undo(u.event)
@@ -169,7 +171,7 @@ fun CloseDayRoute(
  * „היום נסגר ✓“ ([onClosed]), and the sheet goes [CLOSE_HOLD_MILLIS] later.
  */
 @Composable
-internal fun CloseDayClosedHaptic(closed: Flow<Unit>, onDismiss: () -> Unit, onClosed: () -> Unit = {}) {
+internal fun CloseDayClosedHaptic(closed: Flow<Unit>, onClosed: () -> Unit = {}, onDismiss: () -> Unit) {
     val haptics = rememberKalilHaptics()
     val dismiss by rememberUpdatedState(onDismiss)
     val shown by rememberUpdatedState(onClosed)
@@ -177,7 +179,8 @@ internal fun CloseDayClosedHaptic(closed: Flow<Unit>, onDismiss: () -> Unit, onC
         closed.collect {
             haptics.perform(KalilHaptic.CONFIRM)
             shown()
-            delay(CLOSE_HOLD_MILLIS)
+            // The hold runs on the frame clock (an animation, not a bare delay), like every other timed thing on screen.
+            Animatable(0f).animateTo(1f, tween(CLOSE_HOLD_MILLIS.toInt(), easing = LinearEasing))
             dismiss()
         }
     }
@@ -330,7 +333,12 @@ private fun PoppingBubble() {
     val reduced = rememberReduceMotion()
     val scale = remember { Animatable(if (reduced) 1f else POP_FROM) }
     LaunchedEffect(Unit) { if (!reduced) scale.animateTo(1f, KalilMotion.Spatial.default()) }
-    Box(Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) {
+    Box(
+        Modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
+    ) {
         app.kalil.ui.components.KalilBubble(
             app.kalil.ui.components.BubbleKind.CLOSED,
             app.kalil.ui.components.BubbleSize.MEDIUM,
@@ -382,8 +390,10 @@ private fun DrawnTick(index: Int) {
     val drawn = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!reduced) {
-            delay(index * TICK_STEP_MILLIS)
-            drawn.animateTo(1f, KalilMotion.Tween.reveal())
+            drawn.animateTo(
+                1f,
+                tween(TICK_DRAW_MILLIS, delayMillis = index * TICK_STEP_MILLIS, easing = FastOutSlowInEasing),
+            )
         }
     }
     val circle = MaterialTheme.colorScheme.primaryContainer
@@ -621,7 +631,8 @@ fun closedText(state: DayStateKind) = when (state) {
 private val THUMB = 56.dp
 private val TICK = 30.dp
 private val TICK_STROKE = 3.dp
-private const val TICK_STEP_MILLIS = 120L
+private const val TICK_STEP_MILLIS = 120
+private const val TICK_DRAW_MILLIS = 400
 private const val POP_FROM = 0.6f
 private val TICK_A = 0.28f to 0.52f
 private val TICK_B = 0.44f to 0.68f

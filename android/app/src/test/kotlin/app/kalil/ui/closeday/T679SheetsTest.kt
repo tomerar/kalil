@@ -47,7 +47,11 @@ class T679SheetsTest {
             yesterday = false,
             reading = DayReading(DayKind.OPEN, null, open, skipped, emptyList()),
             open = open.map {
-                OpenMeal(it, listOf(SizeChip(Size.LIGHT, 380), SizeChip(Size.REGULAR, 560), SizeChip(Size.BIG, 780)), null)
+                OpenMeal(
+                    it,
+                    listOf(SizeChip(Size.LIGHT, 380), SizeChip(Size.REGULAR, 560), SizeChip(Size.BIG, 780)),
+                    null,
+                )
             },
             pending = emptyList(),
             hasEntries = hasEntries,
@@ -58,7 +62,9 @@ class T679SheetsTest {
     fun `FR-V30 no sheet is drawn without KalilSheet - one shape, handle and scrim for all`() {
         val main = File("src/main/kotlin")
         val raw = main.walkTopDown().filter { it.extension == "kt" && it.name != "KalilSheet.kt" }
-            .filter { Regex("""(?<![\w.])ModalBottomSheet\(|material3\.ModalBottomSheet\(""").containsMatchIn(it.readText()) }
+            .filter {
+                Regex("""(?<![\w.])ModalBottomSheet\(|material3\.ModalBottomSheet\(""").containsMatchIn(it.readText())
+            }
             .map { it.path }.toList()
         assertThat(raw).isEmpty()
         val sheet = File(main, "app/kalil/ui/components/KalilSheet.kt").readText()
@@ -67,6 +73,7 @@ class T679SheetsTest {
         assertThat(sheet).contains("SHEET_SCRIM_ALPHA = 0.45f")
     }
 
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Test
     fun `FR-V30 a sheet shows its grab handle`() {
         compose.setContent { KalilTheme { KalilSheet(onDismissRequest = {}) { Text("Inside") } } }
@@ -75,7 +82,7 @@ class T679SheetsTest {
     }
 
     @Test
-    fun `F83_G2 ux 11 all logged - All logged, the answered meals with a tick, no calorie text, the sheet's name kept`() {
+    fun `F83_G2 ux 11 all logged - All logged, answered meals ticked, no calorie text, the name kept`() {
         compose.setContent {
             KalilTheme {
                 CloseDayContent(day(open = emptyList(), skipped = setOf(MealSlot.SNACK)), false, CloseDayActions())

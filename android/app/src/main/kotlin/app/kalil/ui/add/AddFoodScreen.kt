@@ -239,7 +239,9 @@ fun AddFoodScreen(
     // nav stays absent and the tray floats in its place. Logic unchanged (D-90: each „+“ saves at once).
     androidx.compose.foundation.layout.Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = app.kalil.ui.components.SHEET_SCRIM_ALPHA)),
+            .background(
+                androidx.compose.ui.graphics.Color.Black.copy(alpha = app.kalil.ui.components.SHEET_SCRIM_ALPHA),
+            ),
     ) {
         androidx.compose.material3.Surface(
             shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
