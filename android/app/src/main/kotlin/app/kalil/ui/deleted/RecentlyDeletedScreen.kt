@@ -48,9 +48,15 @@ fun RecentlyDeletedRoute(onBack: () -> Unit, viewModel: RecentlyDeletedViewModel
     val snackbar = remember { SnackbarHostState() }
     val restored = stringResource(R.string.recently_deleted_restored)
     val failed = stringResource(R.string.recently_deleted_failed)
+    val already = stringResource(R.string.claude_problem_already) // BUG-180: the import's own clash words
     LaunchedEffect(Unit) {
         viewModel.messages.collect {
-            snackbar.showSnackbar(if (it == RestoreMessage.RESTORED) restored else failed, withDismissAction = true)
+            val text = when (it) {
+                RestoreMessage.RESTORED -> restored
+                RestoreMessage.FAILED -> failed
+                RestoreMessage.ALREADY_ADDED -> already
+            }
+            snackbar.showSnackbar(text, withDismissAction = true)
         }
     }
     RecentlyDeletedScreen(state, onBack = onBack, onRestore = { viewModel.restore(it) }, snackbar = snackbar)

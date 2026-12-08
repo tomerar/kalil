@@ -42,7 +42,8 @@ data class DeletedRow(
 
 data class RecentlyDeletedUiState(val loading: Boolean = true, val rows: List<DeletedRow> = emptyList())
 
-enum class RestoreMessage { RESTORED, FAILED }
+/** [ALREADY_ADDED] (BUG-180): another live meal holds the same Claude answer — nothing restored, never counted twice. */
+enum class RestoreMessage { RESTORED, FAILED, ALREADY_ADDED }
 
 /**
  * DR-04 / FR-008 "Recently deleted": meals, water, weights and workouts deleted in the last 30 days, each with
@@ -70,7 +71,7 @@ class RecentlyDeletedViewModel
         fun refresh() = viewModelScope.launch { _state.value = RecentlyDeletedUiState(false, load()) }
 
         fun restore(row: DeletedRow) = viewModelScope.launch {
-            val ok = try {
+            val message = try {
                 restoreNow(row)
             } catch (e: app.kalil.data.journal.DayClosedException) {
                 // D11-03 (owner 2026-12-04): the row's day is closed — the app asks „היום סגור. לפתוח ולהוסיף?“; this
@@ -83,10 +84,15 @@ class RecentlyDeletedViewModel
                 return@launch
             }
             _state.value = RecentlyDeletedUiState(false, load())
-            messagesOut.send(if (ok) RestoreMessage.RESTORED else RestoreMessage.FAILED)
+            messagesOut.send(message)
         }
 
-        private suspend fun restoreNow(row: DeletedRow): Boolean {
+        private suspend fun restoreNow(row: DeletedRow): RestoreMessage {
+            // BUG-180 (R9, A-20): the same Claude answer is live again — the per-row path below must not revive a 2nd.
+            if (row.kind == DeletedKind.FOOD) {
+                val twin = runCatching { food.liveTwin(row.id) }.getOrElse { return RestoreMessage.FAILED }
+                if (twin != null) return RestoreMessage.ALREADY_ADDED
+            }
             val ok = runCatching {
                 // 011 T606: a delete made in 1.9 of this row alone is undone as its journal group; a row of a bulk
                 // delete (review R12), a weigh-in whose day was weighed again (R4) and a delete from before 1.9 use
@@ -104,7 +110,7 @@ class RecentlyDeletedViewModel
             }
             // A closed day is a question, not a failure (D11-03).
             ok.exceptionOrNull()?.let { if (it is app.kalil.data.journal.DayClosedException) throw it }
-            return ok.getOrDefault(false)
+            return if (ok.getOrDefault(false)) RestoreMessage.RESTORED else RestoreMessage.FAILED
         }
 
         private fun tableOf(kind: DeletedKind) = when (kind) {

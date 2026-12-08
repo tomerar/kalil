@@ -524,6 +524,15 @@ class FoodRepository
         suspend fun importedEntry(fingerprint: String): String? =
             entries.liveByFingerprint(fingerprint, clock.nowMillis() - DUPLICATE_WINDOW)?.id
 
+        /**
+         * BUG-180 (R9, A-20): a live meal from the same Claude answer as [entryId] — restoring it would count the meal
+         * twice. Any age, as the journal's revert clash check (`ChangeWriter.liveClash`) has none.
+         */
+        suspend fun liveTwin(entryId: String): String? {
+            val fp = entries.get(entryId)?.claudeFingerprint ?: return null
+            return entries.liveByFingerprint(fp, Long.MIN_VALUE)?.id?.takeIf { it != entryId }
+        }
+
         private suspend fun insert(request: LogRequest): LogOutcome {
             val s = clock.stamp(request.eatenAt ?: clock.nowMillis())
             val day = request.day

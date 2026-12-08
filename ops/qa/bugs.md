@@ -117,11 +117,11 @@ Flow: F81 / FR-G02 (shape: edge)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Last weigh-in 10 days ago → Weight › week.
 Expected: The trend that is known (the last one) is shown.        Actual: An empty chart and „—“ (acceptance #7, H-4).
 Fix: see `ops/qa/fix-1.9.5-plan.md`.
-### BUG-180 Restoring a deleted Claude meal could count it twice — S3 — status: open
+### BUG-180 Restoring a deleted Claude meal could count it twice — S3 — status: verified
 Flow: F37 / R9, A-20 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Delete a Claude meal → share the same answer again → Recently deleted › restore.
 Expected: One live copy (the clash is caught).        Actual: Two live copies (acceptance #6, W-2).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: Recently deleted checks `FoodRepository.liveTwin` (the row's Claude fingerprint held by another live meal, `liveByFingerprint`, any age like the journal's `liveClash`) before both restore paths; a clash restores nothing and says „כבר הוספת את הארוחה הזו“ (`claude_problem_already`, reused). Evidence: T606RecentlyDeletedRevertTest › BUG-180 a deleted Claude meal whose answer was shared again is not restored as a second live copy red → green.
 ### BUG-179 The tray's „בטל“ did nothing after a tray edit — S3 — status: verified
 Flow: F84 / P9 (shape: mixed)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Add an item → edit it from the tray → „בטל“.
