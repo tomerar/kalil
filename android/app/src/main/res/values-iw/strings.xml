@@ -1027,7 +1027,7 @@
         <!-- T693: the three lines of 1.9.5 (fixes from the 1.9.4 acceptance check) -->
         <item>ה־+ תמיד רושם להיום, מכל לשונית.</item>
         <item>הגרפים מראים ממוצע אחרי השבוע הראשון, גם כשחסר יום.</item>
-        <item>קל יותר לקרוא בטקסט גדול, ושחזור והתחלה מחדש בטוחים יותר.</item>
+        <item>קל יותר לקרוא בטקסט גדול, ושחזור בטוח יותר.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
     <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->

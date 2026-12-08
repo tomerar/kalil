@@ -300,7 +300,7 @@ class TodayRound2FixesTest {
             .asList().containsExactly(
                 "ה־+ תמיד רושם להיום, מכל לשונית.",
                 "הגרפים מראים ממוצע אחרי השבוע הראשון, גם כשחסר יום.",
-                "קל יותר לקרוא בטקסט גדול, ושחזור והתחלה מחדש בטוחים יותר.",
+                "קל יותר לקרוא בטקסט גדול, ושחזור בטוח יותר.",
             ).inOrder()
         assertThat(res().getStringArray(R.array.whats_new_items_med)).isEmpty()
         compose.setContent { KalilTheme { app.kalil.ui.settings.WhatsNewDialog(onDismiss = {}, moduleOn = true) } }
@@ -317,7 +317,7 @@ class TodayRound2FixesTest {
             .asList().containsExactly(
                 "The + button always logs for today, from any tab.",
                 "Charts show your average after the first week, even with a missing day.",
-                "Easier to read at large text, and a safer restore and start over.",
+                "Easier to read at large text, and safer restores.",
             ).inOrder()
         assertThat(res().getStringArray(R.array.whats_new_items_med)).isEmpty()
         assertThat(res().getString(R.string.whats_new_version)).isEqualTo("1.9.5")

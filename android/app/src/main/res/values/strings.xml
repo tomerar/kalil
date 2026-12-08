@@ -1021,7 +1021,7 @@
         <!-- T693: the three lines of 1.9.5 (fixes from the 1.9.4 acceptance check) -->
         <item>The + button always logs for today, from any tab.</item>
         <item>Charts show your average after the first week, even with a missing day.</item>
-        <item>Easier to read at large text, and a safer restore and start over.</item>
+        <item>Easier to read at large text, and safer restores.</item>
     </string-array>
     <!-- 009 P13: shown only while the medication module is on (WhatsNew.items). -->
     <!-- 1.9.4 has no medication line (copy.md: whats_new_items_med stays empty). -->
