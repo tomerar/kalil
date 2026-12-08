@@ -2,11 +2,11 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
-### BUG-203 At 200 % in Hebrew the weight readout split a number from its unit — S4 — status: open
+### BUG-203 At 200 % in Hebrew the weight readout split a number from its unit — S4 — status: verified
 Flow: F81 (shape: edge — 200 %)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: Weight area at 200 %, he.
 Expected: Number and unit on one line.        Actual: „… • −1.6“ / „ק״ג ב-30 יום“ (questions #66).
-Fix: see `ops/qa/fix-1.9.5-plan.md`.
+Fix: the weight readout keeps each part whole — a no-break space (U+00A0) between the last weigh-in and its unit and inside the change („−1.6 ק״ג ב-30 יום“); at large text (≥ `STACK_FONT_SCALE`) one part per line, else the „·“ goes with the part after it („·“ + a no-break space), so it never dangles at a line end. Evidence: ChartReadoutFixesTest › BUG-203 he 200 percent - number and unit on one line, no line ends with the separator red → green; goldens area_weight_*_200pct, chart_full_weight_*_200pct, chart_weight_month_large_light_*_200pct.
 ### BUG-202 Rewritten tests without an „on purpose“ line in the commit body — S4 (process) — status: open
 Flow: — (process)  ·  Build: 1.9.4 (acceptance 2026-12-08)
 Steps: T668/T675 rewrote ChartRangeTest and ProgressTabsTest.

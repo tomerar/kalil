@@ -1,5 +1,6 @@
 package app.kalil.ui.components
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,6 +19,7 @@ import java.time.LocalDate
 
 /** 1.9.5 fix pass (acceptance 2026-12-08): what the chart readout says. */
 @RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class ChartReadoutFixesTest {
     @get:Rule val compose = createComposeRule()
@@ -108,4 +110,53 @@ class ChartReadoutFixesTest {
 
     private fun text(s: String) =
         compose.onNode(androidx.compose.ui.test.hasText(s, substring = true), useUnmergedTree = true)
+
+    // ---- BUG-203: the weight readout at 200 % keeps each part whole ------------------------------------------------
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `BUG-203 he 200 percent - number and unit on one line, no line ends with the separator`() {
+        val w = (0..20).map { it to 93.0 - it / 10.0 }
+        val state = app.kalil.ui.progress.ProgressUiState(
+            loading = false,
+            weighIns = w,
+            trend = w.map { it.second },
+            firstDay = today.minusDays(20),
+            today = today,
+        )
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.theme.LocalReduceMotion provides true) {
+                app.kalil.ui.theme.KalilTheme {
+                    // As in the Weight area: the card's inner width on a 411 dp phone, with the full-view button.
+                    KalilChart(
+                        ChartTopic.WEIGHT,
+                        ChartRange.MONTH,
+                        state.weightPoints(ChartRange.MONTH),
+                        null,
+                        false,
+                        {},
+                        androidx.compose.ui.Modifier.width(androidx.compose.ui.unit.Dp(347f)),
+                        onOpenFull = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val unit = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(app.kalil.R.string.unit_kg)
+        val lastWeighIn = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(app.kalil.R.string.readout_last_weighin, "").trim()
+        val node = text(lastWeighIn).fetchSemanticsNode()
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        val all = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map { all.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+        assertThat(lines.size).isAtLeast(2) // it does wrap at 200 %
+        lines.forEach { line ->
+            assertThat(line.trim().filterNot { it in "⁦⁧⁨⁩‎‏" }).doesNotMatch(".*·$")
+        }
+        assertThat(lines.single { Regex("[−+][0-9]").containsMatchIn(it) }).contains(unit) // the change and its kg
+        assertThat(lines.single { "91.0" in it }).contains(unit) // the last weigh-in and its kg
+    }
 }

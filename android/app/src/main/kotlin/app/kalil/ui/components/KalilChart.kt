@@ -943,17 +943,20 @@ private fun weightReadout(
         val change = s.change?.let { signedLtr(String.format(locale, "%+.1f", it).replace('-', '\u2212')) }
         // O-2 (BUG-174): the readout on open names the last weigh-in beside the trend („שקילה אחרונה 117.5“).
         val last = points.lastOrNull { it.value != null }?.value?.let { kg ->
-            val shown = isolate("${formatValue(kg, ChartTopic.WEIGHT, locale)} $unit")
+            val shown = isolate("${formatValue(kg, ChartTopic.WEIGHT, locale)} $unit")
             stringResource(R.string.readout_last_weighin, shown)
         }
+        // #66 (BUG-203): the change stays whole („−1.6 ק״ג ב-30 יום“), never split from its unit.
         val changed = change?.let { c ->
-            stringResource(R.string.readout_trend_change, c, stringResource(inRangeRes(range)))
+            stringResource(R.string.readout_trend_change, c, stringResource(inRangeRes(range))).replace(' ', ' ')
         }
+        // Large text: one part per line; else the „·“ goes with the part after it — never left at a line's end.
+        val joint = if (LocalDensity.current.fontScale >= STACK_FONT_SCALE) "\n" else " · "
         return Readout(
             stringResource(R.string.readout_trend),
             s.trendNow,
             unit,
-            listOfNotNull(last, changed).joinToString(" · ").ifEmpty { null },
+            listOfNotNull(last, changed).joinToString(joint).ifEmpty { null },
         )
     }
     val label = stringResource(R.string.readout_day, readoutWeekday(p.start, locale), ltr(shortDate(p.start)))
