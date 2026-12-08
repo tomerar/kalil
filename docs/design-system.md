@@ -486,6 +486,14 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
   - chart draw-in: one value spring for the bars' stagger and the line (A-12's per-column `ExtraStore` and clip reveal left for later, #61); only entering or a new range/topic grows — a saved value moves its own bar (BUG-162);
   - full-view tiles on 3 months and a year count and average **days** (BUG-161); weight on those ranges is labelled at week / month starts (BUG-163); the goal line on bucketed ranges is today's target (BUG-170).
 
+### S. Charts you can read, analysis you can trust (P18, 015, D-111…D-118)
+- **P18 every number shows how it was made.** Spec: `specs/015-data-charts/` (spec, plan, gaps, ux-flows, copy, mockups.html, screens/before + after).
+- **Charts (amends §R where named):** card plot 220 dp, full view 300 dp (landscape: the rest of the height); guidelines `outlineVariant` at 50 % with the base line at 100 %, never a guideline within 8 dp of the goal line; the unit (12 sp, muted) over the value axis; up to 5 ticks in the full view; a ±10 % band on calories only (food container at 60 %); a crosshair on every topic; lowest/highest from logged days.
+- **Dashed lines:** §R's "never a dashed grid" stands. The only dashed mark is data: the estimated burn (food text tone, 1.5 dp, 4/4) in the Calories full view.
+- **Two measures:** stacked charts with one time axis and one crosshair (D-114), never a second axis.
+- **Zoom:** full view only (D-115); fit = 1.9.4 gestures; zoomed = drag pans, long-press scrubs, double-tap or „הכל“ returns.
+- **Derived numbers** (pace, date, comparison, gap): signed with U+2212, no colour for direction, „איך חישבתי“ beside them, a kind line instead of a number when data is thin.
+
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles
@@ -725,3 +733,4 @@ contrast AA, 200% font scale, no information by color only, reduce-motion suppor
 - **v2.7** (2026-12-06): §R P17 a professional tool with a face (014, D-103…D-110); amended notes on §P (MealTray, the bottom bar, C5, motion) and §Q (HEADER 56).
 - **v2.8** (2026-12-07): §R checked against the 1.9.3 code (014 pre-build check): button/onButton roles and darker text tones with measured contrast, the FAB's day context and hide rules, the real Today order, the backup rule reused, the walk (FR-V51); §Q sizes for 1.9.4.
 - **v2.9** (2026-12-07): §P MealTray and Add food as built in 1.9.4 (014 T674): the floating tray, Add as a sheet, the way tiles, the „+“/✓ rows.
+- **v2.10** (2026-12-08): §S charts you can read, analysis you can trust (015, P18, D-111…D-118).
