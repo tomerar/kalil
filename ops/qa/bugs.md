@@ -2,6 +2,16 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-159 T627's privacy check read a random id as the night's 310 minutes — S4 (test harness) — status: verified
+Flow: F68 R2 / SC-W3 (shape: edge — random data)  ·  Build: 1.9.4 T687 (since 1.9.2)
+Steps: `T627SleepPrivacyTest` „F68_R2 SCW3_backup …“ — T687 full run 1 (1 in 2894 failed).
+Expected: the backup holds no trace of the 5:10 night.        Actual: „backup has 310“ — the check matched `310`
+anywhere not next to a digit, so a random entry id (UUID, e.g. „…-4a310b…“) set it off; which ids a run makes is
+chance, hence one red run in many.
+Fix: `assertNoSleep` takes UUIDs and 16+-character hex fingerprints out before it looks; a bare 310 anywhere else (a
+number, a quoted value, „310 min“, next to a short hex word) still fails. Evidence: new `T627SleepPrivacyTest` „BUG-159
+the check ignores 310 inside a random id and still finds the night everywhere else“ red without the filter („ids has
+310“) → green; the four probes still fail the check; full run 2 green.
 ### BUG-158 T628's DataStore ran on GlobalScope and its view models were never stopped — S4 (test harness) — status: verified
 Flow: F68 (shape: interruption — teardown)  ·  Build: 1.9.4 T687 (since 1.9.2)
 Steps: `T628SleepLineTest` in a full run (it failed once under full-run load in T683–T686, green alone).

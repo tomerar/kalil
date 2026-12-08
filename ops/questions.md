@@ -2143,3 +2143,9 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     (FR-V41/T680, A-24). (a) As built: the check skips only the empty-day page's node (still covers the sheet and the
     rest of the screen) and the case runs on a fixed clock in all three bands. (b) Rename the empty page's button
     (e.g. „צלם לאחר כך“) so the unscoped check holds — copy.md change. — status: assumed (a), to confirm.
+59. **Older view-model tests that close their database without stopping their view models (T687).** The BUG-155 shape
+    (a view model's Room read outliving `TestDb.close`, failing the next test in the fork) still exists in about 30 older
+    view-model tests (e.g. `EditEntryViewModelTest`, `ClaudeMealViewModelTest`, `SetupViewModelTest`); none failed in
+    T687's stress rounds or full runs. (a) Leave them; fix one the first time it fails, with its stack. (b) Register and
+    stop every hand-built view model in all of them now (test-only, a sweep across ~30 files). — status: assumed (a),
+    to confirm.

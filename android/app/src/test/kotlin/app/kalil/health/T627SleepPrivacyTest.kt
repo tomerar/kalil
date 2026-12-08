@@ -90,10 +90,22 @@ class T627SleepPrivacyTest {
     private fun assertNoSleep(where: String, text: String, allowKeys: Set<String> = emptySet()) {
         var rest = text
         allowKeys.forEach { rest = rest.replace(it, "") }
+        // BUG-159: a random id (UUID, or a hex fingerprint) is no value of the night — „…-4a310b…“ read as 310 once
+        // in a full run. Ids are taken out first; every other place a 310 could hide is still checked.
+        rest = rest.replace(RANDOM_ID, "<id>")
         assertWithMessage("$where has 5:10").that(rest).doesNotContain("5:10")
         assertWithMessage("$where has 310").that(Regex("(?<![0-9.])310(?![0-9])").containsMatchIn(rest)).isFalse()
         assertWithMessage("$where has a sleep word").that(rest.contains("sleep", ignoreCase = true)).isFalse()
         assertWithMessage("$where has the Hebrew line").that(rest).doesNotContain("ישנת")
+    }
+
+    @Test
+    fun `BUG-159 the check ignores 310 inside a random id and still finds the night everywhere else`() {
+        val ids = "{\"id\":\"0b2a310c-1d2e-4f30-8a1b-2c3d4e5f6a7b\",\"fp\":\"9f310ab2c3d4e5f60718293a4b5c6d7e\"}"
+        assertNoSleep("ids", ids)
+        listOf("{\"minutes\":310}", "slept 310 min", "{\"m\":\"310\"}", "id 0b2a310c and 310").forEach { text ->
+            assertWithMessage(text).that(runCatching { assertNoSleep("probe", text) }.isFailure).isTrue()
+        }
     }
 
     @Test
@@ -243,6 +255,10 @@ class T627SleepPrivacyTest {
 
     private companion object {
         const val MINUTES = 310
+
+        /** A UUID (`DayClock.newId`) or a hex fingerprint of 16+ characters. */
+        private const val HEX = "[0-9a-fA-F]"
+        val RANDOM_ID = Regex("$HEX{8}-$HEX{4}-$HEX{4}-$HEX{4}-$HEX{12}|\\b[0-9a-f]{16,}\\b")
         val TODAY: LocalDate = LocalDate.parse("2026-11-07")
     }
 }
