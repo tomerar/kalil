@@ -106,7 +106,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - Reuse `Reason.parse` (`WeeklyTarget.kt` ~224); no new parser (A-15).
   - The dashed step line with its card-coloured halo (A-26), from learned weeks only; the tile „מאזן משוער“ (A-27) and its sheet.
   - **SC-D3:** a test that no text node holds "burned"/„שרפת“, and no Health Connect energy is read.
-- [ ] **T713 Comparison with the period before** (FR-D30)
+- [x] **T713 Comparison with the period before** (FR-D30)
   - `ChartSeries.previous` / `compare` test-first: each range; YEAR across January; NotEnough at the 40 % edge.
   - `HISTORY_DAYS` 800, with the load time measured (plan §3.3).
   - T713 owns every compare tile: CALORIES, PROTEIN, STEPS, WATER and MICRO.

@@ -4100,3 +4100,12 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   Goldens re-recorded on purpose: chart_full_calories_* (the line and the tile; the sample now has two learned weeks).
   Also progress_target_calc_link_* (the note under â××× × ×§××¢ ×××¢×â). F01 I1 failed once on a Windows DataStore rename
   (temp-file lock), passed on re-run.
+  T712 commit: cbd350c0.
+- **T713 comparison with the period before** (FR-D30; F88 G1, B2, M1, E1): `:core` `ChartSeries.previous` (the same
+  length just before; YEAR the 12 calendar months before) and `compare` → `Comparison.Known(delta, before)` /
+  `NotEnough` under max(3, 40 % of the days that could count; integer 2/5 so 12 of 30 is enough, 11 is not), the
+  same counted-day rule as the average. Every bar topic's full view (CALORIES, PROTEIN, STEPS, WATER, MICRO) gets the
+  „לעומת …“ tile: signed with U+2212 (0 unsigned), the unit (none for counts), „לפני: …“; no colour for direction.
+  Weight has none (pace). `HISTORY_DAYS` 400 → 800. Load measured on the JVM: 801 inputs + the YEAR compare 0.6 ms
+  (plan §3.3 budget 50 ms; the device number comes with the T716 benchmark). Tests: CompareTest (6), T713CompareTest
+  (5). Goldens re-recorded on purpose: chart_full_calories_*_100pct (the new tile).

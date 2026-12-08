@@ -179,7 +179,7 @@ class ChartFullViewModel
         private companion object {
             const val STOP_TIMEOUT = 5_000L
 
-            /** Enough for the year range (the last 12 calendar months). */
-            const val HISTORY_DAYS = 400L
+            /** 015 FR-D30: the year range and the 12 months before it (at most 731 days). */
+            const val HISTORY_DAYS = 800L
         }
     }

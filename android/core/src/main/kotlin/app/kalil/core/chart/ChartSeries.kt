@@ -104,6 +104,13 @@ data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIn
 /** 015 FR-D32: the average intake and estimated burn over the same days, and intake − burn rounded to 10 kcal. */
 data class Balance(val intake: Double, val burn: Double, val delta: Int)
 
+/** 015 FR-D30: the visible period against the one before â [delta] = now â before, [before] = its average. */
+sealed interface Comparison {
+    data class Known(val delta: Double, val before: Double) : Comparison
+
+    data object NotEnough : Comparison
+}
+
 /**
  * 014 T668 (FR-G03, FR-G04, plan §3.1): shapes stored days into chart points. It reads nothing itself — the day
  * totals, targets (`DayTarget.kcal`), water goal and trend come from their own owners; `today` is the logical day
@@ -312,6 +319,38 @@ object ChartSeries {
     }
 
     private const val BALANCE_STEP = 10.0
+
+    /**
+     * 015 FR-D30: the window just before [range]'s, of the same length — WEEK the 7 days, MONTH the 30, QUARTER the
+     * 13 weeks, YEAR the 12 calendar months before. Oldest first.
+     */
+    fun previous(range: ChartRange, today: LocalDate): List<LocalDate> {
+        val now = days(range, today)
+        val end = now.first().minusDays(1)
+        val start = if (range == ChartRange.YEAR) now.first().minusMonths(YEAR_MONTHS) else end.minusDays(now.size - 1L)
+        return (0..ChronoUnit.DAYS.between(start, end)).map { start.plusDays(it) }
+    }
+
+    /** 015 FR-D30: the visible period against [previous], each averaged by the counted-day rule of [summary]. */
+    fun compare(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): Comparison {
+        val now = days(range, today).map { dayPoint(it, days[it], today) }
+        val before = previous(range, today).map { dayPoint(it, days[it], today) }
+        val a = enoughAverage(now) ?: return Comparison.NotEnough
+        val b = enoughAverage(before) ?: return Comparison.NotEnough
+        return Comparison.Known(a - b, b)
+    }
+
+    /** The counted days' average, or null under max(3, 40 % of the days that could count; today never can). */
+    private fun enoughAverage(points: List<ChartPoint>): Double? {
+        val values = points.filter { it.counted }.mapNotNull { it.value }
+        val possible = points.count { it.kind != ChartDayKind.TODAY }
+        val enough = values.size >= COMPARE_MIN_DAYS && values.size * SHARE_DEN >= possible * SHARE_NUM
+        return if (enough) values.average() else null
+    }
+
+    private const val COMPARE_MIN_DAYS = 3
+    private const val SHARE_NUM = 2 // 40 % = 2/5, in integers so 12 of 30 is exactly enough
+    private const val SHARE_DEN = 5
 
     /** Calories: within ±[NEAR_TARGET] of that day's own target. */
     fun okCalories(value: Double, target: Double?): Boolean =

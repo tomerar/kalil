@@ -66,6 +66,13 @@
     <string name="energy_detail">Ate %1$s · burn %2$s</string>
     <string name="energy_needs">After 4 weeks of logging and weigh-ins</string>
     <string name="how_energy_note">It\'s a backward-looking estimate. Kalil doesn\'t use calories from a watch.</string>
+    <string name="compare_week">vs. the 7 days before</string>
+    <string name="compare_month">vs. the 30 days before</string>
+    <string name="compare_quarter">vs. the 13 weeks before</string>
+    <string name="compare_year">vs. the 12 months before</string>
+    <string name="compare_value">%1$s %2$s a day</string>
+    <string name="compare_before">Before: %1$s</string>
+    <string name="compare_not_enough">Not enough days before</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->

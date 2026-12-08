@@ -65,6 +65,13 @@
     <string name="energy_detail">אכלת %1$s · הוצאה %2$s</string>
     <string name="energy_needs">אחרי 4 שבועות של רישום ושקילות</string>
     <string name="how_energy_note">זו הערכה שמסתכלת אחורה. קליל לא משתמש בקלוריות מהשעון.</string>
+    <string name="compare_week">לעומת 7 הימים שלפני</string>
+    <string name="compare_month">לעומת 30 הימים שלפני</string>
+    <string name="compare_quarter">לעומת 13 השבועות שלפני</string>
+    <string name="compare_year">לעומת 12 החודשים שלפני</string>
+    <string name="compare_value">%1$s %2$s ליום</string>
+    <string name="compare_before">לפני: %1$s</string>
+    <string name="compare_not_enough">אין מספיק ימים לפני</string>
     <string name="unit_kg">ק״ג</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>

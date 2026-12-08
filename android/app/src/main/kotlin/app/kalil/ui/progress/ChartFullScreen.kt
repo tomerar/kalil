@@ -68,6 +68,7 @@ import app.kalil.core.chart.ChartPoint
 import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartSeries
 import app.kalil.core.chart.ChartTopic
+import app.kalil.core.chart.Comparison
 import app.kalil.core.chart.MacroSplit
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.ui.components.ChartWindow
@@ -77,6 +78,7 @@ import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.okRule
 import app.kalil.ui.components.readoutText
+import app.kalil.ui.components.signedLtr
 import app.kalil.ui.components.topicLabelRes
 import app.kalil.ui.components.unitOf
 import app.kalil.ui.navigation.ChartFullDest
@@ -239,7 +241,8 @@ fun ChartFullScreen(
                 }
                 item(key = "tiles") {
                     val learned = data.learned.takeIf { topic == ChartTopic.CALORIES }
-                    SummaryTiles(topic, points, firstWeek, weight, learned) {
+                    val compare = remember(topic, range, data) { fullCompare(topic, range, data) }
+                    SummaryTiles(topic, points, firstWeek, weight, learned, compare, range) {
                         scope.launch { list.scrollToKey(HOW_TARGET_KEY) }
                     }
                 }
@@ -257,6 +260,10 @@ fun ChartFullScreen(
         }
     }
 }
+
+/** 015 FR-D30: every bar topic is compared with the period before; weight has pace instead. */
+internal fun fullCompare(topic: ChartTopic, range: ChartRange, data: ChartFullData): Comparison? =
+    data.today?.takeUnless { topic == ChartTopic.WEIGHT }?.let { ChartSeries.compare(data.days, it, range) }
 
 /** The points the chart plots — the table reads the very same list (SC-G2). */
 internal fun fullPoints(
@@ -324,6 +331,9 @@ private fun SummaryTiles(
     weight: ProgressUiState,
     /** 015 FR-D32: calories' learned weeks (the „מאזן משוער“ tile); null = no tile. */
     learned: List<Pair<LocalDate, Int>>? = null,
+    /** 015 FR-D30: the period before (the „לעומת …“ tile); null = no tile (weight). */
+    compare: Comparison? = null,
+    range: ChartRange = ChartRange.MONTH,
     onHowEnergy: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -348,6 +358,7 @@ private fun SummaryTiles(
             // A-11(e): MICRO has no goal, so no "days at the goal" tile.
             Tile(stringResource(ok), stringResource(R.string.full_ok_value, s.daysOk, s.daysCounted))
                 .takeUnless { topic == ChartTopic.MICRO },
+            compare?.let { compareTile(topic, range, it, unit) },
             learned?.let { energyTile(points, it, onHowEnergy) },
         )
     }
@@ -564,6 +575,32 @@ private fun TableRow(
 /** SC-G2: the number a row shows — the readout's number, formatted as the chart formats it. */
 internal fun tableValue(r: app.kalil.ui.components.Readout, topic: ChartTopic, locale: java.util.Locale): String =
     r.number?.let { ltrIn(locale, formatValue(it, topic, locale)) + (r.unit?.let { u -> " $u" } ?: "") } ?: "—"
+
+/**
+ * 015 FR-D30: „לעומת 30 הימים שלפני / ‎−50‎ קק״ל ליום / לפני: 1,830“ — signed with U+2212, no colour for direction;
+ * „—“ + „אין מספיק ימים לפני“ when either period is too thin.
+ */
+@Composable
+private fun compareTile(topic: ChartTopic, range: ChartRange, c: Comparison, unit: String?): Tile {
+    val label = stringResource(
+        when (range) {
+            ChartRange.WEEK -> R.string.compare_week
+            ChartRange.MONTH -> R.string.compare_month
+            ChartRange.QUARTER -> R.string.compare_quarter
+            ChartRange.YEAR -> R.string.compare_year
+        },
+    )
+    if (c !is Comparison.Known) return Tile(label, "—", stringResource(R.string.compare_not_enough))
+    val locale = LocalConfiguration.current.locales[0]
+    val size = formatValue(kotlin.math.abs(c.delta), topic, locale)
+    val signed = when {
+        size.none { it in '1'..'9' } -> ltr(size) // rounds to 0: no sign
+        c.delta > 0 -> signedLtr("+$size")
+        else -> signedLtr("−$size")
+    }
+    val value = stringResource(R.string.compare_value, signed, unit.orEmpty()).replace("  ", " ")
+    return Tile(label, value, stringResource(R.string.compare_before, ltr(formatValue(c.before, topic, locale))))
+}
 
 /** [ltr] for a known locale, outside composition. */
 private fun ltrIn(locale: java.util.Locale, text: String): String =
