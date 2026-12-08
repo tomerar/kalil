@@ -234,15 +234,17 @@ object ChartSeries {
 
     /**
      * FR-G07's tiles: averages count LOGGED and FASTED days only (today, PARTIAL and PENDING never). A bucketed range
-     * is summed over its days, not its buckets (BUG-161): „ממוצע ליום“ and „N מתוך M“ speak of days.
+     * is summed over its days, not its buckets (BUG-161): „ממוצע ליום“ and „N מתוך M“ speak of days. 015 FR-D06: the
+     * lowest and highest are real logged days — a fast counts in the average, never as „הכי נמוך 0“.
      */
     fun summary(points: List<ChartPoint>, ok: (value: Double, target: Double?) -> Boolean): ChartSummary {
         val counted = points.flatMap { it.days.ifEmpty { listOf(it) } }.filter { it.counted && it.value != null }
         val values = counted.mapNotNull { it.value }
+        val logged = counted.filter { it.kind == ChartDayKind.LOGGED }.mapNotNull { it.value }
         return ChartSummary(
             average = values.averageOrNull(),
-            min = values.minOrNull(),
-            max = values.maxOrNull(),
+            min = logged.minOrNull(),
+            max = logged.maxOrNull(),
             daysOk = counted.count { ok(it.value!!, it.target) },
             daysCounted = counted.size,
         )
