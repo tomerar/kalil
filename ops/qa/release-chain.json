@@ -338,7 +338,8 @@
  {
   "release": "1.9.4",
   "task": "T684",
-  "status": "todo"
+  "status": "done",
+  "evidence": "a11y review docs/reviews/2026-12-08_194-design-a11y-review.md; BUG-146..152 fixed; A11ySweepTest 16 screens x LTR/RTL x 100/200% + T684AccessibilityTest 5; 110 goldens; verify 2855 (BUG-145 + A-32 flake)"
  },
  {
   "release": "1.9.4",
