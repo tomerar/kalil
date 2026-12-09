@@ -2244,8 +2244,8 @@ The spec's Assumed #1–#6 (spec › Clarifications), built as written; asked in
    days before last week are faster than 1 % a week; the date then uses 1 % a week. (a) As built. (b) No line, only
    the capped date. — status: owner answered (b) 2026-12-09 — no line, only the capped date: follow-up after 1.9.6.
 6. **The too-fast line in a plan's first weeks.** Shown as in any week (the safer option: it only permits eating
-   more, changes nothing). (a) As built. (b) Hidden in the early weeks (`EARLY_WEEKS_DAYS`). — status: assumed (a),
-   to confirm.
+   more, changes nothing). (a) As built. (b) Hidden in the early weeks (`EARLY_WEEKS_DAYS`). — status: owner answered (a)
+   2026-12-09 (moot after #5 (b): no too-fast line at all).
 7. **Resetting the zoom (STEP 0 G0-22, A-56).** No double-tap: the „הכל“ chip (and its TalkBack action) or a range
    change returns to the whole range, and a tap always selects at once. (a) As built. (b) Also a double-tap. —
    status: owner answered (a) 2026-12-09.
