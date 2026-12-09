@@ -76,7 +76,10 @@ acceptance O-1/O-2 (same run 118, never installed by the owner before): 22,081,8
 `app.kalil.beta` 1.9.5-beta.119 (code 10905119), fixed key 3F:24:7B…, smoke OK (21.1 MB; 22,099,152 bytes, +17,352 vs
 1.9.4-beta.118); sha256 f27faa14…cfac243a; schema 6 / backup format 4; built on `fix-1.9.5` before the merge; a chat file
 only.
-**Next run number: 120.**
+**v1.9.6 (2026-12-09):** charts you can read (015), beta 1.9.6 run **120**, `app.kalil.beta` 1.9.6-beta.120 (code
+10906120), fixed key 3F:24:7B…, smoke by hand (no Python: aapt2 badging + apksigner; 21.1 MB; 22,169,852 bytes, +70,700
+vs 1.9.5-beta.119); sha256 55cdcc07…895ee8e2; schema 6 / backup format 4; built on `main` 927a0955; a chat file only.
+**Next run number: 121.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

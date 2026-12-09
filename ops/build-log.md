@@ -4172,3 +4172,4 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   proved by F90 G3. Docs: design-system §S v2.11, CHANGELOG 1.9.6, README, `ops/qa/report-v1.9.6.md`, manual "QA pass
   1.9.6" + owner check, CLAUDE.md, roadmap, questions #12–#14. Commits: 9253a65e, 1a855ad7, abbefe2c, then the release
   commit. version 1.9.6.
+  Beta 1.9.6-beta.120 (main 927a0955, sha256 55cdcc07…895ee8e2) sent as a chat file; next run number 121.
