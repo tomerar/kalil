@@ -78,6 +78,9 @@ enum class CalcSection(
     WEEKLY(R.string.calc_h_weekly, R.string.calc_why_weekly, R.string.calc_src_weekly),
     PROTEIN(R.string.calc_h_protein, R.string.calc_why_protein, R.string.calc_src_protein),
     TREND(R.string.calc_h_trend, R.string.calc_why_trend, R.string.calc_src_trend),
+
+    /** 015 FR-D24 (P18): where „איך חישבתי“ links — the pace and the estimated date, as `nutrition-method.md` §3. */
+    PACE(R.string.calc_h_pace, R.string.calc_why_pace, R.string.calc_src_pace),
     WATER_STEPS(R.string.calc_h_water_steps, R.string.calc_why_water_steps, R.string.calc_src_water_steps),
     BMI(R.string.calc_h_bmi, R.string.calc_why_bmi, R.string.calc_src_bmi),
 }
@@ -341,6 +344,7 @@ private fun calcLines(section: CalcSection, c: CalcExplainUi): List<String> {
             },
         )
         CalcSection.TREND -> listOf(stringResource(R.string.calc_trend))
+        CalcSection.PACE -> listOf(stringResource(R.string.calc_pace))
         CalcSection.WATER_STEPS -> listOf(stringResource(R.string.calc_water_steps, n(c.waterMl), n(c.steps)))
         CalcSection.BMI -> listOf(stringResource(R.string.calc_bmi))
     }

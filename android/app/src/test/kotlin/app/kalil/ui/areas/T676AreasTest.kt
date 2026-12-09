@@ -180,6 +180,41 @@ class T676AreasTest {
         }
         scrollTo(hasText("Maintaining weight"))
         assertThat(compose.onAllNodes(hasText("of the way", substring = true)).fetchSemanticsNodes()).isEmpty()
+        assertThat(compose.onAllNodes(hasText("At this pace", substring = true)).fetchSemanticsNodes()).isEmpty()
+    }
+
+    /** 015 T710 (FR-D22, D-112 amends FR-V23): the projected date sits under „הדרך ליעד“, inside its card. */
+    @Test
+    fun `F87 FR-D22 Weight in LOSS - the date line under the road`() {
+        compose.setContent {
+            KalilTheme {
+                WeightAreaScreen(
+                    ProgressSamples.sample.copy(
+                        startKg = 94.0,
+                        goalShare = 0.2,
+                        today = LocalDate.of(2026, 12, 7),
+                        goalDate = app.kalil.core.target.GoalDate.OnDate(
+                            LocalDate.of(2027, 3, 14),
+                            14.0,
+                            false,
+                            7.0,
+                            0.5,
+                        ),
+                    ),
+                    emptyList(),
+                    {},
+                    {},
+                    {},
+                    { _, _ -> },
+                    {},
+                )
+            }
+        }
+        scrollTo(hasText("around March 14, 2027", substring = true))
+        val road = compose.onNodeWithTag(ROAD_TAG).fetchSemanticsNode().boundsInRoot
+        val line = compose.onNodeWithText("around March 14, 2027", substring = true).fetchSemanticsNode().boundsInRoot
+        assertThat(line.top).isAtLeast(road.top)
+        assertThat(line.bottom).isAtMost(road.bottom)
     }
 
     @Test

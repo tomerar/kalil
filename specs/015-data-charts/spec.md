@@ -433,3 +433,29 @@ Design + Vico review, 2026-12-08 (`docs/reviews/2026-12-08_015-design-review.md`
 - **A-32 Zoomed axes.** Zoomed, the weight ticks span the visible days only; if the goal is outside them, the goal line isn't drawn, and the readout detail still names the goal. Bars keep A-6 (the goal is always inside). The time axis shows at least 3 labels in any window of 7 or more slots (the landscape mockup showed 2 for 12 days), with no overlap (BUG-151 placer).
 - **A-33 Dark mode check.** T706's design review looks at the band (food `container` at 60 %) and the dashed line on the dark card. If the band can't be seen, raise its alpha in dark only, and log it.
 - **A-34 Doc fixes, no behaviour change.** ux-flows §9 said "double-tap" to a TalkBack user (A-8 forbids it): fixed. FR-D24 lines 1 and 3 now match copy.md. D-113 said "burn − intake": fixed to A-5. The green „חדש“ tags in mockups.html are review markers, never built. Plan §2.2, §2.4, §3.1 and §3.4 are rewritten to A-22…A-25.
+
+STEP 0 Goldfish review, 2026-12-08 (T700; `docs/reviews/2026-12-08_015-step0-goldfish.md`, G0-1…G0-33). Accepted
+findings bind as A-35…A-67 in the wording of the review, with the builder's changes below; where these differ from
+A-1…A-34, these win. Rejected findings would undo a line of the owner's builder prompt (`ops/charts-prompt.md`).
+
+- **Accepted as written:** A-35 (G0-1: 1.9.5 #7 is BUG-181, the trend ends at the last weigh-in), A-39 (G0-5),
+  A-40 (G0-6: zoom changes the plot, axes, lines and labels only; tiles, readout and table cover the whole range; on
+  QUARTER/YEAR a pan moves one bucket, "day" = slot), A-41 (G0-7), A-42 (G0-8: T707 owns A-14), A-43 (G0-9), A-44
+  (G0-10), A-45 (G0-11: the sheet's link is `CalcLink` / `calc_link`), A-46 (G0-12), A-47 (G0-13: the benchmarks are
+  added; a run needs a seeded device, see the build log), A-48 (G0-14), A-49 (G0-15), A-50 (G0-16), A-51 (G0-17), A-52
+  (G0-18), A-53 (G0-19), A-54 (G0-20), A-55 (G0-21: `KalilChartPair` = two `KalilChart`s with a hoisted selection and
+  `showTimeAxis = false`), A-56 (G0-22: no double-tap; „הכל“, the `chart_all` action and a range change reset —
+  logged as a question), A-57 (G0-23: the energy „איך חישבתי“ scrolls to „איך נקבע היעד“, which lists every learned
+  week, with `how_energy_note` at its top; no separate energy sheet — logged as a question), A-60 (G0-26), A-61
+  (G0-27), A-62 (G0-28), A-63 (G0-29), A-64 (G0-30), A-65 (G0-31), A-66 (G0-32), A-67 (G0-33).
+- **G0-2, accepted in part (A-36):** the pair stays in BOTH full views (the owner's prompt, goal 5). In the Calories
+  full view it reads the route's own CALORIES data and shares the screen's `ChartWindow` and selection (the slots
+  match); there is no second view model there. In the Weight full view the pair reads a second `ChartFullViewModel`
+  (`key = "pair"`, CALORIES) and keeps its own selection and window over its own series (the main weight plot is daily
+  on QUARTER/YEAR, the pair is bucketed) — the review's fallback.
+- **G0-3 rejected (A-37 not taken):** T701 bumps Vico to 3.4.0 as the prompt says, version-only, with the 3.3.1
+  fallback.
+- **G0-4, accepted in part (A-38):** only the full view loads 800 days (YEAR compare); the Progress cards and the
+  areas keep 400, so no other screen builds more days. YEAR shows „אין מספיק ימים לפני“ until the history exists.
+- **G0-24 rejected (A-58 not taken):** the zoom-limit tick stays (FR-D10, FR-D43).
+- **G0-25 rejected (A-59 not taken):** the date tile stays in the Weight full view (the prompt, goal 3).

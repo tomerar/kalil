@@ -16,6 +16,7 @@ import app.kalil.data.repo.WeightRepository
 import app.kalil.domain.CurrentTarget
 import app.kalil.ui.today.SelectedDay
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -46,7 +48,20 @@ data class ChartFullData(
     /** 014 T675: whose days these are (null = any: previews, tests); Progress never draws one topic's days as
      * another's. */
     val topic: ChartTopic? = null,
+    /** 015 FR-D31: calories — (week start, estimated burn) of the learned weeks only ([learnedWeeks]). */
+    val learned: List<Pair<LocalDate, Int>> = emptyList(),
 )
+
+/**
+ * 015 FR-D31 (A-15): the learned weeks — live rows whose reason has an `observed=` part (the one `Reason.parse`),
+ * with their `estimatedTdee`. Formula-only weeks (early weeks, not enough data) never draw the line.
+ */
+internal fun learnedWeeks(history: List<app.kalil.data.entity.TargetHistoryEntity>): List<Pair<LocalDate, Int>> =
+    history.filter { it.deletedAt == null && "observed" in app.kalil.target.Reason.parse(it.reason).second }
+        .mapNotNull { row ->
+            runCatching { LocalDate.parse(row.weekStart) }.getOrNull()?.let { it to row.estimatedTdee }
+        }
+        .sortedBy { it.first }
 
 /** 014 T670 (plan §3.4): reads only; a row tap moves the app's [SelectedDay] as History does (T416). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -71,7 +86,8 @@ class ChartFullViewModel
                 val today = LocalDate.parse(day)
                 val since = today.minusDays(HISTORY_DAYS).toString()
                 load(t, today, since).map { it.copy(loading = false, today = today, topic = t) }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
+            }.flowOn(Dispatchers.Default) // R-4 (D15-02): 801 days of targets, never built on Main
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
 
         fun show(t: ChartTopic) {
             topic.value = t
@@ -100,14 +116,16 @@ class ChartFullViewModel
                     profile?.let { CurrentTarget.kcal(it, weight?.kg, day.toString(), history).toDouble() }
                 }
                 val byDay = totals.associateBy { it.day }
+                val now = clock.nowMillis() // R-4: once per emission, not per day
                 val days = (0..HISTORY_DAYS).map { today.minusDays(it) }.associateWith { day ->
-                    DayInput.calories(byDay[day], target(day), clock.nowMillis())
+                    DayInput.calories(byDay[day], target(day), now)
                 }
                 ChartFullData(
                     days = days,
                     macros = macros.mapNotNull { r ->
                         parse(r.logicalDay)?.let { it to DayMacros(r.proteinG, r.carbsG, r.fatG) }
                     }.toMap(),
+                    learned = learnedWeeks(history),
                 )
             }
             ChartTopic.PROTEIN -> combine(db.foodEntryDao().observeDayMacros(since), profiles.observe()) { rows, p ->
@@ -140,7 +158,24 @@ class ChartFullViewModel
                     goal = goal,
                 )
             }
+            ChartTopic.MICRO -> micro(today, since)
             ChartTopic.WEIGHT -> kotlinx.coroutines.flow.flowOf(ChartFullData())
+        }
+
+        /** 015 T702b (A-11, A-43): done micro-workouts per day from his first micro log; no goal. */
+        private fun micro(today: LocalDate, since: String): Flow<ChartFullData> = combine(
+            db.microWorkoutLogDao().observeSince(since),
+            db.microWorkoutLogDao().observeFirstDay(),
+        ) { rows, first ->
+            ChartFullData(
+                days = app.kalil.core.chart.ChartSeries.micro(
+                    done = rows.filter { it.status == app.kalil.core.model.MicroStatus.DONE }
+                        .mapNotNull { parse(it.logicalDay) },
+                    firstLog = first?.let(::parse),
+                    today = today,
+                    since = LocalDate.parse(since),
+                ),
+            )
         }
 
         private fun parse(day: String): LocalDate? = runCatching { LocalDate.parse(day) }.getOrNull()
@@ -148,7 +183,7 @@ class ChartFullViewModel
         private companion object {
             const val STOP_TIMEOUT = 5_000L
 
-            /** Enough for the year range (the last 12 calendar months). */
-            const val HISTORY_DAYS = 400L
+            /** 015 FR-D30: the year range and the 12 months before it (at most 731 days). */
+            const val HISTORY_DAYS = 800L
         }
     }

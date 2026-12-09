@@ -18,6 +18,69 @@
     <string name="unit_kcal">kcal</string>
     <string name="unit_g">g</string>
     <string name="unit_ml">ml</string>
+    <string name="unit_steps">steps</string>
+    <string name="unit_times">times</string>
+    <string name="chart_band">Target range ±10%</string>
+    <string name="chart_all">All</string>
+    <string name="chart_zoom_cd">Zoomed in</string>
+    <!-- 015 FR-D21…D23: pace, the projected date, the too-fast line -->
+    <string name="pace_title">Pace</string>
+    <string name="pace_value">%1$s kg a week</string>
+    <!-- DS-1: %1$s carries its own percent sign („0.5%“) inside one bidi isolate. -->
+    <string name="pace_pct">%1$s of your weight</string>
+    <plurals name="pace_needs_weighins">
+        <item quantity="one">one more weigh-in</item>
+        <item quantity="other">%d more weigh-ins</item>
+    </plurals>
+    <plurals name="pace_needs_days">
+        <item quantity="one">one more day</item>
+        <item quantity="other">%d more days</item>
+    </plurals>
+    <string name="goal_date_line">At this pace you\'ll reach %1$s around %2$s</string>
+    <string name="goal_date_far">At this pace it will take more than two years</string>
+    <string name="goal_date_not_down">The trend isn\'t going down right now, so there\'s no estimated date yet</string>
+    <plurals name="goal_date_needs_weighins">
+        <item quantity="one">An estimated date will appear after one more weigh-in</item>
+        <item quantity="other">An estimated date will appear after %d more weigh-ins</item>
+    </plurals>
+    <plurals name="goal_date_needs_days">
+        <item quantity="one">An estimated date will appear after one more day of weigh-ins</item>
+        <item quantity="other">An estimated date will appear after %d more days of weigh-ins</item>
+    </plurals>
+    <string name="goal_date_reached">You\'re at your goal</string>
+    <string name="goal_date_none_short">Not yet</string>
+    <string name="pace_fast">You\'re losing more than %1$s a week. Eating a little more is fine, and it helps keep the result.</string>
+    <string name="goal_date_title">Estimated date</string>
+    <string name="how_calculated">How I calculated</string>
+    <string name="how_pace_1">Your trend went from %1$s to %2$s kg in the last 21 days: %3$s kg a week.</string>
+    <string name="how_pace_2">%1$s kg are left to your goal of %2$s. %1$s ÷ %3$s ≈ %4$s weeks.</string>
+    <string name="how_pace_capped">For the date I used a pace of %1$s a week, the most Kalil plans for.</string>
+    <string name="how_pace_note">It\'s an estimate. It updates with every weigh-in and is rounded to a week.</string>
+    <string name="pace_a11y">Pace %1$s kg a week.</string>
+    <string name="chart_a11y_weight">Weight, %1$s. Trend %2$s, change %3$s. %4$s %5$s</string>
+    <string name="calc_h_pace">Pace and estimated date</string>
+    <string name="calc_pace">The pace is the slope of the trend over the last 21 days, from 6 weigh-ins at least 14 days apart. The estimated date divides what is left to your goal by that pace, never faster than one percent of your weight a week, and moves to the next Sunday.</string>
+    <string name="calc_why_pace">A straight line through three weeks of the trend is steady enough to plan by, and the limit keeps the date from rewarding a crash pace.</string>
+    <string name="calc_src_pace">Kalil\'s own method: an estimate, not a promise</string>
+    <string name="energy_line">Estimated burn %1$s</string>
+    <string name="energy_title">Estimated balance</string>
+    <string name="energy_value">%1$s a day</string>
+    <string name="energy_detail">Ate %1$s · burn %2$s</string>
+    <string name="energy_needs">After 4 weeks of logging and weigh-ins</string>
+    <string name="energy_no_days">No logged days in this range</string>
+    <string name="legend_burn">Estimated burn</string>
+    <string name="how_energy_note">It\'s a backward-looking estimate. Kalil doesn\'t use calories from a watch.</string>
+    <string name="compare_week">vs. the 7 days before</string>
+    <string name="compare_month">vs. the 30 days before</string>
+    <string name="compare_quarter">vs. the 13 weeks before</string>
+    <string name="compare_year">vs. the 12 months before</string>
+    <string name="compare_value">%1$s %2$s a day</string>
+    <string name="compare_before">Before: %1$s</string>
+    <string name="compare_not_enough">Not enough days before</string>
+    <string name="pair_title">Calories and weight together</string>
+    <string name="pair_readout_range">Average %1$s kcal · trend change %2$s kg</string>
+    <string name="pair_readout_day">%1$s · %2$s kcal · trend %3$s kg</string>
+    <string name="pair_a11y">Calories and weight, %1$s. Average %2$s kcal, weight trend changed %3$s kg.</string>
     <string name="unit_kg">kg</string>
 
     <!-- Components (design-system §8) -->
@@ -549,15 +612,8 @@
     <string name="progress_workout_line">%1$s min</string>
     <string name="progress_micro_week">Quick exercises this week: %1$s</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
-    <string name="progress_days_7">7 days</string>
-    <string name="progress_days_30">30 days</string>
-    <string name="progress_steps_title">Steps per day</string>
-    <string name="progress_steps_off">Steps show here once you turn on “Steps from Health Connect” in Settings.</string>
-    <string name="progress_steps_none">No steps counted in these days yet. They show here as soon as your phone counts some.</string>
-    <string name="progress_steps_cd">Steps per day, last %1$s days: %2$s a day on average. Your goal is %3$s.</string>
     <string name="progress_micro_days_title">Quick exercises per day</string>
     <string name="progress_micro_days_none">No quick exercises done in these days yet. Each one you finish shows here as a bar.</string>
-    <string name="progress_micro_days_cd">Quick exercises per day, last %1$s days: %2$s done.</string>
     <string name="exercise_edit">Edit exercise</string>
     <string name="coach_open">Ask Claude</string>
     <string name="channel_weekly">Weekly review</string>
@@ -1133,6 +1189,7 @@
     <string name="topic_weight">Weight</string>
     <string name="topic_steps">Steps</string>
     <string name="topic_protein">Protein</string>
+    <string name="topic_micro">Quick exercises</string>
     <string name="readout_avg">Daily average · %s</string>
     <string name="readout_range_week">the last 7 days</string>
     <string name="readout_range_month">the last 30 days</string>
@@ -1167,7 +1224,9 @@
     <string name="readout_first_week">After a week I\'ll show an average</string>
     <string name="axis_goal">Target</string>
     <string name="chart_full_open">Open the chart full screen</string>
-    <string name="chart_a11y">%1$s, %2$s. %3$s %4$s. Target %5$s. All the numbers are in the full view.</string>
+    <string name="chart_a11y_full">%1$s, %2$s. Average %3$s, lowest %4$s, highest %5$s, latest %6$s. Target %7$s.</string>
+    <string name="chart_a11y_nogoal">%1$s, %2$s. Average %3$s, lowest %4$s, highest %5$s, latest %6$s.</string>
+    <string name="chart_open_table">Open the table</string>
     <!-- 014 T670 (FR-G07): the chart full view (copy.md §Charts) -->
     <string name="full_avg">Daily average</string>
     <string name="full_min">Lowest</string>
@@ -1196,7 +1255,6 @@
         <item quantity="one">1 more month</item>
         <item quantity="other">%d more months</item>
     </plurals>
-    <string name="chart_goal">Goal</string>
     <string name="chart_new_low">Lowest so far: %1$s</string>
     <string name="life_mode_title">Life mode</string>
     <string name="life_mode_intro">Life happens. Pick what fits this week — Kalil adjusts and nothing is lost.</string>

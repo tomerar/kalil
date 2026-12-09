@@ -37,6 +37,7 @@ import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -65,6 +66,9 @@ class T473LoopStatsAppTest {
     @Inject lateinit var settings: SettingsStore
 
     @Inject lateinit var local: DeviceLocalStore
+
+    /** BUG-205: Hilt tests hold the settings DataStore in memory; this is what the file would hold. */
+    @Inject lateinit var store: app.kalil.di.InMemoryPreferencesDataStore
 
     @Inject lateinit var loop: SnapLoop
 
@@ -355,11 +359,9 @@ class T473LoopStatsAppTest {
         assertThat(file).contains("handoffWorked")
         val portable = app.kalil.data.settings.PortableSettings::class.java.declaredFields.map { it.name.lowercase() }
         assertThat(portable.filter { "loop" in it || "handoff" in it }).isEmpty()
-        // The settings DataStore (it travels in Auto Backup): its keys, as written on this device.
-        val prefs = File(ctx.filesDir, "datastore/settings.preferences_pb")
-        assertThat(prefs.isFile).isTrue()
-        val keys = String(prefs.readBytes(), Charsets.ISO_8859_1).lowercase()
-        assertThat(keys).contains("claude_meal_guide_seen") // the file really holds the keys
+        // The settings DataStore (it travels in Auto Backup): every key it holds (BUG-205: in memory in Hilt tests).
+        val keys = runBlocking { store.data.first() }.asMap().keys.joinToString(" ") { it.name }.lowercase()
+        assertThat(keys).contains("claude_meal_guide_seen") // the store really holds the keys
         assertThat(keys).doesNotContain("handoff")
         assertThat(keys).doesNotContain("loop")
         // The crash log a crash would write now (the handler's own report and save): no loop data in it.

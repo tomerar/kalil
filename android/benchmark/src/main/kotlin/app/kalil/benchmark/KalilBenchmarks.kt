@@ -86,6 +86,52 @@ class FoodBenchmark {
 }
 
 /**
+ * 015 T716 (SC-D5, F90 E1): scrub across weight YEAR in the full view, then across the calories-and-weight pair — < 5 %
+ * janky frames, no frozen frames. Needs a year of weigh-ins in the benchmark build (questions #9): with none, the run
+ * measures empty charts. Labels are found in English or Hebrew.
+ */
+@RunWith(AndroidJUnit4::class)
+class ChartsBenchmark {
+    @get:Rule val rule = MacrobenchmarkRule()
+
+    @Test
+    fun scrubWeightYear() = rule.measureRepeated(
+        packageName = PACKAGE,
+        metrics = listOf(FrameTimingMetric()),
+        iterations = ITERATIONS,
+        compilationMode = CompilationMode.Partial(),
+        setupBlock = {
+            startActivityAndWait()
+            (device.findObject(By.text("Progress")) ?: device.findObject(By.text("התקדמות")))?.click()
+            (device.findObject(By.text("Weight")) ?: device.findObject(By.text("משקל")))?.click()
+            device.waitForIdle()
+            val full = device.findObject(By.descContains("full screen"))
+                ?: device.findObject(By.descContains("מסך מלא"))
+            full?.click()
+            (device.findObject(By.text("Year")) ?: device.findObject(By.text("שנה")))?.click()
+            device.waitForIdle()
+        },
+    ) {
+        scrubAcross()
+        // The pair sits below the tiles: scroll to it and scrub it too.
+        device.findObject(By.scrollable(true))?.fling(Direction.DOWN)
+        scrubAcross()
+        device.findObject(By.scrollable(true))?.fling(Direction.UP)
+    }
+
+    /** A slow sideways drag across the middle of the screen: one selected day after another. */
+    private fun androidx.benchmark.macro.MacrobenchmarkScope.scrubAcross() {
+        val y = device.displayHeight / 2
+        device.swipe(device.displayWidth / EDGE, y, device.displayWidth - device.displayWidth / EDGE, y, STEPS)
+    }
+
+    private companion object {
+        const val EDGE = 10
+        const val STEPS = 120
+    }
+}
+
+/**
  * Generates the Baseline Profile for Today and the capture path (owner action on a device:
  * `./gradlew :benchmark:connectedBenchmarkAndroidTest -P android.testInstrumentationRunnerArguments.class=
  * app.kalil.benchmark.BaselineProfileGenerator`, then copy the result to app/src/main/baseline-prof.txt).

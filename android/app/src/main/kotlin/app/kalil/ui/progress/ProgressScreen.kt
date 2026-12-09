@@ -84,6 +84,8 @@ fun ProgressRoute(
     onOpenChart: ((ChartFullDest) -> Unit)? = null,
     /** 014 T675 (D-110, A-7): „עוד“ › „אימונים“ opens Movement, where the workouts live. */
     onOpenWorkouts: (() -> Unit)? = null,
+    /** 015 FR-D24 (A-45): the „איך חישבתי“ sheet's link to the method page. */
+    onOpenMethod: (() -> Unit)? = null,
     storyViewModel: app.kalil.ui.story.StoryViewModel = hiltViewModel(),
     viewModel: ProgressViewModel = hiltViewModel(),
     /** 014 T675: the bar topics' days — the same reading as the full view, so the chart is the table (SC-G2). */
@@ -111,6 +113,7 @@ fun ProgressRoute(
         topicData = topicData,
         onTopic = topics::show,
         onOpenWorkouts = onOpenWorkouts,
+        onOpenMethod = onOpenMethod,
     )
     if (weighIns) WeighInsSheet(onDismiss = { weighIns = false })
     if (weighing) {
@@ -153,6 +156,8 @@ fun ProgressScreen(
     onTopic: (ChartTopic) -> Unit = {},
     /** A-7: „אימונים“ → Movement; null = no row (previews). */
     onOpenWorkouts: (() -> Unit)? = null,
+    /** 015 FR-D24: the „איך חישבתי“ sheet's method link; null = no link. */
+    onOpenMethod: (() -> Unit)? = null,
 ) {
     var topic by rememberSaveable { mutableStateOf(initialTopic) }
     var ranges by rememberSaveable { mutableStateOf("") }
@@ -192,10 +197,10 @@ fun ProgressScreen(
                 }
             } else if (topic != ChartTopic.WEIGHT || state.trend.isNotEmpty()) {
                 item(key = "chart") {
-                    TopicChartCard(topic, range, points, state, data, onRange = {
+                    TopicChartCard(topic, range, points, state, data, onOpenMethod, onRange = {
                         ranges = withRange(ranges, topic, it)
-                    }) {
-                        onOpenChart?.let { open -> { open(ChartFullDest(topic.name, range.name)) } }
+                    }) { section ->
+                        onOpenChart?.let { open -> { open(ChartFullDest(topic.name, range.name, section)) } }
                     }
                 }
             }
@@ -308,8 +313,10 @@ private fun TopicChartCard(
     points: List<ChartPoint>,
     state: ProgressUiState,
     data: ChartFullData?,
+    onOpenMethod: (() -> Unit)?,
     onRange: (ChartRange) -> Unit,
-    onOpenFull: () -> (() -> Unit)?,
+    /** The full view at [section] (null = the top, [ChartFullDest.TABLE] = the table); null = no ⤢. */
+    onOpenFull: (section: String?) -> (() -> Unit)?,
 ) {
     Surface(
         shape = CardShape,
@@ -326,9 +333,14 @@ private fun TopicChartCard(
                 goal = fullGoal(topic, points, data ?: ChartFullData(), state),
                 firstWeek = fullFirstWeek(topic, data ?: ChartFullData()),
                 onRangeChange = onRange,
-                onOpenFull = onOpenFull(),
+                onOpenFull = onOpenFull(null),
+                onOpenTable = onOpenFull(ChartFullDest.TABLE),
+                summary = if (topic == ChartTopic.WEIGHT) weightA11y(state, range, points) else null,
             )
-            if (topic == ChartTopic.WEIGHT) NewLow(points, state)
+            if (topic == ChartTopic.WEIGHT) {
+                NewLow(points, state)
+                GoalDateLines(state, onOpenMethod = onOpenMethod)
+            }
         }
     }
 }
@@ -390,7 +402,7 @@ private fun LazyListScope.topicCards(topic: ChartTopic, c: TopicCards, a: TopicA
     c.patterns?.let { item(key = "patterns") { PatternsCard(it) } }
 }
 
-/** Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data. */
+/** Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data (015 G-17: one place). */
 @Composable
 private fun NewLow(points: List<ChartPoint>, full: ProgressUiState) {
     val trend = points.mapNotNull { it.trend }
@@ -497,38 +509,38 @@ private fun WeightChartContent(
         onOpenFull = onOpenChart?.let { open ->
             { open(app.kalil.ui.navigation.ChartFullDest(app.kalil.core.chart.ChartTopic.WEIGHT.name, range.name)) }
         },
+        onOpenTable = onOpenChart?.let { open ->
+            {
+                open(
+                    app.kalil.ui.navigation.ChartFullDest(
+                        app.kalil.core.chart.ChartTopic.WEIGHT.name,
+                        range.name,
+                        app.kalil.ui.navigation.ChartFullDest.TABLE,
+                    ),
+                )
+            }
+        },
         lastTrend = remember(full, range) { full.lastTrend(range) },
+        summary = weightA11y(full, range, points),
     )
-    // Milestone (US-D7 #2): a new lowest trend — shown under the chart, never over the data.
-    val trend = points.mapNotNull { it.trend }
-    if (trend.size > 1 && trend.last() <= full.trend.min()) {
-        Text(
-            stringResource(R.string.chart_new_low, kg(trend.last())),
-            style = MaterialTheme.typography.labelLarge,
-            color = KalilTheme.data.weightTrend,
-        )
-    }
+    NewLow(points, full)
 }
 
 @Composable
-private fun Summary(state: ProgressUiState) {
+internal fun Summary(state: ProgressUiState) {
     val tiles = listOf(
-        stringResource(R.string.progress_trend) to (state.latestTrendKg?.let { kg(it) } ?: "—"),
-        stringResource(R.string.progress_change_7) to (state.change7Kg?.let { signedKg(it) } ?: "—"),
+        Tile(stringResource(R.string.progress_trend), state.latestTrendKg?.let { kg(it) } ?: "—"),
+        // DS-2: the same U+2212 minus as the pace tile beside them.
+        Tile(stringResource(R.string.progress_change_7), state.change7Kg?.let { minusKg(it) } ?: "—"),
         // R-20: an empty tile says why, never a bare dash.
-        stringResource(R.string.progress_change_30) to
-            (state.change30Kg?.let { signedKg(it) } ?: stringResource(R.string.progress_needs_month)),
+        Tile(
+            stringResource(R.string.progress_change_30),
+            state.change30Kg?.let { minusKg(it) } ?: stringResource(R.string.progress_needs_month),
+        ),
+        paceTile(state.pace), // 015 FR-D21: the 4th tile, nothing lost (D-110)
     )
-    // T479 (F32 E1, P5): at large text three tiles side by side wrap to 4–5 lines; stacked, each stays short.
-    if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            tiles.forEach { (label, value) -> Stat(label, value, Modifier.fillMaxWidth()) }
-        }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            tiles.forEach { (label, value) -> Stat(label, value, Modifier.weight(1f)) }
-        }
-    }
+    // T479 (F32 E1, P5): at large text tiles side by side wrap to 4–5 lines; stacked, each stays short. 015: 2 × 2.
+    TileGrid(tiles) { tile, modifier -> Stat(tile, modifier) }
 }
 
 /** T479: a heading and rows that read as buttons (role Button, ≥ 48 dp, a chevron that mirrors in RTL). */
@@ -586,11 +598,18 @@ private fun MoreRow(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Stat(label: String, value: String, modifier: Modifier) {
+private fun Stat(tile: Tile, modifier: Modifier) {
     Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
         Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleMedium)
+            Text(
+                tile.label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(tile.value, style = MaterialTheme.typography.titleMedium)
+            tile.detail?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -769,7 +788,7 @@ private fun weekLabel(weekStart: String): String {
 
 @Composable
 // Re-audit R-07: only the number is LTR-isolated, so in Hebrew it reads "91.4 ק״ג" (number first), like the tiles.
-private fun kg(value: Double) =
+internal fun kg(value: Double) =
     ltr(String.format(LocalConfiguration.current.locales[0], "%.1f", value)) + " " + stringResource(R.string.unit_kg)
 
 @Composable
@@ -799,7 +818,16 @@ object ProgressSamples {
         ),
         mode = Mode.LOSS,
         today = LocalDate.of(2026, 11, 7),
-    )
+    ).let { s ->
+        // DS-3: the pace its weigh-ins give, from :core as in the ViewModel. The date stays None (screens that copy
+        // this sample keep their layout; the date states have their own fixtures in PaceScreenshotTest).
+        val first = s.firstDay!!
+        val weighed = s.weighIns.toMap()
+        val points = trend.mapIndexed { i, t ->
+            app.kalil.core.trend.TrendPoint(first.plusDays(i.toLong()), weighed[i] ?: t, t, i !in weighed, false)
+        }
+        s.copy(pace = app.kalil.core.trend.WeightPace.of(points, s.today!!))
+    }
 
     /** 30 days of calories ending on [sample]'s today: logged days around the target, a few unlogged, today so far. */
     @Suppress("MagicNumber")

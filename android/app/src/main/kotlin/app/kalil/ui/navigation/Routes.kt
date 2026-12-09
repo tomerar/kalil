@@ -117,6 +117,9 @@ object SettingsLinks {
 @Serializable data class ChartFullDest(val topic: String, val range: String, val section: String? = null) {
     companion object {
         const val TARGET = "TARGET"
+
+        /** 015 A-14: „פתח את הטבלה“ opens the full view at „כל הנתונים“. */
+        const val TABLE = "TABLE"
     }
 }
 

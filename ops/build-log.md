@@ -3987,3 +3987,188 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   weight readout stacked at 200 %.
 - Local beta 1.9.5-beta.119 (`app.kalil.beta`, code 10905119), fixed key 3F:24:7B…, smoke OK, 21.1 MB, sha256
   f27faa14…cfac243a; a chat file only. Next run number 120.
+
+## v1.9.6 (015)
+- 2026-12-08, builder clone `C:\dev\kalil-196` (core.autocrlf=false), branch `015-data-charts` from main 0d21c468
+  (1.9.5 merged). Baseline `:core:test` 1130/1130.
+- **BUG-205** (01cd5059): root cause = DataStore's atomic rename of `settings.preferences_pb.tmp` fails when the host
+  briefly holds the fresh file (Windows only). Fix in the test setup: `TestSettingsModule` (`@TestInstallIn` replacing
+  `SettingsModule`) gives every Hilt test an in-memory `DataStore<Preferences>`; tests of persistence, encryption and
+  migration keep their own file DataStore. Tests: `InMemoryPreferencesDataStoreTest`, `TestSettingsModuleTest` (no
+  settings file in a Hilt test). On purpose: T692 compares every stored key from the injected store, not the file
+  bytes. Three full `:app` runs: see the line below when they end.
+- **T700 STEP 0:** Goldfish review (3 fresh reviewers) → `docs/reviews/2026-12-08_015-step0-goldfish.md`, 33 findings
+  (4 High, 18 Medium, 11 Low); accepted → spec › Amendments A-35…A-67 (G0-2, G0-4 in part; G0-3, G0-24, G0-25
+  rejected: they undo a line of the builder prompt). gaps.md and plan.md re-checked against the 1.9.5 code (A-67
+  table, "Re-checked T700"); 1.9.5 #2 (BUG-176), #7 (BUG-181, a readout — A-35) and #12 (BUG-186) are on main.
+  Assumed #1–#6 and the new #7–#9 logged in `ops/questions.md`. **Baseline (SC-D5):** not measured — the benchmark
+  app has no data and a meaningful year-of-weight run needs a seeded device (question #9); the benchmarks are added in
+  T716. T703 therefore keeps the 1.9.4 grow (A-23's default) with the rebuild-counter test.
+- **BUG-205 gate run 1** (01cd5059, full `:app`): 2975/2976 green; the one red was `T473LoopStatsAppTest` F33_E4, which
+  asserted the settings file exists — Hilt tests no longer write one (deterministic, not a flake). Changed on purpose
+  in 731d0667: it checks every key the in-memory store holds, as T692 does. The three runs restart on 731d0667.
+- **T701** (0071e4b7): Vico 3.3.1 → 3.4.0, version only. No Vico default formatter is used (every axis, goal and label
+  formatter is Kalil's own), so 3.4.0's number-formatting change does not reach the app; no API change needed. Chart
+  goldens byte-identical on 3.4.0 except the Calories full view (T702's lowest tile).
+- **T702** (e806d37c): `ChartSeries.summary` min/max over LOGGED days only. Tests `ChartSeriesTest` F85_B1, F85_M1; on
+  purpose F81_B1 (min = max = 2000). Goldens `chart_full_calories_*` re-recorded (lowest 0 → 1,622).
+- **T702b** (0af4f474): `ChartTopic.MICRO` + `ChartSeries.micro`, read-only `MicroWorkoutLogDao.observeSince` /
+  `observeFirstDay` (no schema change), every `when (topic)`. Tests `MicroSeriesTest`, `T702bMicroLoadTest`.
+- **T703** (next commit after 731d0667): no baseline (question #9) → the 1.9.4 grow stays (A-23). `modelBuilds`
+  counter + `T669KalilChartTest` "T703 FR-D07 a tap, a scrub and clearing the selection build no new model" (the pan
+  case joins in T707); T669 reduce motion, BUG-162 and the stagger green (22/22).
+- **T704** (see the commit after 0c7bf10e): `core/trend/WeightPace.kt` — `Pace.Known(kgPerWeek, percentPerWeek,
+  trendNow, lastWeighIn)` / `Pace.NotEnough(weighInsNeeded, daysNeeded)`; OLS of the trend over the 21 days ending on
+  a day, fitted to the last real weigh-in (A-1); `tooFast` = both windows (ending today and 7 days ago) losing > 1 %
+  a week (A-52, reuses `TargetCalculator.MAX_WEEKLY_LOSS_FRACTION`). Red → green: `WeightPaceTest` (13). A-16: rows
+  `WeightPace.MIN_WEIGH_INS` / `MIN_SPREAD_DAYS` in `docs/nutrition-method.md` + `MethodConstantsTest`; §3 says how the
+  pace is made (P18). Test data note: daily data faster than ~1.3 kg a week sits > 2 kg from the lagging trend
+  (outliers), so the fast cases build trend points directly.
+- **T705** (the commit after 2854e2c6): `core/target/GoalDate.kt` — None → Reached → NotEnough → NotDown → the weeks
+  at the capped pace (`TargetCalculator.maxPaceKgPerWeek`) → Far (> 104) → OnDate; the day = last weigh-in +
+  round(weeks × 7), Sunday on or after, never before today (A-29). Red → green: `GoalDateTest` (11: 20 weeks, a 2 %
+  slower pace same date, the cap, Far at 105 / a date at 104, NotDown flat/gain/−0.1 boundary, NotEnough, Reached
+  equal/below/before the pace, None ×3, read 6 days later same date, a past day → this Sunday, the snap incl. the year
+  end). A-16: `GoalDate.MOVING_KG` / `FAR_WEEKS` rows + §3 "The projected date" (P18).
+- **BUG-205 verified:** three full `:app:testDebugUnitTest` runs at 731d0667 in the gate clone, each 2977/2977 green
+  (11.1, 10.6, 10.8 min; runs 2 and 3 with `--rerun --no-build-cache` — a first try of runs 2–3 took 0.1 min from the
+  build cache and was not counted). `ops/qa/bugs.md` BUG-205 → verified.
+- **T706 look** (FR-D01…D05, A-6, A-17, A-24, A-25, A-28, A-33): plot 220 dp (full 300 dp), guidelines at 50 % with
+  none within 8 dp of the goal (`clearOfGoal`), the base line whole, the unit above the value axis (`axisUnitOf`:
+  steps/times words), the calorie band ±10 % under the layers (`BandDecoration`), named in the card's readout and in the
+  full view's legend row; calorie ticks reach goal × 1.1 (A-6). The crosshair is now our own decoration on every topic
+  (Vico's persistent marker drew none on bars after a tap). The readout's band line keeps its room while a day is
+  selected (alpha 0), so the plot doesn't jump mid-scrub (the T669 scrub lost a tick otherwise). A-33: the band reads
+  on the dark card — alpha unchanged. Tests: T706ChartLookTest (7), T669 22/22, chart/progress packages green;
+  goldens re-recorded.
+- **T707 zoom and pan** (FR-D10, D12, D13, A-7, A-8, A-14, A-22, A-32, A-40, A-56): `ChartWindow(end, count)` in the
+  full view's `rememberSaveable(range)` (a range change resets); the plot draws the window's slice, the readout, tiles
+  and table keep the whole range, the selection stays a full-series index. Own gestures (`ChartZoom.kt`, Initial pass;
+  Vico scroll/zoom stay off, `ScrubController` refuses while zoomed): pinch around the day under the fingers (fit … 7
+  days / 4 buckets, SEGMENT_TICK at a limit), zoomed pan by whole slots with a SEGMENT_FREQUENT_TICK (finger right =
+  older), long-press then drag scrubs, tap selects/clears, vertical = the page. The gesture keeps its own current window
+  (several moves can arrive before a frame). Slot geometry comes from a probe decoration (Vico's own x0/xSpacing).
+  No double-tap (A-56 wins over the task line). „הכל“ chip (48 dp) and the `chart_all` TalkBack action; stateDescription
+  adds „בתצוגה מוגדלת“. Zoomed labels ≈ 4 over the window (≥ 3 in 7 slots), by date; no today ring/label unless the
+  window ends today. A-14: `ChartFullDest.TABLE`, landings by item key (`scrollToKey`, waits for the first layout).
+  Tests: T707ZoomTest (8: pinch/R-02/A-40 summary, pan direction en + he, vertical vs long-press scrub, tap/clear and
+  one model build per pan, „All“/action/range reset, WEEK no zoom, TABLE landing), T707ChartWindowTest (7); all goldens
+  unchanged.
+- **T708 landscape and saved state** (FR-D01, FR-D11, SC-D6, F86 I1/R1): in landscape the full view's app bar is 56 dp,
+  the readout and the range chips (+ „הכל“) share one row (`KalilChart(wide = true)`), and the plot takes the viewport
+  height left after the bar and the readout row, at least 200 dp (shortcut: the row is taken as 72 dp × font scale).
+  Range, selection and `ChartWindow` are `rememberSaveable`. Tests: T708LandscapeTest — the row layout + plot ≥ 200 dp
+  on the first screen; SC-D6: a state restore keeps 3 months, the zoom and the selected day. Goldens: chart_full_
+  {calories,weight}_land (he/en) and chart_full_calories_zoomed_land; all others unchanged.
+- **T707 follow-up** (f6c1da4f): `ChartWindow.zoomed` / `PlotGeometry.slotAt` used `roundToInt` (F169 BUG-102 RR3
+  forbids it in ui/); now `Math.round`, and a NaN/zero/infinite pinch leaves the window as it was (new test).
+- **T709 pace and date on Progress › Weight** (FR-D20…D23, A-1, A-3, A-4, A-30, G-17): `ProgressViewModel.build` gets
+  today and computes `WeightPace.of` / `GoalDate.of` / `WeightPace.tooFast` (LOSS only) from the `TrendPoint`s; the
+  Summary is four tiles 2×2 (stacked at large font) with „קצב“ (signed U+2212 kg a week + the share, or what is still
+  needed); under the chart, inside the card, the date line for every `GoalDate` state and the too-fast line in the
+  weight `text` tone (`pace_fast` takes the 1 as an isolated argument — a bare „1%“ broke String.format). „הכי נמוך“
+  shows once (G-17). The „איך חישבתי“ button comes with its sheet in T711. Tests: T709PaceTest, PaceScreenshotTest
+  (progress_pace_*). On purpose: T479 F32_E1 (tiles 2×2), T675 (scrolls to the Calories topic), goldens
+  progress_{light,dark}_{he,en}_100pct (the 2×2 tiles).
+  T709 commit: 221a307d.
+- **T710 the date on the Weight area** (FR-D22, D-112 amends 014 FR-V23): `GoalDateLines` sits inside the
+  „הדרך ליעד“ card under the bar (nothing in MAINTENANCE: `GoalDate.None`). 014 FR-V23 now points to D-112. No test
+  asserted "no date" on the road; T676 maintenance test adds "no date line". New test: T676AreasTest F87 FR-D22 (the
+  line inside the road card). Area goldens unchanged (the sample has no goal date).
+  T710 commit: 002211cc.
+- **T711 „איך חישבתי“ + the Weight full view tiles** (FR-D24, D25, FR-D14, A-16, A-45): `Pace.Known.trendStart`
+  (:core, test-first: the trend on the first fitted day). Under the date line a 48 dp „איך חישבתי“ (known pace + a
+  date state) opens a `KalilSheet` with his numbers: from → to and the pace (0.01 kg), the division to the weeks (with
+  a date), the capped line only when capped, the note, and `CalcLink` → the method page's new section „קצב ותאריך
+  משוער“ (`CalcSection.PACE`; 013's trend copy is locked word for word, questions #10). Progress and the Weight area
+  pass `onOpenMethod`. The full view's weight tiles are six (five with `GoalDate.None`) through one `TileGrid` shared
+  with Progress, stacked at 150 % font (new for the full view). `KalilChart(summary)` speaks `chart_a11y_weight`
+  (range, trend, change, pace, date line) on Progress, the area and the full view. `pace_fast` / `how_pace_capped`
+  take the 1 as an argument (a bare „1%“ breaks String.format). The A-16 method rows and `MethodConstantsTest` entries
+  were already in place (T701/T702). Tests: WeightPaceTest FR-D24 trendStart; T711HowPaceTest (8). Goldens re-recorded
+  on purpose: chart_full_weight_* (six/five tiles), chart_full_calories_*_200pct (tiles now stack), about_calc_weekly_*
+  (the new section shows at the end), progress_pace_* (the „איך חישבתי“ button). No sheet golden (a dialog window).
+  T711 commit: 83f2f07a.
+- **T712 energy balance** (FR-D31, D32, A-5, A-27, A-57): `:core` `ChartSeries.energy` (each day takes the latest
+  learned week starting on or before it; a bucket averages its days) and `balance` (counted days with both an intake
+  and an estimate; the delta rounded to 10). Only `target_history` rows with `observed=` (live) count
+  (`learnedWeeks`): early weeks and not-enough rows never draw. The Calories full view draws a dashed step line
+  (food text tone, haloed) labelled „הוצאה משוערת N“, and the tile „מאזן משוער / ‎−570‎ ליום / אכלת · הוצאה“ („—“ +
+  „אחרי 4 שבועות של רישום ושקילות“ before the first learned week). Its „איך חישבתי“ scrolls to „איך נקבע היעד“, whose
+  new first line says it is a backward-looking estimate and never watch calories (A-57: no separate sheet). No Health
+  Connect read (T623 already bans calories burned). Tests: EnergyTest (5), T712EnergyTest (7, incl. SC-D3 en + he).
+  Goldens re-recorded on purpose: chart_full_calories_* (the line and the tile; the sample now has two learned weeks).
+  Also progress_target_calc_link_* (the note under â××× × ×§××¢ ×××¢×â). F01 I1 failed once on a Windows DataStore rename
+  (temp-file lock), passed on re-run.
+  T712 commit: d4a069b6.
+- **T713 comparison with the period before** (FR-D30; F88 G1, B2, M1, E1): `:core` `ChartSeries.previous` (the same
+  length just before; YEAR the 12 calendar months before) and `compare` → `Comparison.Known(delta, before)` /
+  `NotEnough` under max(3, 40 % of the days that could count; integer 2/5 so 12 of 30 is enough, 11 is not), the
+  same counted-day rule as the average. Every bar topic's full view (CALORIES, PROTEIN, STEPS, WATER, MICRO) gets the
+  „לעומת …“ tile: signed with U+2212 (0 unsigned), the unit (none for counts), „לפני: …“; no colour for direction.
+  Weight has none (pace). `HISTORY_DAYS` 400 → 800. Load measured on the JVM: 801 inputs + the YEAR compare 0.6 ms
+  (plan §3.3 budget 50 ms; the device number comes with the T716 benchmark). Tests: CompareTest (6), T713CompareTest
+  (5). Goldens re-recorded on purpose: chart_full_calories_*_100pct (the new tile).
+  T713 commit: a52e9e77.
+- **T714 calories and weight together** (FR-D33, D-114, plan §2.5, §3.4; F89 G1, G2, B1): `:core`
+  `ChartSeries.weightAt` (test-first: a day takes its own trend and weigh-in; a QUARTER / YEAR bucket the trend on its
+  last day with one, no dot). `KalilChartPair` (new file): the pair title, the range line and one readout
+  (`pair_readout_range` / `pair_readout_day`), the calories plot (200 dp, goal line, no band, no time labels) over the
+  weight plot (160 dp), both with the same value-axis width (`BaseAxis.Size.Text`) so a day sits at the same x; one
+  selection and one haptic tick for both, one `ChartWindow` with the pinch/pan on a Box around both plots. `ChartPlot`
+  became internal with three switches (`timeAxis`, `axisSize`, `showBand`), so `KalilChart` and every caller are
+  unchanged. Simpler than plan §2.5: no `ChartSelection` class — the pair owns its selection and hands it to both
+  plots (the same effect, no change to `KalilChart`). The Calories full view uses its own data; the Weight full view
+  loads the calories through a second `ChartFullViewModel` (`key = "pair"`, A-10). In the Calories view after the
+  split, in the Weight view after the tiles. SC-D2: the calories plot is `fullPoints` (the table's list) and the weight
+  plot is `weightAt` over the same days (WeightAtTest). Found on the way: BUG-206 (a fake weigh-in dot on weight YEAR),
+  fixed in the shared plot. Tests: WeightAtTest (3), T714PairTest (6). Goldens: chart_pair_week_* / chart_pair_quarter_*
+  (new, he/en, light/dark, 100 / 200 %); chart_weight_year_* re-recorded on purpose (BUG-206).
+  T714 commit: 2accb905.
+- **T715 movement and sparklines** (FR-D40, D41, D42, D14; SC-D7): micro-workouts are `KalilChart(MICRO)` in
+  `WorkoutsCard` (done ones per day, no goal, the four ranges, ⤢ and the table; one line when none are done yet), fed
+  by a second `ChartFullViewModel` (`hiltViewModel(key = "micro")`, the T702b MICRO query) in `MovementAreaRoute`; a
+  rig without it draws `MovementUi.history`. `MovementCharts.kt` deleted (the 7/30-day steps and micro bars; steps
+  have the T677 chart) with its unused strings (`chart_goal`, `progress_days_7/30`, `progress_steps_*`,
+  `progress_micro_days_cd`; the micro title and empty line stay). `WeekSparkline`: today on the right in both
+  languages (the RTL flip removed, R-02). FR-D14: every card chart speaks `chart_a11y_full` (topic, range, average,
+  lowest, highest, latest, target; `chart_a11y_nogoal` for MICRO or no goal) and offers „פתח את הטבלה“ (Progress
+  cards, Weight, Water, Steps, Micro → `ChartFullDest.TABLE`). Tests: T715MicroCardTest (3) + Hebrew (2),
+  T715SparklineDirectionTest (he/en pixels). Changed on purpose: MovementHistoryCardTest removed (its bars are gone,
+  replaced by T715MicroCardTest); WeekSparklineTest T461 "right→left in Hebrew" → T715 "today on the right";
+  T677MovementAreaTest clicks the first ⤢ (the workouts card now has its own). Goldens re-recorded on purpose: the
+  Movement area, the workouts card and the Hebrew sparklines.
+  T715 commit: c49add1a.
+- **T716 review fixes** (fresh R-1…R-5, design DS-1…DS-14, drift D15-01…D15-15):
+  - DS-1: `pace_pct` / `pace_fast` / `how_pace_capped` take the number with its „%“ inside one isolate („‎0.5%‎“, never
+    „%0.5“). Tests: T716ReviewFixesHebrewTest „DS-1 the share reads 0_5% inside the isolate“, „DS-1 the too-fast line…“.
+  - DS-2: the 7-day / 30-day tiles use `minusKg` (U+2212, the pace tile's minus). Test: „DS-2 the 7- and 30-day tiles…“.
+  - DS-3: cause = `ProgressSamples.sample` was built by hand and never ran `WeightPace` (production does, in
+    `withPace`); the sample now takes `WeightPace.of` of its own weigh-ins (−0.4 kg a week; the date stays None so the
+    screens that copy it keep their layout). A null pace (no trend) now says „עוד 6 שקילות“. Tests: „DS-3 …“ (2).
+  - DS-4 / D15-05: `ChartLegend` gains „הוצאה משוערת“ (`legend_burn`) with the line's dash (food text, 1.5 dp, 4/4), only
+    when the line is drawn in the window; FlowRow so it wraps at 200 %. Tests: „DS-4 …“ (2).
+  - DS-5: the burn label sits at today's end under its line (copy.md „end label“), value = the last visible day's
+    estimate (A-53) in the tile's rounding (`%,d`). The tile stays the range average by design (A-5). Checked in goldens.
+  - D15-01: `GoalDate.moving` (:core, A-52) decides both the NotDown date and the tile's „0.0“. Tests: GoalDateTest
+    „D15-01 …“, T716 „D15-01 …“ (2).
+  - D15-03: `energy_no_days` („אין ימים עם רישום בטווח“) when weeks are learned but no day has both. Tests: „D15-03 …“ (2).
+  - D15-04: A-51 date tile — OnDate the day, Far „—“ + why, NotDown/NotEnough „—“ + `goal_date_none_short` („עוד אין“),
+    Reached `goal_date_reached`; OnDate/Far with a known pace = one ≥ 48 dp tile that opens „איך חישבתי“. Tests: „D15-04 …“ (3).
+  - D15-06: `ChartSeries.COMPARE_MIN_DAYS` / `COMPARE_MIN_PERCENT` public, a row in `docs/nutrition-method.md`, in
+    `MethodConstantsTest`. Not on „איך קליל מחשב“ (it lists only some constants, e.g. not NEAR_TARGET).
+  - R-2: `GoalDate.OnDate.kgLeft` / `kgPerWeekUsed` set in `dated`; the sheet only formats them. Test: GoalDateTest „R-2 …“.
+  - R-3: `microOf` (rig fallback) now goes through `ChartSeries.micro` — days before the first done one are unknown.
+    Test: T715MicroCardTest „R-3 …“.
+  - R-4 / D15-02: `ChartFullViewModel.state` `.flowOn(Dispatchers.Default)`; `nowMillis()` once per emission. 800 days kept.
+  - R-5: the two double-encoded KDoc lines retyped.
+  - Left for the owner/next: DS-6 band contrast (design decision), DS-7 partial-bar outline (design decision), DS-8 labels
+    at 200 % (layout redesign needed), DS-9 weight axis padding (owner O-2 ruling), DS-10 year saw-tooth (smoothing
+    rule choice), DS-11 micro unit/dot (owner design call), DS-12 inline link (layout design call), DS-13 pair divider
+    (design decision), DS-14 200 % corner (layout redesign needed), D15-07…D15-15 (doc/owner rulings pending).
+- **T716 QA gate and release 1.9.6** (F85–F90, SC-D5, SC-D8): QA 1146/1147 by the `qa_coverage.py` rules (a Perl port:
+  no Python here); F90 E1 (Macrobenchmark `ChartsBenchmark.scrubWeightYear`) compiled, not run — no device (#9, manual
+  "Performance 1.9.6"). Reviews fresh / design / drift fixed (above); SC-D8 `specs/015-data-charts/function-table.md`
+  proved by F90 G3. Docs: design-system §S v2.11, CHANGELOG 1.9.6, README, `ops/qa/report-v1.9.6.md`, manual "QA pass
+  1.9.6" + owner check, CLAUDE.md, roadmap, questions #12–#14. Commits: 9253a65e, 1a855ad7, abbefe2c, then the release
+  commit. version 1.9.6.

@@ -21,11 +21,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
@@ -93,8 +95,20 @@ class T669KalilChartTest {
         reduce: Boolean = true,
         scroll: androidx.compose.foundation.ScrollState? = null,
         firstWeek: Boolean = false,
+        restore: androidx.compose.ui.test.junit4.StateRestorationTester? = null,
     ) {
-        compose.setContent {
+        val set: (@androidx.compose.runtime.Composable () -> Unit) -> Unit =
+            restore?.let { r ->
+                { content ->
+                    // As on the screens (a LazyColumn item): the chart's saved state sits under a holder's key.
+                    // A top-level saved MutableState trips Robolectric's Parcel shadow (BadParcelableException).
+                    r.setContent {
+                        androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                            .SaveableStateProvider("chart") { content() }
+                    }
+                }
+            } ?: { content -> compose.setContent(content) }
+        set {
             CompositionLocalProvider(
                 LocalKalilHaptics provides haptics,
                 LocalReduceMotion provides reduce,
@@ -172,7 +186,7 @@ class T669KalilChartTest {
     }
 
     @Test
-    fun `spike - a sideways drag follows the finger day by day with one scrub tick per day`() {
+    fun `spike F85 G3 - a sideways drag follows the finger day by day with one scrub tick per day`() {
         show()
         val plot = compose.onNodeWithTag(PLOT_TAG)
         frame()
@@ -366,7 +380,29 @@ class T669KalilChartTest {
     }
 
     @Test
-    fun `F84_G1 G8 reduce motion - the plot is drawn whole on the first frame`() {
+    fun `T703 FR-D07 a tap, a scrub and clearing the selection build no new model`() {
+        show()
+        frame()
+        val built = modelBuilds
+        tap(2)
+        val plot = compose.onNodeWithTag(PLOT_TAG)
+        plot.performTouchInput { down(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), 1), height / 2f)) }
+        frame()
+        for (i in 2..5) {
+            plot.performTouchInput {
+                moveTo(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), i), height / 2f))
+            }
+            frame()
+        }
+        plot.performTouchInput { up() }
+        frame()
+        tap(5) // clears it
+        readout("Daily average").assertExists()
+        assertThat(modelBuilds).isEqualTo(built)
+    }
+
+    @Test
+    fun `F84_G1 G8 F85 R1 reduce motion - the plot is drawn whole on the first frame`() {
         compose.mainClock.autoAdvance = false
         show(reduce = true)
         val first = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
@@ -400,6 +436,132 @@ class T669KalilChartTest {
             val now = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
             assertWithMessage("frame $f").that(column(now)).isEqualTo(column(before))
         }
+    }
+
+    private fun plotImage() = compose.onNodeWithTag(PLOT_TAG).captureToImage().toPixelMap()
+
+    /** The rows of column [x] in [colour] (a bar, top to base). */
+    private fun androidx.compose.ui.graphics.PixelMap.rowsOf(x: Int, colour: Color) =
+        (0 until height).filter { this[x, it] == colour }
+
+    /** The most frequent colour in column [x]: the bar's own, where a tall bar stands. */
+    private fun androidx.compose.ui.graphics.PixelMap.modeAt(x: Int): Color =
+        (0 until height).groupingBy { this[x, it] }.eachCount().maxBy { it.value }.key
+
+    @Test
+    fun `F90 I1 a configuration change mid-grow - the chart ends in its whole, grown state`() {
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        compose.mainClock.autoAdvance = false
+        show(reduce = false, restore = restore)
+        compose.mainClock.advanceTimeBy(FRAME * 3)
+        val mid = plotImage()
+        restore.emulateSavedInstanceStateRestore() // a rotation while the bars are still growing
+        compose.mainClock.advanceTimeBy(2_000)
+        val end = plotImage()
+        val x0 = dayX(end.width.toFloat(), 0).toInt()
+        val x5 = dayX(end.width.toFloat(), 5).toInt()
+        val accent = end.modeAt(x0)
+        assertThat(mid.rowsOf(x0, accent).size).isLessThan(end.rowsOf(x0, accent).size) // it was mid-grow
+        // The end state: day 5 (1,700) against day 0 (1,900), as a chart that never rotated draws them.
+        val ratio = end.rowsOf(x5, accent).size.toDouble() / end.rowsOf(x0, accent).size
+        assertThat(ratio).isWithin(RATIO_TOLERANCE).of(1700.0 / 1900.0)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(plotImage().rowsOf(x0, accent)).isEqualTo(end.rowsOf(x0, accent)) // and it stays there
+    }
+
+    @Test
+    fun `F85 I1 a new value during the grow - the chart ends in the new state, then one model per change`() {
+        var data by mutableStateOf(week)
+        compose.mainClock.autoAdvance = false
+        show(reduce = false, pts = { ChartSeries.series(data, today, range) })
+        compose.mainClock.advanceTimeBy(FRAME * 3)
+        val mid = plotImage()
+        data = week + cal(1, 1200) // day 5: 1,700 → 1,200, while the bars are still growing
+        compose.mainClock.advanceTimeBy(2_000)
+        val end = plotImage()
+        val x0 = dayX(end.width.toFloat(), 0).toInt()
+        val x5 = dayX(end.width.toFloat(), 5).toInt()
+        val accent = end.modeAt(x0)
+        // The grow was under way when the value changed: the first bar was shorter then.
+        assertThat(mid.rowsOf(x0, accent).size).isLessThan(end.rowsOf(x0, accent).size)
+        // It ends in the new state: day 5 stands at 1,200 / 1,900 of day 0 (1,900 kcal).
+        val ratio = end.rowsOf(x5, accent).size.toDouble() / end.rowsOf(x0, accent).size
+        assertThat(ratio).isWithin(RATIO_TOLERANCE).of(1200.0 / 1900.0)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(plotImage().rowsOf(x5, accent)).isEqualTo(end.rowsOf(x5, accent)) // and stays there
+        // Grown, a change builds the model once — not once per frame.
+        val built = modelBuilds
+        data = week + cal(1, 1500)
+        repeat(600 / FRAME.toInt()) {
+            compose.mainClock.advanceTimeBy(FRAME)
+            plotImage()
+        }
+        assertThat(modelBuilds - built).isEqualTo(1)
+    }
+
+    @Test
+    fun `F85 G3 a tap on a bar draws the crosshair, dims the other bars to 30 percent and plays one tick`() {
+        show()
+        frame()
+        val before = plotImage()
+        tap(4) // 2,600 kcal
+        val after = plotImage()
+        assertThat(ticks()).isEqualTo(1)
+        val x0 = dayX(before.width.toFloat(), 0).toInt()
+        val accent = before.modeAt(x0)
+        val bar0 = before.rowsOf(x0, accent)
+        val y = bar0[bar0.size * 3 / 4] // low in day 0's bar, under the band
+        val bg = before[x0, 2]
+        val dimmed = after[x0, y]
+
+        fun blend(c: Color.() -> Float) = bg.c() + (accent.c() - bg.c()) * DIM
+        assertThat(dimmed.red).isWithin(COLOUR_TOLERANCE).of(blend { red })
+        assertThat(dimmed.green).isWithin(COLOUR_TOLERANCE).of(blend { green })
+        assertThat(dimmed.blue).isWithin(COLOUR_TOLERANCE).of(blend { blue })
+        // The selected bar keeps its whole colour.
+        val x4 = dayX(before.width.toFloat(), 4).toInt()
+        assertThat(after[x4, y]).isEqualTo(before[x4, y])
+        // The crosshair: a vertical line in day 4's slot, over the empty plot above its bar.
+        val top4 = before.rowsOf(x4, before.modeAt(x4)).first()
+        val above = (top4 - CROSSHAIR_ROWS - 4) until top4 - 4
+        val slot = (before.width * PLOT_SHARE / 7).toInt()
+        assertThat((slot * 4 until slot * 5).any { x -> above.all { after[x, it] != before[x, it] } }).isTrue()
+    }
+
+    @Test
+    fun `F86 B1 on the card a pinch zooms nothing, a sideways drag still scrubs`() {
+        show()
+        frame()
+        compose.onNodeWithTag(CHART_TAG).performTouchInput {
+            val y = height / 2f
+            pinch(
+                androidx.compose.ui.geometry.Offset(width * 0.6f, y),
+                androidx.compose.ui.geometry.Offset(width * 0.2f, y),
+                androidx.compose.ui.geometry.Offset(width * 0.7f, y),
+                androidx.compose.ui.geometry.Offset(width * 0.98f, y),
+                400L,
+            )
+        }
+        frame()
+        val node = compose.onNodeWithTag(CHART_TAG).fetchSemanticsNode().config
+        assertThat(node.getOrNull(SemanticsProperties.StateDescription).orEmpty()).doesNotContain("Zoomed in")
+        assertThat(node[SemanticsActions.CustomActions].map { it.label }).doesNotContain("All")
+        assertThat(compose.onAllNodesWithTag(ALL_TAG).fetchSemanticsNodes()).isEmpty()
+        // The 1.9.5 scrub: day by day, one tick per new day.
+        val plot = compose.onNodeWithTag(PLOT_TAG)
+        plot.performTouchInput { down(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), 1), height / 2f)) }
+        frame()
+        val ticksAtStart = ticks()
+        for (i in 2..5) {
+            plot.performTouchInput {
+                moveTo(androidx.compose.ui.geometry.Offset(dayX(width.toFloat(), i), height / 2f))
+            }
+            frame()
+        }
+        plot.performTouchInput { up() }
+        frame()
+        readout("· 8.12").assertExists()
+        assertThat(ticks() - ticksAtStart).isEqualTo(4) // days 2, 3, 4, 5
     }
 
     @Test
@@ -456,5 +618,9 @@ class T669KalilChartTest {
         /** The plot's share of the host width (the value axis sits on the right). */
         const val PLOT_SHARE = 0.86f
         const val FRAME = 32L
+        const val DIM = 0.3f
+        const val COLOUR_TOLERANCE = 0.02f
+        const val RATIO_TOLERANCE = 0.03
+        const val CROSSHAIR_ROWS = 20
     }
 }

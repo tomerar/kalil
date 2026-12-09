@@ -101,7 +101,7 @@
 ### 3.2 Tiles (FR-D21, D25, D30, D32; T709, T711, T713)
 - **`SummaryTiles` (~259-314):** it becomes a `LazyVerticalGrid`-free 2-column flow. It is the same `Row`/`Column` code as now, with 6 slots instead of 4. At 150 % font it is one column.
 - **Weight:** trend now · change · **pace** · **projected date** · weigh-ins · lowest.
-- **Bars:** average · **compared with before** · lowest · highest · days near / at the goal · (CALORIES only) **estimated gap**.
+- **Bars:** average · **compared with before** · lowest · highest · days near / at the goal · (CALORIES only) **„מאזן משוער“** (A-27).
 - **PROTEIN / STEPS / WATER / MICRO** have 5 tiles. The sixth slot is empty, not padded with a fake tile.
 
 ### 3.3 History (FR-D30)
@@ -225,3 +225,15 @@ All new strings are in [copy.md](./copy.md), he + en, with plurals where there i
 | R84 | Zoom and scrub fight over the same drag | One gesture owner (A-22: our own `pointerInput` in the Initial pass, `ScrubController.panning`); explicit rule FR-D10 (fit = scrub, zoomed = pan, long-press = scrub); F86 gesture tests |
 | R85 | The estimated burn is read as fact, or mixed with watch calories | „משוערת“ in every label; the sheet; D-97 test SC-D3; only learned weeks |
 | R86 | Vico 3.4.0 breaks a golden or a gesture silently | T701 is a version-only step with the full chart suite and golden diff review |
+
+## Re-checked T700 (2026-12-08, on main 0d21c468 with 1.9.5)
+Every file:line below and in this document was re-checked against the 1.9.5 code (re-checked T700). Lines that moved
+more than ±10 (A-67): `chart_a11y` `KalilChart.kt:214-221`; `PLOT_HEIGHT` `:767`; the grid `:349`; the model build
+`:481`; `persistentMarkers` `:490-499`; `crosshairMarker` `:606-611`; `buildModel` `:643-693`; `FULL_PLOT`
+`ChartFullScreen.kt:522`; `HOW_TARGET_INDEX` `:518`; `SummaryTiles` `:273-328`; `HISTORY_DAYS`
+`ChartFullViewModel.kt:152`; `ChartSeries.summary` `:239-249`; `okCalories` `:264`; `ticks(maxTicks)` `:283`;
+`Summary` `ProgressScreen.kt:513-532`; `NewLow` `:393-404` and `:502-510`; `TopicChartCard` `:302-334`; `burn`
+`:758`; `GoalRoad` `AreaScreens.kt:419`; the area charts `:255`, `:574`; `Reason.parse` `WeeklyTarget.kt:224`; the
+estimate rows `:73-99`, the reason `:205`; `ChartFullDest` `Routes.kt:117`; `WeekSparklineTest` `:18-19`.
+1.9.5 on main: #2 = BUG-176 (`ChartSeries.firstWeek`), #7 = BUG-181 (`ChartSeries.lastTrend`, a readout; the trend
+still ends at the last weigh-in, A-35), #12 = BUG-186 (consistency bars) — all present.

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,6 +28,7 @@ import app.kalil.ui.SpatialFrames
 import app.kalil.ui.navigation.ChartFullDest
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,6 +137,8 @@ class T675ProgressTest {
         assertThat(opened).containsExactly("weigh")
         scrollTo("You're at your goal 🎉")
         scrollTo("imported weigh-ins", substring = true)
+        // 015 FR-D21 (on purpose): the 2 × 2 tiles make the list longer — back to the topic chips first.
+        compose.onNodeWithTag(PROGRESS_LIST_TAG).performScrollToNode(hasText("Calories"))
         topic("Calories")
         compose.waitForIdle()
         listOf("Weigh in", "You're at your goal 🎉").forEach { assertThat(present(it)).isFalse() }
@@ -248,6 +252,173 @@ class T675ProgressTest {
         val frames = SpatialFrames(compose)
         frames.show { TopicSelector(chosen) { chosen = it } }
         frames.assertNoSpatialFrames { chosen = ChartTopic.PROTEIN }
+    }
+
+    private fun chartNode() = compose.onNodeWithTag(app.kalil.ui.components.CHART_TAG).fetchSemanticsNode()
+
+    private fun chartSays() = chartNode().config[SemanticsProperties.ContentDescription].joinToString()
+        .filterNot { it in "⁦⁧⁨⁩‎‏" }
+
+    private val dated = ProgressSamples.sample.copy(
+        goalDate = app.kalil.core.target.GoalDate.OnDate(LocalDate.of(2027, 2, 21), 15.0, false, 7.5, 0.5),
+    )
+
+    @Test
+    fun `F90 G1 every card's TalkBack summary - average, lowest, highest and latest, Weight's pace and date`() {
+        show(dated, data = ProgressSamples.calories.copy(topic = null))
+        val weight = chartSays()
+        assertThat(weight).startsWith("Weight, ")
+        assertThat(weight).contains("Pace −")
+        assertThat(weight).contains("around February 21, 2027.")
+        listOf("Calories", "Steps", "Protein").forEach { name ->
+            compose.onNodeWithTag(PROGRESS_LIST_TAG).performScrollToNode(hasText(name))
+            topic(name)
+            compose.waitForIdle()
+            val said = chartSays()
+            listOf("Average ", "lowest ", "highest ", "latest ").forEach { part ->
+                assertWithMessage("$name: $said").that(said).contains(part)
+            }
+        }
+    }
+
+    @Test
+    fun `F90 G2 Open the table - one TalkBack action opens the full view at the table`() {
+        show(topic = ChartTopic.CALORIES)
+        val actions = chartNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        val table = actions.single { it.label == "Open the table" }
+        compose.runOnIdle { table.action() }
+        assertThat(charts).containsExactly(
+            ChartFullDest(ChartTopic.CALORIES.name, ChartRange.WEEK.name, ChartFullDest.TABLE),
+        )
+        // The landing (by the item key `table_title`) is `F90 G2 A-14 …` in T707ZoomTest and F90 R1 in the NavHost.
+    }
+
+    /** SC-D8 function table, Progress rows P1–P13: each item by its LazyColumn key, and its taps. */
+    @Test
+    fun `F90 G3 SC-D8 Progress - every 1_9_5 item keeps its place and its tap count`() {
+        show(dated.copy(proposeMaintenance = true, unconfirmedDays = listOf(LocalDate.of(2026, 11, 2))))
+        val list = compose.onNodeWithTag(PROGRESS_LIST_TAG)
+
+        fun key(k: String) = list.performScrollToKey(k)
+        // P1 topics, P2 chart, P6 summary (trend, 7-day, 30-day, pace) and the date line, P7 weigh, P8, P9, P11, P13.
+        listOf("topics", "chart").forEach(::key)
+        compose.onNodeWithText("around February 21, 2027", substring = true).assertExists() // P6: the date line
+        key("summary")
+        listOf("Average, no daily swings", "7 days", "30 days", "Pace").forEach {
+            compose.onNodeWithText(it).assertExists()
+        }
+        listOf("weigh", "maintenance", "unconfirmed", "consistency", "patterns", "more").forEach(::key)
+        key("weigh")
+        compose.onNodeWithText("Weigh in").performClick() // P7: 1 tap
+        assertThat(opened).containsExactly("weigh")
+        // P3 a range, 1 tap; P4 ⤢, 1 tap; P5 the table action, 1.
+        key("chart")
+        compose.onNodeWithText("Month").performClick()
+        compose.onNode(
+            SemanticsMatcher("open") {
+                it.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }
+                    ?.contains("Open the chart full screen") == true
+            },
+        ).performClick()
+        val table = chartNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+            .single { it.label == "Open the table" }
+        compose.runOnIdle { table.action() }
+        assertThat(charts).containsExactly(
+            ChartFullDest(ChartTopic.WEIGHT.name, ChartRange.MONTH.name),
+            ChartFullDest(ChartTopic.WEIGHT.name, ChartRange.MONTH.name, ChartFullDest.TABLE),
+        ).inOrder()
+        // P10 under Calories: the Story (1 tap) and the weekly summary; P1: a topic is 1 tap.
+        key("topics")
+        topic("Calories")
+        compose.waitForIdle()
+        listOf("story", "weekly").forEach(::key)
+        compose.onNodeWithText("See your week").performClick()
+        assertThat(opened).containsExactly("weigh", "story").inOrder()
+    }
+
+    /** SC-D8 function table, full-view rows C1–C7 (P12's „איך זה מחושב?“ sits under „איך נקבע היעד“). */
+    @Test
+    fun `F90 G3 SC-D8 the full view - chart, tiles, split, pair, how_target, table_title and table by key`() {
+        var topicShown by mutableStateOf(ChartTopic.CALORIES)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.theme.LocalReduceMotion provides true) {
+                KalilTheme {
+                    ChartFullScreen(
+                        topicShown,
+                        ChartRange.MONTH,
+                        null,
+                        ProgressSamples.calories.copy(topic = null),
+                        dated,
+                        emptyList(),
+                        ChartFullActions(onOpenFood = {}, onOpenWater = {}, onHowCalculated = {}),
+                        pairData = ProgressSamples.calories,
+                    )
+                }
+            }
+        }
+        val list = compose.onNodeWithTag(FULL_TAG)
+        listOf("chart", "tiles", "split", PAIR_KEY, HOW_TARGET_KEY, "how_energy_note", "calc_link", TABLE_KEY, "table")
+            .forEach { list.performScrollToKey(it) }
+        topicShown = ChartTopic.WEIGHT
+        compose.waitForIdle()
+        list.performScrollToKey("tiles")
+        listOf("Trend now", "Change in period", "Pace", "Estimated date", "Weigh-ins", "Lowest weigh-in").forEach {
+            list.performScrollToNode(hasText(it))
+        }
+        listOf(PAIR_KEY, TABLE_KEY, "table").forEach { list.performScrollToKey(it) }
+        for (t in listOf(ChartTopic.STEPS, ChartTopic.PROTEIN, ChartTopic.WATER, ChartTopic.MICRO)) {
+            topicShown = t
+            compose.waitForIdle()
+            listOf("chart", "tiles", TABLE_KEY, "table").forEach { list.performScrollToKey(it) }
+        }
+    }
+
+    /** SC-D8 function table, area rows A1–A3: each area's chart and its ⤢ in 1 tap. */
+    @Test
+    fun `F90 G3 SC-D8 the areas - Water, Weight and Movement charts and their full view in one tap`() {
+        var area by mutableStateOf(0)
+        compose.setContent {
+            KalilTheme {
+                when (area) {
+                    0 -> app.kalil.ui.areas.WaterAreaScreen(
+                        app.kalil.ui.today.TodaySamples.drinks,
+                        app.kalil.ui.today.DrinksActions(onAdd = { _, _, _ -> }),
+                        chart = ProgressSamples.calories.copy(topic = ChartTopic.WATER),
+                        onOpenChart = { charts.add(it) },
+                    )
+                    1 -> app.kalil.ui.areas.WeightAreaScreen(
+                        dated,
+                        emptyList(),
+                        {},
+                        {},
+                        {},
+                        { _, _ -> },
+                        {},
+                        onOpenChart = { charts.add(it) },
+                    )
+                    else -> app.kalil.ui.areas.MovementAreaScreen(
+                        app.kalil.screenshot.MovementSamples.area,
+                        {},
+                        {},
+                        {},
+                        chart = ProgressSamples.calories.copy(topic = ChartTopic.STEPS),
+                        onOpenChart = { charts.add(it) },
+                    ) { _, _, _, _ -> }
+                }
+            }
+        }
+        val open = SemanticsMatcher("open") {
+            it.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }
+                ?.contains("Open the chart full screen") == true
+        }
+        repeat(3) { i ->
+            area = i
+            compose.waitForIdle()
+            compose.onNodeWithTag(app.kalil.ui.areas.AREA_LIST_TAG).performScrollToNode(open)
+            compose.onAllNodes(open)[0].performClick()
+        }
+        assertThat(charts.map { it.topic }).containsExactly("WATER", "WEIGHT", "STEPS").inOrder()
+        assertThat(charts.all { it.section == null }).isTrue()
     }
 
     @Test

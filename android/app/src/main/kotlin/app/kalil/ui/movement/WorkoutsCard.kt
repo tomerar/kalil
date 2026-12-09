@@ -27,6 +27,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kalil.R
+import app.kalil.core.chart.ChartRange
+import app.kalil.core.chart.ChartSeries
+import app.kalil.core.chart.ChartTopic
 import app.kalil.core.habits.WorkoutStats
 import app.kalil.core.model.MeasureSource
 import app.kalil.data.entity.WorkoutLogEntity
@@ -39,14 +42,17 @@ import app.kalil.ui.theme.CardShape
 import java.time.LocalDate
 
 /**
- * Progress › Workouts (FR-051, ux-flows §5): this week vs plan, week streak, micro-workouts, steps and
- * micro-workouts per day (DR-B03), recent workouts.
+ * Progress › Workouts (FR-051, ux-flows §5): this week vs plan, week streak, micro-workouts, the
+ * micro-workouts chart (015 FR-D40), recent workouts.
  */
 @Composable
 fun WorkoutsCard(
     m: MovementUi,
     onDelete: (String) -> Unit = {},
     onEdit: WorkoutEdit = { _, _, _, _, _ -> },
+    /** 015 T715 (FR-D40): done micro-workouts per day for every range; null (a rig) = [MovementUi.history]. */
+    microChart: app.kalil.ui.progress.ChartFullData? = null,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
 ) {
     val sum = m.summary ?: return
     Surface(
@@ -79,7 +85,7 @@ fun WorkoutsCard(
                 style = MaterialTheme.typography.bodyMedium,
             )
             WalkingBar(m.walk, m.stepsOn)
-            MovementHistory(m)
+            MicroChart(m, microChart, onOpenChart)
             if (m.recent.isEmpty()) {
                 Text(
                     stringResource(R.string.progress_workouts_none),
@@ -227,3 +233,67 @@ private fun watchA11y(name: String, w: WorkoutLogEntity, locale: java.util.Local
 
 private const val RECENT = 5
 private const val M_PER_KM = 1000.0
+
+/**
+ * 015 T715 (FR-D40, A-11): micro-workouts as `KalilChart(MICRO)` — done ones per day, no goal, the four ranges, ⤢ and
+ * the table like any topic. Replaces the 7/30-day bars (`MovementHistory`). With none done yet, one line says what
+ * fills it (003 P2).
+ */
+@Composable
+private fun MicroChart(
+    m: MovementUi,
+    chart: app.kalil.ui.progress.ChartFullData?,
+    onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)?,
+) {
+    var range by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(ChartRange.WEEK)
+    }
+    val data = chart ?: microOf(m)
+    val today = data.today ?: return
+    Text(
+        stringResource(R.string.progress_micro_days_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+    )
+    if (data.days.values.none { (it.value ?: 0.0) > 0.0 }) {
+        Text(
+            stringResource(R.string.progress_micro_days_none),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+
+    fun open(section: String?): (() -> Unit)? = onOpenChart?.let { go ->
+        { go(app.kalil.ui.navigation.ChartFullDest(ChartTopic.MICRO.name, range.name, section)) }
+    }
+    app.kalil.ui.components.KalilChart(
+        topic = ChartTopic.MICRO,
+        range = range,
+        points = ChartSeries.series(data.days, today, range),
+        goal = null,
+        firstWeek = ChartSeries.firstWeek(data.days, today),
+        onRangeChange = { range = it },
+        modifier = Modifier.testTag(MICRO_CHART_TAG),
+        onOpenFull = open(null),
+        onOpenTable = open(app.kalil.ui.navigation.ChartFullDest.TABLE),
+    )
+}
+
+/**
+ * A rig without the chart's view model: the days [MovementUi.history] carries, through the same
+ * [ChartSeries.micro] as production (R-3, A-43) — days before the first done one are unknown, never a 0.
+ * shortcut: the history knows done ones only, so its first done day stands in for the first log of any status.
+ */
+internal fun microOf(m: MovementUi): app.kalil.ui.progress.ChartFullData {
+    val today = m.today ?: m.history.lastOrNull()?.day ?: return app.kalil.ui.progress.ChartFullData(loading = false)
+    val done = m.history.flatMap { d -> List(d.microDone) { d.day } }
+    return app.kalil.ui.progress.ChartFullData(
+        loading = false,
+        today = today,
+        days = ChartSeries.micro(done, done.minOrNull(), today, m.history.firstOrNull()?.day ?: today),
+        topic = ChartTopic.MICRO,
+    )
+}
+
+internal const val MICRO_CHART_TAG = "micro_chart"

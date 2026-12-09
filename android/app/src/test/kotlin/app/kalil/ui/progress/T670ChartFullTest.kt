@@ -1,10 +1,14 @@
 package app.kalil.ui.progress
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +21,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.chart.ChartPoint
 import app.kalil.core.chart.ChartRange
@@ -119,6 +126,24 @@ class T670ChartFullTest {
     }
 
     @Test
+    fun `F85 G1 the full view plot is 300 dp plus the label band, on every topic`() {
+        var topic by mutableStateOf(ChartTopic.CALORIES)
+        compose.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                KalilTheme {
+                    ChartFullScreen(topic, ChartRange.MONTH, null, data, weight, emptyList(), ChartFullActions())
+                }
+            }
+        }
+        ChartTopic.entries.forEach { t ->
+            topic = t
+            compose.waitForIdle()
+            compose.onNodeWithTag(app.kalil.ui.components.PLOT_TAG)
+                .assertHeightIsEqualTo((FULL_PLOT_DP + LABEL_BAND_DP).dp)
+        }
+    }
+
+    @Test
     fun `F81_G3 SC-G2 calories month - every row is its plotted day, newest first`() {
         show(ChartTopic.CALORIES, ChartRange.MONTH)
         toTable()
@@ -209,6 +234,43 @@ class T670ChartFullTest {
         compose.onNodeWithText("How the target is set").assertIsDisplayed()
     }
 
+    /** The NavHost reads the route as KalilApp's `composable<ChartFullDest>` does: `toRoute`, then names → enums. */
+    @Test
+    fun `F90 R1 old ChartFullDest links - section TARGET lands at how_target, TABLE at the table, by item key`() {
+        lateinit var nav: androidx.navigation.NavHostController
+        compose.setContent {
+            nav = androidx.navigation.compose.rememberNavController()
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                KalilTheme {
+                    androidx.navigation.compose.NavHost(nav, ChartFullDest("CALORIES", "MONTH", ChartFullDest.TARGET)) {
+                        composable<ChartFullDest> { entry ->
+                            val dest = entry.toRoute<ChartFullDest>()
+                            ChartFullScreen(
+                                ChartTopic.entries.first { it.name == dest.topic },
+                                ChartRange.entries.first { it.name == dest.range },
+                                dest.section,
+                                data,
+                                weight,
+                                listOf(weighInRow),
+                                ChartFullActions(onOpenFood = {}, onOpenWater = {}, onHowCalculated = {}),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(HOW_TARGET_KEY).assertIsDisplayed()
+        compose.onNodeWithText("How the target is set").assertIsDisplayed()
+        compose.runOnUiThread { nav.navigate(ChartFullDest("CALORIES", "MONTH", ChartFullDest.TABLE)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("All the data").assertIsDisplayed()
+        assertThat(compose.onAllNodesWithTag(app.kalil.ui.components.CHART_TAG).fetchSemanticsNodes()).isEmpty()
+        compose.runOnUiThread { nav.navigate(ChartFullDest("WEIGHT", "MONTH")) } // no section: the top
+        compose.waitForIdle()
+        compose.onNodeWithTag(app.kalil.ui.components.CHART_TAG).assertIsDisplayed()
+    }
+
     @Test
     fun `A-3 the split shows grams and shares of the calories, no target`() {
         show(ChartTopic.CALORIES, ChartRange.MONTH)
@@ -292,6 +354,8 @@ class T670ChartFullTest {
     }
 
     private companion object {
+        const val FULL_PLOT_DP = 300
+        const val LABEL_BAND_DP = 24
         val BIDI = setOf('‎', '‏', '‪', '‫', '‬', '‭', '‮', '⁦', '⁧', '⁨', '⁩')
     }
 }

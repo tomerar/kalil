@@ -17,8 +17,8 @@ import kotlin.math.roundToLong
 /** 014 FR-G04: שבוע · חודש · 3 חודשים · שנה — 7 days, 30 days, 13 rolling weeks, the last 12 calendar months. */
 enum class ChartRange { WEEK, MONTH, QUARTER, YEAR }
 
-/** 014 D-107 (FR-V22): Progress's topics, plus water for the Water area (FR-V23). */
-enum class ChartTopic { CALORIES, WEIGHT, STEPS, PROTEIN, WATER }
+/** 014 D-107 (FR-V22): Progress's topics, plus water for the Water area (FR-V23) and 015 MICRO (FR-D40). */
+enum class ChartTopic { CALORIES, WEIGHT, STEPS, PROTEIN, WATER, MICRO }
 
 /** 014 FR-G03: how a day is drawn. `core/day/DayKind` is the day reading's own enum — this one is the chart's. */
 enum class ChartDayKind { LOGGED, FASTED, PARTIAL, PENDING, TODAY, EMPTY }
@@ -100,6 +100,16 @@ data class LastTrend(val day: LocalDate, val kg: Double, val daysAgo: Long)
 
 /** FR-G07's weight tiles: מגמה עכשיו, שינוי בתקופה, שקילות, השקילה הנמוכה. */
 data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIns: Int, val lowest: Double?)
+
+/** 015 FR-D32: the average intake and estimated burn over the same days, and intake − burn rounded to 10 kcal. */
+data class Balance(val intake: Double, val burn: Double, val delta: Int)
+
+/** 015 FR-D30: the visible period against the one before — [delta] = now − before, [before] = its average. */
+sealed interface Comparison {
+    data class Known(val delta: Double, val before: Double) : Comparison
+
+    data object NotEnough : Comparison
+}
 
 /**
  * 014 T668 (FR-G03, FR-G04, plan §3.1): shapes stored days into chart points. It reads nothing itself — the day
@@ -208,6 +218,24 @@ object ChartSeries {
     }
 
     /**
+     * 015 FR-D40 (A-11(d), A-43): micro-workouts as day inputs from [since] to [today] — [done] holds one day per DONE
+     * log. A count, not a measurement: from [firstLog] (his first micro log of any status) on, a day with none is a
+     * real 0; before it the day is unknown (no input → EMPTY). No goal.
+     */
+    fun micro(
+        done: List<LocalDate>,
+        firstLog: LocalDate?,
+        today: LocalDate,
+        since: LocalDate,
+    ): Map<LocalDate, DayInput> {
+        if (firstLog == null) return emptyMap()
+        val counts = done.groupingBy { it }.eachCount()
+        val from = maxOf(firstLog, since)
+        return (0..ChronoUnit.DAYS.between(from, today)).map { from.plusDays(it) }
+            .associateWith { DayInput.measured((counts[it] ?: 0).toDouble(), target = null) }
+    }
+
+    /**
      * BUG-181 (acceptance #7): the trend ends at his last weigh-in, so a range after it has no trend at all. Then the
      * readout names the last trend before the range and how long ago it was; it is never plotted (no invented days).
      * Null when a day of the range has a trend, or there is none.
@@ -234,15 +262,17 @@ object ChartSeries {
 
     /**
      * FR-G07's tiles: averages count LOGGED and FASTED days only (today, PARTIAL and PENDING never). A bucketed range
-     * is summed over its days, not its buckets (BUG-161): „ממוצע ליום“ and „N מתוך M“ speak of days.
+     * is summed over its days, not its buckets (BUG-161): „ממוצע ליום“ and „N מתוך M“ speak of days. 015 FR-D06: the
+     * lowest and highest are real logged days — a fast counts in the average, never as „הכי נמוך 0“.
      */
     fun summary(points: List<ChartPoint>, ok: (value: Double, target: Double?) -> Boolean): ChartSummary {
         val counted = points.flatMap { it.days.ifEmpty { listOf(it) } }.filter { it.counted && it.value != null }
         val values = counted.mapNotNull { it.value }
+        val logged = counted.filter { it.kind == ChartDayKind.LOGGED }.mapNotNull { it.value }
         return ChartSummary(
             average = values.averageOrNull(),
-            min = values.minOrNull(),
-            max = values.maxOrNull(),
+            min = logged.minOrNull(),
+            max = logged.maxOrNull(),
             daysOk = counted.count { ok(it.value!!, it.target) },
             daysCounted = counted.size,
         )
@@ -258,6 +288,101 @@ object ChartSeries {
             weighIns = weighIns.size,
             lowest = weighIns.minOrNull(),
         )
+    }
+
+    /**
+     * 015 FR-D31: the estimated burn on each point — a day takes the estimate of the latest learned week starting on
+     * or before it ([learned] = (week start, `estimatedTdee`) of the learned weeks only); a bucket the average of its
+     * days that have one. Null before the first learned week. Never a watch's calories (D-97).
+     */
+    fun energy(points: List<ChartPoint>, learned: List<Pair<LocalDate, Int>>): List<Double?> {
+        val weeks = learned.sortedBy { it.first }
+
+        fun on(day: LocalDate): Double? = weeks.lastOrNull { !it.first.isAfter(day) }?.second?.toDouble()
+        return points.map { p ->
+            if (p.days.isEmpty()) on(p.start) else p.days.mapNotNull { on(it.start) }.averageOrNull()
+        }
+    }
+
+    /**
+     * 015 FR-D32 (A-5, A-27): „מאזן משוער“ — the average intake and burn over the counted days that have an estimate,
+     * and intake − burn rounded to 10. Null when no day has both.
+     */
+    fun balance(points: List<ChartPoint>, learned: List<Pair<LocalDate, Int>>): Balance? {
+        val days = points.flatMap { it.days.ifEmpty { listOf(it) } }.filter { it.counted && it.value != null }
+        val burns = energy(days, learned)
+        val both = days.zip(burns).filter { it.second != null }
+        if (both.isEmpty()) return null
+        val intake = both.map { it.first.value!! }.average()
+        val burn = both.map { it.second!! }.average()
+        return Balance(intake, burn, (Math.round((intake - burn) / BALANCE_STEP) * BALANCE_STEP).toInt())
+    }
+
+    private const val BALANCE_STEP = 10.0
+
+    /**
+     * 015 FR-D30: the window just before [range]'s, of the same length — WEEK the 7 days, MONTH the 30, QUARTER the
+     * 13 weeks, YEAR the 12 calendar months before. Oldest first.
+     */
+    fun previous(range: ChartRange, today: LocalDate): List<LocalDate> {
+        val now = days(range, today)
+        val end = now.first().minusDays(1)
+        val start = if (range == ChartRange.YEAR) now.first().minusMonths(YEAR_MONTHS) else end.minusDays(now.size - 1L)
+        return (0..ChronoUnit.DAYS.between(start, end)).map { start.plusDays(it) }
+    }
+
+    /** 015 FR-D30: the visible period against [previous], each averaged by the counted-day rule of [summary]. */
+    fun compare(days: Map<LocalDate, DayInput>, today: LocalDate, range: ChartRange): Comparison {
+        val now = days(range, today).map { dayPoint(it, days[it], today) }
+        val before = previous(range, today).map { dayPoint(it, days[it], today) }
+        val a = enoughAverage(now) ?: return Comparison.NotEnough
+        val b = enoughAverage(before) ?: return Comparison.NotEnough
+        return Comparison.Known(a - b, b)
+    }
+
+    /**
+     * The counted days' average, or null under max([COMPARE_MIN_DAYS], [COMPARE_MIN_PERCENT] % of the days that could
+     * count; today never can).
+     */
+    private fun enoughAverage(points: List<ChartPoint>): Double? {
+        val values = points.filter { it.counted }.mapNotNull { it.value }
+        val possible = points.count { it.kind != ChartDayKind.TODAY }
+        // In integers, so 12 of 30 is exactly enough.
+        val enough = values.size >= COMPARE_MIN_DAYS && values.size * PERCENT >= possible * COMPARE_MIN_PERCENT
+        return if (enough) values.average() else null
+    }
+
+    /** 015 FR-D30 (A-16, docs/nutrition-method.md): a period compares only with at least this many counted days… */
+    const val COMPARE_MIN_DAYS = 3
+
+    /** …and at least this percent of the days that could count. */
+    const val COMPARE_MIN_PERCENT = 40
+    private const val PERCENT = 100
+
+    /**
+     * 015 FR-D33 (plan §3.4): the weight plot under [points] (calories) at the same x positions. A day point takes
+     * that day's weight point ([weight] = daily, [weight]); a bucket takes the trend on its last day that has one, with
+     * no weigh-in dot (a bucket is not a weigh-in).
+     */
+    fun weightAt(points: List<ChartPoint>, weight: List<ChartPoint>): List<ChartPoint> {
+        val byDay = weight.associateBy { it.start }
+        return points.map { p ->
+            val inside = weight.filter { it.start in p.start..p.end }
+            val last = inside.lastOrNull { it.trend != null }
+            when {
+                p.start == p.end -> byDay[p.start] ?: ChartPoint(p.start, p.end, null, ChartDayKind.EMPTY, null, 0, 1)
+                else -> ChartPoint(
+                    start = p.start,
+                    end = p.end,
+                    value = null,
+                    kind = if (last != null) ChartDayKind.LOGGED else ChartDayKind.EMPTY,
+                    target = null,
+                    loggedDays = inside.count { it.value != null },
+                    totalDays = p.totalDays,
+                    trend = last?.trend,
+                )
+            }
+        }
     }
 
     /** Calories: within ±[NEAR_TARGET] of that day's own target. */

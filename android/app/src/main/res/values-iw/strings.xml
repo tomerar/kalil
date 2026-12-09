@@ -13,6 +13,73 @@
     <string name="unit_kcal">קק״ל</string>
     <string name="unit_g">גרם</string>
     <string name="unit_ml">מ״ל</string>
+    <string name="unit_steps">צעדים</string>
+    <string name="unit_times">פעמים</string>
+    <string name="chart_band">טווח היעד ±10%</string>
+    <string name="chart_all">הכל</string>
+    <string name="chart_zoom_cd">בתצוגה מוגדלת</string>
+    <!-- 015 FR-D21…D23: pace, the projected date, the too-fast line -->
+    <string name="pace_title">קצב</string>
+    <string name="pace_value">%1$s ק״ג בשבוע</string>
+    <!-- DS-1: %1$s carries its own percent sign („0.5%“) inside one bidi isolate. -->
+    <string name="pace_pct">%1$s מהמשקל</string>
+    <plurals name="pace_needs_weighins">
+        <item quantity="one">עוד שקילה אחת</item>
+        <item quantity="two">עוד שתי שקילות</item>
+        <item quantity="other">עוד %d שקילות</item>
+    </plurals>
+    <plurals name="pace_needs_days">
+        <item quantity="one">עוד יום אחד</item>
+        <item quantity="two">עוד יומיים</item>
+        <item quantity="other">עוד %d ימים</item>
+    </plurals>
+    <string name="goal_date_line">בקצב הזה תגיע ל-%1$s בערך ב-%2$s</string>
+    <string name="goal_date_far">בקצב הזה זה ייקח יותר משנתיים</string>
+    <string name="goal_date_not_down">המגמה לא יורדת כרגע, אז עוד אין תאריך משוער</string>
+    <plurals name="goal_date_needs_weighins">
+        <item quantity="one">תאריך משוער יופיע אחרי עוד שקילה אחת</item>
+        <item quantity="two">תאריך משוער יופיע אחרי עוד שתי שקילות</item>
+        <item quantity="other">תאריך משוער יופיע אחרי עוד %d שקילות</item>
+    </plurals>
+    <plurals name="goal_date_needs_days">
+        <item quantity="one">תאריך משוער יופיע אחרי עוד יום אחד של שקילות</item>
+        <item quantity="two">תאריך משוער יופיע אחרי עוד יומיים של שקילות</item>
+        <item quantity="other">תאריך משוער יופיע אחרי עוד %d ימים של שקילות</item>
+    </plurals>
+    <string name="goal_date_reached">הגעת ליעד</string>
+    <string name="goal_date_none_short">עוד אין</string>
+    <string name="pace_fast">אתה יורד יותר מ-%1$s בשבוע. מותר לאכול קצת יותר, וזה עוזר לשמור על התוצאה.</string>
+    <string name="goal_date_title">תאריך משוער</string>
+    <string name="how_calculated">איך חישבתי</string>
+    <string name="how_pace_1">המגמה שלך עברה מ-%1$s ל-%2$s ק״ג ב-21 הימים האחרונים: %3$s ק״ג בשבוע.</string>
+    <string name="how_pace_2">עד היעד %2$s נשארו %1$s ק״ג. %1$s ÷ %3$s ≈ %4$s שבועות.</string>
+    <string name="how_pace_capped">לחישוב התאריך השתמשתי בקצב של %1$s בשבוע, הקצב המרבי שקליל מתכנן.</string>
+    <string name="how_pace_note">זו הערכה. היא מתעדכנת עם כל שקילה, ומעוגלת לשבוע.</string>
+    <string name="pace_a11y">קצב %1$s ק״ג בשבוע.</string>
+    <string name="chart_a11y_weight">משקל, %1$s. מגמה %2$s, שינוי %3$s. %4$s %5$s</string>
+    <string name="calc_h_pace">קצב ותאריך משוער</string>
+    <string name="calc_pace">הקצב הוא שיפוע המגמה ב-21 הימים האחרונים, מ-6 שקילות שביניהן לפחות 14 ימים. התאריך המשוער מחלק את מה שנשאר עד היעד בקצב הזה, אף פעם לא מהר יותר מאחוז אחד מהמשקל בשבוע, ועובר ליום ראשון הבא.</string>
+    <string name="calc_why_pace">קו ישר דרך שלושה שבועות של מגמה יציב מספיק כדי לתכנן לפיו, והתקרה דואגת שהתאריך לא יתגמל ירידה מהירה מדי.</string>
+    <string name="calc_src_pace">השיטה של קליל: הערכה, לא הבטחה</string>
+    <string name="energy_line">הוצאה משוערת %1$s</string>
+    <string name="energy_title">מאזן משוער</string>
+    <string name="energy_value">%1$s ליום</string>
+    <string name="energy_detail">אכלת %1$s · הוצאה %2$s</string>
+    <string name="energy_needs">אחרי 4 שבועות של רישום ושקילות</string>
+    <string name="energy_no_days">אין ימים עם רישום בטווח</string>
+    <string name="legend_burn">הוצאה משוערת</string>
+    <string name="how_energy_note">זו הערכה שמסתכלת אחורה. קליל לא משתמש בקלוריות מהשעון.</string>
+    <string name="compare_week">לעומת 7 הימים שלפני</string>
+    <string name="compare_month">לעומת 30 הימים שלפני</string>
+    <string name="compare_quarter">לעומת 13 השבועות שלפני</string>
+    <string name="compare_year">לעומת 12 החודשים שלפני</string>
+    <string name="compare_value">%1$s %2$s ליום</string>
+    <string name="compare_before">לפני: %1$s</string>
+    <string name="compare_not_enough">אין מספיק ימים לפני</string>
+    <string name="pair_title">קלוריות ומשקל יחד</string>
+    <string name="pair_readout_range">ממוצע %1$s קק״ל · שינוי במגמה %2$s ק״ג</string>
+    <string name="pair_readout_day">%1$s · %2$s קק״ל · מגמה %3$s ק״ג</string>
+    <string name="pair_a11y">קלוריות ומשקל, %1$s. ממוצע %2$s קק״ל, המגמה של המשקל השתנתה ב-%3$s ק״ג.</string>
     <string name="unit_kg">ק״ג</string>
     <string name="metric_of_goal">מתוך %1$s</string>
     <string name="a11y_pair">%1$s, %2$s</string>
@@ -994,15 +1061,8 @@
     <string name="restore_kind_earlier">עותק קודם — נשמר כשהתקנה אחרת התחילה לגבות לתיקייה</string>
     <string name="restore_kind_safety">עותק ביטחון — הנתונים שלך רגע לפני שחזור</string>
     <!-- DR-B03: steps chart and quick exercises per day on Progress › Workouts -->
-    <string name="progress_days_7">7 ימים</string>
-    <string name="progress_days_30">30 ימים</string>
-    <string name="progress_steps_title">צעדים ביום</string>
-    <string name="progress_steps_off">הצעדים יופיעו כאן אחרי שתפעיל „צעדים מ-Health Connect“ בהגדרות.</string>
-    <string name="progress_steps_none">עוד לא נספרו צעדים בימים האלה. הם יופיעו כאן ברגע שהטלפון יספור.</string>
-    <string name="progress_steps_cd">צעדים ביום, %1$s הימים האחרונים: בממוצע %2$s ביום. היעד שלך %3$s.</string>
     <string name="progress_micro_days_title">תרגילים קצרים ביום</string>
     <string name="progress_micro_days_none">עוד לא עשית תרגילים קצרים בימים האלה. כל תרגיל שתסיים יופיע כאן כעמודה.</string>
-    <string name="progress_micro_days_cd">תרגילים קצרים ביום, %1$s הימים האחרונים: %2$s בוצעו.</string>
     <string name="exercise_edit">עריכת תרגיל</string>
     <string name="coach_open">שאל את Claude</string>
     <string name="channel_weekly">סיכום שבועי</string>
@@ -1138,6 +1198,7 @@
     <string name="topic_weight">משקל</string>
     <string name="topic_steps">צעדים</string>
     <string name="topic_protein">חלבון</string>
+    <string name="topic_micro">תרגילים קצרים</string>
     <string name="readout_avg">ממוצע יומי · %s</string>
     <string name="readout_range_week">7 הימים האחרונים</string>
     <string name="readout_range_month">30 הימים האחרונים</string>
@@ -1174,7 +1235,9 @@
     <string name="readout_first_week">אחרי שבוע אראה ממוצע</string>
     <string name="axis_goal">יעד</string>
     <string name="chart_full_open">פתח את הגרף במסך מלא</string>
-    <string name="chart_a11y">%1$s, %2$s. %3$s %4$s. יעד %5$s. הנתונים המלאים במסך המלא.</string>
+    <string name="chart_a11y_full">%1$s, %2$s. ממוצע %3$s, הכי נמוך %4$s, הכי גבוה %5$s, אחרון %6$s. יעד %7$s.</string>
+    <string name="chart_a11y_nogoal">%1$s, %2$s. ממוצע %3$s, הכי נמוך %4$s, הכי גבוה %5$s, אחרון %6$s.</string>
+    <string name="chart_open_table">פתח את הטבלה</string>
     <!-- 014 T670 (FR-G07): the chart full view (copy.md §Charts) -->
     <string name="full_avg">ממוצע ליום</string>
     <string name="full_min">הכי נמוך</string>
@@ -1206,7 +1269,6 @@
         <item quantity="two">ועוד חודשיים</item>
         <item quantity="other">ועוד %d חודשים</item>
     </plurals>
-    <string name="chart_goal">יעד</string>
     <string name="chart_new_low">הכי נמוך עד עכשיו: %1$s</string>
     <string name="life_mode_title">מצב חיים</string>
     <string name="life_mode_intro">החיים קורים. בחר מה מתאים השבוע — קליל מתאים את עצמו ושום דבר לא הולך לאיבוד.</string>

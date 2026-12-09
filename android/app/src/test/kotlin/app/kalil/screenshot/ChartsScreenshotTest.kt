@@ -71,6 +71,15 @@ class ChartsScreenshotTest {
     @Test
     fun fullWeight() = captureMatrix("chart_full_weight", MATRIX) { full(ChartTopic.WEIGHT) }
 
+    /** 015 T708 (FR-D11): the landscape full view — readout and range chips in one row, the plot fills the rest. */
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun fullLandscape() {
+        val light = MATRIX.filter { !it.dark && it.fontScale == 1f }
+        captureMatrix("chart_full_calories_land", light) { full(ChartTopic.CALORIES) }
+        captureMatrix("chart_full_weight_land", light) { full(ChartTopic.WEIGHT) }
+    }
+
     @androidx.compose.runtime.Composable
     private fun full(topic: ChartTopic) {
         val days = (0 until 200).reversed()
@@ -82,7 +91,14 @@ class ChartsScreenshotTest {
             firstDay = today.minusDays(199),
             today = today,
             targets = listOf(app.kalil.ui.progress.TargetRow("t1", "2026-11-30", 1950, "weekly_ok", emptyMap())),
-        )
+        ).let { s ->
+            // DS-3: the pace these weigh-ins give, from :core as the ViewModel does (no bare „—“).
+            val weighed = s.weighIns.toMap()
+            val points = s.trend.mapIndexed { i, t ->
+                app.kalil.core.trend.TrendPoint(today.minusDays(199L - i), weighed[i] ?: t, t, i !in weighed, false)
+            }
+            s.copy(pace = app.kalil.core.trend.WeightPace.of(points, today))
+        }
         CompositionLocalProvider(LocalReduceMotion provides true) {
             app.kalil.ui.progress.ChartFullScreen(
                 topic,
@@ -93,6 +109,8 @@ class ChartsScreenshotTest {
                     today = today,
                     days = calories,
                     macros = calories.keys.associateWith { app.kalil.core.chart.DayMacros(110.0, 190.0, 62.0) },
+                    // 015 T712: two learned weeks inside the month, so the dashed burn line steps once.
+                    learned = listOf(today.minusDays(40) to 2350, today.minusDays(13) to 2280),
                 ),
                 weight,
                 emptyList(),
@@ -121,6 +139,27 @@ class ChartsScreenshotTest {
                         onRangeChange = {},
                         modifier = Modifier.padding(16.dp),
                         onOpenFull = {},
+                    )
+                }
+            }
+        }
+    }
+
+    /** 015 T714 (FR-D33, SC-D4): the pair — week and quarter, he/en, light/dark, 100 % and 200 %; a day selected. */
+    @Test
+    fun `F89_G1 calories and weight together - week and quarter`() {
+        for (range in listOf(ChartRange.WEEK, ChartRange.QUARTER)) {
+            captureMatrix("chart_pair_${range.name.lowercase()}", MATRIX) {
+                val cal = ChartSeries.series(calories, today, range)
+                CompositionLocalProvider(LocalReduceMotion provides true) {
+                    app.kalil.ui.components.KalilChartPair(
+                        range,
+                        cal,
+                        ChartSeries.weightAt(cal, ChartSeries.weight(weighIns, trend, today, range)),
+                        1950.0,
+                        null,
+                        {},
+                        Modifier.padding(16.dp),
                     )
                 }
             }

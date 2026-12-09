@@ -740,6 +740,7 @@ fun KalilApp(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.WEIGHT, null) },
                                 onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
+                                onOpenMethod = { navController.openCalc(app.kalil.ui.about.CalcSection.PACE) },
                             )
                         }
                     }
@@ -751,6 +752,7 @@ fun KalilApp(
                                 // 014 T677: the steps chart and its ⤢ full view.
                                 onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
                                 chartVm = hiltViewModel(),
+                                microVm = hiltViewModel(key = "micro"),
                                 onOpenSteps = {
                                     navController.navigate(
                                         SettingsRoute(app.kalil.ui.navigation.SettingsSection.STEPS.name),
@@ -805,6 +807,7 @@ fun KalilApp(
                                 onOpenWeighIns = { navController.navigate(app.kalil.ui.navigation.WeightDest) },
                                 onOpenChart = { navController.navigate(it) { launchSingleTop = true } },
                                 onOpenWorkouts = { navController.navigate(app.kalil.ui.navigation.MovementDest) },
+                                onOpenMethod = { navController.openCalc(app.kalil.ui.about.CalcSection.PACE) },
                             )
                             TodayFab(TopLevelDestination.PROGRESS, frameCapture, frameCraving, coachClaude)
                         }

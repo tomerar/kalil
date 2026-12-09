@@ -161,7 +161,37 @@ class ChartSeriesTest {
         val s = ChartSeries.summary(points, ChartSeries::okCalories)
         assertThat(s.daysCounted).isEqualTo(2)
         assertThat(s.average).isEqualTo(1000.0)
-        assertThat(s.min).isEqualTo(0.0)
+        // on purpose (015 FR-D06, A-21): min/max come from LOGGED days only — a fast is never „הכי נמוך 0“.
+        assertThat(s.min).isEqualTo(2000.0)
+        assertThat(s.max).isEqualTo(2000.0)
+    }
+
+    @Test
+    fun `F85_B1 a range of FASTED days only - average 0, no lowest, no highest`() {
+        val input = (1L..3L).associate { n ->
+            today.minusDays(n) to cal(totals(today.minusDays(n), kcal = 0, entries = 0, state = DayStateKind.FASTED))
+        }
+        val s = ChartSeries.summary(ChartSeries.series(input, today, ChartRange.WEEK), ChartSeries::okCalories)
+        assertThat(s.average).isEqualTo(0.0)
+        assertThat(s.daysCounted).isEqualTo(3)
+        assertThat(s.min).isNull()
+        assertThat(s.max).isNull()
+    }
+
+    @Test
+    fun `F85_M1 min and max over LOGGED days only - buckets too, FASTED still in the average and the count`() {
+        val d = { n: Long -> today.minusDays(n) }
+        val input = mapOf(
+            d(20) to cal(totals(d(20), kcal = 1500)),
+            d(13) to cal(totals(d(13), kcal = 0, entries = 0, state = DayStateKind.FASTED)),
+            d(9) to cal(totals(d(9), kcal = 400, state = DayStateKind.PARTIAL)),
+            d(2) to cal(totals(d(2), kcal = 2100)),
+        )
+        val s = ChartSeries.summary(ChartSeries.series(input, today, ChartRange.QUARTER), ChartSeries::okCalories)
+        assertThat(s.min).isEqualTo(1500.0)
+        assertThat(s.max).isEqualTo(2100.0)
+        assertThat(s.average).isEqualTo(1200.0) // (1,500 + 0 + 2,100) / 3
+        assertThat(s.daysCounted).isEqualTo(3)
     }
 
     @Test
@@ -399,7 +429,7 @@ class ChartSeriesTest {
     }
 
     @Test
-    fun `F81_E1 ticks stay clean for spans of 0_1 to 100 kg and 0 to 40,000 steps`() {
+    fun `F81_E1 F85 E2 ticks stay clean for spans of 0_1 to 100 kg and 0 to 40,000 steps - 4 on the card, 5 full`() {
         val cases = listOf(
             Triple(92.0, 92.1, false),
             Triple(91.95, 92.05, false),
@@ -410,10 +440,12 @@ class ChartSeriesTest {
             Triple(50.0, 50.0, false),
         )
         val clean = listOf(1.0, 2.0, 2.5, 5.0)
-        cases.forEach { (min, max, zero) ->
-            val t = ChartSeries.ticks(min, max, zero)
+        // 015 FR-D02: the card allows 4 ticks, the full view 5.
+        cases.flatMap { c -> listOf(4, 5).map { c to it } }.forEach { (case, most) ->
+            val (min, max, zero) = case
+            val t = ChartSeries.ticks(min, max, zero, maxTicks = most)
             assertThat(t.size).isAtLeast(2)
-            assertThat(t.size).isAtMost(4)
+            assertThat(t.size).isAtMost(most)
             assertThat(t.first()).isAtMost(if (zero) 0.0 else min)
             assertThat(t.last()).isAtLeast(max)
             val step = t[1] - t[0]

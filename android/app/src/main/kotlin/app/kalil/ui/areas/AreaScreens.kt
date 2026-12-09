@@ -270,6 +270,17 @@ fun WaterAreaScreen(
                                 )
                             }
                         },
+                        onOpenTable = onOpenChart?.let { open ->
+                            {
+                                open(
+                                    app.kalil.ui.navigation.ChartFullDest(
+                                        app.kalil.core.chart.ChartTopic.WATER.name,
+                                        range.name,
+                                        app.kalil.ui.navigation.ChartFullDest.TABLE,
+                                    ),
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -300,6 +311,8 @@ fun WeightAreaRoute(
     onOpenChanges: () -> Unit,
     /** 014 T676: ⤢ opens the Weight full view. */
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
+    /** 015 FR-D24: the method page from the „איך חישבתי“ sheet. */
+    onOpenMethod: (() -> Unit)? = null,
     progress: ProgressViewModel = hiltViewModel(),
     weighIns: WeighInsViewModel = hiltViewModel(),
 ) {
@@ -314,12 +327,13 @@ fun WeightAreaRoute(
         onEdit = weighIns::edit,
         onDelete = weighIns::delete,
         onOpenChart = onOpenChart,
+        onOpenMethod = onOpenMethod,
     )
 }
 
 /**
  * 014 T676 (FR-V23, ux §7): the chart card is the hero (the weight container, today on the right), „הדרך ליעד“ from
- * `:core` `GoalProgress` (LOSS only; „שמירה על משקל“ otherwise — no date, no forecast, no pace claim), the recent
+ * `:core` `GoalProgress` (LOSS only; „שמירה על משקל“ otherwise; 015 D-112: the projected date under it), the recent
  * weigh-ins and „כל השקילות“, and „שקילה“ as the 60 dp pill (the typed `WeightDialog`, ± added).
  */
 @Suppress("LongParameterList", "LongMethod")
@@ -333,6 +347,8 @@ fun WeightAreaScreen(
     onEdit: (WeightEntryEntity, Double) -> Unit,
     onDelete: (String) -> Unit,
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
+    /** 015 FR-D24: the „איך חישבתי“ sheet's method link. */
+    onOpenMethod: (() -> Unit)? = null,
 ) {
     // F1-36a: the open editor is kept by its row id, so a rotation keeps it open.
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -360,7 +376,7 @@ fun WeightAreaScreen(
                     sharedKey = app.kalil.ui.navigation.SharedKeys.AREA_WEIGHT,
                 ) { WeightChart(state, onOpenChart) }
             }
-            item(key = "road") { GoalRoad(state) }
+            item(key = "road") { GoalRoad(state, onOpenMethod) }
         }
         // 013 A-3 (E6): no weigh-ins yet — the WEIGHT bubble fills the empty place above „שקילה“ (no header bubble).
         if (empty) {
@@ -413,10 +429,11 @@ fun WeightAreaScreen(
 
 /**
  * „הדרך ליעד“ (FR-V23, A-27): in LOSS a 10 dp bar and „עברת N% מהדרך“ with start → goal; outside LOSS (or before a
- * start above the goal) „שמירה על משקל“ with no bar. Neutral colours only: no red, no praise.
+ * start above the goal) „שמירה על משקל“ with no bar. Neutral colours only: no red, no praise. 015 FR-D22: then the
+ * projected date line (and the too-fast line) under it.
  */
 @Composable
-private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState) {
+private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState, onOpenMethod: (() -> Unit)?) {
     val roles = KalilTheme.area.weight
     val share = state.goalShare
     androidx.compose.material3.Surface(
@@ -465,6 +482,8 @@ private fun GoalRoad(state: app.kalil.ui.progress.ProgressUiState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // 015 T710 (FR-D22, D-112 amends FR-V23): the projected date or why there is none; nothing in MAINTENANCE.
+            app.kalil.ui.progress.GoalDateLines(state, onOpenMethod = onOpenMethod)
         }
     }
 }
@@ -486,8 +505,12 @@ fun MovementAreaRoute(
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     /** The chart's days (400, for every range); null (a test rig) = the 7-day week from [viewModel]. */
     chartVm: app.kalil.ui.progress.ChartFullViewModel? = null,
+    /** 015 T715 (FR-D40): the micro-workouts chart's days; null (a test rig) = [MovementUi.history]. */
+    microVm: app.kalil.ui.progress.ChartFullViewModel? = null,
 ) {
     val m by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(microVm) { microVm?.show(app.kalil.core.chart.ChartTopic.MICRO) }
+    val micro = microVm?.state?.collectAsStateWithLifecycle()?.value
     val watchLink by viewModel.watchLink.collectAsStateWithLifecycle()
     LaunchedEffect(chartVm) { chartVm?.show(app.kalil.core.chart.ChartTopic.STEPS) }
     val chart = chartVm?.state?.collectAsStateWithLifecycle()?.value
@@ -511,6 +534,7 @@ fun MovementAreaRoute(
             null
         },
         chart = chart,
+        microChart = micro,
         onOpenChart = onOpenChart,
     ) { type, min, distance, note ->
         viewModel.logWorkout(type, min, distance, note)
@@ -536,6 +560,7 @@ fun MovementAreaScreen(
     onEditWorkout: app.kalil.ui.movement.WorkoutEdit = { _, _, _, _, _ -> },
     watchLink: WatchLink? = null,
     chart: app.kalil.ui.progress.ChartFullData? = null,
+    microChart: app.kalil.ui.progress.ChartFullData? = null,
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     onLogWorkout: (WorkoutType, Int, Int?, String?) -> Unit,
 ) {
@@ -589,6 +614,17 @@ fun MovementAreaScreen(
                                 )
                             }
                         },
+                        onOpenTable = onOpenChart?.let { open ->
+                            {
+                                open(
+                                    app.kalil.ui.navigation.ChartFullDest(
+                                        app.kalil.core.chart.ChartTopic.STEPS.name,
+                                        range.name,
+                                        app.kalil.ui.navigation.ChartFullDest.TABLE,
+                                    ),
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -601,7 +637,9 @@ fun MovementAreaScreen(
             }
         }
         item(key = "workouts") {
-            Box(Modifier.padding(horizontal = 16.dp)) { WorkoutsCard(m, onDeleteWorkout, onEditWorkout) }
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                WorkoutsCard(m, onDeleteWorkout, onEditWorkout, microChart, onOpenChart)
+            }
         }
         if (watchLink != null) item(key = "watch") { WatchLinkRow(watchLink) }
     }

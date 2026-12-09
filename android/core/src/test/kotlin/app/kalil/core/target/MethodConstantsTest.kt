@@ -1,6 +1,7 @@
 package app.kalil.core.target
 
 import app.kalil.core.habits.WalkMinutes
+import app.kalil.core.trend.WeightPace
 import app.kalil.core.trend.WeightTrend
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -48,11 +49,18 @@ class MethodConstantsTest {
         "WalkMinutes.MAX_SUGGESTION_MIN" to WalkMinutes.MAX_SUGGESTION_MIN,
         "ChartSeries.NEAR_TARGET" to app.kalil.core.chart.ChartSeries.NEAR_TARGET,
         "ChartSeries.PROTEIN_OK" to app.kalil.core.chart.ChartSeries.PROTEIN_OK,
+        // D15-06 (A-16): the compare thresholds.
+        "ChartSeries.COMPARE_MIN_DAYS" to app.kalil.core.chart.ChartSeries.COMPARE_MIN_DAYS,
+        "ChartSeries.COMPARE_MIN_PERCENT" to app.kalil.core.chart.ChartSeries.COMPARE_MIN_PERCENT,
         "GoalCheck.HEALTHY_BMI_MIN" to GoalCheck.HEALTHY_BMI_MIN,
         "GoalCheck.ADULT_AGE" to GoalCheck.ADULT_AGE,
         "SafetyCheck.KIDNEY_PROTEIN_G_PER_KG" to SafetyCheck.KIDNEY_PROTEIN_G_PER_KG,
         "SafetyCheck.BF_MAX_PACE" to SafetyCheck.BF_MAX_PACE,
         "SafetyCheck.BF_MIN_FLOOR" to SafetyCheck.BF_MIN_FLOOR,
+        "WeightPace.MIN_WEIGH_INS" to WeightPace.MIN_WEIGH_INS,
+        "WeightPace.MIN_SPREAD_DAYS" to WeightPace.MIN_SPREAD_DAYS,
+        "GoalDate.MOVING_KG" to GoalDate.MOVING_KG,
+        "GoalDate.FAR_WEEKS" to GoalDate.FAR_WEEKS,
     ) + ActivityLevel.entries.associate { "ActivityLevel.${it.name}" to it.factor }
 
     /** Date constants (D13-02): the value cell is an ISO date. */

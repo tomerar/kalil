@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
@@ -60,16 +61,23 @@ class T479ProgressMoreTest {
         assertThat(weighIns).isEqualTo(1)
     }
 
-    /** The tiles' tops: the trend tile, the 7-day tile and the 30-day tile (merged tile nodes). */
-    private fun tileTops(): List<Float> = listOf("ממוצע ללא תנודות", "7 ימים", "30 ימים").map {
+    /**
+     * The tiles' tops: the trend tile, the 7-day tile and the 30-day tile (merged tile nodes). 015 FR-D01 (on
+     * purpose): the chart is 50 dp taller; at 200 % the tiles start below the fold, so it scrolls to them first.
+     */
+    private fun tileTops(): List<Float> = listOf("ממוצע ללא תנודות", "7 ימים", "30 ימים").also {
+        compose.onNode(androidx.compose.ui.test.hasScrollToKeyAction()).performScrollToKey("summary")
+    }.map {
         compose.onNode(hasText(it)).getUnclippedBoundsInRoot().top.value
     }
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `F32_E1 at 100 percent the three cards sit side by side`() {
+    fun `F32_E1 015 FR-D21 at 100 percent the tiles sit two by two - trend and 7 days, then 30 days and pace`() {
         show()
-        assertThat(tileTops().distinct()).hasSize(1)
+        val (trend, week, month) = tileTops()
+        assertThat(week).isEqualTo(trend)
+        assertThat(month).isGreaterThan(trend)
     }
 
     @Test
