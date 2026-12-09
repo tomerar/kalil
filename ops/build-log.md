@@ -4166,3 +4166,9 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
     at 200 % (layout redesign needed), DS-9 weight axis padding (owner O-2 ruling), DS-10 year saw-tooth (smoothing
     rule choice), DS-11 micro unit/dot (owner design call), DS-12 inline link (layout design call), DS-13 pair divider
     (design decision), DS-14 200 % corner (layout redesign needed), D15-07…D15-15 (doc/owner rulings pending).
+- **T716 QA gate and release 1.9.6** (F85–F90, SC-D5, SC-D8): QA 1146/1147 by the `qa_coverage.py` rules (a Perl port:
+  no Python here); F90 E1 (Macrobenchmark `ChartsBenchmark.scrubWeightYear`) compiled, not run — no device (#9, manual
+  "Performance 1.9.6"). Reviews fresh / design / drift fixed (above); SC-D8 `specs/015-data-charts/function-table.md`
+  proved by F90 G3. Docs: design-system §S v2.11, CHANGELOG 1.9.6, README, `ops/qa/report-v1.9.6.md`, manual "QA pass
+  1.9.6" + owner check, CLAUDE.md, roadmap, questions #12–#14. Commits: 9253a65e, 1a855ad7, abbefe2c, then the release
+  commit. version 1.9.6.

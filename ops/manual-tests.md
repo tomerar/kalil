@@ -1109,3 +1109,9 @@ automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
   weigh-ins in the benchmark build: `./gradlew :benchmark:connectedBenchmarkAndroidTest
   -P android.testInstrumentationRunnerArguments.class=app.kalil.benchmark.ChartsBenchmark`. [`scrubWeightYear`:
   janky frames < 5 %, no frozen frames; compare with `FoodBenchmark` from "Performance 1.9.4" on the same phone]
+- **Owner check 1.9.6** — ~10 min.
+  1. Install 1.9.6-beta.120 **over** 1.9.5 (never uninstall). [your data is all there: Today, Food, Weight, backups]
+  2. Progress › Weight: read the pace tile and the date line in Hebrew. [the minus comes first: „‎−0.4‎ ק״ג“, and the
+     share reads „0.5%“ — the test pictures show the minus after the number; the phone is the real check]
+  3. Progress › Calories › ⤢: the dashed line, „מאזן משוער“, „לעומת …“, and „קלוריות ומשקל יחד“ below the split.
+  4. Movement: the quick-exercises chart in the workouts card; Water: the 7-day line ends on the right.

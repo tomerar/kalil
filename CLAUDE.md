@@ -273,6 +273,14 @@ Android project lives in `android/`.
   QA 1077/1077, :core 1130, :app 2974. Local beta 1.9.5-beta.119 as a chat file; next run number 120.
 
 - 2026-12-08: 015 specced (1.9.6, after 1.9.5 and the public release): charts you can read and analysis you can trust — P18, D-111…D-118. Owner answers: projected goal date always, as a date (D-112, amends FR-V23); calories + weight stacked with one crosshair (D-114); energy balance in the Calories full view, learned weeks only, never watch calories (D-113); full view zoom/pan + landscape (D-115); comparison = a tile (D-116); no insight sentence (D-117); every chart (D-118). No schema/backup change. Next: STEP 0 Goldfish (T700), then T701…T716.
+- 2026-12-09: 015 charts you can read → v1.9.6 (BUG-205, T700–T716, P18, D-111…D-118, Amendments A-1…A-67): pace and
+  the projected date with „איך חישבתי“ (`:core` WeightPace/GoalDate, Sunday snap, 1 % cap), compare with the period
+  before, the estimated balance (learned weeks only), calories + weight stacked (`KalilChartPair`), full-view zoom/pan +
+  landscape, `KalilChart(MICRO)`, sparklines today-on-the-right, TalkBack summary + „פתח את הטבלה“; Vico 3.4.0.
+  BUG-205/206; reviews fresh R-1…R-5, design DS-1…DS-14, drift D15-01…D15-15 (Mediums fixed; DS-6/7/9 → questions
+  #12–#14). No schema/backup change (schema 6, backup format 4). QA 1146/1147 (F90 E1 Macrobenchmark = the phone,
+  #9), :core 1180, :app 3101. Local beta 1.9.6-beta.120 as a chat file; next run number 121. Open: owner answers
+  v1.9.6 #1–#14, the phone check, then Actions › release.
 
 ## Working with the owner
 - The owner reinstalls often during development → data safety is critical.

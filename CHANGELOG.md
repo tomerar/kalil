@@ -3,6 +3,30 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.6] — 2026-12-09 — charts you can read, analysis you can trust
+Every number shows how it was made (P18, 015, D-111…D-118, T700–T716). No schema or backup change (schema 6, backup
+format 4, `ALGORITHM_VERSION` 1). No calories burned from the watch, ever.
+### Added
+- **Pace and an estimated date** on Progress › Weight, the Weight full view and the Weight area: "at this pace you
+  reach 85 kg around 24 January", from the trend of the last 21 days, capped at 1 % a week, with „איך חישבתי“ that
+  shows the numbers (T704, T705, T709–T711).
+- **Compared with the period before** on every bar topic („לעומת …“), and an **estimated balance** in the Calories full
+  view: what you ate against the burn Kalil learned from your own weigh-ins, as a dashed line and a tile (T712, T713).
+- **Calories and weight together:** two plots, one time axis, one selection, in both full views (T714).
+- **Zoom and pan** in the full view, „הכל“ to return, and a landscape full view (T707, T708).
+- **Quick exercises as a chart** in the workouts card, with ranges, the full view and the table (T715).
+- **TalkBack:** every chart speaks its average, lowest, highest, latest and target, and offers „פתח את הטבלה“ (T715).
+### Changed
+- Taller charts with a calmer grid, the unit over the axis, a light ±10 % band around the calorie target, a crosshair
+  on every topic; lowest and highest come from logged days only (T702, T706).
+- The week sparklines draw today on the right in Hebrew too, like every other chart (T715).
+- Vico 3.3.1 → 3.4.0 (T701).
+### Fixed
+- A fake weigh-in dot on the weight year chart (BUG-206); Hilt tests no longer write a settings file (BUG-205); the
+  pace share keeps "%" inside its number in Hebrew (DS-1).
+- גרפים שקל לקרוא: קצב ותאריך משוער ליעד עם „איך חישבתי“, השוואה לתקופה הקודמת, מאזן משוער, קלוריות ומשקל יחד,
+  זום, ותרגילים קצרים כגרף — בלי שינוי בנתונים או בגיבוי.
+
 ## [1.9.5] — 2026-12-08 — fixes from the 1.9.4 acceptance check
 Fixes only, no new feature. No schema or backup change (schema 6, backup format 4, `ALGORITHM_VERSION` 1). Every fix
 has its bug entry and regression test (`ops/qa/bugs.md` BUG-175…BUG-203; plan `ops/qa/fix-1.9.5-plan.md`; findings in

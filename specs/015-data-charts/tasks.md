@@ -124,7 +124,7 @@ The open points are spec › Clarifications › Assumed #1–#6.
   - Delete `MovementCharts.kt` and its unused strings (grep first).
   - `WeekSparkline` today on the right (UI test he/en).
   - The `chart_a11y_full` summary and the „פתח את הטבלה“ action on every card (FR-D14, SC-D7).
-- [ ] **T716 QA gate and release 1.9.6**
+- [x] **T716 QA gate and release 1.9.6**
   - **kalil-qa:** F85–F90, the seven shapes.
   - **Macrobenchmark** (SC-D5) against the T700 baseline.
   - **Reviews:** a fresh review, ponytail, Design critique + accessibility review on the after screenshots, and EGM drift.
