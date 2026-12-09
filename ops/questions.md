@@ -1994,8 +1994,8 @@ and the tested accessibility labels — are settled by A-4, A-7, A-8 and A-10 an
     cards, and Progress's Target tab still shows them until T675 replaces the tabs; Progress › More gets the row that
     opens the full view at that section. (a) As built. (b) Hide the Target tab now. — status: assumed (a), to confirm.
 21. **„הכי נמוך“ counts a fasted day (T670).** FASTED is a real 0 for calories, so the lowest tile can read „0 קק״ל“.
-    (a) As built (the summary counts LOGGED + FASTED). (b) The lowest of the eaten days only. — status: assumed (a),
-    to confirm.
+    (a) As built (the summary counts LOGGED + FASTED). (b) The lowest of the eaten days only. — status: owner answered (a)
+     2026-12-09.
 22. **The Weight area's own ⤢ (T670).** The full view opens from Progress's weight chart and „איך נקבע היעד“; the
     Weight area's chart keeps no ⤢ until T676 rebuilds that area. (a) As built. (b) Wire it now. — status: assumed
     (a), to confirm.
@@ -2233,41 +2233,41 @@ The spec's Assumed #1–#6 (spec › Clarifications), built as written; asked in
 
 1. **The pace thresholds.** A pace shows after ≥ 6 real weigh-ins in the last 21 days, the first and last ≥ 14 days
    apart; the trend counts as "moving" from −0.1 kg a week. (a) As built. (b) 8 weigh-ins (the research's number).
-   (c) 4 weigh-ins. — status: assumed (a), to confirm.
+   (c) 4 weigh-ins. — status: owner answered (a) 2026-12-09.
 2. **The date snap.** The estimated date is the Sunday on or after the computed day (the Sun–Sat weeks of D-73).
-   (a) As built. (b) No snap (the exact day). (c) The first of the month. — status: assumed (a), to confirm.
+   (a) As built. (b) No snap (the exact day). (c) The first of the month. — status: owner answered (a) 2026-12-09.
 3. **The calorie band.** A light ±10 % band behind the bars on Calories only. (a) As built. (b) Also on protein (90 %
-   and up). (c) No band. — status: assumed (a), to confirm.
+   and up). (c) No band. — status: owner answered (a) 2026-12-09.
 4. **The micro-workouts chart.** „תרגילים קצרים“ is a full `KalilChart(MICRO)` with ranges and a full view. (a) As
-   built. (b) A text line only („השבוע: 4 תרגילים“). — status: assumed (a), to confirm.
+   built. (b) A text line only („השבוע: 4 תרגילים“). — status: owner answered (a) 2026-12-09.
 5. **The pace above 1 % a week.** One neutral line („מותר לאכול קצת יותר…“) when both the last 21 days and the 21
    days before last week are faster than 1 % a week; the date then uses 1 % a week. (a) As built. (b) No line, only
-   the capped date. — status: assumed (a), to confirm.
+   the capped date. — status: owner answered (b) 2026-12-09 — no line, only the capped date: follow-up after 1.9.6.
 6. **The too-fast line in a plan's first weeks.** Shown as in any week (the safer option: it only permits eating
    more, changes nothing). (a) As built. (b) Hidden in the early weeks (`EARLY_WEEKS_DAYS`). — status: assumed (a),
    to confirm.
 7. **Resetting the zoom (STEP 0 G0-22, A-56).** No double-tap: the „הכל“ chip (and its TalkBack action) or a range
    change returns to the whole range, and a tap always selects at once. (a) As built. (b) Also a double-tap. —
-   status: assumed (a), to confirm.
+   status: owner answered (a) 2026-12-09.
 8. **„איך חישבתי“ on the energy tile (G0-23, A-57).** It scrolls to „איך נקבע היעד“ on the same screen, which already
    lists each learned week's burn, with one line on top: „זו הערכה שמסתכלת אחורה. קליל לא משתמש בקלוריות מהשעון.“
-   (a) As built. (b) A separate sheet with the last three learned weeks. — status: assumed (a), to confirm.
+   (a) As built. (b) A separate sheet with the last three learned weeks. — status: owner answered (a) 2026-12-09.
 9. **The Macrobenchmark baseline (SC-D5, A-47).** The benchmark build is a separate app with no data; a meaningful run
    needs a year of weigh-ins on the reference device. See the build log for what was measured here. (a) The owner
    runs `ops/manual-tests.md` › "QA pass 1.9.6" › performance on the phone. (b) Accept the emulator numbers. —
-   status: assumed (a), to confirm.
+   status: owner answered (a) 2026-12-09.
 10. **Where „איך קליל מחשב“ lands from the pace sheet (T711, FR-D24).** The method page's trend text is 013 copy, locked
     word for word, so the pace got its own section after it: „קצב ותאריך משוער“ (`CalcSection.PACE`, new copy
     `calc_h_pace` / `calc_pace` / `calc_why_pace` / `calc_src_pace`, the text of `nutrition-method.md` §3). (a) As
-    built. (b) Land on „קו המגמה“ with no pace section. — status: assumed (a), to confirm.
+    built. (b) Land on „קו המגמה“ with no pace section. — status: owner answered (a) 2026-12-09.
 11. **When „איך חישבתי“ shows (T711).** Under the date line whenever the pace is known and a date state applies (LOSS
     with a goal): the sheet needs his numbers. Line 2 (the division) only when there is a date. (a) As built. (b) Only
-    with a date. — status: assumed (a), to confirm.
+    with a date. — status: owner answered (a) 2026-12-09.
 12. **The calorie band is very faint (T716 design review DS-6).** Measured from the goldens: about 1.03:1 against the
     card in light, 1.13:1 in dark (the spec's food container at 60 %). (a) As built (a quiet hint; the legend names it).
-    (b) A stronger fill or 1 dp edges. — status: assumed (a), to confirm.
+    (b) A stronger fill or 1 dp edges. — status: owner answered (a) 2026-12-09.
 13. **One far weigh-in widens the weight axis (DS-9, the owner's O-2 picture).** A single weigh-in near 120 sets the top
     tick and the trend runs along the base. (a) As built (every real weigh-in fits on the chart). (b) The axis fits
-    the trend and outliers are clipped with a mark. — status: assumed (a), to confirm.
+    the trend and outliers are clipped with a mark. — status: owner answered (a) 2026-12-09.
 14. **Partial-day bars at 45 % (DS-7).** About 1.7:1 in light; opacity is their only channel, and the readout and
-    TalkBack say "partial". (a) As built. (b) Add an outline to partial bars. — status: assumed (a), to confirm.
+    TalkBack say "partial". (a) As built. (b) Add an outline to partial bars. — status: owner answered (a) 2026-12-09.
