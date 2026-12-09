@@ -22,6 +22,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.chart.ChartPoint
 import app.kalil.core.chart.ChartRange
@@ -230,6 +232,43 @@ class T670ChartFullTest {
         show(ChartTopic.CALORIES, ChartRange.MONTH, section = ChartFullDest.TARGET)
         compose.onNodeWithTag(HOW_TARGET_KEY).assertIsDisplayed()
         compose.onNodeWithText("How the target is set").assertIsDisplayed()
+    }
+
+    /** The NavHost reads the route as KalilApp's `composable<ChartFullDest>` does: `toRoute`, then names → enums. */
+    @Test
+    fun `F90 R1 old ChartFullDest links - section TARGET lands at how_target, TABLE at the table, by item key`() {
+        lateinit var nav: androidx.navigation.NavHostController
+        compose.setContent {
+            nav = androidx.navigation.compose.rememberNavController()
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                KalilTheme {
+                    androidx.navigation.compose.NavHost(nav, ChartFullDest("CALORIES", "MONTH", ChartFullDest.TARGET)) {
+                        composable<ChartFullDest> { entry ->
+                            val dest = entry.toRoute<ChartFullDest>()
+                            ChartFullScreen(
+                                ChartTopic.entries.first { it.name == dest.topic },
+                                ChartRange.entries.first { it.name == dest.range },
+                                dest.section,
+                                data,
+                                weight,
+                                listOf(weighInRow),
+                                ChartFullActions(onOpenFood = {}, onOpenWater = {}, onHowCalculated = {}),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(HOW_TARGET_KEY).assertIsDisplayed()
+        compose.onNodeWithText("How the target is set").assertIsDisplayed()
+        compose.runOnUiThread { nav.navigate(ChartFullDest("CALORIES", "MONTH", ChartFullDest.TABLE)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("All the data").assertIsDisplayed()
+        assertThat(compose.onAllNodesWithTag(app.kalil.ui.components.CHART_TAG).fetchSemanticsNodes()).isEmpty()
+        compose.runOnUiThread { nav.navigate(ChartFullDest("WEIGHT", "MONTH")) } // no section: the top
+        compose.waitForIdle()
+        compose.onNodeWithTag(app.kalil.ui.components.CHART_TAG).assertIsDisplayed()
     }
 
     @Test

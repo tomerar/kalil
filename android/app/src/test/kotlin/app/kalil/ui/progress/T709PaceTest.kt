@@ -3,6 +3,8 @@ package app.kalil.ui.progress
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -119,6 +121,64 @@ class T709PaceTest {
         compose.onNodeWithText("— | 3 more days").assertExists()
     }
 
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun `F87 B2 a flat or gaining trend - NotDown, no date, no red, no warning icon`() {
+        val flat = ProgressViewModel.build(rows(35, 90.0, 0.2), goalKg = 85.0, mode = Mode.LOSS, emptyList(), today)
+        assertThat(flat.goalDate).isEqualTo(GoalDate.NotDown)
+        compose.setContent { KalilTheme { GoalDateLines(flat) } }
+        compose.onNodeWithText("isn't going down right now", substring = true).assertExists()
+        // No date in the line, and nothing but text in it: no icon, no image, no button.
+        assertThat(compose.onAllNodesWithText("around", substring = true).fetchSemanticsNodes()).isEmpty()
+        val inLines = androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(GOAL_DATE_TAG))
+        val notText = compose.onAllNodes(inLines).fetchSemanticsNodes().filterNot {
+            it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text)
+        }
+        assertThat(notText).isEmpty()
+        assertThat(
+            compose.onAllNodes(
+                inLines.and(
+                    androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                        androidx.compose.ui.semantics.SemanticsProperties.ContentDescription,
+                    ),
+                ),
+            ).fetchSemanticsNodes(),
+        ).isEmpty()
+        // No red anywhere in the line: every ink pixel is the weight area's green or the card behind it.
+        val img = compose.onNodeWithTag(GOAL_DATE_TAG).captureToImage().toPixelMap()
+        val red = (0 until img.width).sumOf { x ->
+            (0 until img.height).count { y ->
+                val c = img[x, y]
+                c.red - c.green > RED_MARGIN && c.red - c.blue > RED_MARGIN
+            }
+        }
+        assertThat(red).isEqualTo(0)
+        assertThat((0 until img.width).any { x -> (0 until img.height).any { y -> img[x, y].green > img[x, y].red } })
+            .isTrue() // the line was drawn, in the weight area's green text
+    }
+
+    @Test
+    @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
+    fun `F87 E3 Hebrew - at or below the goal the line says הגעת ליעד`() {
+        val done = ProgressViewModel.build(rows(35, 80.0, -0.5), goalKg = 85.0, mode = Mode.LOSS, emptyList(), today)
+        assertThat(done.goalDate).isEqualTo(GoalDate.Reached)
+        compose.setContent { KalilTheme { GoalDateLines(done) } }
+        compose.onNodeWithText("הגעת ליעד", substring = true).assertExists()
+    }
+
+    @Test
+    fun `F87 E3 no goal or maintenance - no line at all`() {
+        val noGoal = ProgressViewModel.build(rows(35, 90.0, -0.5), goalKg = null, mode = Mode.LOSS, emptyList(), today)
+        val maint = ProgressViewModel.build(rows(35, 90.0, -0.5), 85.0, Mode.MAINTENANCE, emptyList(), today)
+        for (s in listOf(noGoal, maint)) assertThat(s.goalDate).isEqualTo(GoalDate.None)
+        var state by mutableStateOf(noGoal)
+        compose.setContent { KalilTheme { GoalDateLines(state) } }
+        compose.onNodeWithTag(GOAL_DATE_TAG).assertDoesNotExist()
+        state = maint
+        compose.waitForIdle()
+        compose.onNodeWithTag(GOAL_DATE_TAG).assertDoesNotExist()
+    }
+
     /** The text without its bidi isolates and marks, as a reader sees it. */
     private fun plain(s: String) = s.filterNot { it in "⁦⁧⁨⁩‎‏" }
 
@@ -129,5 +189,9 @@ class T709PaceTest {
         assertThat(goalDay(LocalDate.of(2027, 3, 14), today, Locale.US)).isEqualTo("March 14, 2027")
         assertThat(goalDay(LocalDate.of(2027, 3, 14), today, he)).isEqualTo("14 במרץ 2027")
         assertThat(goalDay(LocalDate.of(2026, 12, 27), today, he)).isEqualTo("27 בדצמבר")
+    }
+
+    private companion object {
+        const val RED_MARGIN = 0.25f
     }
 }

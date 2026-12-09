@@ -2,6 +2,8 @@ package app.kalil.ui.progress
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -145,6 +147,107 @@ class T711HowPaceTest {
         val trend = compose.onNodeWithText("Trend now").getUnclippedBoundsInRoot()
         val change = compose.onNodeWithText("Change in period").getUnclippedBoundsInRoot()
         assertThat(change.top).isGreaterThan(trend.bottom)
+    }
+
+    @Test
+    fun `F87 G3 one state - the same date on Progress, in the Weight full view and on the Weight area`() {
+        val rows = (0 until 70).map { i ->
+            val day = today.minusDays(69L - i)
+            app.kalil.data.entity.WeightEntryEntity(
+                "w$day",
+                0,
+                0,
+                null,
+                day.toString(),
+                90.0 - 0.5 / 7 * i,
+                app.kalil.core.model.MeasureSource.MANUAL,
+            )
+        }
+        val one = ProgressViewModel.build(rows, goalKg = 85.0, mode = Mode.LOSS, emptyList(), today)
+        val date = goalDay((one.goalDate as GoalDate.OnDate).day, today, java.util.Locale.US)
+        var screen by androidx.compose.runtime.mutableStateOf(0)
+        compose.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                KalilTheme {
+                    when (screen) {
+                        0 -> ProgressScreen(one, onLogWeight = {}, onMaintenance = {})
+                        1 -> Full(one)
+                        else -> app.kalil.ui.areas.WeightAreaScreen(one, rows, {}, {}, {}, { _, _ -> }, {})
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(PROGRESS_LIST_TAG).performScrollToNode(hasText("around $date", substring = true))
+        assertThat(texts().any { "around $date" in it }).isTrue() // Progress › Weight, under the chart
+        screen = 1
+        compose.waitForIdle()
+        scrollTo("Estimated date")
+        assertThat(texts()).contains(date) // the full view's date tile
+        screen = 2
+        compose.waitForIdle()
+        compose.onNodeWithTag(app.kalil.ui.areas.AREA_LIST_TAG)
+            .performScrollToNode(hasText("around $date", substring = true))
+        assertThat(texts().any { "around $date" in it }).isTrue() // the Weight area, under the road
+    }
+
+    @Test
+    fun `F87 G2 how I calculated - the tile is the sheet's pace to 0_1, the sheet's weeks give the line's date`() {
+        val rows = (0 until 70).map { i ->
+            val day = today.minusDays(69L - i)
+            app.kalil.data.entity.WeightEntryEntity(
+                "w$day",
+                0,
+                0,
+                null,
+                day.toString(),
+                92.0 - 0.6 / 7 * i,
+                app.kalil.core.model.MeasureSource.MANUAL,
+            )
+        }
+        val built = ProgressViewModel.build(rows, goalKg = 84.0, mode = Mode.LOSS, emptyList(), today)
+        val known = built.pace as Pace.Known
+        var opened = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                KalilTheme { ProgressScreen(built, onLogWeight = {}, onMaintenance = {}, onOpenMethod = { opened++ }) }
+            }
+        }
+        compose.waitForIdle()
+        val number = Regex("([−-]?\\d+\\.\\d+)")
+
+        fun Regex.num(s: String) = find(s)!!.groupValues[1].replace('−', '-').toDouble()
+        compose.onNodeWithTag(PROGRESS_LIST_TAG).performScrollToNode(hasText("kg a week", substring = true))
+        val tile = Regex("^([−-]?\\d+\\.\\d+) kg a week$").num(
+            texts().first {
+                Regex("^[−-]?\\d+\\.\\d+ kg a week$").matches(it)
+            },
+        )
+        val line = texts().first { "around " in it }
+        compose.onNodeWithText("How I calculated").performClick()
+        compose.waitForIdle()
+        val all = texts()
+        val sheetPace = Regex("kg in the last 21 days: ([−-]?\\d+\\.\\d+) kg a week").num(
+            all.first {
+                "last 21 days" in
+                    it
+            },
+        )
+        val weeks = Regex("≈ (\\d+\\.\\d+) weeks").num(all.first { "weeks." in it })
+        assertThat(tile).isEqualTo(Math.round(sheetPace * 10) / 10.0)
+        assertThat(sheetPace).isWithin(0.005).of(known.kgPerWeek)
+        val sheetDay = GoalDate.snap(known.lastWeighIn.plusDays(Math.round(weeks * 7)))
+        assertThat(line).contains("around ${goalDay(sheetDay, today, java.util.Locale.US)}")
+        assertThat(number.containsMatchIn(line)).isTrue() // the line names the goal weight
+        compose.onNodeWithTag(CALC_LINK_TAG).performClick()
+        compose.waitForIdle()
+        assertThat(opened).isEqualTo(1)
+        // „איך קליל מחשב“: KalilApp hands Progress and the Weight area the method page at its pace section.
+        val app = java.io.File("src/main/kotlin/app/kalil/ui/KalilApp.kt").readText()
+        assertThat(
+            Regex("onOpenMethod = \\{ navController.openCalc\\(app.kalil.ui.about.CalcSection.PACE\\) \\}")
+                .findAll(app).count(),
+        ).isEqualTo(2)
     }
 
     @Test

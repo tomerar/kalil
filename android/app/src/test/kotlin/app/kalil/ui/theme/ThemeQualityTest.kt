@@ -179,6 +179,37 @@ class ThemeQualityTest {
         }
     }
 
+    /** [top] at [alpha] drawn over the opaque [bottom] (source-over), as the band sits on the card. */
+    private fun over(top: Color, alpha: Float, bottom: Color) = Color(
+        top.red * alpha + bottom.red * (1 - alpha),
+        top.green * alpha + bottom.green * (1 - alpha),
+        top.blue * alpha + bottom.blue * (1 - alpha),
+    )
+
+    @Test
+    fun `F90 E3 the calorie bars over the band and the dashed burn line on the card reach 3 to 1, light and dark`() {
+        val measured = mutableListOf<String>()
+        specs.forEach { spec ->
+            val s = spec.colorScheme()
+            val food = spec.areaColors().food
+            // The chart's card on Progress and the full view's page (where the burn line's halo is drawn).
+            listOf("card" to s.surfaceContainerLow, "page" to s.background).forEach { (name, card) ->
+                val band = over(food.container, app.kalil.ui.components.BAND_ALPHA, card)
+                val bars = contrast(food.accent, band)
+                val dash = contrast(food.text, card)
+                measured += "$spec $name bars/band %.2f dash %.2f".format(bars, dash)
+                assertWithMessage("$spec bars over the band on the $name").that(bars).isAtLeast(GRAPHICS)
+                assertWithMessage("$spec dashed burn line on the $name").that(dash).isAtLeast(GRAPHICS)
+            }
+            // A-26: where the dash crosses a bar, its halo (the page colour) parts the two.
+            val halo = s.background
+            val crossing = minOf(contrast(food.text, halo), contrast(food.accent, halo))
+            measured += "$spec halo crossing %.2f".format(crossing)
+            assertWithMessage("$spec the halo between the dash and a bar").that(crossing).isAtLeast(GRAPHICS)
+        }
+        println(measured.joinToString("\n"))
+    }
+
     @Test
     fun `FR-V01 the area roles are the same in every theme and follow plan 1,1`() {
         specs.forEach { spec ->

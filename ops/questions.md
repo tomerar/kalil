@@ -2263,3 +2263,11 @@ The spec's Assumed #1–#6 (spec › Clarifications), built as written; asked in
 11. **When „איך חישבתי“ shows (T711).** Under the date line whenever the pace is known and a date state applies (LOSS
     with a goal): the sheet needs his numbers. Line 2 (the division) only when there is a date. (a) As built. (b) Only
     with a date. — status: assumed (a), to confirm.
+12. **The calorie band is very faint (T716 design review DS-6).** Measured from the goldens: about 1.03:1 against the
+    card in light, 1.13:1 in dark (the spec's food container at 60 %). (a) As built (a quiet hint; the legend names it).
+    (b) A stronger fill or 1 dp edges. — status: assumed (a), to confirm.
+13. **One far weigh-in widens the weight axis (DS-9, the owner's O-2 picture).** A single weigh-in near 120 sets the top
+    tick and the trend runs along the base. (a) As built (every real weigh-in fits on the chart). (b) The axis fits
+    the trend and outliers are clipped with a mark. — status: assumed (a), to confirm.
+14. **Partial-day bars at 45 % (DS-7).** About 1.7:1 in light; opacity is their only channel, and the readout and
+    TalkBack say "partial". (a) As built. (b) Add an outline to partial bars. — status: assumed (a), to confirm.

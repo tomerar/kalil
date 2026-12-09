@@ -35,7 +35,7 @@ class WeightAtTest {
     }
 
     @Test
-    fun `F89 G2 buckets - the trend on the bucket's last day with one, no dot`() {
+    fun `F89 G2 M1 buckets - the trend on the bucket's last day with one, no dot`() {
         for (range in listOf(ChartRange.QUARTER, ChartRange.YEAR)) {
             val cal = ChartSeries.series(calories, today, range)
             val daily = ChartSeries.weight(weighIns, trend, today, range)

@@ -28,7 +28,7 @@ class EnergyTest {
     )
 
     @Test
-    fun `F90_G1 each day takes the latest learned week starting on or before it - none before the first`() {
+    fun `F88 G2 each day takes the latest learned week starting on or before it - none before the first`() {
         val points = ChartSeries.series(input, today, ChartRange.MONTH)
         val e = ChartSeries.energy(points, learned)
         assertThat(e).hasSize(points.size)
@@ -43,7 +43,7 @@ class EnergyTest {
     }
 
     @Test
-    fun `F90_G1 a bucket takes the average of its days that have an estimate`() {
+    fun `F88 E2 a bucket takes the average of its days that have an estimate`() {
         val points = ChartSeries.series(input, today, ChartRange.QUARTER)
         val e = ChartSeries.energy(points, learned)
         val last = points.last() // today and the 6 days before: all 2,300
@@ -66,14 +66,38 @@ class EnergyTest {
     }
 
     @Test
-    fun `F90_B1 no learned week - no line, no balance`() {
+    fun `F88 E2 QUARTER and YEAR buckets - each the average of its days with an estimate, none without`() {
+        val long = (1L..400L).associate { day(it, 1800) }
+        val weeks = listOf(today.minusDays(200) to 2500, today.minusDays(100) to 2400, today.minusDays(6) to 2300)
+
+        fun burn(d: LocalDate): Double? = weeks.lastOrNull { it.first <= d }?.second?.toDouble()
+        for (range in listOf(ChartRange.QUARTER, ChartRange.YEAR)) {
+            val points = ChartSeries.series(long, today, range)
+            val e = ChartSeries.energy(points, weeks)
+            assertThat(e).hasSize(points.size)
+            points.zip(e).forEach { (p, got) ->
+                val burns = generateSequence(p.start) { it.plusDays(1) }.takeWhile { it <= p.end }
+                    .mapNotNull(::burn).toList()
+                if (burns.isEmpty()) assertThat(got).isNull() else assertThat(got).isWithin(0.001).of(burns.average())
+            }
+            assertThat(e.count { it != null }).isGreaterThan(1) // the line steps across buckets
+        }
+        // YEAR: the bucket holding the first learned week has days before it; they are left out, never counted as 0.
+        val year = ChartSeries.series(long, today, ChartRange.YEAR)
+        val first = year.indexOfFirst { today.minusDays(200) in it.start..it.end }
+        assertThat(year[first].start).isLessThan(today.minusDays(200))
+        assertThat(ChartSeries.energy(year, weeks)[first]).isEqualTo(2500.0)
+    }
+
+    @Test
+    fun `F88 B1 no learned week - no line, no balance`() {
         val points = ChartSeries.series(input, today, ChartRange.MONTH)
         assertThat(ChartSeries.energy(points, emptyList()).all { it == null }).isTrue()
         assertThat(ChartSeries.balance(points, emptyList())).isNull()
     }
 
     @Test
-    fun `F90_G2 A-5 the balance - intake minus burn over days with both, rounded to 10`() {
+    fun `F88 G2 M1 A-5 the balance - intake minus burn over days with both, rounded to 10`() {
         val points = ChartSeries.series(input, today, ChartRange.MONTH)
         val b = ChartSeries.balance(points, learned)!!
         // Days 1…20 back except 5 (not logged); day 10 is a fast (0 kcal, counted); today is not counted.
@@ -88,7 +112,7 @@ class EnergyTest {
     }
 
     @Test
-    fun `A-5 eating above the estimate gives a positive balance`() {
+    fun `F88 M1 A-5 eating above the estimate gives a positive balance`() {
         val over = (1L..7L).associate { day(it, 2500) }
         val b = ChartSeries.balance(ChartSeries.series(over, today, ChartRange.WEEK), learned)!!
         assertThat(b.delta).isEqualTo(200)

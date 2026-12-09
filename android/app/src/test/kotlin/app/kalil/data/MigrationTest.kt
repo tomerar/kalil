@@ -604,6 +604,15 @@ class MigrationTest {
         assertThat(hash).isEqualTo(FROZEN_V6_SHA256)
     }
 
+    @Test
+    fun `F90 E2 schema 6 frozen and backup format 4 unchanged in 1_9_6`() {
+        // 015 changes no table and no backup key: still schema 6 (as frozen), no 7.json, backup format 4.
+        v6_schemaIsFrozen_releasedSchemaJsonNeverChanges()
+        assertThat(KalilDatabase.VERSION).isEqualTo(6)
+        assertThat(File("schemas/${KalilDatabase::class.java.name}/7.json").exists()).isFalse()
+        assertThat(app.kalil.backup.FormatConverters.CURRENT).isEqualTo(4)
+    }
+
     private companion object {
         val MED_TABLES = listOf("med_settings", "medication", "med_dose", "med_side_effect", "med_task")
 

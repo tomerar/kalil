@@ -353,10 +353,33 @@ class T707ZoomTest {
     }
 
     @Test
-    fun `A-14 section TABLE opens at „All the data“, found by its key`() {
+    fun `F90 G2 A-14 section TABLE opens at „All the data“, found by its key`() {
         show(section = app.kalil.ui.navigation.ChartFullDest.TABLE)
         compose.onNodeWithText("All the data").assertIsDisplayed()
         assertThat(compose.onAllNodesWithTag(CHART_TAG).fetchSemanticsNodes()).isEmpty() // scrolled past the chart
+    }
+
+    @Test
+    fun `F90 M1 TalkBack while zoomed - the day actions move the selection, the state still says zoomed`() {
+        show()
+        pinchIn()
+        assertThat(zoomed()).isTrue()
+
+        fun act(label: String) {
+            val action = chart.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == label }
+            compose.runOnUiThread { action.action() }
+            compose.waitForIdle()
+        }
+        act("Previous day") // nothing selected: the newest day
+        assertThat(state()).contains("Zoomed in")
+        assertThat(state()).contains("Today")
+        repeat(2) { act("Previous day") }
+        assertThat(state()).contains("Zoomed in")
+        assertThat(state()).contains("5.12")
+        act("Next day")
+        assertThat(state()).contains("Zoomed in")
+        assertThat(state()).contains("6.12")
+        assertThat(zoomed()).isTrue()
     }
 
     @Test

@@ -95,8 +95,20 @@ class T669KalilChartTest {
         reduce: Boolean = true,
         scroll: androidx.compose.foundation.ScrollState? = null,
         firstWeek: Boolean = false,
+        restore: androidx.compose.ui.test.junit4.StateRestorationTester? = null,
     ) {
-        compose.setContent {
+        val set: (@androidx.compose.runtime.Composable () -> Unit) -> Unit =
+            restore?.let { r ->
+                { content ->
+                    // As on the screens (a LazyColumn item): the chart's saved state sits under a holder's key.
+                    // A top-level saved MutableState trips Robolectric's Parcel shadow (BadParcelableException).
+                    r.setContent {
+                        androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                            .SaveableStateProvider("chart") { content() }
+                    }
+                }
+            } ?: { content -> compose.setContent(content) }
+        set {
             CompositionLocalProvider(
                 LocalKalilHaptics provides haptics,
                 LocalReduceMotion provides reduce,
@@ -435,6 +447,27 @@ class T669KalilChartTest {
     /** The most frequent colour in column [x]: the bar's own, where a tall bar stands. */
     private fun androidx.compose.ui.graphics.PixelMap.modeAt(x: Int): Color =
         (0 until height).groupingBy { this[x, it] }.eachCount().maxBy { it.value }.key
+
+    @Test
+    fun `F90 I1 a configuration change mid-grow - the chart ends in its whole, grown state`() {
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        compose.mainClock.autoAdvance = false
+        show(reduce = false, restore = restore)
+        compose.mainClock.advanceTimeBy(FRAME * 3)
+        val mid = plotImage()
+        restore.emulateSavedInstanceStateRestore() // a rotation while the bars are still growing
+        compose.mainClock.advanceTimeBy(2_000)
+        val end = plotImage()
+        val x0 = dayX(end.width.toFloat(), 0).toInt()
+        val x5 = dayX(end.width.toFloat(), 5).toInt()
+        val accent = end.modeAt(x0)
+        assertThat(mid.rowsOf(x0, accent).size).isLessThan(end.rowsOf(x0, accent).size) // it was mid-grow
+        // The end state: day 5 (1,700) against day 0 (1,900), as a chart that never rotated draws them.
+        val ratio = end.rowsOf(x5, accent).size.toDouble() / end.rowsOf(x0, accent).size
+        assertThat(ratio).isWithin(RATIO_TOLERANCE).of(1700.0 / 1900.0)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(plotImage().rowsOf(x0, accent)).isEqualTo(end.rowsOf(x0, accent)) // and it stays there
+    }
 
     @Test
     fun `F85 I1 a new value during the grow - the chart ends in the new state, then one model per change`() {

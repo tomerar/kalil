@@ -170,6 +170,83 @@ class BackupRoundTripTest {
         assertThat(weeks.map { it.weekStart }).containsExactly("2026-11-01")
     }
 
+    /** 60 daily weigh-ins losing 0.5 kg a week to [day] and four weeks of targets (one formula-only). */
+    private suspend fun seedPaceAndWeeks(day: java.time.LocalDate) {
+        (0L until 60L).forEach { back ->
+            val d = day.minusDays(back)
+            source.db.weightEntryDao().upsert(
+                app.kalil.data.entity.WeightEntryEntity(
+                    "w$back",
+                    1,
+                    1,
+                    null,
+                    d.toString(),
+                    92.0 - 0.5 / 7 * (59 - back),
+                ),
+            )
+        }
+        listOf(
+            28L to "UPDATED;observed=2600;trend=-0.50",
+            21L to "EARLY_WEEKS;weighins=3",
+            14L to "UPDATED;observed=2450",
+            7L to "UPDATED;observed=2380;trend=-0.40",
+        ).forEachIndexed { i, (back, reason) ->
+            val tdee = reason.substringAfter("observed=", "").substringBefore(';').toIntOrNull() ?: 2200
+            source.db.targetHistoryDao().upsert(
+                app.kalil.data.entity.TargetHistoryEntity(
+                    "t$i",
+                    1,
+                    1,
+                    null,
+                    day.minusDays(back).toString(),
+                    tdee,
+                    1900,
+                    7,
+                    reason,
+                    1,
+                ),
+            )
+        }
+    }
+
+    /** What Progress and the Calories full view compute from [t]'s rows: the weight state and the MONTH burn line. */
+    private suspend fun paceAndLine(t: TestDb, today: java.time.LocalDate) = run {
+        val profile = t.db.profileDao().get()!!
+        val history = t.db.targetHistoryDao().all()
+        val state = app.kalil.ui.progress.ProgressViewModel.build(
+            t.db.weightEntryDao().all(),
+            profile.goalWeightKg,
+            profile.mode,
+            history,
+            today,
+        )
+        val days = (0L until 60L).associate { b ->
+            val d = today.minusDays(b)
+            d to app.kalil.core.chart.DayInput.calories(app.kalil.core.history.DayTotals(d, 1800, 3, 3, false), 1900.0)
+        }
+        val points = app.kalil.core.chart.ChartSeries.series(days, today, app.kalil.core.chart.ChartRange.MONTH)
+        state to app.kalil.core.chart.ChartSeries.energy(points, app.kalil.ui.progress.learnedWeeks(history))
+    }
+
+    @Test
+    fun `F87 R1 F88 R1 a restore gives the same pace, date and burn line - computed, never stored`() = runTest {
+        val today = java.time.LocalDate.of(2026, 11, 7)
+        BackupSeed.seed(source.db) // the profile: LOSS, goal 80 kg
+        source.db.weightEntryDao().clear()
+        source.db.targetHistoryDao().clear()
+        seedPaceAndWeeks(today)
+        val (before, line) = paceAndLine(source, today)
+        assertThat(before.goalDate).isInstanceOf(app.kalil.core.target.GoalDate.OnDate::class.java)
+        assertThat(line.filterNotNull().toSet()).containsExactly(2600.0, 2450.0, 2380.0) // learned weeks only
+
+        serializer(target).run { restore(parse(serializer(source).export()), RestoreMode.REPLACE) }
+        val (after, restoredLine) = paceAndLine(target, today)
+        assertThat(after.pace).isEqualTo(before.pace)
+        assertThat(after.goalDate).isEqualTo(before.goalDate)
+        assertThat(after.paceTooFast).isEqualTo(before.paceTooFast)
+        assertThat(restoredLine).isEqualTo(line)
+    }
+
     @Test
     fun `orphan items are skipped instead of aborting the whole restore`() = runTest {
         BackupSeed.seed(source.db)

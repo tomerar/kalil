@@ -27,7 +27,7 @@ is not a tap. "=" means equal. A row marked **moved** names the new place; no ro
 |---|---|---|---|---|---|
 | C1 | The chart with range chips and scrub | same (`chart`), 300 dp, ≤ 5 ticks, zoom and pan, landscape (FR-D10…D13) | 0 | 0 | = |
 | C2 | Summary tiles (average, lowest, highest, days near the goal) | same (`tiles`); plus compare on every topic, the balance on Calories, pace and date on Weight | 0 | 0 | = |
-| C3 | Weight: the 7- and 30-day tiles | same (`tiles`), two by two with the trend and the pace (F32 E1) | 0 | 0 | = |
+| C3 | Weight: the 7- and 30-day tiles | same place, Progress › Weight `summary` (P6), two by two with the trend and the pace (F32 E1) | 0 | 0 | = |
 | C4 | Calories: the macro split | same (`split`) | 0 | 0 | = |
 | C5 | — | „קלוריות ומשקל יחד“ (`pair`): Weight after the tiles, Calories after the split (FR-D33) | — | 0 | new |
 | C6 | „איך נקבע היעד“ (`ChartFullDest` section TARGET) | same (`how_target`), plus the energy note on Calories | 0 | 0 | = |
