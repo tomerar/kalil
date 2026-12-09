@@ -26,7 +26,8 @@
     <!-- 015 FR-D21…D23: pace, the projected date, the too-fast line -->
     <string name="pace_title">Pace</string>
     <string name="pace_value">%1$s kg a week</string>
-    <string name="pace_pct">%1$s%% of your weight</string>
+    <!-- DS-1: %1$s carries its own percent sign („0.5%“) inside one bidi isolate. -->
+    <string name="pace_pct">%1$s of your weight</string>
     <plurals name="pace_needs_weighins">
         <item quantity="one">one more weigh-in</item>
         <item quantity="other">%d more weigh-ins</item>
@@ -47,12 +48,13 @@
         <item quantity="other">An estimated date will appear after %d more days of weigh-ins</item>
     </plurals>
     <string name="goal_date_reached">You\'re at your goal</string>
-    <string name="pace_fast">You\'re losing more than %1$s%% a week. Eating a little more is fine, and it helps keep the result.</string>
+    <string name="goal_date_none_short">Not yet</string>
+    <string name="pace_fast">You\'re losing more than %1$s a week. Eating a little more is fine, and it helps keep the result.</string>
     <string name="goal_date_title">Estimated date</string>
     <string name="how_calculated">How I calculated</string>
     <string name="how_pace_1">Your trend went from %1$s to %2$s kg in the last 21 days: %3$s kg a week.</string>
     <string name="how_pace_2">%1$s kg are left to your goal of %2$s. %1$s ÷ %3$s ≈ %4$s weeks.</string>
-    <string name="how_pace_capped">For the date I used a pace of %1$s%% a week, the most Kalil plans for.</string>
+    <string name="how_pace_capped">For the date I used a pace of %1$s a week, the most Kalil plans for.</string>
     <string name="how_pace_note">It\'s an estimate. It updates with every weigh-in and is rounded to a week.</string>
     <string name="pace_a11y">Pace %1$s kg a week.</string>
     <string name="chart_a11y_weight">Weight, %1$s. Trend %2$s, change %3$s. %4$s %5$s</string>
@@ -65,6 +67,8 @@
     <string name="energy_value">%1$s a day</string>
     <string name="energy_detail">Ate %1$s · burn %2$s</string>
     <string name="energy_needs">After 4 weeks of logging and weigh-ins</string>
+    <string name="energy_no_days">No logged days in this range</string>
+    <string name="legend_burn">Estimated burn</string>
     <string name="how_energy_note">It\'s a backward-looking estimate. Kalil doesn\'t use calories from a watch.</string>
     <string name="compare_week">vs. the 7 days before</string>
     <string name="compare_month">vs. the 30 days before</string>

@@ -49,6 +49,9 @@ class MethodConstantsTest {
         "WalkMinutes.MAX_SUGGESTION_MIN" to WalkMinutes.MAX_SUGGESTION_MIN,
         "ChartSeries.NEAR_TARGET" to app.kalil.core.chart.ChartSeries.NEAR_TARGET,
         "ChartSeries.PROTEIN_OK" to app.kalil.core.chart.ChartSeries.PROTEIN_OK,
+        // D15-06 (A-16): the compare thresholds.
+        "ChartSeries.COMPARE_MIN_DAYS" to app.kalil.core.chart.ChartSeries.COMPARE_MIN_DAYS,
+        "ChartSeries.COMPARE_MIN_PERCENT" to app.kalil.core.chart.ChartSeries.COMPARE_MIN_PERCENT,
         "GoalCheck.HEALTHY_BMI_MIN" to GoalCheck.HEALTHY_BMI_MIN,
         "GoalCheck.ADULT_AGE" to GoalCheck.ADULT_AGE,
         "SafetyCheck.KIDNEY_PROTEIN_G_PER_KG" to SafetyCheck.KIDNEY_PROTEIN_G_PER_KG,

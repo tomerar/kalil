@@ -530,11 +530,12 @@ private fun WeightChartContent(
 internal fun Summary(state: ProgressUiState) {
     val tiles = listOf(
         Tile(stringResource(R.string.progress_trend), state.latestTrendKg?.let { kg(it) } ?: "—"),
-        Tile(stringResource(R.string.progress_change_7), state.change7Kg?.let { signedKg(it) } ?: "—"),
+        // DS-2: the same U+2212 minus as the pace tile beside them.
+        Tile(stringResource(R.string.progress_change_7), state.change7Kg?.let { minusKg(it) } ?: "—"),
         // R-20: an empty tile says why, never a bare dash.
         Tile(
             stringResource(R.string.progress_change_30),
-            state.change30Kg?.let { signedKg(it) } ?: stringResource(R.string.progress_needs_month),
+            state.change30Kg?.let { minusKg(it) } ?: stringResource(R.string.progress_needs_month),
         ),
         paceTile(state.pace), // 015 FR-D21: the 4th tile, nothing lost (D-110)
     )
@@ -817,7 +818,16 @@ object ProgressSamples {
         ),
         mode = Mode.LOSS,
         today = LocalDate.of(2026, 11, 7),
-    )
+    ).let { s ->
+        // DS-3: the pace its weigh-ins give, from :core as in the ViewModel. The date stays None (screens that copy
+        // this sample keep their layout; the date states have their own fixtures in PaceScreenshotTest).
+        val first = s.firstDay!!
+        val weighed = s.weighIns.toMap()
+        val points = trend.mapIndexed { i, t ->
+            app.kalil.core.trend.TrendPoint(first.plusDays(i.toLong()), weighed[i] ?: t, t, i !in weighed, false)
+        }
+        s.copy(pace = app.kalil.core.trend.WeightPace.of(points, s.today!!))
+    }
 
     /** 30 days of calories ending on [sample]'s today: logged days around the target, a few unlogged, today so far. */
     @Suppress("MagicNumber")

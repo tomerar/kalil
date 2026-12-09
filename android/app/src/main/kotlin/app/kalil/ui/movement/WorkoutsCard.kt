@@ -30,7 +30,6 @@ import app.kalil.R
 import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartSeries
 import app.kalil.core.chart.ChartTopic
-import app.kalil.core.chart.DayInput
 import app.kalil.core.habits.WorkoutStats
 import app.kalil.core.model.MeasureSource
 import app.kalil.data.entity.WorkoutLogEntity
@@ -281,13 +280,18 @@ private fun MicroChart(
     )
 }
 
-/** A rig without the chart's view model: the days [MovementUi.history] carries. */
+/**
+ * A rig without the chart's view model: the days [MovementUi.history] carries, through the same
+ * [ChartSeries.micro] as production (R-3, A-43) — days before the first done one are unknown, never a 0.
+ * shortcut: the history knows done ones only, so its first done day stands in for the first log of any status.
+ */
 internal fun microOf(m: MovementUi): app.kalil.ui.progress.ChartFullData {
     val today = m.today ?: m.history.lastOrNull()?.day ?: return app.kalil.ui.progress.ChartFullData(loading = false)
+    val done = m.history.flatMap { d -> List(d.microDone) { d.day } }
     return app.kalil.ui.progress.ChartFullData(
         loading = false,
         today = today,
-        days = m.history.associate { it.day to DayInput.measured(it.microDone.toDouble(), null) },
+        days = ChartSeries.micro(done, done.minOrNull(), today, m.history.firstOrNull()?.day ?: today),
         topic = ChartTopic.MICRO,
     )
 }

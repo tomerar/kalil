@@ -91,7 +91,14 @@ class ChartsScreenshotTest {
             firstDay = today.minusDays(199),
             today = today,
             targets = listOf(app.kalil.ui.progress.TargetRow("t1", "2026-11-30", 1950, "weekly_ok", emptyMap())),
-        )
+        ).let { s ->
+            // DS-3: the pace these weigh-ins give, from :core as the ViewModel does (no bare „—“).
+            val weighed = s.weighIns.toMap()
+            val points = s.trend.mapIndexed { i, t ->
+                app.kalil.core.trend.TrendPoint(today.minusDays(199L - i), weighed[i] ?: t, t, i !in weighed, false)
+            }
+            s.copy(pace = app.kalil.core.trend.WeightPace.of(points, today))
+        }
         CompositionLocalProvider(LocalReduceMotion provides true) {
             app.kalil.ui.progress.ChartFullScreen(
                 topic,

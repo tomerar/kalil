@@ -33,6 +33,7 @@ import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartSeries
 import app.kalil.core.target.GoalDate
 import app.kalil.core.trend.Pace
+import app.kalil.core.trend.WeightPace
 import app.kalil.ui.components.CalcLink
 import app.kalil.ui.components.KalilSheet
 import app.kalil.ui.components.STACK_FONT_SCALE
@@ -52,14 +53,23 @@ internal class Tile(
     val detail: String? = null,
     /** 015 FR-D32: a „איך חישבתי“ button under the tile (the full view draws it). */
     val onHow: (() -> Unit)? = null,
+    /** D15-04 (A-51): the whole tile is one ≥ 48 dp target (the date tile opens „איך חישבתי“). */
+    val onTap: (() -> Unit)? = null,
 )
 
-/** 015 FR-D32: „מאזן משוער“ — what he ate against the learned burn; „—“ before the first learned week. */
+/**
+ * 015 FR-D32: „מאזן משוער“ — what he ate against the learned burn; „—“ before the first learned week, and „—“ with
+ * `energy_no_days` when weeks are learned but no day of the range has both (D15-03, A-53).
+ */
 @Composable
 internal fun energyTile(points: List<ChartPoint>, learned: List<Pair<LocalDate, Int>>, onHow: () -> Unit): Tile {
     val label = stringResource(R.string.energy_title)
     val b = ChartSeries.balance(points, learned)
-        ?: return Tile(label, "—", stringResource(R.string.energy_needs))
+        ?: return Tile(
+            label,
+            "—",
+            stringResource(if (learned.isEmpty()) R.string.energy_needs else R.string.energy_no_days),
+        )
     val delta = if (b.delta == 0) ltr("0") else signedLtr(String.format(locale(), "%+,d", b.delta).replace('-', '−'))
     val eat = ltr(String.format(locale(), "%,d", Math.round(b.intake)))
     val burn = ltr(String.format(locale(), "%,d", Math.round(b.burn)))
@@ -79,18 +89,23 @@ internal fun paceTile(pace: Pace?): Tile {
         is Pace.Known -> Tile(
             label,
             stringResource(R.string.pace_value, paceNumber(pace.kgPerWeek)),
-            stringResource(R.string.pace_pct, ltr(oneDecimal(abs(pace.percentPerWeek)))),
+            // DS-1: the percent sign inside the number's isolate („0.5%“, never „%0.5“ in Hebrew).
+            stringResource(R.string.pace_pct, ltr(oneDecimal(abs(pace.percentPerWeek)) + "%")),
         )
         is Pace.NotEnough -> Tile(label, "—", needsLine(pace.weighInsNeeded, pace.daysNeeded, forDate = false))
-        null -> Tile(label, "—")
+        // DS-3 (FR-D21): no trend at all yet — a missing pace still says what is needed.
+        null -> Tile(label, "—", needsLine(WeightPace.MIN_WEIGH_INS, WeightPace.MIN_SPREAD_DAYS, forDate = false))
     }
 }
 
-/** The pace in kg a week, signed with a real minus (U+2212), to 0.1 (−0.0 reads 0.0). */
+/**
+ * The pace in kg a week, signed with a real minus (U+2212), to 0.1. D15-01 (A-52): slower than [GoalDate.MOVING_KG]
+ * reads 0.0 — the same rule that makes the date line say „המגמה לא יורדת“.
+ */
 @Composable
 internal fun paceNumber(kgPerWeek: Double): String {
     val rounded = kotlin.math.round(kgPerWeek * TENTHS) / TENTHS
-    if (rounded == 0.0) return ltr(oneDecimal(0.0))
+    if (!GoalDate.moving(kgPerWeek)) return ltr(oneDecimal(0.0))
     return signedLtr(String.format(locale(), "%+.1f", rounded).replace('-', '−'))
 }
 
@@ -114,7 +129,7 @@ internal fun GoalDateLines(
         date?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = color) }
         if (state.paceTooFast) {
             Text(
-                stringResource(R.string.pace_fast, ltr("1")),
+                stringResource(R.string.pace_fast, ltr("1%")),
                 style = MaterialTheme.typography.bodyMedium,
                 color = color,
             )
@@ -132,7 +147,7 @@ internal fun GoalDateLines(
 /** FR-D24 (P18): „איך חישבתי“ — built from his own numbers; the capped line only when the date used the cap. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun HowPaceSheet(
+internal fun HowPaceSheet(
     pace: Pace.Known,
     goalDate: GoalDate,
     goalKg: Double?,
@@ -160,20 +175,20 @@ private fun HowPaceSheet(
                 style = body,
             )
             if (goalDate is GoalDate.OnDate && goalKg != null && goalDate.weeks > 0) {
-                val left = pace.trendNow - goalKg
+                // R-2: the numbers come from GoalDate (:core); the sheet only formats them.
                 Text(
                     stringResource(
                         R.string.how_pace_2,
-                        ltr(oneDecimal(left)),
+                        ltr(oneDecimal(goalDate.kgLeft)),
                         ltr(oneDecimal(goalKg)),
-                        ltr(String.format(locale(), "%.2f", left / goalDate.weeks)),
+                        ltr(String.format(locale(), "%.2f", goalDate.kgPerWeekUsed)),
                         ltr(oneDecimal(goalDate.weeks)),
                     ),
                     style = body,
                 )
             }
             if (goalDate is GoalDate.OnDate && goalDate.capped) {
-                Text(stringResource(R.string.how_pace_capped, ltr("1")), style = body)
+                Text(stringResource(R.string.how_pace_capped, ltr("1%")), style = body)
             }
             Text(
                 stringResource(R.string.how_pace_note),
@@ -211,19 +226,25 @@ internal fun weightA11y(state: ProgressUiState, range: ChartRange, points: List<
  * is no date to give: MAINTENANCE, no goal, no trend), weigh-ins and the lowest.
  */
 @Composable
-internal fun weightTiles(state: ProgressUiState, points: List<ChartPoint>): List<Tile> {
+internal fun weightTiles(
+    state: ProgressUiState,
+    points: List<ChartPoint>,
+    /** D15-04 (A-51): opens „איך חישבתי“ — passed only for OnDate and Far with a known pace. */
+    onHowDate: (() -> Unit)? = null,
+): List<Tile> {
     val s = ChartSeries.weightSummary(points)
+    val title = stringResource(R.string.goal_date_title)
+    // D15-04 (A-51): short states for a tile; the date's words and numbers take the paragraph's direction.
     val dateTile = when (val d = state.goalDate) {
         GoalDate.None -> null
-        is GoalDate.OnDate -> Tile(
-            stringResource(R.string.goal_date_title),
-            goalDay(d.day, state.today ?: d.day, locale()), // words and numbers: the paragraph's direction
-        )
-        else -> Tile(stringResource(R.string.goal_date_title), "—", goalDateText(d, state.goalKg, state.today))
+        is GoalDate.OnDate -> Tile(title, goalDay(d.day, state.today ?: d.day, locale()), onTap = onHowDate)
+        GoalDate.Far -> Tile(title, "—", stringResource(R.string.goal_date_far), onTap = onHowDate)
+        GoalDate.Reached -> Tile(title, stringResource(R.string.goal_date_reached))
+        GoalDate.NotDown, is GoalDate.NotEnough -> Tile(title, "—", stringResource(R.string.goal_date_none_short))
     }
     return listOfNotNull(
         Tile(stringResource(R.string.full_trend_now), s.trendNow?.let { kg(it) } ?: "—"),
-        Tile(stringResource(R.string.full_change), s.change?.let { paceKg(it) } ?: "—"),
+        Tile(stringResource(R.string.full_change), s.change?.let { minusKg(it) } ?: "—"),
         paceTile(state.pace),
         dateTile,
         Tile(stringResource(R.string.full_weighins), ltr(s.weighIns.toString())),
@@ -231,9 +252,9 @@ internal fun weightTiles(state: ProgressUiState, points: List<ChartPoint>): List
     )
 }
 
-/** The change in the range, signed with U+2212, as the 1.9.4 tile had it. */
+/** A change in kg, signed with U+2212 like the pace tile (DS-2: the 7-day, 30-day and range-change tiles). */
 @Composable
-private fun paceKg(v: Double): String =
+internal fun minusKg(v: Double): String =
     signedLtr(String.format(locale(), "%+.1f", v).replace('-', '−')) + " " + stringResource(R.string.unit_kg)
 
 /**

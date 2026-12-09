@@ -70,6 +70,8 @@ import app.kalil.core.chart.ChartSeries
 import app.kalil.core.chart.ChartTopic
 import app.kalil.core.chart.Comparison
 import app.kalil.core.chart.MacroSplit
+import app.kalil.core.target.GoalDate
+import app.kalil.core.trend.Pace
 import app.kalil.data.entity.WeightEntryEntity
 import app.kalil.ui.components.ChartWindow
 import app.kalil.ui.components.KalilChart
@@ -373,8 +375,12 @@ private fun SummaryTiles(
 
     fun v(x: Double?) =
         x?.let { ltrIn(locale, formatValue(it, topic, locale)) + (unit?.let { u -> " $u" } ?: "") } ?: "—"
+    var howDate by rememberSaveable { mutableStateOf(false) }
+    val pace = weight.pace as? Pace.Known
     val tiles = if (topic == ChartTopic.WEIGHT) {
-        weightTiles(weight, points) // 015 FR-D25: six tiles (five with no date to give)
+        // 015 FR-D25: six tiles (five with no date to give); D15-04 (A-51): the date tile opens „איך חישבתי“.
+        val dated = weight.goalDate is GoalDate.OnDate || weight.goalDate == GoalDate.Far
+        weightTiles(weight, points, onHowDate = { howDate = true }.takeIf { pace != null && dated })
     } else {
         val s = ChartSeries.summary(points, okRule(topic))
         val ok = when (topic) {
@@ -396,10 +402,13 @@ private fun SummaryTiles(
     }
     // ux §Full view: a 2×2 grid, corner 20; 015 FR-D25: stacked at 150 % font.
     TileGrid(tiles) { tile, modifier ->
+        val tap = tile.onTap?.let { open ->
+            Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = open).testTag(DATE_TILE_TAG)
+        } ?: Modifier
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = modifier,
+            modifier = modifier.clip(RoundedCornerShape(20.dp)).then(tap),
         ) {
             Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {
                 Text(
@@ -423,6 +432,7 @@ private fun SummaryTiles(
             }
         }
     }
+    if (howDate && pace != null) HowPaceSheet(pace, weight.goalDate, weight.goalKg, null) { howDate = false }
 }
 
 /** A-3: grams and share of the calories only — no carbs or fat target is stored, so none is shown. */
@@ -648,6 +658,7 @@ internal const val TABLE_ROW_TAG = "chart_full_row"
 internal const val TABLE_DAY_TAG = "chart_full_day"
 internal const val HOW_TARGET_KEY = "how_target"
 internal const val HOW_ENERGY_TAG = "how_energy"
+internal const val DATE_TILE_TAG = "goal_date_tile"
 internal const val PAIR_KEY = "pair"
 internal const val TABLE_KEY = "table_title"
 private const val TABLE_ROWS = 31

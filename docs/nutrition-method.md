@@ -133,6 +133,7 @@ Daily weight jumps with water, salt and the scale.
 | walk suggestion max minutes | 90 | `WalkMinutes.MAX_SUGGESTION_MIN` (new in 1.9.4) |
 | chart: near the calorie target (share) | 0.1 | `ChartSeries.NEAR_TARGET` (new in 1.9.4) |
 | chart: protein target met (share) | 0.9 | `ChartSeries.PROTEIN_OK` (new in 1.9.4) |
+| compare periods: min counted days / min % of days | 3 / 40 | `ChartSeries.COMPARE_MIN_DAYS`, `ChartSeries.COMPARE_MIN_PERCENT` (new in 1.9.6) |
 | underweight BMI | 18.5 | `GoalCheck.HEALTHY_BMI_MIN` |
 | adult age | 18 | `GoalCheck.ADULT_AGE` |
 | activity factors | 1.2 / 1.375 / 1.55 / 1.725 | `ActivityLevel.SEDENTARY`, `ActivityLevel.LIGHT`, `ActivityLevel.MODERATE`, `ActivityLevel.ACTIVE` |

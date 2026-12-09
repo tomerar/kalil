@@ -45,7 +45,7 @@ class T711HowPaceTest {
         today = today,
         goalKg = 78.0,
         pace = pace,
-        goalDate = GoalDate.OnDate(LocalDate.of(2027, 2, 21), 6.4, false),
+        goalDate = GoalDate.OnDate(LocalDate.of(2027, 2, 21), 6.4, false, 3.0, 0.47),
     )
 
     private fun plain(s: String) = s.filterNot { it in "⁦⁧⁨⁩‎‏" }
@@ -76,7 +76,7 @@ class T711HowPaceTest {
 
     @Test
     fun `FR-D24 the capped line shows only when the date used the 1 percent cap`() {
-        val capped = state.copy(goalDate = GoalDate.OnDate(LocalDate.of(2027, 2, 21), 6.4, true))
+        val capped = state.copy(goalDate = GoalDate.OnDate(LocalDate.of(2027, 2, 21), 6.4, true, 3.0, 0.47))
         compose.setContent { KalilTheme { GoalDateLines(capped) } }
         compose.onNodeWithText("How I calculated").performClick()
         compose.waitForIdle()

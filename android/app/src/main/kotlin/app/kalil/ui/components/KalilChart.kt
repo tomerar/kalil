@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -291,6 +292,9 @@ fun KalilChart(
             } else {
                 null
             }
+            // The burn over the window's slice: the plot draws it, the legend names it (DS-4).
+            val burn = energy?.takeIf { it.size == points.size }
+                ?.let { e -> zoom?.let { e.subList(it.start, it.end + 1) } ?: e }
             Box(
                 Modifier
                     .onPreviewKeyEvent { e ->
@@ -346,11 +350,12 @@ fun KalilChart(
                     plotHeight,
                     maxTicks,
                     PlotZoom(zoomed = zoom != null, endsToday = zoom == null || zoom.end == points.lastIndex, geometry),
-                    energy?.takeIf { it.size == points.size }
-                        ?.let { e -> zoom?.let { e.subList(it.start, it.end + 1) } ?: e },
+                    burn,
                 )
             }
-            if (fullView && topic == ChartTopic.CALORIES && goal != null) ChartLegend()
+            if (fullView && topic == ChartTopic.CALORIES && goal != null) {
+                ChartLegend(burn = burn?.any { it != null } == true)
+            }
         }
     }
 }
@@ -383,25 +388,44 @@ private fun chartA11y(
     }
 }
 
-/** 015 A-28: under the CALORIES full-view plot — the goal line and the ±10 % band, each with its drawn swatch. */
+/**
+ * 015 A-28: under the CALORIES full-view plot — the goal line, the ±10 % band and (DS-4, A-62) the estimated burn when
+ * its line is drawn, each with its drawn swatch.
+ */
 @Composable
-private fun ChartLegend() {
+private fun ChartLegend(burn: Boolean) {
     val ink = MaterialTheme.colorScheme.onSurface
     val band = KalilTheme.area.food.container.copy(alpha = BAND_ALPHA)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    val burnTone = KalilTheme.area.food.text
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LegendItem(stringResource(R.string.axis_goal), muted) {
             Box(Modifier.size(width = 16.dp, height = 1.5.dp).background(ink.copy(alpha = 0.55f)))
         }
         LegendItem(stringResource(R.string.chart_band), muted) {
             Box(Modifier.size(width = 16.dp, height = 10.dp).background(band, RoundedCornerShape(2.dp)))
         }
+        if (burn) {
+            LegendItem(stringResource(R.string.legend_burn), muted, Modifier.testTag(LEGEND_BURN_TAG)) {
+                // The line's own dash: 1.5 dp, 4 on / 4 off.
+                androidx.compose.foundation.Canvas(Modifier.size(width = 16.dp, height = 2.dp)) {
+                    drawLine(
+                        burnTone,
+                        androidx.compose.ui.geometry.Offset(0f, size.height / 2),
+                        androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
+                        strokeWidth = ENERGY_STROKE.toPx(),
+                        pathEffect = androidx.compose.ui.graphics.PathEffect
+                            .dashPathEffect(floatArrayOf(ENERGY_DASH.toPx(), ENERGY_DASH.toPx())),
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun LegendItem(text: String, color: Color, swatch: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun LegendItem(text: String, color: Color, modifier: Modifier = Modifier, swatch: @Composable () -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         swatch()
         Text(text, fontSize = 12.sp, color = color)
     }
@@ -507,11 +531,12 @@ internal fun ChartPlot(
         }
     }
     // 015 FR-D31 (A-26, A-27): the estimated burn — a dashed step line over the bars, with a halo in the page colour so
-    // it reads where it crosses a bar; its label at the plot's start, clear of the goal label at the end.
+    // it reads where it crosses a bar. DS-5 (A-53): its label beside today's end, under the line (the goal label sits
+    // over its own line), with the last visible day's estimate in the tile's rounding.
     val energyTone = KalilTheme.area.food.text
     val energyLabel = rememberTextComponent(
         style = KalilTheme.type.axis.copy(color = energyTone, fontWeight = FontWeight.Bold),
-        margins = com.patrykandpatrick.vico.compose.common.Insets(start = 4.dp, bottom = 2.dp),
+        margins = com.patrykandpatrick.vico.compose.common.Insets(end = 4.dp, top = 2.dp),
         padding = com.patrykandpatrick.vico.compose.common.Insets(start = 4.dp, end = 4.dp),
         background = rememberShapeComponent(
             fill = Fill(MaterialTheme.colorScheme.background),
@@ -519,7 +544,7 @@ internal fun ChartPlot(
         ),
     )
     val energyText = energy?.lastOrNull { it != null }
-        ?.let { stringResource(R.string.energy_line, ltr(axisNumber(it, ticks, locale))) }
+        ?.let { stringResource(R.string.energy_line, ltr(String.format(locale, "%,d", Math.round(it)))) }
     val halo = MaterialTheme.colorScheme.background
     val energyLine = remember(energy, energyText, energyLabel, energyTone, halo) {
         energy?.takeIf { e -> e.any { it != null } }
@@ -916,10 +941,10 @@ private class EnergyDecoration(
         labelComponent.draw(
             context,
             label,
-            b.left,
+            b.right,
             canvasY(context, last).coerceIn(b.top, b.bottom),
-            Position.Horizontal.End,
-            Position.Vertical.Top,
+            Position.Horizontal.Start,
+            Position.Vertical.Bottom,
         )
     }
 
@@ -1146,6 +1171,7 @@ private const val STEP_EPSILON = 1e-6
 internal const val PLOT_TAG = "kalil_chart_plot"
 const val CHART_TAG = "kalil_chart"
 internal const val ALL_TAG = "kalil_chart_all"
+internal const val LEGEND_BURN_TAG = "kalil_chart_legend_burn"
 
 /** 015 A-32: the time labels over a zoomed window. */
 private const val ZOOM_LABELS = 4

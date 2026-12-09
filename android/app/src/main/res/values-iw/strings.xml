@@ -21,7 +21,8 @@
     <!-- 015 FR-D21…D23: pace, the projected date, the too-fast line -->
     <string name="pace_title">קצב</string>
     <string name="pace_value">%1$s ק״ג בשבוע</string>
-    <string name="pace_pct">%1$s%% מהמשקל</string>
+    <!-- DS-1: %1$s carries its own percent sign („0.5%“) inside one bidi isolate. -->
+    <string name="pace_pct">%1$s מהמשקל</string>
     <plurals name="pace_needs_weighins">
         <item quantity="one">עוד שקילה אחת</item>
         <item quantity="two">עוד שתי שקילות</item>
@@ -46,12 +47,13 @@
         <item quantity="other">תאריך משוער יופיע אחרי עוד %d ימים של שקילות</item>
     </plurals>
     <string name="goal_date_reached">הגעת ליעד</string>
-    <string name="pace_fast">אתה יורד יותר מ-%1$s%% בשבוע. מותר לאכול קצת יותר, וזה עוזר לשמור על התוצאה.</string>
+    <string name="goal_date_none_short">עוד אין</string>
+    <string name="pace_fast">אתה יורד יותר מ-%1$s בשבוע. מותר לאכול קצת יותר, וזה עוזר לשמור על התוצאה.</string>
     <string name="goal_date_title">תאריך משוער</string>
     <string name="how_calculated">איך חישבתי</string>
     <string name="how_pace_1">המגמה שלך עברה מ-%1$s ל-%2$s ק״ג ב-21 הימים האחרונים: %3$s ק״ג בשבוע.</string>
     <string name="how_pace_2">עד היעד %2$s נשארו %1$s ק״ג. %1$s ÷ %3$s ≈ %4$s שבועות.</string>
-    <string name="how_pace_capped">לחישוב התאריך השתמשתי בקצב של %1$s%% בשבוע, הקצב המרבי שקליל מתכנן.</string>
+    <string name="how_pace_capped">לחישוב התאריך השתמשתי בקצב של %1$s בשבוע, הקצב המרבי שקליל מתכנן.</string>
     <string name="how_pace_note">זו הערכה. היא מתעדכנת עם כל שקילה, ומעוגלת לשבוע.</string>
     <string name="pace_a11y">קצב %1$s ק״ג בשבוע.</string>
     <string name="chart_a11y_weight">משקל, %1$s. מגמה %2$s, שינוי %3$s. %4$s %5$s</string>
@@ -64,6 +66,8 @@
     <string name="energy_value">%1$s ליום</string>
     <string name="energy_detail">אכלת %1$s · הוצאה %2$s</string>
     <string name="energy_needs">אחרי 4 שבועות של רישום ושקילות</string>
+    <string name="energy_no_days">אין ימים עם רישום בטווח</string>
+    <string name="legend_burn">הוצאה משוערת</string>
     <string name="how_energy_note">זו הערכה שמסתכלת אחורה. קליל לא משתמש בקלוריות מהשעון.</string>
     <string name="compare_week">לעומת 7 הימים שלפני</string>
     <string name="compare_month">לעומת 30 הימים שלפני</string>

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.kalil.core.chart.ChartDayKind
 import app.kalil.core.chart.ChartRange
 import app.kalil.core.chart.ChartSeries
 import app.kalil.core.chart.ChartTopic
@@ -70,6 +71,18 @@ class T715MicroCardTest {
         assertThat(table).isNotNull()
         compose.runOnIdle { table!!.action() }
         assertThat(opened).isEqualTo(ChartFullDest(ChartTopic.MICRO.name, ChartRange.WEEK.name, ChartFullDest.TABLE))
+    }
+
+    @Test
+    fun `R-3 the rig's days before the first micro workout are unknown, not 0 (A-43)`() {
+        val data = microOf(ui(days { if (it < 2) 2 else 0 })) // done on the last two days only
+        assertThat(data.days.keys).containsExactly(today.minusDays(1), today)
+        assertThat(data.days.getValue(today.minusDays(1)).value).isEqualTo(2.0)
+        val points = ChartSeries.series(data.days, today, ChartRange.WEEK)
+        assertThat(points.take(5).map { it.kind }).containsExactlyElementsIn(List(5) { ChartDayKind.EMPTY })
+        // From the first one on, a day with none is a real 0.
+        val gap = microOf(ui(days { if (it == 3 || it == 0) 1 else 0 }))
+        assertThat(gap.days.getValue(today.minusDays(2)).value).isEqualTo(0.0)
     }
 
     @Test

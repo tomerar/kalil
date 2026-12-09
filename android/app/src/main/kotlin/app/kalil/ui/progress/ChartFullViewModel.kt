@@ -16,6 +16,7 @@ import app.kalil.data.repo.WeightRepository
 import app.kalil.domain.CurrentTarget
 import app.kalil.ui.today.SelectedDay
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -84,7 +86,8 @@ class ChartFullViewModel
                 val today = LocalDate.parse(day)
                 val since = today.minusDays(HISTORY_DAYS).toString()
                 load(t, today, since).map { it.copy(loading = false, today = today, topic = t) }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
+            }.flowOn(Dispatchers.Default) // R-4 (D15-02): 801 days of targets, never built on Main
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), ChartFullData())
 
         fun show(t: ChartTopic) {
             topic.value = t
@@ -113,8 +116,9 @@ class ChartFullViewModel
                     profile?.let { CurrentTarget.kcal(it, weight?.kg, day.toString(), history).toDouble() }
                 }
                 val byDay = totals.associateBy { it.day }
+                val now = clock.nowMillis() // R-4: once per emission, not per day
                 val days = (0..HISTORY_DAYS).map { today.minusDays(it) }.associateWith { day ->
-                    DayInput.calories(byDay[day], target(day), clock.nowMillis())
+                    DayInput.calories(byDay[day], target(day), now)
                 }
                 ChartFullData(
                     days = days,

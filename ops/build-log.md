@@ -4088,7 +4088,7 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   were already in place (T701/T702). Tests: WeightPaceTest FR-D24 trendStart; T711HowPaceTest (8). Goldens re-recorded
   on purpose: chart_full_weight_* (six/five tiles), chart_full_calories_*_200pct (tiles now stack), about_calc_weekly_*
   (the new section shows at the end), progress_pace_* (the „איך חישבתי“ button). No sheet golden (a dialog window).
-  T711 commit: d4062ee3.
+  T711 commit: 83f2f07a.
 - **T712 energy balance** (FR-D31, D32, A-5, A-27, A-57): `:core` `ChartSeries.energy` (each day takes the latest
   learned week starting on or before it; a bucket averages its days) and `balance` (counted days with both an intake
   and an estimate; the delta rounded to 10). Only `target_history` rows with `observed=` (live) count
@@ -4100,7 +4100,7 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   Goldens re-recorded on purpose: chart_full_calories_* (the line and the tile; the sample now has two learned weeks).
   Also progress_target_calc_link_* (the note under â××× × ×§××¢ ×××¢×â). F01 I1 failed once on a Windows DataStore rename
   (temp-file lock), passed on re-run.
-  T712 commit: cbd350c0.
+  T712 commit: d4a069b6.
 - **T713 comparison with the period before** (FR-D30; F88 G1, B2, M1, E1): `:core` `ChartSeries.previous` (the same
   length just before; YEAR the 12 calendar months before) and `compare` → `Comparison.Known(delta, before)` /
   `NotEnough` under max(3, 40 % of the days that could count; integer 2/5 so 12 of 30 is enough, 11 is not), the
@@ -4109,7 +4109,7 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   Weight has none (pace). `HISTORY_DAYS` 400 → 800. Load measured on the JVM: 801 inputs + the YEAR compare 0.6 ms
   (plan §3.3 budget 50 ms; the device number comes with the T716 benchmark). Tests: CompareTest (6), T713CompareTest
   (5). Goldens re-recorded on purpose: chart_full_calories_*_100pct (the new tile).
-  T713 commit: 5c4f0f7b.
+  T713 commit: a52e9e77.
 - **T714 calories and weight together** (FR-D33, D-114, plan §2.5, §3.4; F89 G1, G2, B1): `:core`
   `ChartSeries.weightAt` (test-first: a day takes its own trend and weigh-in; a QUARTER / YEAR bucket the trend on its
   last day with one, no dot). `KalilChartPair` (new file): the pair title, the range line and one readout
@@ -4124,7 +4124,7 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   plot is `weightAt` over the same days (WeightAtTest). Found on the way: BUG-206 (a fake weigh-in dot on weight YEAR),
   fixed in the shared plot. Tests: WeightAtTest (3), T714PairTest (6). Goldens: chart_pair_week_* / chart_pair_quarter_*
   (new, he/en, light/dark, 100 / 200 %); chart_weight_year_* re-recorded on purpose (BUG-206).
-  T714 commit: 455a1f4a.
+  T714 commit: 2accb905.
 - **T715 movement and sparklines** (FR-D40, D41, D42, D14; SC-D7): micro-workouts are `KalilChart(MICRO)` in
   `WorkoutsCard` (done ones per day, no goal, the four ranges, ⤢ and the table; one line when none are done yet), fed
   by a second `ChartFullViewModel` (`hiltViewModel(key = "micro")`, the T702b MICRO query) in `MovementAreaRoute`; a
@@ -4138,4 +4138,31 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   replaced by T715MicroCardTest); WeekSparklineTest T461 "right→left in Hebrew" → T715 "today on the right";
   T677MovementAreaTest clicks the first ⤢ (the workouts card now has its own). Goldens re-recorded on purpose: the
   Movement area, the workouts card and the Hebrew sparklines.
-  T715 commit: c152da93.
+  T715 commit: c49add1a.
+- **T716 review fixes** (fresh R-1…R-5, design DS-1…DS-14, drift D15-01…D15-15):
+  - DS-1: `pace_pct` / `pace_fast` / `how_pace_capped` take the number with its „%“ inside one isolate („‎0.5%‎“, never
+    „%0.5“). Tests: T716ReviewFixesHebrewTest „DS-1 the share reads 0_5% inside the isolate“, „DS-1 the too-fast line…“.
+  - DS-2: the 7-day / 30-day tiles use `minusKg` (U+2212, the pace tile's minus). Test: „DS-2 the 7- and 30-day tiles…“.
+  - DS-3: cause = `ProgressSamples.sample` was built by hand and never ran `WeightPace` (production does, in
+    `withPace`); the sample now takes `WeightPace.of` of its own weigh-ins (−0.4 kg a week; the date stays None so the
+    screens that copy it keep their layout). A null pace (no trend) now says „עוד 6 שקילות“. Tests: „DS-3 …“ (2).
+  - DS-4 / D15-05: `ChartLegend` gains „הוצאה משוערת“ (`legend_burn`) with the line's dash (food text, 1.5 dp, 4/4), only
+    when the line is drawn in the window; FlowRow so it wraps at 200 %. Tests: „DS-4 …“ (2).
+  - DS-5: the burn label sits at today's end under its line (copy.md „end label“), value = the last visible day's
+    estimate (A-53) in the tile's rounding (`%,d`). The tile stays the range average by design (A-5). Checked in goldens.
+  - D15-01: `GoalDate.moving` (:core, A-52) decides both the NotDown date and the tile's „0.0“. Tests: GoalDateTest
+    „D15-01 …“, T716 „D15-01 …“ (2).
+  - D15-03: `energy_no_days` („אין ימים עם רישום בטווח“) when weeks are learned but no day has both. Tests: „D15-03 …“ (2).
+  - D15-04: A-51 date tile — OnDate the day, Far „—“ + why, NotDown/NotEnough „—“ + `goal_date_none_short` („עוד אין“),
+    Reached `goal_date_reached`; OnDate/Far with a known pace = one ≥ 48 dp tile that opens „איך חישבתי“. Tests: „D15-04 …“ (3).
+  - D15-06: `ChartSeries.COMPARE_MIN_DAYS` / `COMPARE_MIN_PERCENT` public, a row in `docs/nutrition-method.md`, in
+    `MethodConstantsTest`. Not on „איך קליל מחשב“ (it lists only some constants, e.g. not NEAR_TARGET).
+  - R-2: `GoalDate.OnDate.kgLeft` / `kgPerWeekUsed` set in `dated`; the sheet only formats them. Test: GoalDateTest „R-2 …“.
+  - R-3: `microOf` (rig fallback) now goes through `ChartSeries.micro` — days before the first done one are unknown.
+    Test: T715MicroCardTest „R-3 …“.
+  - R-4 / D15-02: `ChartFullViewModel.state` `.flowOn(Dispatchers.Default)`; `nowMillis()` once per emission. 800 days kept.
+  - R-5: the two double-encoded KDoc lines retyped.
+  - Left for the owner/next: DS-6 band contrast (design decision), DS-7 partial-bar outline (design decision), DS-8 labels
+    at 200 % (layout redesign needed), DS-9 weight axis padding (owner O-2 ruling), DS-10 year saw-tooth (smoothing
+    rule choice), DS-11 micro unit/dot (owner design call), DS-12 inline link (layout design call), DS-13 pair divider
+    (design decision), DS-14 200 % corner (layout redesign needed), D15-07…D15-15 (doc/owner rulings pending).

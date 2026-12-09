@@ -51,7 +51,7 @@ class PaceScreenshotTest {
     @Test
     fun onDate() = capture(
         "on_date",
-        base.copy(goalDate = GoalDate.OnDate(LocalDate.of(2027, 3, 14), 10.4, false)),
+        base.copy(goalDate = GoalDate.OnDate(LocalDate.of(2027, 3, 14), 10.4, false, 5.1, 0.49)),
         hebrew + english,
     )
 
@@ -72,7 +72,7 @@ class PaceScreenshotTest {
         "too_fast",
         base.copy(
             pace = known.copy(kgPerWeek = -1.3, percentPerWeek = -1.44),
-            goalDate = GoalDate.OnDate(LocalDate.of(2027, 1, 24), 6.5, true),
+            goalDate = GoalDate.OnDate(LocalDate.of(2027, 1, 24), 6.5, true, 5.1, 0.78),
             paceTooFast = true,
         ),
     )

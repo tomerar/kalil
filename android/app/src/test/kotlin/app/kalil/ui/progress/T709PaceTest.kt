@@ -74,8 +74,8 @@ class T709PaceTest {
         var state by mutableStateOf(ProgressUiState(loading = false, today = today, goalKg = 78.0))
         compose.setContent { KalilTheme { GoalDateLines(state) } }
         val lines = mapOf(
-            GoalDate.OnDate(LocalDate.of(2027, 3, 14), 14.0, false) to "around March 14, 2027",
-            GoalDate.OnDate(LocalDate.of(2026, 12, 27), 3.0, false) to "around December 27",
+            GoalDate.OnDate(LocalDate.of(2027, 3, 14), 14.0, false, 7.0, 0.5) to "around March 14, 2027",
+            GoalDate.OnDate(LocalDate.of(2026, 12, 27), 3.0, false, 1.5, 0.5) to "around December 27",
             GoalDate.Far to "more than two years",
             GoalDate.NotDown to "isn't going down right now",
             GoalDate.NotEnough(2, 5) to "after 2 more weigh-ins",

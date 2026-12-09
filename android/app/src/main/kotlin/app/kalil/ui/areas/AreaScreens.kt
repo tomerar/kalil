@@ -347,7 +347,7 @@ fun WeightAreaScreen(
     onEdit: (WeightEntryEntity, Double) -> Unit,
     onDelete: (String) -> Unit,
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
-    /** 015 FR-D24: the â××× ×××©××ª×â sheet's method link. */
+    /** 015 FR-D24: the „איך חישבתי“ sheet's method link. */
     onOpenMethod: (() -> Unit)? = null,
 ) {
     // F1-36a: the open editor is kept by its row id, so a rotation keeps it open.

@@ -26,7 +26,7 @@ class GoalDateTest {
     @Test
     fun `F88_G1 losing 0_5 kg a week, 10 kg to go - 20 weeks, the Sunday on or after`() {
         // today + 140 days = Wednesday 28 April 2027 → Sunday 2 May.
-        assertThat(of(known(-0.5))).isEqualTo(GoalDate.OnDate(LocalDate.of(2027, 5, 2), 20.0, capped = false))
+        assertThat(of(known(-0.5))).isEqualTo(GoalDate.OnDate(LocalDate.of(2027, 5, 2), 20.0, false, 10.0, 0.5))
     }
 
     @Test
@@ -93,5 +93,26 @@ class GoalDateTest {
         assertThat(GoalDate.snap(LocalDate.of(2026, 12, 13))).isEqualTo(LocalDate.of(2026, 12, 13))
         assertThat(GoalDate.snap(LocalDate.of(2026, 12, 12))).isEqualTo(LocalDate.of(2026, 12, 13))
         assertThat(GoalDate.snap(LocalDate.of(2026, 12, 30))).isEqualTo(LocalDate.of(2027, 1, 3))
+    }
+
+    @Test
+    fun `D15-01 A-52 minus 0_095 is not moving and NotDown, minus 0_1 moves and gets a date`() {
+        assertThat(GoalDate.moving(-0.095)).isFalse()
+        assertThat(GoalDate.moving(0.095)).isFalse()
+        assertThat(GoalDate.moving(-0.1)).isTrue()
+        assertThat(GoalDate.moving(0.3)).isTrue()
+        assertThat(of(known(-0.095))).isEqualTo(GoalDate.NotDown)
+        assertThat(of(known(-0.1))).isInstanceOf(GoalDate.OnDate::class.java)
+    }
+
+    @Test
+    fun `R-2 OnDate carries the kg left and the pace the date used`() {
+        val plain = of(known(-0.5)) as GoalDate.OnDate // 90 → 80
+        assertThat(plain.kgLeft).isWithin(1e-9).of(10.0)
+        assertThat(plain.kgPerWeekUsed).isWithin(1e-9).of(0.5)
+        val capped = of(known(-1.5, trendNow = 100.0), goal = 90.0) as GoalDate.OnDate
+        assertThat(capped.kgLeft).isWithin(1e-9).of(10.0)
+        assertThat(capped.kgPerWeekUsed).isWithin(1e-9).of(1.0) // the 1 % cap, not 1.5
+        assertThat(capped.kgLeft / capped.kgPerWeekUsed).isWithin(1e-9).of(capped.weeks)
     }
 }

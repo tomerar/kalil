@@ -104,7 +104,7 @@ data class WeightSummary(val trendNow: Double?, val change: Double?, val weighIn
 /** 015 FR-D32: the average intake and estimated burn over the same days, and intake − burn rounded to 10 kcal. */
 data class Balance(val intake: Double, val burn: Double, val delta: Int)
 
-/** 015 FR-D30: the visible period against the one before â [delta] = now â before, [before] = its average. */
+/** 015 FR-D30: the visible period against the one before — [delta] = now − before, [before] = its average. */
 sealed interface Comparison {
     data class Known(val delta: Double, val before: Double) : Comparison
 
@@ -340,17 +340,24 @@ object ChartSeries {
         return Comparison.Known(a - b, b)
     }
 
-    /** The counted days' average, or null under max(3, 40 % of the days that could count; today never can). */
+    /**
+     * The counted days' average, or null under max([COMPARE_MIN_DAYS], [COMPARE_MIN_PERCENT] % of the days that could
+     * count; today never can).
+     */
     private fun enoughAverage(points: List<ChartPoint>): Double? {
         val values = points.filter { it.counted }.mapNotNull { it.value }
         val possible = points.count { it.kind != ChartDayKind.TODAY }
-        val enough = values.size >= COMPARE_MIN_DAYS && values.size * SHARE_DEN >= possible * SHARE_NUM
+        // In integers, so 12 of 30 is exactly enough.
+        val enough = values.size >= COMPARE_MIN_DAYS && values.size * PERCENT >= possible * COMPARE_MIN_PERCENT
         return if (enough) values.average() else null
     }
 
-    private const val COMPARE_MIN_DAYS = 3
-    private const val SHARE_NUM = 2 // 40 % = 2/5, in integers so 12 of 30 is exactly enough
-    private const val SHARE_DEN = 5
+    /** 015 FR-D30 (A-16, docs/nutrition-method.md): a period compares only with at least this many counted days… */
+    const val COMPARE_MIN_DAYS = 3
+
+    /** …and at least this percent of the days that could count. */
+    const val COMPARE_MIN_PERCENT = 40
+    private const val PERCENT = 100
 
     /**
      * 015 FR-D33 (plan §3.4): the weight plot under [points] (calories) at the same x positions. A day point takes
