@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,9 +29,10 @@ import app.kalil.data.repo.ProfileRepository
 import app.kalil.data.repo.SnapRequest
 import app.kalil.med.LowIntakeLine
 import app.kalil.ui.eventually
+import app.kalil.ui.med.area.MedFeelUi
 import app.kalil.ui.today.TodayRig
-import app.kalil.ui.today.scrollTo
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -40,9 +42,11 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 009 T570 (FR-RX20…RX24; A-9, NC-5 (a)): the protein chips, the first-meal hint and the low-intake lines on Today and
- * in the close-day sheet. TestDb: Saturday 2026-11-07 13:00 Bangkok; target 2,000 kcal, floor 1,500 (the line under
- * 900), protein 140 g; windows 08:00–09:30, 12:30–14:00, 16:30–17:30, 19:00–20:30. Invented food names only.
+ * 009 T570 (FR-RX20…RX24; A-9, NC-5 (a)), moved by 016 T733 (FR-MA86, MA89, MA90; A-2): the protein chips and the
+ * first-meal hint in the area's feel sheet („קשה לי היום“), the low-intake lines under the area's hero. Their rules are
+ * unchanged; Today and close-day show none of them now (T733TodayWithoutMedTest). TestDb: Saturday 2026-11-07 13:00
+ * Bangkok; target 2,000 kcal, floor 1,500 (the line under 900), protein 140 g; windows 08:00–09:30, 12:30–14:00,
+ * 16:30–17:30, 19:00–20:30. Invented food names only.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -126,13 +130,49 @@ class F49ProteinLowIntakeTest {
 
     private fun moduleOn() = runBlocking { rig.med.setEnabled(true) }
 
-    /** Today (with the close-day sheet) as TodayRoute wires it; [med] = the module's slots. */
-    private fun show(med: Boolean = true) {
+    /** The module on with a weekly injection on Thursdays (the area's hero): the area needs one to show its lines. */
+    private fun medication() = runBlocking {
+        moduleOn()
+        if (rig.med.medications().isEmpty()) {
+            rig.med.saveMedication(
+                app.kalil.med.MedDraft(
+                    "Example injection",
+                    app.kalil.core.med.MedForm.INJECTION,
+                    app.kalil.core.med.MedSchedule.WEEKLY,
+                    4,
+                    18 * 60,
+                    "as prescribed",
+                ),
+            )
+        }
+    }
+
+    /** The area as MedAreaHost wires it; [hard] = open „איך אתה מרגיש היום?“ › „קשה לי היום“. */
+    private fun show(hard: Boolean = true) {
         profile()
-        if (med) moduleOn()
-        rig.withMed = med
-        compose.setContent { rig.TodayWithCloseDay() }
-        until { !rig.vm.state.value.loading }
+        medication()
+        compose.setContent { rig.MedArea() }
+        until { rig.areaVm.ui.value.loaded && rig.feelVm.ui.value.loaded }
+        if (hard) openHardDay()
+    }
+
+    private fun openHardDay() = with(rig) {
+        scrollToTag(app.kalil.ui.med.area.MED_FEEL_TAG)
+        compose.onNodeWithTagSafe(app.kalil.ui.med.area.MED_FEEL_TAG).tap()
+        until { shown(app.kalil.ui.med.area.MED_BODY_HARD_TAG) }
+        compose.onNodeWithTagSafe(app.kalil.ui.med.area.MED_BODY_HARD_TAG).tap()
+        until { shown(app.kalil.ui.med.area.MED_HARD_DAY_TAG) }
+    }
+
+    /**
+     * The feel data as the area reads it, waited for with the compose clock: `runBlocking` on the test thread would
+     * hold the main looper the ViewModel's `stateIn` runs on.
+     */
+    private fun feel(): MedFeelUi {
+        val watch = rig.watchFeel()
+        until { rig.feelVm.ui.value.loaded }
+        watch.cancel()
+        return rig.feelVm.ui.value
     }
 
     private fun scrollToTag(tag: String) = until {
@@ -163,6 +203,7 @@ class F49ProteinLowIntakeTest {
         ).isNotEmpty()
         val before = rig.live().size
         rig.taps = 0
+        compose.onNodeWithTagSafe("protein_chip_f-tuna").performScrollTo()
         with(rig) { compose.onNodeWithTagSafe("protein_chip_f-tuna").tap() }
         until { rig.live().size == before + 1 }
         val logged = rig.live().first { e -> e.items.any { it.name == "Example tuna" } }
@@ -170,8 +211,8 @@ class F49ProteinLowIntakeTest {
         assertThat(logged.entry.mealSlot).isEqualTo(slot)
         assertThat(logged.items.single().proteinG).isEqualTo(25.0)
         assertThat(rig.taps).isEqualTo(1)
-        until { rig.lastUndo() != null } // Today's snackbar offers Undo
-        until { !shown("protein_chip_f-tuna") || rig.vm.state.value.proteinG == 55 } // the chips recompute
+        until { rig.lastUndo() != null } // the food write's Undo
+        until { !shown("protein_chip_f-tuna") || rig.feelVm.ui.value.intake.proteinG == 55 } // the chips recompute
     }
 
     @Test
@@ -195,7 +236,7 @@ class F49ProteinLowIntakeTest {
         eat("Big lunch", 2100.0, 20.0, MealSlot.LUNCH)
         rig.t.advance(3 * hour)
         show()
-        until { rig.vm.state.value.energy.eatenKcal == 2100 }
+        until { rig.feelVm.ui.value.intake.eatenKcal == 2100 }
         compose.waitForIdle()
         assertThat(shown("protein_gap")).isFalse()
     }
@@ -216,44 +257,43 @@ class F49ProteinLowIntakeTest {
     }
 
     @Test
-    fun `F49_E2 first-meal hint before anything is logged, gone after the first log, the targets unchanged`() {
+    fun `F49_E2 A-2 first-meal hint in the hard-day help before anything is logged, gone after the first log`() {
         show()
         until { shownText("— start with protein", sub = true) }
-        val target = rig.vm.state.value.energy.targetKcal
-        val protein = rig.vm.state.value.proteinTargetG
+        val before = feel().intake
         eat("Breakfast", 300.0, 15.0, MealSlot.BREAKFAST)
         until { !shownText("— start with protein", sub = true) }
-        assertThat(rig.vm.state.value.energy.targetKcal).isEqualTo(target)
-        assertThat(rig.vm.state.value.proteinTargetG).isEqualTo(protein)
+        val after = feel().intake
+        assertThat(after.targetKcal).isEqualTo(before.targetKcal)
+        assertThat(after.proteinTargetG).isEqualTo(before.proteinTargetG)
     }
 
     @Test
-    fun `F46_M1 module off - the 1-7-0 hero and close-day header, no chips, no hint, no line`() {
+    fun `F46_M1 module off - the feel data is empty - no chips, no hint, no line - the rows kept`() {
         threeOwnFoods()
         eat("Small", 400.0, 10.0, MealSlot.LUNCH)
         rig.t.advance(8 * hour) // 21:00
         runBlocking {
             days.skip(today, setOf(MealSlot.BREAKFAST, MealSlot.SNACK, MealSlot.DINNER))
         }
-        show(med = false)
-        compose.waitForIdle()
-        assertThat(shown("protein_gap")).isFalse()
-        assertThat(shownText("— start with protein", sub = true)).isFalse()
-        assertThat(shown("med_low_intake")).isFalse()
-        // 014 T666 (A-3): protein is the hero's protein ring, read as one sentence (the 1.7.0 line's numbers).
-        assertThat(
-            compose.onAllNodes(hasContentDescription("Protein 10 of 140 grams")).fetchSemanticsNodes(),
-        ).hasSize(1)
+        profile()
+        medication()
+        runBlocking { rig.med.setEnabled(false) }
+        val f = feel()
+        assertThat(f.gap).isNull()
+        assertThat(f.lowIntake).isNull()
+        assertThat(f.intake.firstMeal).isFalse()
+        assertThat(runBlocking { rig.med.medications() }).isNotEmpty()
     }
 
     /** 21:00, 700 kcal counted, every meal answered: the day line on Today's card and in the close-day header. */
     @Test
-    fun `F49_G2 21-00 under the threshold on a finished day - the line on Today and in the close-day header`() {
+    fun `F49_G2 FR-MA90 21-00 under the threshold on a finished day - the line under the area's hero`() {
         eat("Small lunch", 400.0, 20.0, MealSlot.LUNCH)
         eat("Small dinner", 300.0, 15.0, MealSlot.DINNER)
         runBlocking { days.skip(today, setOf(MealSlot.BREAKFAST, MealSlot.SNACK)) }
         rig.t.advance(8 * hour)
-        show()
+        show(hard = false)
         scrollToTag("med_low_intake")
         assertThat(shownText("You ate little today", sub = true)).isTrue()
         val line = compose.onAllNodes(hasTestTag("med_low_intake")).fetchSemanticsNodes().single()
@@ -264,26 +304,16 @@ class F49ProteinLowIntakeTest {
         val words = (shownWords + described).joinToString(" ")
         assertThat(words).contains("You ate little today")
         listOf("900", "700", "2,000", "great", "well done").forEach { assertThat(words).doesNotContain(it) }
-        compose.scrollTo("Close the day")
-        compose.onAllNodes(hasText("Close the day"))[0].performSemanticsAction(SemanticsActions.OnClick)
-        // The sheet's header (FR-RX23): the line next to the sheet's summary, inside the sheet.
-        until {
-            compose.onAllNodes(
-                hasTestTag("med_low_intake") and
-                    androidx.compose.ui.test.hasAnyAncestor(
-                        androidx.compose.ui.test.hasAnyDescendant(hasText("All logged")),
-                    ),
-            ).fetchSemanticsNodes().isNotEmpty()
-        }
+        // Close-day shows no line now (T733TodayWithoutMedTest SC-MA1 FR-MA90).
     }
 
     @Test
-    fun `A-9 21-00 with dinner still open - no line on Today or in the header`() {
+    fun `A-9 21-00 with dinner still open - no line in the area`() {
         eat("Small lunch", 400.0, 20.0, MealSlot.LUNCH)
         runBlocking { days.skip(today, setOf(MealSlot.BREAKFAST, MealSlot.SNACK)) }
         rig.t.advance(8 * hour)
-        show()
-        scrollToTag("med_feel")
+        show(hard = false)
+        scrollToTag("med_row_feel")
         compose.waitForIdle()
         assertThat(shown("med_low_intake")).isFalse()
         assertThat(runBlocking { rig.care.lowIntakeOn(today) }).isNull()
@@ -297,8 +327,8 @@ class F49ProteinLowIntakeTest {
             days.skip(today, setOf(MealSlot.BREAKFAST, MealSlot.SNACK))
         }
         rig.t.advance(8 * hour)
-        show()
-        scrollToTag("med_feel")
+        show(hard = false)
+        scrollToTag("med_row_feel")
         compose.waitForIdle()
         assertThat(shown("med_low_intake")).isFalse()
     }
@@ -345,76 +375,57 @@ class F49ProteinLowIntakeTest {
         onAllNodes(hasTestTag(tag))[0]
 
     @Test
-    fun `F46_G3 module on - card, chips and the fluids line, off - all gone, on again - all back`() {
+    fun `F46_G3 module on - chips and the fluids line in the feel sheet, off - all gone, on again - all back`() {
         threeOwnFoods()
         rig.t.advance(2 * hour + 30 * 60_000L) // 15:30, protein behind
         runBlocking {
-            rig.med.saveMedication(
-                app.kalil.med.MedDraft(
-                    "Example injection",
-                    app.kalil.core.med.MedForm.INJECTION,
-                    app.kalil.core.med.MedSchedule.WEEKLY,
-                    4,
-                    18 * 60,
-                    "as prescribed",
-                ),
-            )
             rig.med.logSymptom(app.kalil.core.med.Symptom.VOMITING, app.kalil.core.med.Severity.MILD, day = today)
         }
         show()
-        val parts = listOf("med_card", "protein_gap", "med_fluids")
-        parts.forEach { tag -> scrollToTag(tag) }
+        val parts = listOf("protein_gap", app.kalil.ui.med.area.MED_FLUIDS_TAG)
+        parts.forEach { tag -> until { shown(tag) } }
         runBlocking { rig.med.setEnabled(false) }
         until { parts.none { shown(it) } }
         runBlocking { rig.med.setEnabled(true) }
-        parts.forEach { tag -> scrollToTag(tag) }
+        parts.forEach { tag -> until { shown(tag) } }
         assertThat(runBlocking { rig.med.medications() }.map { it.name }).containsExactly("Example injection")
     }
 
     /**
-     * D9-01: the module's Today entry points, walked through [ModuleEntry] (a new entry fails the `when` until it is
-     * checked somewhere). With data behind every one of them, on shows them; off (the rows kept) hides them all.
+     * D9-01, moved by 016 FR-MA01: the module's 1.9.6 Today entry points, walked through [ModuleEntry] (a new entry
+     * fails the `when` until it is checked somewhere). Each now lives in the area; off (the rows kept) hides them all
+     * there.
      */
     @Test
-    fun `D9-01 module off after data - every Today entry point of the gate is hidden`() {
+    fun `D9-01 module off after data - every former Today entry point is hidden in the area too`() {
         threeOwnFoods()
         rig.t.advance(2 * hour + 30 * 60_000L) // 15:30, protein behind
         runBlocking {
-            rig.med.saveMedication(
-                app.kalil.med.MedDraft(
-                    "Example injection",
-                    app.kalil.core.med.MedForm.INJECTION,
-                    app.kalil.core.med.MedSchedule.WEEKLY,
-                    4,
-                    18 * 60,
-                    "as prescribed",
-                    startDay = "2026-10-10", // four weeks in: the week-4 summary offer is due
-                ),
-            )
             rig.med.logSymptom(app.kalil.core.med.Symptom.VOMITING, app.kalil.core.med.Severity.MILD, day = today)
         }
         show()
-        val onToday = ModuleEntry.entries.mapNotNull { e ->
+        val inArea = ModuleEntry.entries.mapNotNull { e ->
             when (e) {
-                ModuleEntry.TODAY_CARD -> "med_card"
-                // 011 D11-04: in the Medication area now (F52Week4CardTest), never on home.
+                // 016 FR-MA01: no Today card at all (T733TodayWithoutMedTest).
+                ModuleEntry.TODAY_CARD -> null
+                // 011 D11-04: in the Medication area (F52Week4CardTest), never on home.
                 ModuleEntry.SUMMARY_OFFER -> null
                 ModuleEntry.PROTEIN_CHIPS -> "protein_gap"
-                ModuleEntry.FLUIDS_LINE -> "med_fluids"
-                // Checked by the low-intake and hero tests above (F46_M1) with the module off.
+                ModuleEntry.FLUIDS_LINE -> app.kalil.ui.med.area.MED_FLUIDS_TAG
+                // Checked by the low-intake and first-meal tests above (F46_M1) with the module off.
                 ModuleEntry.LOW_INTAKE_LINE, ModuleEntry.PROTEIN_FIRST -> null
-                // Not on Today: F46ModuleSwitchTest (hub), F47DoseReminderTest F46_B1 (nothing armed),
+                // Not in the feel sheet: F46ModuleSwitchTest (hub), F47DoseReminderTest F46_B1 (nothing armed),
                 // F46ModuleStateTest (each one gated in the code, the What's new list).
                 ModuleEntry.HUB_PLACE, ModuleEntry.NOTIFICATIONS, ModuleEntry.WALKING_IN_MODULE,
                 ModuleEntry.WHATS_NEW_LINE,
                 -> null
             }
         }
-        onToday.forEach { scrollToTag(it) }
+        inArea.forEach { tag -> until { shown(tag) } }
         runBlocking { rig.med.setEnabled(false) }
-        until { onToday.none { shown(it) } }
+        until { inArea.none { shown(it) } }
         compose.waitForIdle()
-        onToday.forEach { assertThat(shown(it)).isFalse() }
+        inArea.forEach { assertThat(shown(it)).isFalse() }
         assertThat(shown("med_low_intake")).isFalse()
         assertThat(shownText("— start with protein", sub = true)).isFalse()
         assertThat(runBlocking { rig.med.medications() }).isNotEmpty() // off hides, never deletes
@@ -425,10 +436,11 @@ class F49ProteinLowIntakeTest {
         threeOwnFoods()
         rig.t.advance(2 * hour + 30 * 60_000L)
         profile()
-        moduleOn()
-        rig.withMed = true
+        medication()
         val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
-        restore.setContent { rig.TodayWithCloseDay() }
+        restore.setContent { rig.MedArea() }
+        until { rig.areaVm.ui.value.loaded }
+        openHardDay()
         until { shown("protein_chip_f-tuna") }
         compose.onNodeWithTagSafe("protein_chip_f-tuna").performSemanticsAction(SemanticsActions.OnClick)
         until { rig.live().any { e -> e.items.any { it.name == "Example tuna" } } }

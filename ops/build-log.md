@@ -4380,3 +4380,43 @@ the plugin portal (machine only, not in the repo).
   The How sheet's whole numbers come from `:core` (`PkParams.peakHours`, `bioavailabilityPercent`, +1 MedChartTest
   case written after them) — no rounding in `ui` (BUG-102 RR3 stays as it is).
   Counts: :core 1262, :app 3230 (1 skipped, 0 failed: the full run had the two above red, both re-run green).
+- **T733 Feel, hard day, knowledge; leaving Today and Water** (FR-MA81…MA93, MA01, A-2, A-7, SC-MA1): the area's
+  „איך אתה מרגיש היום?“ row opens `MedFeelSheet` (KalilSheet): hunger 0–10 (stock slider, steps 9; unset = the thumb in
+  the middle on one even grey track, „—“, TalkBack „לא נבחר“, „שמור“ saves nothing — assumed #25), one row a day
+  (`hunger-<day>`, replaced, journaled: „נשמר: רעב 4“, the row then says „היום: רעב 4 · נשמר“), the week line
+  (`MedHunger.weekLine`, 3 answers, whole numbers); „והגוף?“ ok / hard (never stored); „קשה לי היום“ reveals the help
+  in order (40 ms apart, none with reduce motion): the 1.8 symptom chips (ids `se-<day>-<SYMPTOM>`, the 1.8 auto-open
+  of the help kept — assumed #22), the fluids line, today's protein and water (only with a goal — assumed #23), the
+  first-meal line, the protein chips, „מה עוזר להרבה אנשים“, „זה בדרך כלל עובר“ (GLP-1 only, A-15) and the full 1.8
+  help card with both tiers (A-7) and „חייג 101“ (`ACTION_DIAL`, Hebrew only). The bar's help opens `MedHelpSheet`.
+  `MedLearnSheet`: a pager of the seven §I cards by ingredient and form (A-15), opening on `LearnPick.pick` — the row's
+  subtitle names that card. New: `MedFeelSource` (today's intake for the sheet, no writes), `MedFeelViewModel`,
+  `MedCareLines.kt` (`ProteinGapChips`, `LowIntakeText` moved from `ui/today`, unchanged), the low-intake line under
+  the area's hero (FR-MA90), the area's one-time „האזור התחדש“ line (A-2, device flag `medAreaNewSeen`; only for whoever
+  saw the 1.8 intro — assumed #24). Removed (plan §4.4, A-2): Today's medication card, the hero's protein line and
+  chips, the close-day low-intake header and bubble, the fluids line on Today's water card and in the Water area —
+  `MedicationCard.kt`, `MedProtein.kt`, `LocalMedHero`, `LocalFluidsLine`, `MedCardViewModel`'s care part.
+  `chosenMark` moved to `ui/med/SideEffects.kt` (internal, unchanged).
+  Tests: T733TodayWithoutMedTest (6: SC-MA1 Today with the module on = off pixel for pixel and the same NextAction;
+  Water with vomiting — no line, goal unchanged; a low finished day — nothing on Today or close-day, the area has it;
+  a source grep over ui/today, food, progress, story, widget and the area screens; What's new has no medication line;
+  F46_B1 on → off), T733FeelSheetTest (11), F48SideEffectTest and F49ProteinLowIntakeTest rewritten onto the area
+  (the same cases, the same assertions on the data), goldens med_feel, med_feel_hard, med_learn, med_help (×3 each);
+  med_area_* re-recorded (the learn row's subtitle is now the card's title). `TodayRig.watchFeel()`: a collector on the
+  main looper so a test can read `feelVm.ui.value` without the area on screen (`runBlocking` there deadlocks
+  `stateIn` — seen once as a hung run, fixed before the gate).
+  Changed on purpose (the card is gone from Today, FR-MA01): deleted F47DoseCardTest and D1104MedAreaCardTest
+  (replaced by T730b/T731 area tests — DUE pill, site sheet, late mark, skip — T723 AlreadyMarked and
+  T733TodayWithoutMedTest), goldens med_card_* ×8 and today_med_* ×8 (replaced by med_area_* and med_feel_*);
+  MedScreenshotTest without `med_card`; TodayStatesScreenshotTest without `today_med`; T666RingClusterTest without
+  "FR-V20 the medication protein line…" (→ T733FeelSheetTest / F49 first-meal and chips); T672TodayTest without the
+  `medCard` slot; T645BubblePlacementTest without rows 10/11 (Today with the card) and F77_E2 now on the area's
+  low-intake line; the WaterAreaRoute calls in T610/T414/TodayT419/TodayRound3 drop `medVm`; T730bMedAreaTest names
+  its arguments (a new `feel` parameter).
+  Gate fixes: lint's NewApi caught `LocalDate.EPOCH` (API 34, min 29) in two UI defaults — a crash on older phones —
+  now `NO_DAY`; the feel data asks `ModuleGate.visible` for each line it took over from Today (PROTEIN_FIRST,
+  PROTEIN_CHIPS, LOW_INTAKE_LINE, FLUIDS_LINE; D9-01's "every entry asks the gate" rule); „כל 3–4 שעות“ isolated
+  (BUG-127's bidi rule). `ScreenMapLedgerTest` row T44 (014's Today card → the area) changed on purpose: 016 FR-MA01
+  supersedes it, so it now names T733TodayWithoutMedTest (SC-MA1) and T730aMedTileTest (the tile opens the area in one
+  tap) instead of the deleted D1104MedAreaCardTest.
+  Counts: :core 1262, :app 3232 (1 skipped; the full run had the three gate fixes above red, each re-run green).

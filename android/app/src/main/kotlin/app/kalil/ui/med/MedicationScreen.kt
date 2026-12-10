@@ -293,7 +293,7 @@ private fun ExtraDoseDialog(
                                 selected = site == s.name,
                                 onClick = { site = s.name },
                                 label = { Text(stringResource(MedAlarmPlanner.siteName(s))) },
-                                leadingIcon = app.kalil.ui.today.chosenMark(site == s.name),
+                                leadingIcon = chosenMark(site == s.name),
                                 modifier = Modifier.heightIn(min = 48.dp),
                             )
                         }
@@ -435,7 +435,7 @@ private fun DoseEditSheet(
                             selected = (i == 1) == dayBefore,
                             onClick = { dayBefore = i == 1 },
                             label = { Text(ltr(shortDate(option))) },
-                            leadingIcon = app.kalil.ui.today.chosenMark((i == 1) == dayBefore),
+                            leadingIcon = chosenMark((i == 1) == dayBefore),
                             modifier = Modifier.heightIn(min = 48.dp).testTag("med_dose_edit_day_$i"),
                         )
                     }

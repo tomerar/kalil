@@ -43,7 +43,6 @@ import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.settings.TimeDialog
 import app.kalil.ui.theme.CardShape
-import app.kalil.ui.today.chosenMark
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

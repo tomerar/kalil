@@ -149,11 +149,6 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(BubbleKind.BREAK)
     }
 
-    @Test fun `F72_G1 row 11 Today in Sick with the medication card - none (P13)`() {
-        show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.SICK), {}, medCard = {}) }
-        assertPlaced(null)
-    }
-
     // D-104 (014 FR-V12, amends 013 #7 / A-3): Today's header has the bubble — at 12:30 the companion band, FOOD.
     @Test fun `F72_G1 row 10 D-104 Today in Travel - FOOD in the header`() {
         show { TodayScreen(TodaySamples.lunchtime.copy(lifeMode = LifeMode.TRAVEL), {}) }
@@ -163,11 +158,6 @@ class T645BubblePlacementTest(private val fontScale: Float) {
     @Test fun `F72_G1 row 10 D-104 Today normal - FOOD in the header`() {
         show { TodayScreen(TodaySamples.lunchtime, {}) }
         assertPlaced(BubbleKind.FOOD)
-    }
-
-    @Test fun `F72_G1 row 10 A-1 Today normal with the dose card - no header bubble`() {
-        show { TodayScreen(TodaySamples.lunchtime, {}, medCard = {}) }
-        assertPlaced(null)
     }
 
     @Test fun `F72_G1 row 13 A-13 celebrations - none`() {
@@ -456,7 +446,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
 
     // --- medication (P13): never a bubble ---
 
-    @Test fun `F72_E1 F77_E2 rows 18 30 31 E16 medication screens, card, tasks and intro - none`() {
+    @Test fun `F72_E1 F77_E2 rows 18 30 31 E16 medication screens, tasks and intro - none`() {
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 app.kalil.ui.med.MedicationScreen(
@@ -464,7 +454,6 @@ class T645BubblePlacementTest(private val fontScale: Float) {
                     app.kalil.ui.med.MedScreenActions(),
                     zone = MedSamples.zone,
                 )
-                MedSamples.cards.forEach { app.kalil.ui.today.MedicationCard(it, app.kalil.ui.today.MedCardActions()) }
                 app.kalil.ui.med.MedIntro(onOk = {})
                 app.kalil.ui.med.MedEmptyState(onAdd = {}, onSkip = {})
             }
@@ -472,18 +461,19 @@ class T645BubblePlacementTest(private val fontScale: Float) {
         assertPlaced(null)
     }
 
-    @Test fun `F77_E2 Today showing the low-intake line - no bubble on the screen`() {
+    // 016 FR-MA90: the low-intake line moved from Today and close-day into the area — which has no bubble (FR-MA05).
+    @Test fun `F77_E2 016 the area showing the low-intake line - no bubble on the screen`() {
         show {
-            TodayScreen(
-                TodaySamples.lunchtime,
-                {},
-                medCard = { app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.DAY) },
+            app.kalil.ui.med.area.MedAreaScreen(
+                app.kalil.ui.med.area.MedAreaSamples.build(app.kalil.ui.med.area.MedAreaSamples.at(12, 9, 12)),
+                app.kalil.ui.med.area.MedAreaActions(),
+                feel = app.kalil.ui.med.area.MedFeelUi(lowIntake = app.kalil.med.LowIntakeLine.DAY),
             )
         }
         val list = compose.onNode(androidx.compose.ui.test.hasScrollToKeyAction())
-        list.performScrollToKey("med") // the line sits below the fold: bring it in to prove it is there
+        list.performScrollToKey("low_intake") // bring the line in to prove it is there
         compose.onNode(androidx.compose.ui.test.hasText("You ate little today", substring = true)).assertExists()
-        list.performScrollToIndex(0) // back to the top, where a header or hero bubble would be
+        list.performScrollToIndex(0) // back to the top, where a header bubble would be
         assertPlaced(null)
     }
 

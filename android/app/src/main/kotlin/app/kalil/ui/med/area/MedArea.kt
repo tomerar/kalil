@@ -3,6 +3,7 @@ package app.kalil.ui.med.area
 import app.kalil.core.logicalday.LogicalDay
 import app.kalil.core.med.DoseChange
 import app.kalil.core.med.DoseIds
+import app.kalil.core.med.DosePeriods
 import app.kalil.core.med.DoseStatus
 import app.kalil.core.med.HeroKind
 import app.kalil.core.med.HeroState
@@ -16,6 +17,7 @@ import app.kalil.data.entity.MedicationEntity
 import app.kalil.med.doseOn
 import app.kalil.med.hero
 import app.kalil.med.heroOf
+import app.kalil.med.mark
 import app.kalil.med.plan
 import app.kalil.med.schedules
 import app.kalil.med.suggestSite
@@ -76,10 +78,31 @@ data class MedAreaUi(
     val charts: List<MedChartUi> = emptyList(),
     /** plan §2.1: the one-time „הוסף חומר פעיל ומינון במ״ג“ row. */
     val levelHint: Boolean = false,
+    /** FR-MA91/MA92: what picks the „ידע קצר“ card. */
+    val learn: LearnInputs = LearnInputs(),
+    /** A-2: the one-time „האזור התחדש“ line (assumed #8). */
+    val areaNew: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
     val now: Long = 0,
     val dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
 )
+
+/**
+ * FR-MA91/MA92 (A-15): the cards he can see and the one the row names. [kind] is the hero's state, [lastChange] the
+ * start of the latest dose period after the first; the medication in focus decides the form and the ingredient.
+ */
+data class LearnInputs(
+    val kind: HeroKind? = null,
+    val lastChange: LocalDate? = null,
+    val injection: Boolean = false,
+    val glp1: Boolean = false,
+    val today: LocalDate = NO_DAY,
+) {
+    val cards: List<Int> get() = app.kalil.core.med.LearnPick.cards(injection, glp1)
+
+    /** FR-MA92: the card for now; [gap] = the FR-MA86 protein-gap rule holds. */
+    fun pick(gap: Boolean): Int = app.kalil.core.med.LearnPick.pick(kind, lastChange, gap, today, injection, glp1)
+}
 
 /** FR-MA63: [med] has [left] doses (never below 0); [canBuy] = it counts per pen / pack („קניתי עט“). */
 data class SupplyUi(val med: MedicationEntity, val left: Int) {
@@ -128,9 +151,36 @@ object MedArea {
             levelHint = active.any { m ->
                 app.kalil.core.med.MedChart.levelHint(m.form, m.schedule, m.ingredient, m.doseOn(today).mg, hintHidden)
             },
+            learn = learnOf(
+                hero?.med ?: asNeeded?.med ?: active.firstOrNull(),
+                hero?.state?.kind,
+                doses,
+                today,
+                zone,
+                dsh,
+            ),
             zone = zone,
             now = now,
             dayStartHour = dsh,
+        )
+    }
+
+    /** FR-MA92 / A-15: the focus medication's form, ingredient and latest dose change. */
+    private fun learnOf(
+        med: MedicationEntity?,
+        kind: HeroKind?,
+        doses: List<MedDoseEntity>,
+        today: LocalDate,
+        zone: ZoneId,
+        dsh: Int,
+    ): LearnInputs {
+        val marks = doses.filter { it.medicationId == med?.id && it.deletedAt == null }.map { it.mark() }
+        return LearnInputs(
+            kind = kind,
+            lastChange = DosePeriods.lastChange(DosePeriods.periods(marks, zone, dsh, today)),
+            injection = med?.form == MedForm.INJECTION,
+            glp1 = med?.ingredient != null,
+            today = today,
         )
     }
 
@@ -277,3 +327,6 @@ fun MedAreaUi.pill(): MedPill {
         else -> MedPill.FEEL
     }
 }
+
+/** A placeholder day before the first read (`LocalDate.EPOCH` is API 34; min is 29). */
+internal val NO_DAY: LocalDate = LocalDate.of(1970, 1, 1)

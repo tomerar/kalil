@@ -1,10 +1,7 @@
 package app.kalil.screenshot
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.habits.FastState
-import app.kalil.ui.today.LocalMedHero
-import app.kalil.ui.today.MedHero
 import app.kalil.ui.today.TodaySamples
 import app.kalil.ui.today.TodayScreen
 import org.junit.Test
@@ -30,18 +27,6 @@ class TodayStatesScreenshotTest {
             movement = MovementSamples.week,
         )
     }
-
-    @Test
-    fun `A-1 the medication module - the protein line and chips in the hero, no header bubble`() =
-        captureMatrix("today_med") {
-            val gap = app.kalil.core.med.ProteinGapResult(
-                45,
-                listOf(app.kalil.core.med.ProteinFood("y", "Yogurt", 20.0, 150.0, 4, false, false)),
-            )
-            CompositionLocalProvider(LocalMedHero provides MedHero(firstMeal = true, gap = gap, onChip = {})) {
-                TodayScreen(TodaySamples.lunchtime, {}, movement = MovementSamples.week)
-            }
-        }
 
     @Test
     fun `A-21 another day - the date, no next step, no tile actions`() = captureMatrix("today_past") {

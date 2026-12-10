@@ -2328,3 +2328,16 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 21. **The weight-by-dose labels (FR-MA77, T732).** (a) Up to 8 weeks the time axis has a date every 7 days and „היום“
     at the right (as screen 09); longer spans use Progress's 3-month / year labels. (b) Always the 3-month labels.
     — status: assumed (a), to confirm.
+22. **A red-flag symptom from the feel sheet (1.8 FR-RX34, T733; safety → the safer option).** The hard-day help already
+    ends with the full help card. (a) As in 1.8, a severe stomach pain (or two days of diarrhoea / vomiting) still opens
+    the help card by itself, once per trigger, over the feel sheet. (b) No self-opening: the card at the end of the help
+    is enough. — status: assumed (a), to confirm.
+23. **Today's protein and water in the hard-day help (FR-MA86, T733).** (a) Each number shows only when it has a goal
+    (a protein target, a water goal), as one line „חלבון היום 46 / 120 ג׳“ with a bar in Progress's data colour. (b)
+    Always show both, „46 ג׳“ alone without a goal. — status: assumed (a), to confirm.
+24. **„האזור התחדש“ (A-2, assumed #8, T733).** (a) It shows once to anyone who had seen the 1.8 intro before 1.9.7,
+    until „הבנתי“ (kept on this phone only); someone who sees the intro in 1.9.7 never gets it. (b) Show it to everyone
+    once. — status: assumed (a), to confirm.
+25. **The hunger slider before he touches it (FR-MA82, T733).** (a) The thumb rests in the middle, the track stays grey
+    and the value reads „—“ (TalkBack: „לא נבחר“); „שמור“ then saves nothing. (b) No thumb until the first touch (not
+    possible with the stock slider without a custom control). — status: assumed (a), to confirm.

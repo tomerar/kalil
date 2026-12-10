@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -49,8 +50,14 @@ import app.kalil.core.med.Symptom
 import app.kalil.data.entity.MedSideEffectEntity
 import app.kalil.ui.components.isolate
 import app.kalil.ui.theme.CardShape
-import app.kalil.ui.today.chosenMark
 import java.time.LocalDate
+
+/** The chosen chip carries a check, not only a colour (a11y). */
+internal fun chosenMark(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
+    { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Check, contentDescription = null) }
+} else {
+    null
+}
 
 /** The symptom's name in his language. */
 @Composable

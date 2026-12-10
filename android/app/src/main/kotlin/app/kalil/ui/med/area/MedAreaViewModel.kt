@@ -29,8 +29,11 @@ private data class Inputs(
     val meds: List<app.kalil.data.entity.MedicationEntity>,
     val doses: List<app.kalil.data.entity.MedDoseEntity>,
     val rows: List<app.kalil.data.entity.WeightEntryEntity>,
-    val hidden: Boolean?,
+    val flags: DeviceFlags?,
 )
+
+/** The area's device-local one-time rows: the level hint (plan §2.1) and „האזור התחדש“ (A-2). */
+private data class DeviceFlags(val hintHidden: Boolean, val newSeen: Boolean)
 
 /** FR-MA77: his weigh-ins (every stored one, as Progress's dots, O-2) and the trend, by day — never stored. */
 internal class WeightByDay(
@@ -75,7 +78,7 @@ class MedAreaViewModel
         private val weights: app.kalil.data.repo.WeightRepository,
         private val device: app.kalil.med.MedDeviceEffects,
     ) : ViewModel() {
-        private val hintHidden = MutableStateFlow<Boolean?>(null)
+        private val flags = MutableStateFlow<DeviceFlags?>(null)
         private val resumed = MutableStateFlow(0)
         private val _events = MutableSharedFlow<MedAreaEvent>(
             extraBufferCapacity = 1,
@@ -91,19 +94,19 @@ class MedAreaViewModel
         val ui: StateFlow<MedAreaUi> = combine(
             combine(repo.observeSettings(), repo.observeMedications(), repo.observeDoses(), ::Triple),
             weights.observeAll(),
-            hintHidden,
+            flags,
             resumed,
-        ) { (settings, meds, doses), rows, hidden, _ -> Inputs(settings, meds, doses, rows, hidden) }
+        ) { (settings, meds, doses), rows, f, _ -> Inputs(settings, meds, doses, rows, f) }
             .transformLatest { inputs ->
                 val (settings, meds, doses) = inputs
                 val rows = inputs.rows
-                val hidden = inputs.hidden
                 if (settings?.enabled != true) {
                     emit(MedAreaUi(loaded = true, on = false))
                     return@transformLatest
                 }
                 val off = repo.offRanges(settings)
-                val hiddenNow = hidden ?: device.levelHintHidden().also { hintHidden.value = it }
+                val flagsNow = inputs.flags
+                    ?: DeviceFlags(device.levelHintHidden(), device.areaNewSeen()).also { flags.value = it }
                 val weight = WeightByDay.of(rows)
                 while (true) {
                     val now = clock.nowMillis()
@@ -116,8 +119,11 @@ class MedAreaViewModel
                         clock.dayStartHour(),
                         weight.weighIns,
                         weight.trend,
-                        hiddenNow,
-                    ).copy(introSeen = settings.introSeenAt != null)
+                        flagsNow.hintHidden,
+                    ).copy(
+                        introSeen = settings.introSeenAt != null,
+                        areaNew = settings.introSeenAt != null && !flagsNow.newSeen,
+                    )
                     emit(ui)
                     val next =
                         listOfNotNull(ui.hero?.state?.nextChangeAt) + ui.rows.mapNotNull { it.state.nextChangeAt }
@@ -163,12 +169,23 @@ class MedAreaViewModel
 
         /** plan §2.1: „הבנתי“ on the one-time level hint. */
         fun hideLevelHint() {
-            hintHidden.value = true
+            flags.value = flags.value?.copy(hintHidden = true)
             viewModelScope.launch { device.hideLevelHint() }
         }
 
+        /** A-2: „הבנתי“ on the one-time „האזור התחדש“ line. */
+        fun hideAreaNew() {
+            flags.value = flags.value?.copy(newSeen = true)
+            viewModelScope.launch { device.markAreaNewSeen() }
+        }
+
+        /** FR-MA04: the intro's „הבנתי“ — a first open in 1.9.7 itself needs no „האזור התחדש“ line (A-2). */
         fun introSeen() {
-            viewModelScope.launch { repo.markIntroSeen() }
+            flags.value = flags.value?.copy(newSeen = true)
+            viewModelScope.launch {
+                device.markAreaNewSeen()
+                repo.markIntroSeen()
+            }
         }
 
         private fun write(

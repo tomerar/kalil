@@ -60,23 +60,6 @@ data class MedCardUi(
     val today: LocalDate get() = LogicalDay.of(now, zone, dayStartHour)
 }
 
-/** 009 T570: what Today's protein and calories read now — the protein chips' input (FR-RX21). */
-data class TodayIntake(
-    val day: String,
-    val proteinG: Int,
-    val proteinTargetG: Int,
-    val eatenKcal: Int,
-    val targetKcal: Int,
-    val showTargets: Boolean,
-    val hebrew: Boolean,
-)
-
-/** 009 T570 (FR-RX21, RX23, RX24): the protein chips and the low-intake line, null = nothing to show. */
-data class MedCareUi(
-    val gap: app.kalil.core.med.ProteinGapResult? = null,
-    val lowIntake: app.kalil.med.LowIntakeLine? = null,
-)
-
 /** What one answer tells Today: a line, with the Undo (P9), or „כבר סומן ב-18:04“ (FR-RX13). */
 sealed interface MedCardEvent {
     data class Answered(val undo: MedUndo, val status: DoseStatus, val at: Long, val site: InjectionSite?) :
@@ -106,7 +89,6 @@ class MedCardViewModel
         private val repo: MedicationRepository,
         private val clock: DayClock,
         private val symptoms: app.kalil.med.SideEffectWrites,
-        private val careSource: app.kalil.med.MedCareSource,
     ) : ViewModel() {
         /** Bumped on resume: the card's time window moves with the clock (due → unmarked → gone). */
         private val ticks = MutableStateFlow(0)
@@ -189,43 +171,6 @@ class MedCardViewModel
             val r = symptoms.log(symptom, severity, note)
             events.tryEmit(MedCardEvent.Symptom(r.undo, symptom, severity, note, r.openCareCard))
         }
-
-        private val careState = MutableStateFlow(MedCareUi())
-
-        /** 009 T570: the protein chips and the low-intake line for Today (empty while the module is off). */
-        val care: StateFlow<MedCareUi> = careState
-
-        /** Re-reads the chips and the line for what Today shows now (called on Today's changes and on resume). */
-        fun updateCare(intake: TodayIntake) = viewModelScope.launch {
-            if (!ModuleGate.visible(ModuleEntry.PROTEIN_CHIPS, state.value.on) || intake.day != clock.today()) {
-                careState.value = MedCareUi()
-                return@launch
-            }
-            val now = clock.nowMillis()
-            val nowMin = LogicalDay.minuteOfDay(now, clock.stamp().tzOffsetMin)
-            val gap = careSource.proteinGap(
-                { windows ->
-                    app.kalil.core.med.ProteinDay(
-                        nowMin = nowMin,
-                        windowEnds = windows,
-                        proteinTargetG = intake.proteinTargetG.toDouble(),
-                        proteinEatenG = intake.proteinG.toDouble(),
-                        kcalEaten = intake.eatenKcal.toDouble(),
-                        kcalTarget = intake.targetKcal.toDouble(),
-                        showTargets = intake.showTargets,
-                    )
-                },
-                intake.hebrew,
-            )
-            careState.value = MedCareUi(gap, careSource.lowIntake())
-        }
-
-        /** A protein chip (1 tap, P10): logged at its usual amount to the meal of now; Today's snackbar offers Undo. */
-        fun logProtein(key: String, hebrew: Boolean) = viewModelScope.launch { careSource.logChip(key, hebrew) }
-
-        /** The close-day sheet's header (FR-RX23): the low-intake line for [day], module on only. */
-        suspend fun lowIntakeOn(day: String): app.kalil.med.LowIntakeLine? =
-            if (ModuleGate.visible(ModuleEntry.LOW_INTAKE_LINE, state.value.on)) careSource.lowIntakeOn(day) else null
 
         /** The week-4 card: opened or „לא עכשיו“ — never again (FR-RX46). */
         fun week4Done() = viewModelScope.launch { repo.addSummaryOffer(WEEK4_OFFER) }

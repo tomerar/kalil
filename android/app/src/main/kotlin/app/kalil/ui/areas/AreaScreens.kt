@@ -177,16 +177,12 @@ fun WaterAreaRoute(
     onBack: () -> Unit,
     onOpenChanges: (day: String) -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
-    medVm: app.kalil.ui.med.MedCardViewModel = hiltViewModel(),
     /** 014 T676: ⤢ opens the water full view. */
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     /** The chart's days (400, for every range); null (a test rig) = the day's 7-day week from [viewModel]. */
     chartVm: app.kalil.ui.progress.ChartFullViewModel? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // 009 FR-RX25: the fluids line after vomiting or diarrhea today (module on, today only), as the 1.8 sheet had it.
-    val med by medVm.state.collectAsStateWithLifecycle()
-    val fluids = ModuleGate.visible(ModuleEntry.FLUIDS_LINE, med.on) && med.fluids
     LaunchedEffect(chartVm) { chartVm?.show(app.kalil.core.chart.ChartTopic.WATER) }
     val chart = chartVm?.state?.collectAsStateWithLifecycle()?.value
     // T414a–c: on an earlier day the cups log onto that day.
@@ -198,18 +194,16 @@ fun WaterAreaRoute(
         onEdit = viewModel::editDrink,
         onSaveCups = viewModel::saveCups,
     )
-    androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.today.LocalFluidsLine provides fluids) {
-        WaterAreaScreen(
-            state,
-            actions,
-            chart,
-            onBack = onBack,
-            onOpenChanges = { onOpenChanges(state.day) },
-            onPreviousDay = { viewModel.previousDay() },
-            onNextDay = { viewModel.nextDay() },
-            onOpenChart = onOpenChart,
-        )
-    }
+    WaterAreaScreen(
+        state,
+        actions,
+        chart,
+        onBack = onBack,
+        onOpenChanges = { onOpenChanges(state.day) },
+        onPreviousDay = { viewModel.previousDay() },
+        onNextDay = { viewModel.nextDay() },
+        onOpenChart = onOpenChart,
+    )
 }
 
 /** 014 T676 (ux §6): the Water area, stateless — the glass, his cups, the day's drinks, the week against his goal. */

@@ -230,7 +230,7 @@ fun VisitSummaryScreen(
                     selected = chosen,
                     onClick = { onRange(r) },
                     label = { Text(stringResource(rangeName(r))) },
-                    leadingIcon = app.kalil.ui.today.chosenMark(chosen),
+                    leadingIcon = chosenMark(chosen),
                     modifier = Modifier.heightIn(min = 48.dp).testTag("sum_range_${r.name}"),
                 )
             }
@@ -254,7 +254,7 @@ fun VisitSummaryScreen(
                             ),
                         )
                     },
-                    leadingIcon = app.kalil.ui.today.chosenMark(ui.language == l),
+                    leadingIcon = chosenMark(ui.language == l),
                     modifier = Modifier.heightIn(min = 48.dp).testTag("sum_lang_${l.name}"),
                 )
             }

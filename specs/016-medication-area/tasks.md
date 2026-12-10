@@ -116,7 +116,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - `LevelChart`, the tabs, both How sheets (with the A-13 line), the per-period lines, the hint row.
   - TalkBack summaries + tables.
   - The SC-MA6 grep test.
-- [ ] **T733 Feel, hard day, knowledge; leaving Today and Water** (FR-MA81…MA93, MA01, A-2, A-7)
+- [x] **T733 Feel, hard day, knowledge; leaving Today and Water** (FR-MA81…MA93, MA01, A-2, A-7)
   - `FeelSheet`: hunger; body; the revealed help, including the fluids line and the first-meal hint; the full 1.8 red-flag card with both tiers (A-7) and `ACTION_DIAL` in he only.
   - `LearnSheet` (cards by ingredient and form, A-15).
   - Move `ProteinGapChips` and `LowIntakeText` into the area.

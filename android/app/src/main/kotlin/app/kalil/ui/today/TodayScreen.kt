@@ -57,8 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
-import app.kalil.core.med.ModuleEntry
-import app.kalil.core.med.ModuleGate
 import app.kalil.core.model.MealSlot
 import app.kalil.core.today.NextAction
 import app.kalil.ui.add.CaptureMethod
@@ -255,11 +253,6 @@ fun TodayRoute(
         mutableStateOf<Pair<CaptureMethod, MealSlot?>?>(null)
     }
     val scope = rememberCoroutineScope()
-    val medVm = hiltViewModel<app.kalil.ui.med.MedCardViewModel>()
-    val medCard = medicationCardSlot(snackbar, medVm) {
-        onOpenSection(app.kalil.ui.navigation.SettingsSection.MEDICATION)
-    }
-    val medHero = rememberMedHero(state, medVm) // 009 T570
     // 011 T613 (FR-H60): „מסך „היום“ התחדש“, once, when the data is from before 1.9.
     val movedVm = hiltViewModel<WhatMovedViewModel>()
     val moved by movedVm.show.collectAsStateWithLifecycle()
@@ -282,110 +275,107 @@ fun TodayRoute(
     }
     val sleepVm = hiltViewModel<SleepLineViewModel>()
     val sleepMinutes by sleepVm.minutes.collectAsStateWithLifecycle()
-    androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides medHero) {
-        TodayScreen(
-            state = state.copy(moveRing = movement.ring),
-            movement = movement,
-            layout = viewModel.frozenLayout,
-            onOpenTarget = onOpenTarget,
-            onOpenClaude = onOpenClaude,
-            onMicroDone = movementViewModel::microDone,
-            onKeysPrompt = viewModel::keysPromptSeen,
-            onCoachNext = { viewModel.coachNext() },
-            onCoachSkip = { viewModel.coachSkip() },
-            onRingsHintSeen = { viewModel.ringsHintSeen() },
-            onOpenSettings = onOpenSettings,
-            onOpenSection = onOpenSection,
-            onOpenLifeMode = { lifeSheet = true },
-            onPreviousDay = viewModel::previousDay,
-            onNextDay = viewModel::nextDay,
-            onAddToDay = onAddToDay,
-            onCaptureOnDay = onCaptureOnDay,
-            onCraving = {
-                onCravingOpen()
-                snackSheet = true
-            },
-            onToday = viewModel::toToday,
-            onOpenCoach = onOpenCoach,
-            onOpenRecentlyDeleted = onOpenRecentlyDeleted,
-            onOpenMyFoods = onOpenMyFoods,
-            onOpenCalendar = { calendarSheet = true },
-            remindersBlocked = remindersBlocked || remindersLimited,
-            remindersLimited = remindersLimited,
-            restoreHeld = restoreHeld,
-            onStartFast = viewModel::startFast,
-            onEndFast = viewModel::endFast,
-            onEditFastStart = viewModel::editFastStart,
-            onEditFastEnd = viewModel::editFastEnd,
-            fastEditRefused = fastEditRefused,
-            newStory = newStory,
-            onOpenStory = onOpenStory,
-            onCapture = { method, slot ->
-                when (method) {
-                    CaptureMethod.WATER -> waterSheet = true // FT-01: "+" › Drinks opens the drinks sheet
-                    CaptureMethod.WEIGHT -> weightDialog = true
-                    CaptureMethod.SNACK -> {
-                        onCravingOpen()
-                        snackSheet = true
+    TodayScreen(
+        state = state.copy(moveRing = movement.ring),
+        movement = movement,
+        layout = viewModel.frozenLayout,
+        onOpenTarget = onOpenTarget,
+        onOpenClaude = onOpenClaude,
+        onMicroDone = movementViewModel::microDone,
+        onKeysPrompt = viewModel::keysPromptSeen,
+        onCoachNext = { viewModel.coachNext() },
+        onCoachSkip = { viewModel.coachSkip() },
+        onRingsHintSeen = { viewModel.ringsHintSeen() },
+        onOpenSettings = onOpenSettings,
+        onOpenSection = onOpenSection,
+        onOpenLifeMode = { lifeSheet = true },
+        onPreviousDay = viewModel::previousDay,
+        onNextDay = viewModel::nextDay,
+        onAddToDay = onAddToDay,
+        onCaptureOnDay = onCaptureOnDay,
+        onCraving = {
+            onCravingOpen()
+            snackSheet = true
+        },
+        onToday = viewModel::toToday,
+        onOpenCoach = onOpenCoach,
+        onOpenRecentlyDeleted = onOpenRecentlyDeleted,
+        onOpenMyFoods = onOpenMyFoods,
+        onOpenCalendar = { calendarSheet = true },
+        remindersBlocked = remindersBlocked || remindersLimited,
+        remindersLimited = remindersLimited,
+        restoreHeld = restoreHeld,
+        onStartFast = viewModel::startFast,
+        onEndFast = viewModel::endFast,
+        onEditFastStart = viewModel::editFastStart,
+        onEditFastEnd = viewModel::editFastEnd,
+        fastEditRefused = fastEditRefused,
+        newStory = newStory,
+        onOpenStory = onOpenStory,
+        onCapture = { method, slot ->
+            when (method) {
+                CaptureMethod.WATER -> waterSheet = true // FT-01: "+" › Drinks opens the drinks sheet
+                CaptureMethod.WEIGHT -> weightDialog = true
+                CaptureMethod.SNACK -> {
+                    onCravingOpen()
+                    snackSheet = true
+                }
+                CaptureMethod.WORKOUT -> workoutDialog = true
+                // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
+                else -> scope.launch {
+                    if (viewModel.shouldConfirmBreakFast()) {
+                        pendingCapture = method to slot
+                    } else {
+                        onCapture(
+                            method,
+                            slot,
+                        )
                     }
-                    CaptureMethod.WORKOUT -> workoutDialog = true
-                    // Food inside a fast → ask first (US4 #5); never under the floor (FR-035).
-                    else -> scope.launch {
-                        if (viewModel.shouldConfirmBreakFast()) {
-                            pendingCapture = method to slot
-                        } else {
-                            onCapture(
-                                method,
-                                slot,
-                            )
+                }
+            }
+        },
+        onAddWater = viewModel::addWater,
+        onAddDrink = { drink, ml, name -> viewModel.addDrink(drink, ml, name) },
+        onAddDrinkOnDay = { drink, ml, name, day -> viewModel.addDrink(drink, ml, name, day) },
+        // 011 T611: the cards open their areas (the drinks sheet stays for a "+ שתייה" capture).
+        onOpenWater = onOpenWaterArea ?: { waterSheet = true },
+        onOpenFood = onOpenFood,
+        onOpenWeight = onOpenWeight,
+        onOpenMovement = onOpenMovement,
+        onOpenFasting = onOpenFasting,
+        onCloseDay = { closeDaySheet = state.day },
+        onReopenDay = viewModel::reopenDay,
+        morning = MorningActions({ closeDaySheet = it }, viewModel::hideMorning),
+        snackbar = snackbar,
+        usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
+        mealMove = mealMove,
+        onMealMove = viewModel::answerMealMove,
+        // BUG-197: one first-run card at a time — „מה זז“ waits for the first-Today tips (they lead the list).
+        whatMoved = if (moved && state.coachMark == null) {
+            // T692 (FR-V51): „הראה לי“ starts the walk; its end is the card's „הבנתי“ (the one "seen" mark).
+            {
+                WhatMovedCard(
+                    onDone = movedVm::done,
+                    onShowMe = walk?.let { w ->
+                        {
+                            walkFromMoved = true
+                            w.start()
                         }
-                    }
-                }
-            },
-            onAddWater = viewModel::addWater,
-            onAddDrink = { drink, ml, name -> viewModel.addDrink(drink, ml, name) },
-            onAddDrinkOnDay = { drink, ml, name, day -> viewModel.addDrink(drink, ml, name, day) },
-            // 011 T611: the cards open their areas (the drinks sheet stays for a "+ שתייה" capture).
-            onOpenWater = onOpenWaterArea ?: { waterSheet = true },
-            onOpenFood = onOpenFood,
-            onOpenWeight = onOpenWeight,
-            onOpenMovement = onOpenMovement,
-            onOpenFasting = onOpenFasting,
-            onCloseDay = { closeDaySheet = state.day },
-            onReopenDay = viewModel::reopenDay,
-            morning = MorningActions({ closeDaySheet = it }, viewModel::hideMorning),
-            snackbar = snackbar,
-            usual = UsualChipsActions(usualChips, viewModel::logUsualChip) { viewModel.dismissUsualChip(it) },
-            mealMove = mealMove,
-            onMealMove = viewModel::answerMealMove,
-            medCard = medCard,
-            // BUG-197: one first-run card at a time — „מה זז“ waits for the first-Today tips (they lead the list).
-            whatMoved = if (moved && state.coachMark == null) {
-                // T692 (FR-V51): „הראה לי“ starts the walk; its end is the card's „הבנתי“ (the one "seen" mark).
-                {
-                    WhatMovedCard(
-                        onDone = movedVm::done,
-                        onShowMe = walk?.let { w ->
-                            {
-                                walkFromMoved = true
-                                w.start()
-                            }
-                        },
-                    )
-                }
-            } else {
-                null
-            },
-            // One card at a time: the safety card waits until the tips and „מה זז“ are done.
-            safetyCard = if (safetyShown && !moved && state.coachMark == null) {
-                { app.kalil.ui.safety.SafetyCard(onOpen = onOpenSafetyCheck, onDismiss = safetyVm::dismiss) }
-            } else {
-                null
-            },
-            sleepLine = sleepMinutes?.let { m -> { SleepLineCard(m, onDismiss = sleepVm::dismiss) } },
-            onHowCalculated = onHowCalculated,
-        )
-    }
+                    },
+                )
+            }
+        } else {
+            null
+        },
+        // One card at a time: the safety card waits until the tips and „מה זז“ are done.
+        safetyCard = if (safetyShown && !moved && state.coachMark == null) {
+            { app.kalil.ui.safety.SafetyCard(onOpen = onOpenSafetyCheck, onDismiss = safetyVm::dismiss) }
+        } else {
+            null
+        },
+        sleepLine = sleepMinutes?.let { m -> { SleepLineCard(m, onDismiss = sleepVm::dismiss) } },
+        onHowCalculated = onHowCalculated,
+    )
     celebrate.playing?.let { m ->
         app.kalil.ui.components.Celebration(m, app.kalil.ui.theme.rememberReduceMotion(), onDone = celebrate::done)
     }
@@ -408,8 +398,6 @@ fun TodayRoute(
                 onOpenReview(id)
             },
             round = { d -> app.kalil.ui.closeday.ClaudeRoundRow(d.day, d.pending) }, // 008 FR-E27
-            header = { d -> LowIntakeHeader(d, medVm) }, // 009 FR-RX23
-            bubble = medCard == null, // 013 A-16: module on → the low-intake line may show → no bubble (P13)
         )
     }
     if (calendarSheet) {
@@ -464,12 +452,7 @@ fun TodayRoute(
             onEdit = viewModel::editDrink,
             onSaveCups = viewModel::saveCups,
         )
-        // 009 FR-RX25: the fluids line after vomiting or diarrhea today (module on, today only).
-        val med by medVm.state.collectAsStateWithLifecycle()
-        val fluids = ModuleGate.visible(ModuleEntry.FLUIDS_LINE, med.on) && med.fluids
-        androidx.compose.runtime.CompositionLocalProvider(LocalFluidsLine provides fluids) {
-            WaterSheet(state, drinkActions) { waterSheet = false }
-        }
+        WaterSheet(state, drinkActions) { waterSheet = false }
     }
     if (weightDialog) {
         app.kalil.ui.components.WeightDialog(initial = state.weightKg, referenceKg = state.weightKg, onDismiss = {
@@ -555,8 +538,6 @@ fun TodayScreen(
     /** T418 "להזיז?": his usual time for a meal is far from its window (today only); null = no card. */
     mealMove: app.kalil.core.reminders.MoveSuggestion? = null,
     onMealMove: (Boolean) -> Unit = {},
-    /** 009 T568 (P13): the medication card — null while the module is off, so Today is exactly 1.7.0's. */
-    medCard: (@Composable () -> Unit)? = null,
     /** 011 T613 (ux §11): the one-time „מה זז“ card at the top of home; null when there is nothing to relearn. */
     whatMoved: (@Composable () -> Unit)? = null,
     /** 012 T628 (FR-W34): the short-night line under the header (below the backup banner); null = none. */
@@ -642,8 +623,8 @@ fun TodayScreen(
             )
         }
     }
-    // 014 FR-V12 (D-104, A-1): the header's bubble — none while the medication module shows anything on Today, and none
-    // while the calm hero has its own (one bubble per screen); else the time band with Today's companion, FOOD.
+    // 014 FR-V12 (D-104, A-1): the header's bubble — none while the calm hero has its own (one bubble per screen); else
+    // the time band with Today's companion, FOOD. 016 FR-MA01: the medication module never changes it.
     // 014 T671 (A-5, D-88): a fast started or ended from its own controls stays unjournaled — the hop only.
     val moment = app.kalil.ui.components.LocalSaveMoment.current
     val startFast: () -> Unit = {
@@ -654,9 +635,8 @@ fun TodayScreen(
         onEndFast()
         moment?.fast()
     }
-    val medicationShown = medCard != null || LocalMedHero.current != null
     val headerBubble = app.kalil.ui.components.tabBubble(app.kalil.ui.components.BubbleKind.FOOD)
-        .takeIf { !medicationShown && calmBubble(state.lifeMode, medicationShown) == null }
+        .takeIf { calmBubble(state.lifeMode) == null }
     // 014 T683 (ux §1 "Cards enter"): on Today's first open in the session the cards rise in, 40 ms apart (cap 6).
     val entrance = app.kalil.ui.components.rememberEntrance("today")
     // BUG-185: one „1 מתוך 3“ card at a time — the first-Today tips wait while the walk shows.
@@ -709,8 +689,8 @@ fun TodayScreen(
                             onOpenTarget,
                             FastActions(startFast, endFast, onEditFastStart, onEditFastEnd, fastEditRefused),
                             onPending = onCloseDay.takeIf { state.dayOffset >= 0 },
-                            // 013 A-21 (P13): no bubble while the medication card or its protein chips can show.
-                            calmBubble = calmBubble(state.lifeMode, medicationShown),
+                            // 013 A-21; 016 FR-MA01: no medication on Today, so the module never hides a bubble.
+                            calmBubble = calmBubble(state.lifeMode),
                             food = HeroFood(
                                 onOpenFood = onOpenFood,
                                 // ux §2.3: on an earlier day „+ הוסף“ adds to that day; a planned day is read-only
@@ -802,10 +782,6 @@ fun TodayScreen(
                             columns = plan.columns,
                         )
                     }
-                }
-                // P13: the medication card only while the module is on (today only, as 1.8).
-                if (medCard != null && state.dayOffset == 0) {
-                    item(key = "med") { Box(Modifier.staggerIn(entrance, 4)) { medCard() } }
                 }
                 if (status.isNotEmpty()) {
                     item(key = "status") {
@@ -1242,14 +1218,10 @@ private fun NextActionHero(
 
 /**
  * 013 A-21 (placement-map row 11): Sick → SICK_DAY, Break → BREAK replace the CALM hero's icon — Today's only bubble.
- * Travel keeps the normal hero; with the medication module showing anything on Today there is none (P13).
+ * Travel keeps the normal hero. 016 FR-MA01: the medication module shows nothing on Today, so it plays no part.
  */
-internal fun calmBubble(
-    mode: app.kalil.core.layout.LifeMode,
-    medication: Boolean,
-): app.kalil.ui.components.BubbleKind? =
+internal fun calmBubble(mode: app.kalil.core.layout.LifeMode): app.kalil.ui.components.BubbleKind? =
     when {
-        medication -> null
         mode == app.kalil.core.layout.LifeMode.SICK -> app.kalil.ui.components.BubbleKind.SICK_DAY
         mode == app.kalil.core.layout.LifeMode.BREAK -> app.kalil.ui.components.BubbleKind.BREAK
         else -> null

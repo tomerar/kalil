@@ -14,8 +14,6 @@ import app.kalil.ui.med.MedScreenActions
 import app.kalil.ui.med.MedicationForm
 import app.kalil.ui.med.MedicationScreen
 import app.kalil.ui.med.ModulesContent
-import app.kalil.ui.today.MedCardActions
-import app.kalil.ui.today.MedicationCard
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -66,17 +64,6 @@ class MedScreenshotTest {
         }
     }
 
-    /** T568 (FR-RX12, RX18, RX19, A-11): Today's card — unmarked + due, answered, the collapsed door, no medication. */
-    @Test
-    fun `F47_G1 today medication card`() = captureMatrix("med_card") {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-        ) {
-            MedSamples.cards.forEach { MedicationCard(it, MedCardActions(), Modifier.padding(horizontal = 16.dp)) }
-        }
-    }
-
     /** T569 (FR-RX33): „מתי לפנות לעזרה“ — the emergency block first, the sources, the leaflet link. */
     @Test
     fun `F48_U1 care card`() = captureMatrix("med_care") {
@@ -92,7 +79,7 @@ class MedScreenshotTest {
             Modifier.padding(16.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
         ) {
-            app.kalil.ui.today.ProteinGapChips(
+            app.kalil.ui.med.area.ProteinGapChips(
                 app.kalil.core.med.ProteinGapResult(
                     60,
                     listOf(
@@ -103,8 +90,8 @@ class MedScreenshotTest {
                 ),
                 onChip = {},
             )
-            app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.DAY)
-            app.kalil.ui.today.LowIntakeText(app.kalil.med.LowIntakeLine.REPEATED)
+            app.kalil.ui.med.area.LowIntakeText(app.kalil.med.LowIntakeLine.DAY)
+            app.kalil.ui.med.area.LowIntakeText(app.kalil.med.LowIntakeLine.REPEATED)
         }
     }
 

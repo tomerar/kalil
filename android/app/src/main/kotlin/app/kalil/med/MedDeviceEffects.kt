@@ -31,6 +31,13 @@ class MedDeviceEffects
             runCatching { local.hideLevelHint() }
         }
 
+        /** 016 T733 (A-2): the area's one-time line (device-local; it names nothing). */
+        suspend fun areaNewSeen(): Boolean = runCatching { local.medAreaNewSeen() }.getOrDefault(true)
+
+        suspend fun markAreaNewSeen() {
+            runCatching { local.markMedAreaNewSeen() }
+        }
+
         suspend fun clearCareCardShown() {
             runCatching { local.clearCareCardShown() }
         }

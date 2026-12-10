@@ -35,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -253,19 +254,23 @@ class TodayRig(dir: File) {
         closeRestarted = newCloseVm()
     }
 
-    /** 009 T568: the medication module on the same data; [Today] shows its card when [withMed] is set. */
+    /** 009 T568: the medication module on the same data. 016 FR-MA01: Today shows nothing of it, on or off. */
     val med = app.kalil.med.MedicationRepository(t.db, t.dayClock)
     val symptoms = app.kalil.med.SideEffectWrites(med, local, t.dayClock)
-    var withMed = false
+
+    /** The close-day reading the medication lines use (the photos on this rig's clock). */
+    private val closeDaySource by lazy {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        app.kalil.day.CloseDaySource(t.db, food, t.dayClock, app.kalil.food.PhotoStore(ctx, t.dayClock))
+    }
 
     /** 009 T570: the protein chips' and the low-intake line's source, with the real bank. */
     val care by lazy {
-        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         app.kalil.med.MedCareSource(
             t.db,
             food,
             t.dayClock,
-            app.kalil.day.CloseDaySource(t.db, food, t.dayClock, app.kalil.food.PhotoStore(ctx, t.dayClock)),
+            closeDaySource,
             app.kalil.notify.ReminderRepository(t.db, t.dayClock),
             library,
             app.kalil.data.TestBank.bank(),
@@ -283,11 +288,102 @@ class TodayRig(dir: File) {
         med,
         t.dayClock,
         symptoms,
-        care,
     ).also { made += it }
 
     fun restartMed() {
         medVm = newMedVm()
+    }
+
+    /** 016 T733: the feel sheet's view model (FR-MA81…MA90) on the same data. */
+    var feelVm by androidx.compose.runtime.mutableStateOf(newFeelVm())
+        private set
+
+    private fun newFeelVm() = app.kalil.ui.med.area.MedFeelViewModel(
+        med,
+        t.dayClock,
+        app.kalil.med.MedFeelSource(
+            t.db,
+            food,
+            app.kalil.data.repo.WaterRepository(t.db.waterEntryDao(), t.dayClock),
+            t.dayClock,
+            closeDaySource,
+            app.kalil.lifemode.LifeModeRepository(t.db, t.dayClock),
+            care,
+        ),
+        care,
+        symptoms,
+    ).also { made += it }
+
+    /** A process death under the feel sheet: a new view model on the same data. */
+    fun restartFeel() {
+        feelVm = newFeelVm()
+    }
+
+    /**
+     * Keeps the feel state live while the area is not on screen (`WhileSubscribed`): a collector on the main looper,
+     * so a test can read `feelVm.ui.value` and wait with the compose clock. Cancel the job when done.
+     */
+    fun watchFeel(): kotlinx.coroutines.Job =
+        kotlinx.coroutines.MainScope().launch { feelVm.ui.collect {} }
+
+    /** 016 T733: the area page's view model (the hero, the rows, the learn inputs). */
+    val areaVm by lazy {
+        app.kalil.ui.med.area.MedAreaViewModel(
+            med,
+            t.dayClock,
+            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock),
+            app.kalil.med.MedDeviceEffects(local, ApplicationProvider.getApplicationContext()),
+        ).also { made += it }
+    }
+
+    /**
+     * 016 T733: the medication area as `MedAreaHost` wires the page, the feel sheet and the help card (the 1.9.6
+     * bridges left out), with the change bar under it — shown as inside the area (A-1).
+     */
+    @Composable
+    fun MedArea(onFeelClosed: () -> Unit = {}) {
+        val ui by areaVm.ui.collectAsStateWithLifecycle()
+        val feel by feelVm.ui.collectAsStateWithLifecycle()
+        var feelOpen by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf(false)
+        }
+        var help by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf(false)
+        }
+        var learnOpen by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf(false)
+        }
+        androidx.compose.runtime.LaunchedEffect(Unit) { bar.medAreaShown(true) }
+        KalilTheme {
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    if (ui.loaded) {
+                        app.kalil.ui.med.area.MedAreaScreen(
+                            ui,
+                            app.kalil.ui.med.area.MedAreaActions(
+                                onFeel = { feelOpen = true },
+                                onLearn = { learnOpen = true },
+                                onHideAreaNew = areaVm::hideAreaNew,
+                            ),
+                            feel = feel,
+                        )
+                    }
+                    if (feelOpen) {
+                        app.kalil.ui.med.area.MedFeelHost(feelVm, ui.learn.glp1, null, onDismiss = {
+                            feelOpen = false
+                            onFeelClosed()
+                        }) { help = true }
+                    }
+                    if (help) app.kalil.ui.med.area.MedHelpSheet(null) { help = false }
+                    if (learnOpen) {
+                        app.kalil.ui.med.area.MedLearnSheet(ui.learn.cards, ui.learn.pick(feel.gap != null)) {
+                            learnOpen = false
+                        }
+                    }
+                }
+                app.kalil.ui.changes.ChangeBarHost(bar, onOpenChanges = {})
+            }
+        }
     }
 
     /** Captured „+“ / ⋮ open from the sheet: (slot, day) and the photo entry ids. */
@@ -309,7 +405,6 @@ class TodayRig(dir: File) {
         } else {
             Today(snackbar = snackbar, onCloseDay = { sheet = day.day }, onYesterday = { sheet = it })
         }
-        val header: @Composable (app.kalil.day.CloseDayData) -> Unit = { d -> if (withMed) LowIntakeHeader(d, medVm) }
         sheet?.let { d ->
             KalilTheme {
                 app.kalil.ui.closeday.CloseDayRoute(
@@ -318,7 +413,6 @@ class TodayRig(dir: File) {
                     onDetails = { slot, on -> details += slot to on },
                     onOpenPhoto = {},
                     viewModel = closeRestarted ?: closeVm,
-                    header = header,
                 )
             }
         }
@@ -358,34 +452,30 @@ class TodayRig(dir: File) {
         val vm = restarted ?: vm
         val state by vm.state.collectAsStateWithLifecycle()
         val usualChips by vm.usualChips.collectAsStateWithLifecycle()
-        val hero = if (withMed) rememberMedHero(state, medVm) else null
         KalilTheme {
             androidx.compose.foundation.layout.Column {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalMedHero provides hero) {
-                        TodayScreen(
-                            state,
-                            {},
-                            usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
-                            onCapture = onCapture,
-                            onPreviousDay = { vm.previousDay() },
-                            onNextDay = { vm.nextDay() },
-                            snackbar = snackbar,
-                            onOpenFood = onOpenFood,
-                            onOpenWater = onOpenWater,
-                            onAddWater = { vm.addWater(it) },
-                            onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
-                            claudeInstalled = true,
-                            onOpenCalendar = onOpenCalendar,
-                            onCloseDay = onCloseDay,
-                            morning = MorningActions(onYesterday) { vm.hideMorning(it) },
-                            onReopenDay = { vm.reopenDay() },
-                            onCoachNext = { vm.coachNext() },
-                            onRingsHintSeen = { vm.ringsHintSeen() },
-                            onCraving = onCraving,
-                            medCard = if (withMed) medicationCardSlot(snackbar, medVm) { medOpened++ } else null,
-                        )
-                    }
+                    TodayScreen(
+                        state,
+                        {},
+                        usual = UsualChipsActions(usualChips, vm::logUsualChip) { vm.dismissUsualChip(it) },
+                        onCapture = onCapture,
+                        onPreviousDay = { vm.previousDay() },
+                        onNextDay = { vm.nextDay() },
+                        snackbar = snackbar,
+                        onOpenFood = onOpenFood,
+                        onOpenWater = onOpenWater,
+                        onAddWater = { vm.addWater(it) },
+                        onAddDrink = { d, ml, n -> vm.addDrink(d, ml, n) },
+                        claudeInstalled = true,
+                        onOpenCalendar = onOpenCalendar,
+                        onCloseDay = onCloseDay,
+                        morning = MorningActions(onYesterday) { vm.hideMorning(it) },
+                        onReopenDay = { vm.reopenDay() },
+                        onCoachNext = { vm.coachNext() },
+                        onRingsHintSeen = { vm.ringsHintSeen() },
+                        onCraving = onCraving,
+                    )
                 }
                 app.kalil.ui.changes.ChangeBarHost(bar, onOpenChanges = onOpenChanges)
             }
@@ -443,9 +533,6 @@ class TodayRig(dir: File) {
             }
         }
     }
-
-    /** How often the card opened the module's place. */
-    var medOpened = 0
 
     /** One performed action (P10) — on screen and still (B41, BUG-154: [app.kalil.ui.clickWhenStill]). */
     fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction = also {

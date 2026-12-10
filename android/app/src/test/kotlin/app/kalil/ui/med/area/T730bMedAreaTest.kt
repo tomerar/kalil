@@ -51,7 +51,7 @@ class T730bMedAreaTest {
     )
 
     private fun show(ui: MedAreaUi, notificationsOff: Boolean = false) =
-        compose.setContent { KalilTheme { MedAreaScreen(ui, actions, notificationsOff) } }
+        compose.setContent { KalilTheme { MedAreaScreen(ui, actions, notificationsOff = notificationsOff) } }
 
     private fun seen(text: String) = compose.onNode(hasText(text, substring = true)).performScrollTo().assertExists()
 

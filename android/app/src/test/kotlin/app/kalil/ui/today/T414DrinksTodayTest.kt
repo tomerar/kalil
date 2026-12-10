@@ -83,7 +83,7 @@ class T414DrinksTodayTest {
         var area by remember { mutableStateOf(!home) }
         KalilTheme {
             if (area) {
-                app.kalil.ui.areas.WaterAreaRoute(onBack = { area = false }, onOpenChanges = {}, vm, rig.medVm)
+                app.kalil.ui.areas.WaterAreaRoute(onBack = { area = false }, onOpenChanges = {}, viewModel = vm)
             } else {
                 TodayScreen(
                     state,

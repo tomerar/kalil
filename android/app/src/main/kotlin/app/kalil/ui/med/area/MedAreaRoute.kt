@@ -30,7 +30,6 @@ import app.kalil.R
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.notify.AlarmChannel
 import app.kalil.ui.areas.AreaScaffold
-import app.kalil.ui.med.CareCardSheet
 import app.kalil.ui.med.DeleteDialog
 import app.kalil.ui.med.MedIntro
 import app.kalil.ui.med.MedicationForm
@@ -44,9 +43,9 @@ import kotlinx.coroutines.launch
 private enum class MedMode { AREA, TOOLS, FORM, ABOUT }
 
 /**
- * 016 T730b: the medication area — the intro once (FR-MA04), then [MedAreaScreen]. Until the later tasks land, the
- * sheet, feel and Tools entries open the 1.9.6 place (every 1.9.6 item stays reachable; T731/T733/T734 replace them,
- * T734d removes this bridge). The add and edit entries open the form (T734c rebuilds it).
+ * 016 T730b: the medication area — the intro once (FR-MA04), then [MedAreaScreen]. The mark sheet (T731), the feel
+ * sheet and „ידע קצר“ (T733) are the area's own; until T734 lands, Tools and „רשום מנה“ open the 1.9.6 place (every
+ * 1.9.6 item stays reachable; T734d removes this bridge). The add and edit entries open the form (T734c rebuilds it).
  */
 @Composable
 fun MedAreaHost(
@@ -56,8 +55,10 @@ fun MedAreaHost(
     onOpenTrend: () -> Unit = {},
     viewModel: MedAreaViewModel = hiltViewModel(),
     legacy: MedicationViewModel = hiltViewModel(),
+    feelVm: MedFeelViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val feel by feelVm.ui.collectAsStateWithLifecycle()
     val place by legacy.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -66,6 +67,12 @@ fun MedAreaHost(
     var mode by rememberSaveable { mutableStateOf(MedMode.AREA) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var help by rememberSaveable { mutableStateOf(false) }
+    // FR-MA81 / FR-MA91: the feel sheet and „ידע קצר“.
+    var feelOpen by rememberSaveable { mutableStateOf(false) }
+    var learnOpen by rememberSaveable { mutableStateOf(false) }
+    val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+        .let { it == "iw" || it == "he" }
+    LaunchedEffect(hebrew) { feelVm.setHebrew(hebrew) }
     // FR-MA40: the open mark sheet — "" the hero's, else a row's medication id.
     var sheetOf by rememberSaveable { mutableStateOf<String?>(null) }
     // FR-MA74 / FR-MA80 / FR-MA72: the chart's sheets — the level ones keyed by the medication id.
@@ -75,6 +82,7 @@ fun MedAreaHost(
     val notificationsOff = notificationsOff(ui)
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.refresh()
+        feelVm.refresh()
         onPauseOrDispose {}
     }
     // FR-MA45: a mark from the DUE pill plays the confirm moment once it is written (never for „already marked“).
@@ -84,7 +92,12 @@ fun MedAreaHost(
         if (pillPending && written) confirming = true
         pillPending = false
     }
-    if (help) CareCardSheet(leafletOf(ui.medications)) { help = false }
+    if (feelOpen) {
+        // 1.8 FR-RX34, kept (the safer choice): a red-flag symptom opens the help card by itself, once.
+        MedFeelHost(feelVm, ui.learn.glp1, leafletOf(ui.medications), onDismiss = { feelOpen = false }) { help = true }
+    }
+    if (learnOpen) MedLearnSheet(ui.learn.cards, ui.learn.pick(feel.gap != null)) { learnOpen = false }
+    if (help) MedHelpSheet(leafletOf(ui.medications)) { help = false }
     sheetOf?.let { which ->
         val sheet = ui.sheetFor(which.ifEmpty { null })
         if (sheet == null) {
@@ -166,7 +179,8 @@ fun MedAreaHost(
             }
             MedAreaScreen(
                 ui,
-                MedAreaActions(
+                feel = feel,
+                actions = MedAreaActions(
                     onBack = onBack,
                     onOpenChanges = onOpenChanges,
                     hero = MedHeroActions(
@@ -179,8 +193,8 @@ fun MedAreaHost(
                         viewModel.markHeroNow()
                     },
                     onSheet = heroSheet,
-                    onFeel = toTools,
-                    onLearn = toTools,
+                    onFeel = { feelOpen = true },
+                    onLearn = { learnOpen = true },
                     onTools = toTools,
                     onAdd = add,
                     onRowMark = viewModel::markRowNow,
@@ -190,6 +204,7 @@ fun MedAreaHost(
                     onHowWeight = { howWeight = true },
                     onOpenTable = { level -> tableOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
                     onHideHint = viewModel::hideLevelHint,
+                    onHideAreaNew = viewModel::hideAreaNew,
                     onLog = { toTools() },
                     onFixNotifications = {
                         app.kalil.ui.handoff.SystemIntents.launch(

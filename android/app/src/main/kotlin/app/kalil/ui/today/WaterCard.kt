@@ -112,9 +112,6 @@ fun mlText(ml: Int) = "${ltr(formatNumber(ml))} ${stringResource(R.string.unit_m
 @Composable
 private fun amount(name: String, ml: Int) = stringResource(R.string.drinks_amount, name, mlText(ml))
 
-/** 009 FR-RX25: the module's fluids line in the drinks card (false while the module is off — 1.7.0's card). */
-val LocalFluidsLine = androidx.compose.runtime.staticCompositionLocalOf { false }
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrinksCard(state: TodayUiState, actions: DrinksActions) {
@@ -130,13 +127,6 @@ fun DrinksCard(state: TodayUiState, actions: DrinksActions) {
         )
         if (day != null) Text(stringResource(R.string.drinks_on_day, ltr(day)))
         DrinksProgress(state.waterMl, state.waterGoalMl)
-        if (LocalFluidsLine.current && state.dayOffset == 0) {
-            Text(
-                stringResource(R.string.med_fluids_line),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("drinks_fluids"),
-            )
-        }
         if (state.fluidWeek.isNotEmpty()) {
             app.kalil.ui.components.WeekSparkline(
                 values = state.fluidWeek.map { it.toDouble() },
@@ -204,13 +194,6 @@ fun WaterAreaContent(state: TodayUiState, actions: DrinksActions, chart: @Compos
         WaterGlass(state.waterMl, state.waterGoalMl)
         // T414c: on an earlier day the cups log onto that day — said in words under the glass.
         state.day.takeIf { state.dayOffset > 0 }?.let { Text(stringResource(R.string.drinks_on_day, ltr(it))) }
-        if (LocalFluidsLine.current && state.dayOffset == 0) {
-            Text(
-                stringResource(R.string.med_fluids_line),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("drinks_fluids"),
-            )
-        }
         val cups = app.kalil.core.food.DrinkCups.visible(state.cups)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             cups.forEach { cup -> CupButton(cup, roles) { actions.onAdd(cup.drink, cup.ml, it) } }

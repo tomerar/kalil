@@ -76,7 +76,6 @@ class T672TodayTest {
                     sleepLine = { slot("sleep") },
                     whatMoved = { slot("moved") },
                     safetyCard = { slot("safety") },
-                    medCard = { slot("med") },
                 )
             }
         }
@@ -91,7 +90,6 @@ class T672TodayTest {
             "next" to top(SemanticsMatcher.expectValue(TAG, NEXT_STEP_TAG), "next"),
             "coach_cards" to top(hasText(ctx.getString(R.string.coach_fab)), "CoachMark 2"),
             "areas" to top(hasContentDescription("Opens Water", substring = true), "tiles"),
-            "med" to top(SemanticsMatcher.expectValue(TAG, "med"), "med"),
             "status" to top(SemanticsMatcher.expectValue(TAG, STATUS_LINE_TAG), "status"),
             "footer" to top(hasText(ctx.getString(R.string.close_day_open_footer)), "footer"),
         )

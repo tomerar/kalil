@@ -87,6 +87,8 @@ class MedAreaActions(
     val onOpenTable: (LevelUi) -> Unit = {},
     /** plan §2.1: „הבנתי“ on the one-time level hint. */
     val onHideHint: () -> Unit = {},
+    /** A-2: „הבנתי“ on the one-time „האזור התחדש“ line. */
+    val onHideAreaNew: () -> Unit = {},
 )
 
 /**
@@ -99,6 +101,8 @@ class MedAreaActions(
 fun MedAreaScreen(
     ui: MedAreaUi,
     actions: MedAreaActions,
+    /** FR-MA81/MA90/MA92: today's answer (the row's subtitle), the low-intake line and the protein-gap rule. */
+    feel: MedFeelUi = MedFeelUi(),
     notificationsOff: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     menu: (@Composable () -> Unit)? = null,
@@ -136,6 +140,7 @@ fun MedAreaScreen(
         ) {
             item(key = "notif_off") { NotificationsOff(actions.onFixNotifications) }
         }
+        if (ui.areaNew) item(key = "area_new") { AreaNewLine(actions.onHideAreaNew) }
         val hero = ui.hero
         val asNeeded = ui.asNeeded
         item(key = "hero") {
@@ -151,6 +156,7 @@ fun MedAreaScreen(
         if (hero != null || asNeeded != null) {
             if (ui.rows.isNotEmpty()) item(key = "rows") { MedRows(ui, actions) }
             if (ui.supply.isNotEmpty()) item(key = "supply") { SupplyLines(ui, actions.onBought) }
+            feel.lowIntake?.let { line -> item(key = "low_intake") { LowIntakeLine(line) } }
             extras()
             if (ui.levelHint) {
                 item(key = "level_hint") { LevelHintRow(actions.onHideHint, Modifier.padding(horizontal = 16.dp)) }
@@ -168,7 +174,15 @@ fun MedAreaScreen(
                 }
             }
         }
-        item(key = "nav") { NavRows(empty = hero == null && asNeeded == null, actions) }
+        item(key = "nav") {
+            NavRows(
+                empty = hero == null && asNeeded == null,
+                feelSub = feel.hunger?.let { stringResource(R.string.medx_feel_row_done, it.toString()) }
+                    ?: stringResource(R.string.medx_feel_row_sub),
+                learnSub = stringResource(learnTitle(ui.learn.pick(feel.gap != null))),
+                actions = actions,
+            )
+        }
     }
 }
 
@@ -403,9 +417,46 @@ private fun MedRow(row: MedRowUi, ui: MedAreaUi, actions: MedAreaActions) {
     }
 }
 
+/** FR-MA90: the low-intake line, a quiet one-line card under the hero (never on Today or close-day). */
+@Composable
+private fun LowIntakeLine(line: app.kalil.med.LowIntakeLine) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = CardShape,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+    ) {
+        LowIntakeText(line, Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+    }
+}
+
+/** A-2 (assumed #8): the area's one-time line on its first 1.9.7 open, with „הבנתי“. */
+@Composable
+private fun AreaNewLine(onHide: () -> Unit) {
+    Surface(
+        color = KalilTheme.area.med.container,
+        contentColor = KalilTheme.area.med.onContainer,
+        shape = CardShape,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag(MED_AREA_NEW_TAG),
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.medx_area_new),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+            )
+            TextButton(onClick = onHide, modifier = Modifier.heightIn(min = 48.dp).testTag(MED_AREA_NEW_OK_TAG)) {
+                Text(stringResource(R.string.medx_hint_ok))
+            }
+        }
+    }
+}
+
 /** FR-MA11 7: the three rows (the empty state keeps only „ידע קצר“). */
 @Composable
-private fun NavRows(empty: Boolean, actions: MedAreaActions) {
+private fun NavRows(empty: Boolean, feelSub: String, learnSub: String, actions: MedAreaActions) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         shape = CardShape,
@@ -416,7 +467,7 @@ private fun NavRows(empty: Boolean, actions: MedAreaActions) {
                 NavRow(
                     Icons.Rounded.SentimentSatisfied,
                     R.string.medx_feel_title,
-                    R.string.medx_feel_row_sub,
+                    feelSub,
                     MED_FEEL_TAG,
                     actions.onFeel,
                 )
@@ -425,23 +476,28 @@ private fun NavRows(empty: Boolean, actions: MedAreaActions) {
             NavRow(
                 Icons.AutoMirrored.Rounded.MenuBook,
                 R.string.medx_learn_title,
-                R.string.medx_learn_sub,
+                learnSub,
                 MED_LEARN_TAG,
                 actions.onLearn,
             )
             if (!empty) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                NavRow(Icons.Rounded.Apps, R.string.medx_tools, R.string.medx_tools_sub, MED_TOOLS_TAG, actions.onTools)
+                NavRow(
+                    Icons.Rounded.Apps,
+                    R.string.medx_tools,
+                    stringResource(R.string.medx_tools_sub),
+                    MED_TOOLS_TAG,
+                    actions.onTools,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NavRow(icon: ImageVector, title: Int, sub: Int, tag: String, onClick: () -> Unit) {
+private fun NavRow(icon: ImageVector, title: Int, s: String, tag: String, onClick: () -> Unit) {
     val roles = KalilTheme.area.med
     val t = stringResource(title)
-    val s = stringResource(sub)
     Surface(onClick = onClick, color = Color.Transparent, modifier = Modifier.fillMaxWidth().testTag(tag)) {
         Row(
             Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 10.dp).clearAndSetSemantics {
@@ -475,6 +531,8 @@ const val MED_NOTIF_OFF_TAG = "med_notif_off"
 const val MED_FEEL_TAG = "med_row_feel"
 const val MED_LEARN_TAG = "med_row_learn"
 const val MED_TOOLS_TAG = "med_row_tools"
+const val MED_AREA_NEW_TAG = "med_area_new"
+const val MED_AREA_NEW_OK_TAG = "med_area_new_ok"
 
 const val MED_SUPPLY_TAG = "med_supply"
 
