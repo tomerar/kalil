@@ -674,3 +674,28 @@ The full record is in [owner-answers.md](./owner-answers.md).
   - T734 splits into T734a (Tools + History/Sites/Symptoms/Hunger), T734b (Tasks/Summary/My medications/Reminders), T734c (the form) and T734d (the removals, last).
   - „Settings keeps only the switch“ moves from T729 to T734d.
   - The What's new change of A-2 goes into T733.
+
+### Builder STEP 0 (T720, 2026-12-10) — A-23…A-36
+From the builder's fresh-context Goldfish pass (`docs/reviews/2026-12-10_016-builder-goldfish.md`, G1-01…G1-14) and the label re-read (`docs/medication-method.md` §3, §5). Builders never wait: each takes the recommended option; the medication-safety ones (A-25, A-26) take the safer one. All are logged in `ops/questions.md`.
+
+- **A-23 (G1-01, schedule timeline):** `MedWeek`, `MedReminderPlan` and History read dues through the schedule timeline (`ScheduleTimeline` rows in `doseChangesJson`), never through the current plan alone. A-5's start is computed **once, at save time**, and stored as the new `ScheduleChange.fromDay` (the first new-plan due date strictly after both now and the latest answered due + 6 days); an undo or a History edit never makes dues appear or vanish after the fact. When next(p) does not exist (an ended medication), p can ask until dueDate(p) + 6 days at eveMin.
+- **A-24 (G1-02, night doses, amends A-4):** DUE(n) starts at min(dueDate(n) at dayStartHour, due(n) − 60 min), never before eveAt(n). A Thursday 01:30 dose: EVE Wed 20:00–Thu 00:30, DUE from 00:30 (F91 E5 holds). The evening notice title uses „הלילה“ when due(n) is before 04:00 (`medx_n_eve_title_night`).
+- **A-25 (G1-03, safety — stale notifications):** DOSE and FOLLOW carry `setTimeoutAfter` until the dose can no longer be marked (eveAt(next) for weekly; the next DUE start for daily). Posting DOSE(n) cancels the evening notice for the same dose. „נלקח“ / „לא לקחתי“ from a notification first check `MedWeek.canMark` for that due; if it can't be marked any more, they write nothing and open the area. New test F92 E7.
+- **A-26 (G1-04, safety — a dose right after a late mark):** when the previous dose's TAKEN mark is later than its due's logical day, the DUE hero adds the fact line „הקודמת נרשמה {day} {time}“ (`medx_prev_late`) and his instructions box (FR-MA21), and the pill becomes „לקחתי…“ (opens the sheet, not a one-tap mark). The DOSE notification text adds the same fact. No threshold, no advice — only the recorded fact. An early mark more than one day before its due shows „התזכורת של {day} {date} לא תצלצל.“ in the sheet before „סיום“ (`medx_mark_early_note`).
+- **A-27 (G1-05, daily):** daily medications have no eveAt. A daily dose can be marked until the next DUE starts; LATE ends there.
+- **A-28 (G1-06, correcting History):** a journaled `correctDose(id, status, takenAt?, site?)`: TAKEN ↔ SKIPPED (SKIPPED clears the time and site); a site only for an injection; the time within the A-17 floor and never in the future; it never moves the schedule. An unmarked due goes through `answerDue`. Tests: F96 G2 + a status flip and its undo.
+- **A-29 (G1-07, the first mg):** an mg number saved with an unchanged dose text also sets mg on every dose-text entry with that text (same save), so a late mark for an earlier due snapshots it too. FR-MA105's backfill question still asks about past marks.
+- **A-30 (G1-08, an ingredient change):** a dose-text entry carries the ingredient in effect (`{fromDay, text, mg, ing}`); the level model counts only marks whose entry's ingredient equals the current one, and the How sheet says „מאז {date}“ when older marks were left out.
+- **A-31 (G1-09, the hero moves with the clock):** `HeroState.nextChangeAt` = the next state boundary. The area and the More tile re-evaluate then, and on resume (the clock, zone and day start are read again). Tests use a fake clock.
+- **A-32 (G1-10, reading marks):** the area reads all live dose rows of the module (small data), never a 120-day window.
+- **A-33 (G1-11, docs follow the Amendments):** k after a Thursday dose marked Saturday is 3 (A-3, schedule-based): F91 E2's „k = 1“ is void. `AlreadyAnswered` = `DoseWrite.AlreadyMarked` (A-16). The 22:00 rule is "≥ 22:00 → none" (A-10). Test names follow A-18.
+- **A-34 (G1-12, privacy):** the medication method text and sources appear only in the area's „איך חישבתי“ sheets and ⋮ „על הליווי“. The global „על קליל“ / „איך קליל מחשב“ get nothing; `MedicationMethodTest` checks `:core` constants against `docs/medication-method.md` only.
+- **A-35 (G1-13):** the feel sheet's today lines show „/ {target}“ only when targets are shown (life mode) and a target exists; otherwise only the amount.
+- **A-36 (G1-14, small fixes):**
+  - supply copy counts only (FR-MA66): `medx_supply_1` „נשארה מנה אחת בעט“ / "One dose left in the pen"; `medx_supply_0` „העט נגמר“ / "The pen is empty";
+  - `medx_early_line` „התזכורת של {day} לא תצלצל. בקליל היום הקבוע עדיין {day}.“ / "The {day} reminder won't ring. In Kalil your usual day is still {day}.";
+  - FR-MA21 „פתח את העלון“ = the leaflet link only (there is no file column);
+  - the dose notification keeps his instructions in the expanded text (unlocked only, as 1.9.6; screen-map row 30);
+  - an as-needed medication's supply line shows at ≤ 2 left;
+  - the evening notice's supply line is computed when it fires.
+- **A-37 (labels):** the label re-read (2026-12-10) gives semaglutide's half-life as "approximately 1 week": `DoseLevel` uses **168 h**, not 165 h (FR-MA71's table; `docs/medication-method.md` §3). Tirzepatide stays 120 h (Mounjaro "approximately 5 days"; Zepbound says 5–6 days, noted). F, Tmax ranges and steady state match.

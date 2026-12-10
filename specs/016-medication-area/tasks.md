@@ -45,7 +45,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
 - **Use the skills:** kalil-task (every task), kalil-screen, kalil-migration, kalil-qa, kalil-checkpoint, kalil-release, ponytail, EGM.
 
 ## Phase 0
-- [ ] **T720 STEP 0**
+- [x] **T720 STEP 0** (2026-12-10: Goldfish G1-01…G1-14 → A-23…A-36, labels → A-37, `docs/reviews/2026-12-10_016-builder-goldfish.md`; file:lines re-checked; Assumed #1–#8 + #9–#13 in `ops/questions.md`; the Macrobenchmark baseline needs the phone → [D], logged)
   - **Goldfish:** an EGM review (fresh context) of spec, plan, gaps, screen-map, ux-flows, copy, tasks, qa-flows and the screens. Accepted findings go to spec › Amendments (binding); the review goes to `docs/reviews/`.
   - **Re-check** every file:line in gaps.md, plan.md and code-facts.md against `main`, and mark each "re-checked T720".
   - **Labels:** re-open the Mounjaro and Wegovy US Prescribing Information §12.3 and the Medication Guides. Confirm the half-life, bioavailability and Tmax in spec FR-MA71, and the red flags in copy §H. Write `docs/medication-method.md`: the model, constants, sources with URL and date, and "what it is not" (like `docs/nutrition-method.md`). **If a label number differs, take the label's number and log it.**

@@ -2271,3 +2271,36 @@ The spec's Assumed #1–#6 (spec › Clarifications), built as written; asked in
     the trend and outliers are clipped with a mark. — status: owner answered (a) 2026-12-09.
 14. **Partial-day bars at 45 % (DS-7).** About 1.7:1 in light; opacity is their only channel, and the readout and
     TalkBack say "partial". (a) As built. (b) Add an outline to partial bars. — status: owner answered (a) 2026-12-09.
+
+## 2026-12-10 — v1.9.7 (016): assumed, to confirm (builder; recommended option taken)
+Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked in ONE round at the end of the build.
+
+1. **The evening notice in quiet hours (Assumed #1, FR-MA51).** (a) It posts silently on the quiet channel (no sound,
+   no heads-up). (b) It is dropped inside quiet hours. — status: assumed (a), to confirm.
+2. **The follow-up's 22:00 cap (Assumed #2, FR-MA56, A-10).** (a) A fixed 22:00 local time (and never before the
+   quiet-hours end). (b) The quiet-hours start instead of 22:00. — status: assumed (a), to confirm.
+3. **The daily-pill supply line (Assumed #3).** (a) The area line at 14 days left, no notification. (b) At 7 days. —
+   status: assumed (a), to confirm.
+4. **The hunger comparison (Assumed #4, A-21).** (a) Against his first Sun–Sat week with ≥ 3 answers. (b) Against the
+   module's first week. — status: assumed (a), to confirm.
+5. **The More tile ring (Assumed #5).** (a) The small week ring only for a weekly hero. (b) Also 7 dots for a daily
+   one. — status: assumed (a), to confirm.
+6. **Several curve-eligible medications (Assumed #6).** (a) The first by order, with a chip to switch. (b) Only the
+   hero medication. — status: assumed (a), to confirm.
+7. **A paired watch (Assumed #7, A-20).** (a) Module notifications stay on the phone (`setLocalOnly`). (b) The watch
+   gets the public version „תזכורת מקליל“ only. — status: assumed (a), to confirm.
+8. **What's new (Assumed #8, A-2).** (a) No medication line in the global What's new; a one-time line in the area.
+   (b) A line in What's new for module users. — status: assumed (a), to confirm.
+9. **A weekday change after a mark (A-5, A-23).** (a) The new day starts automatically at the first new-plan due
+   after the latest mark + 6 days, stated in the form before saving. (b) The form offers the two next dates to pick
+   from. — status: assumed (a) (fewer taps; the architect's A-5), to confirm.
+10. **A dose right after a late mark (A-26, medication safety → the safer option).** (a) The DUE hero and the dose
+    notification show „הקודמת נרשמה {day} {time}“ and his instructions, and the pill opens the sheet instead of a
+    one-tap mark. (b) As the spec before STEP 0 (one tap, no line). — status: assumed (a), to confirm.
+11. **Stale notifications (A-25, safety → the safer option).** (a) A dose notification disappears when the dose can
+    no longer be marked, and its buttons write nothing after that (they open the area). (b) It stays until swiped.
+    — status: assumed (a), to confirm.
+12. **Semaglutide's half-life (A-37).** The labels say "about 1 week"; the spec had 165 h. (a) 168 h (the label's
+    number). (b) 165 h. — status: assumed (a) (label wins, T720 rule), to confirm.
+13. **The emergency number in English (copy §H, A-14).** (a) English says "call your local emergency number"; the
+    „חייג 101“ chip only in Hebrew. (b) 101 in both. — status: assumed (a), to confirm.

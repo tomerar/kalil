@@ -1,5 +1,7 @@
 # 016 — Medication module: code facts at HEAD 61a527f (2026-12-10)
 
+**Re-checked T720 (2026-12-10):** `main` @ 1b2624e has no `android/` change since 61a527f (`git diff --stat`), so every file:line below holds; spot-checked anchors (Repo :297/:374, DoseSchedule :70, MedAlarmPlanner :234/:309, AreaScreens :740/:761, TodayScreen :258/:806, MoreScreen :116, JournalTables :49) match. One path fix: `WhatsNew.kt` lives in `APP/ui/settings/`.
+
 Read-only survey of the 1.9.6 code. Paths are relative to the repo root. `APP` = `android/app/src/main/kotlin/app/kalil`,
 `CORE` = `android/core/src/main/kotlin/app/kalil/core`. Every 016 doc cites these; re-check before building (code moves).
 

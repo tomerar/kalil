@@ -1,6 +1,6 @@
 # Gaps: why the 1.9.6 medication area feels half-working (016)
 
-Every line was checked against `main` @ 1b2624e (the 1.9.6 tree) by the architect on 2026-12-10, using [code-facts.md](./code-facts.md). T720 re-checks each one and marks it "re-checked T720".
+Every line was checked against `main` @ 1b2624e (the 1.9.6 tree) by the architect on 2026-12-10, using [code-facts.md](./code-facts.md). T720 re-checks each one and marks it "re-checked T720". **Re-checked T720 (2026-12-10):** `main` @ 1b2624e = the tree above for `android/` (no change since 61a527f); every row holds.
 
 | # | Gap | Cause (file:line) | Fix |
 |---|---|---|---|

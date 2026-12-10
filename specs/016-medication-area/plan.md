@@ -1,5 +1,7 @@
 # Plan: the medication area, from zero (016) → v1.9.7
 
+**Re-checked T720 (2026-12-10):** every file:line here holds on `main` @ 1b2624e. Where this plan and the Amendments differ (A-3 k, A-10 "≥ 22:00", A-16 `AlreadyMarked`, A-18 test names, A-23 the schedule timeline, A-37 168 h), the Amendments win (A-33).
+
 **Inputs:**
 - [spec.md](./spec.md) (FR-MA, SC-MA);
 - [code-facts.md](./code-facts.md) (1.9.6 file:line; T720 re-checks every line against `main`);
