@@ -1,0 +1,58 @@
+# 016 — Medication module: code facts at HEAD 61a527f (2026-12-10)
+
+Read-only survey of the 1.9.6 code. Paths are relative to the repo root. `APP` = `android/app/src/main/kotlin/app/kalil`,
+`CORE` = `android/core/src/main/kotlin/app/kalil/core`. Every 016 doc cites these; re-check before building (code moves).
+
+## A. Data and storage
+- **Entities** (`APP/data/entity/MedEntities.kt`, `MedTables.ALL` :25). Every entity: `Versioned`, `id` PK, `createdAt`, `updatedAt`, `deletedAt?`.
+  - `MedSettingsEntity` / `med_settings` (:33-51): singleton `ID="med"` (no row = off); `enabled`, `enabledAt?`, `introSeenAt?`, `lastSummaryTo?`, `summaryOffers` ("" — `week4`, `task:<id>`), `offRangesJson` ("[]").
+  - `MedicationEntity` / `medication` (:58-80): `name`, `form: MedForm`, `schedule: MedSchedule`, `weekday?` (ISO 1–7), `timeMin?`, `doseText` (free text, "never parsed" :54), `doseChangesJson` ("[]"), `instructions?`, `leafletUrl?`, `startDay`, `endedDay?`, `sitesOff` (""), `reminderOn`, `notifSlot` (0–4), `sortOrder`. No indices.
+  - `MedDoseEntity` / `med_dose` (:87-102), index `(medicationId, dueAt)`: `medicationId`, `logicalDay`, `dueAt?`, `takenAt?`, `status: DoseStatus?` (null = unknown), `doseText` (snapshot), `site: InjectionSite?`, `note?`.
+  - `MedSideEffectEntity` / `med_side_effect` (:105-117), index `logicalDay`: `logicalDay`, `loggedAt`, `symptom`, `severity`, `note?`.
+  - `MedTaskEntity` / `med_task` (:120-135), index `dueDay`: `kind`, `title?`, `dueDay?`, `remindDaysBefore?`, `remindAtMin?`, `repeatMonths?`, `doneAt?`, `note?`.
+- **Schema**: `KalilDatabase.VERSION = 6` (`APP/data/KalilDatabase.kt:132`; med entities :64-67, DAOs :119-127). `MIGRATION_4_5` (`APP/data/KalilDatabaseFactory.kt:87`, SQL :96-121) created the med tables; latest `MIGRATION_5_6` (:133, `change_journal` only); `ALL_MIGRATIONS` :153. `FROZEN_V3…V6_SHA256` in `android/app/src/test/kotlin/app/kalil/data/MigrationTest.kt:620-629` (asserted :575-604). Schemas: `android/app/schemas/app.kalil.data.KalilDatabase/1…6.json`.
+- **DAOs** (`APP/data/dao/MedDaos.kt`): `MedSettingsDao` :15, `MedicationDao` :30, `MedDoseDao` :48, `MedSideEffectDao` :66, `MedTaskDao` :84.
+- **Repository** `MedicationRepository` (`APP/med/MedicationRepository.kt`, class :176). Writes: `setEnabled` 247, `markIntroSeen` 270, `addSummaryOffer` 277, `markSummaryShared` 283, `updateSettings` 286, `saveMedication` 297, `endMedication` 374, `answer` 387, `answerFirst` 437, `logExtra` 474, `editDose` 515, `logSymptom` 552, `saveTask` 599, `setDone` 634, `deleteAll` 656, `undo` 726, `undoNotification` 189. Types `MedDraft` :119, `MedUndo.Rows` :134, `DoseWrite` :151, `MedSave` :158, `MedNames` :48.
+- **Limits**: `MAX_ACTIVE` 5 (:814), `NAME_MAX` 60 (:815), `DOSE_MAX` 40 (:816), `INSTRUCTIONS_MAX` 120 (:817), `NOTE_MAX` 200 (:818); task `TITLE_MAX` 60 (`APP/ui/med/MedTasksSection.kt:316`), symptom `OTHER_MAX` 80 (`APP/ui/med/SideEffects.kt:334`), `HISTORY` 12 / `LAST_SITES` 8 (`APP/ui/med/MedicationScreen.kt:524-525`).
+- **Silent cuts with `take()`**: repository name :359, dose :364, instructions :366, dose note :539; UI `MedicationForm.kt:91/100/111`, `MedicationScreen.kt:457`, `MedTasksSection.kt:208`, `SideEffects.kt:126`.
+- **Enums** (`CORE/med/MedEnums.kt`): `MedForm {INJECTION, PILL, OTHER}` :10; `MedSchedule {WEEKLY, DAILY, NONE}` :13; `DoseStatus {TAKEN, SKIPPED}` :16; `InjectionSite {ABDOMEN_R, ABDOMEN_L, THIGH_R, THIGH_L, ARM_R, ARM_L}` :19 (`SitesOff.DEFAULT_OFF` = arms :44); `Symptom` (13) :21-35; `Severity {MILD, MODERATE, SEVERE}` :37; `MedTaskKind {BLOOD_TEST, DIETITIAN, FOLLOW_UP, RENEWAL, OTHER}` :39; `DoseChanges` :67 (`{fromDay,text}` + schedule rows); `DoseIds.scheduled = "dose-<medicationId>-<yyyy-MM-dd>"` :109-112 (extra = UUID); side effect id `se-<day>-<SYMPTOM>` (Repo :569).
+- **Backup**: `FormatConverters.CURRENT = 4` (`APP/backup/BackupSerializer.kt:474`), `MODULE_FORMAT = 4` (:432); `BackupData` med fields :66-70, `forScope(REPO)` :73-81, `MODULE_KEYS` :156, `BackupScope {FULL, REPO}` :164; REPO export :137/:147; data repo uses REPO (`APP/sync/DataRepoExporter.kt:281/287`); `carriesModule` :42, rule :225-226, `keepModule` :269. Contract `specs/001-mvp-core/contracts/backup-format.md` (v4 row :13, module rules :126-134, tests :235-247). Fixtures `android/app/src/test/resources/fixtures/backup-v1…v4.json`; tests `BackupFixtureTest`, `F46BackupFormat4Test`, `RestoreServiceTest`, `BackupRoundTripTest`; `APP/backup/EnumTolerance.kt`.
+- **Change journal**: journaled tables `med_dose`, `med_side_effect`, `med_task` only (`CORE/journal/JournalTables.kt:26-28, 43-45, MED :49`). Journaled writes: `answer`, `answerFirst`, `logExtra`, `editDose`, `logSymptom`, `saveTask`, `setDone`, `undo`. **Not journaled**: `setEnabled`, `markIntroSeen`, `addSummaryOffer`, `markSummaryShared`, `updateSettings`, `saveMedication`, `endMedication`, `deleteAll` (and the start-day move inside `answerFirst`). Names are masked for MED (`ChangeWriter.kt:328`).
+
+## B. :core logic
+- `CORE/med/DoseSchedule.kt`: `UNMARKED_AFTER_MIN` 240 (:66), `FOLLOW_UP_AFTER_MIN` 120 (:67), `ANSWER_AHEAD_MIN` 720 (:70), `LOOK_BACK_DAYS` 8, `LOOK_AHEAD_DAYS` 10; `MedPlan` :13, `DueDose` :23, `DoseMark` :31, `OffRange` :39, `DoseState {Due, Answered, Unmarked(until), None}` :44; `isDueDate` :77, `dueOn` :89, `atClock` :107, `dues` :114, `next` :125, `previous` :133, `state` :147, `unmarkedUntil` :198. WEEKLY uses `calendarAt` (FR-L40, :92-93).
+- `MedCard.kt`: `MedCardLine` :7, `MedCardModel` :29, `TakenChoice` :38, `MedCard.of` :47, `takenChoices` :97 (due / yesterday / today only), `otherTime` :108, `LOOK_AHEAD = 10` :114.
+- `FirstDose.kt`: `WEEK_BACK_DAYS = 6`, `EARLIEST_BEFORE_DUE_MIN = 12*60`.
+- `MedCare.kt`: `ProteinGap` :43, `LowIntake` :79, `SideEffects` :135 (`careCardDue`, `fluidsLine`, `RECENT_DAYS = 28`, `recent()` :165).
+- Also `MedTasks.kt`, `ScheduleTimeline.kt`, `SiteRotation.kt` (`SiteRotation.next` :14, `ModuleEntry` :26, `ModuleGate` :59), `MedNameSuggestions.kt`, `VisitSummary.kt`, `VisitSummaryText.kt`.
+- Tests `android/core/src/test/kotlin/app/kalil/core/med/`: MedCardTest 8, MedCareRulesTest 15, MedModelTest 21, MedNameSuggestionsTest 3, MedReminderRulesTest 7, MedTaskOrderTest 3, SymptomDotsTest 2, T584NightDoseTest 8, T585FirstDoseTest 7, T586ScheduleTimelineTest 6, VisitSummaryTest 10.
+
+## C. Reminders
+- `APP/notify/MedAlarmPlanner.kt` (:48). Planner channels `AlarmChannel.MED_DOSE / MED_FOLLOW_UP / MED_TASK` (`CORE/notify/AlarmPlan.kt:56/59/62`, ttl 180/120/240). One Android channel `ModuleState.CHANNEL = "medication"` (`APP/med/ModuleState.kt:110`, `syncChannel` :93, HIGH :100, `VISIBILITY_PRIVATE` :101, deleted when off :104).
+- Alarms via `AlarmCoordinator.arm` (`APP/notify/AlarmCoordinator.kt:266-272`): exact when `exactAllowed()` (:275), else `setAndAllowWhileIdle`. Receivers: `AlarmTriggerReceiver` (`AlarmTriggers.kt:24`, boot/replace/time/zone/exact-permission), `MedActionReceiver` (`ACTION_TAKEN/LATER/DISMISS/UNDO/TASK_DONE/TASK_TOMORROW/TASK_UNDO` :68-74).
+- Constants: `LOOK_AHEAD` 3, `MAX_LATER` 3, `LATER_MIN` 30, `DEFAULT_TASK_MIN` 540, ids `DOSE_BASE` 8100, `ANSWER_BASE` 8110, `TASK_ID` 8150, `REQUEST_OPEN` 8300, `REQUEST_SUMMARY` 8301 (:348-362).
+- `postDose` :234: „נלקח“ always; „אחר כך“ while `laters < MAX_LATER` (snooze 30 min, `MedActionReceiver.kt:179-184`); the follow-up has „לא עכשיו“. After „נלקח“ an answer notification with Undo (`MedActionReceiver.kt:269-273`). There is **no „לא לקחתי“**.
+- Follow-up (`followUp` :102): earliest due + 2 h unanswered, not in an off range, not passed by a pending „אחר כך“ (`snoozedPast` :130); one per due.
+- Quiet hours: `ringsInQuiet = !followUp` (:236); gate `MEDICATION -> if (ringsInQuiet) Post else Drop` (`CORE/notify/NotificationGate.kt:153`). A follow-up in quiet hours is dropped.
+- **Tap target**: `openToday()` (:309-316) = plain `MainActivity` intent, no route → the app opens wherever it was. Task „הכן סיכום“ → `openSummary()` (:318-330, `SettingsSection.MEDICATION` + `EXTRA_MED_SUMMARY`).
+- Task reminder prints the raw ISO date (`med_task_on` = `%1$s · %2$s`, :270-274).
+- Lock screen: `VISIBILITY_PRIVATE`, public version `med_notif_public` („תזכורת מקליל“), `CATEGORY_REMINDER`, `ic_stat_plain` (`base()` :292-307).
+- **No evening-before dose notice. No supply logic** (only `MedTaskKind.RENEWAL`).
+
+## D. UI and navigation
+- Today card: `TodayScreen.kt:258-262` (`medicationCardSlot`, opens `SettingsSection.MEDICATION`), item at :806-808 (`dayOffset == 0`); `ui/today/MedicationCard.kt` (`MedicationCard` :79, slot :392, gate `TODAY_CARD` :419); `MedProtein.kt` (`MedHero` :45).
+- More: `MoreScreen.kt` `MoreItem.MED` :116 (visible when on), `SharedKeys.AREA_MED` :176, `R.string.area_med` :185, icon `Icons.Rounded.Medication` :201, neutral colour (:212-237); navigates to `MedDest` (`KalilApp.kt:1068`).
+- Area: `Routes.kt:34` `MedDest`; `KalilApp.kt:781-787` → `MedAreaRoute` (`AreaScreens.kt:740`, gate `HUB_PLACE`, `AreaScaffold(R.string.area_med)` :751, wraps `MedicationPlace(about=false, week4=…)` :757; `MedGateViewModel` :771).
+- Settings: `SettingsSection.MEDICATION` (`Routes.kt:61`) → `SettingsPlace.MEDICATION` (`SettingsScreen.kt:78/94`, place :484-503); switch in Advanced `ModulesSection`; `EXTRA_MED_SUMMARY` (`Routes.kt:70`, `MainActivity.kt:100-104`).
+- `MedicationPlace.kt` :48 (summary :107, intro :123, form :125, empty :135, screen :139; `week4Offer` :172, `remindersOff()` :388).
+- `MedicationScreen.kt` :99 — 14 sections: RemindersOffCard, week-4 offer, list, add, summary button, feel + help, `SideEffectChips`, `SymptomDots`, tasks, `DoseHistory`, `LastSites`, `WalkingBar` (`WALKING_IN_MODULE`), ended, footer.
+- `MedicationForm.kt` :65: form INJECTION, schedule WEEKLY, weekday today, `DEFAULT_TIME` 540, required name + dose (:83), `reminderOn` not in the form.
+- Visit summary: `VisitSummaryScreen.kt` (:77/:182/:206), `APP/med/SummarySource.kt`, `SummaryPdf.kt`.
+- Gate: `ModuleGate.visible(entry, enabled) = enabled` (`CORE/med/SiteRotation.kt:59-61`); state = Room `med_settings.enabled`.
+- Colours: `APP/ui/theme/KalilAreaColors.kt` (`AreaRoles` :16, `KalilAreaColors` :28-34 food/water/weight/movement/fasting; light :66-72, dark :74-80); `res/values/colors.xml:4-7`. **No medication accent.** `SharedKeys.AREA_MED = "area-med"` (`APP/ui/navigation/SharedTransitions.kt:45`).
+- Strings: `values` + `values-iw`, 230 `med_*` strings + 6 plurals, 70 `sum_*` + 1 plural; `area_med` „התרופה שלי“; `med_module_name` „ליווי טיפול תרופתי“.
+- Tests: `med/` F117MedUndoPreconditionTest 5, F46ModuleStateTest 10, F46PrivacyTest 8, F47DoseReminderTest 23, F71MedicationGlyphTest 2, NotificationIdsTest 2, T586ScheduleChangeRepoTest 3, T587TaskAndUndoTest 4; `ui/med/` D1104MedAreaCardTest 3, F47DoseCardTest 9, F47MedicationScreenTest 9, F48SideEffectTest 10, F49ProteinLowIntakeTest 15, F51MedTasksTest 4, F52VisitSummaryTest 11, F52Week4CardTest 3, F53FirstDoseTest 4, F56MedChannelTest 2; `ui/settings/` F46FirstTimeTest 3, F46ModuleOfferTest 2, F46ModuleSwitchTest 5; MedScreenshotTest 11; F46BackupFormat4Test 10.
+- QA: flows in `specs/009-medication-support/qa-flows.md` (F46–F52); `android/scripts/qa_coverage.py` (`FLOWS` :21, header `## F46 — title` :41, case `- **G1** [A|D|A+D] text` :45, shapes G/B/M/E/I/R/U, covered by a backticked test name containing `F46_G1`).
+
+## E. Decisions and docs
+- D-78…D-85 at `docs/decisions.md:86-93`; last decision **D-118** (:126). Principles P10…P18 in `docs/design-system.md` (P13 :252, P14 :289, P18 :490); P15 in decisions :106. Area colours §R :449-453; §O optional modules :251-287; channel table row `medication` :680.

@@ -496,6 +496,16 @@ Spec, colours and the generator: `docs/brand/archive/README.md` (retired in 1.9.
 - **Every chart, everywhere (1.9.6):** quick exercises are `KalilChart(MICRO)` (no goal, counts) in the workouts card; `WeekSparkline` draws today on the right in both languages (R-02); every card chart speaks its summary (topic, range, average, lowest, highest, latest, target — MICRO and goal-less charts without the target) and offers „פתח את הטבלה“ as a TalkBack action. The full list of what moved: `specs/015-data-charts/function-table.md`.
 - **Derived numbers** (pace, date, comparison, gap): signed with U+2212, no colour for direction, „איך חישבתי“ beside them, a kind line instead of a number when data is thin.
 
+### T. The medication area (P19, 016, D-119…D-127)
+- **P19 one weekly job on top; Kalil counts and reminds, the leaflet decides.** Spec: `specs/016-medication-area/` (spec, plan, gaps, screen-map, ux-flows, copy, screens/, prototype.html).
+- **Area colour berry** (`AreaRoles.med`, D-124): light accent `#A23670`, container `#F7DCE8`, onContainer `#5E1A40`, track `#EEC3D7`, text `#8A1E58`, button `#A23670`/onButton `#FFFFFF`; dark accent `#F29BC9`, container `#3A1A2D`, onContainer `#FFD9EC`, track `#5A2645`, text `#F29BC9`, button `#F29BC9`/onButton `#3A0E26` (measured at T730; a failing tone moves and is logged here). Same in every theme; never on notifications.
+- **No bubble** anywhere in the module (013 placement map stands; D-104 excludes medication).
+- **The area:** header (back, „טיפול תרופתי“, subtitle name · dose · day time, 🕒, ⋮) → hero in the med container (two columns: text | week ring; an `ext` row for the site chip and secondary buttons; the ring drops under the text at ≥ 150 % font) → other medications as rows → supply / low-intake lines only when due → one chart card (tabs „רמה משוערת“ · „משקל לפי מינון“) → three rows (feel, knowledge, tools) → one bottom pill whose label follows the state.
+- **The week ring:** 7 arcs, 118 dp (hero) / 64 dp (More tile), stroke 10/8, round caps only on filled arcs, a 40 ms stagger, no overshoot; the centre is one centred block („יום“ small, the number large, „מתוך 7“ small).
+- **The site grid replaces any body drawing:** rows בטן / ירך (+ זרוע when on), columns ימין / שמאל, ≥ 60 dp, „מוצע“ preselected, „בשבוע שעבר“ shown.
+- **Signed numbers** (change since start, per dose period) go through `signedRun`: the minus sits on the left in Hebrew.
+- **Notifications:** `medication` (High) for the dose and the follow-up, `medication_quiet` (Low) for the evening notice; `ic_stat_plain`, `VISIBILITY_PRIVATE`, public text „תזכורת מקליל“.
+
 ## Part B — v1 base (001; still binding unless Part A overrides it)
 
 ### 1. Design principles

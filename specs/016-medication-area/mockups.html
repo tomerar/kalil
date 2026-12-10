@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalil 016 — אזור התרופות (מוקאפים לאישור)</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Kalil tokens (Color.kt, main 1b2624e). Dark = the owner's phone; „בהיר“ toggles light. Calm brand only, no area colour (P13). */
+:root{--bg:#0B1714;--card:#171D1B;--tile:#1F2624;--hi:#2A3230;--ink:#E8E4DA;--mute:#A6AEA9;--rule:#303836;
+--pri:#9BE3C3;--onPri:#0F3B30;--priC:#254E42;--onPriC:#CFF3E2;--ok:#9BE3C3;--warnC:#3A3424;--warn:#E9D59A}
+body.light{--bg:#F4EFE3;--card:#F9F3E5;--tile:#EFE8D8;--hi:#E7E0CF;--ink:#1B1A17;--mute:#5F5A50;--rule:#D8D0BE;
+--pri:#0F3B30;--onPri:#F4EFE3;--priC:#9BE3C3;--onPriC:#0F3B30;--ok:#1A6E51;--warnC:#F6EBCB;--warn:#6B5413}
+*{box-sizing:border-box}
+body{margin:0;background:#050b0a;font:15px/1.45 Rubik,Arial,sans-serif;color:var(--ink)}
+body.light{background:#E2DCCD}
+.page{max-width:1240px;margin:0 auto;padding:24px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:26px;margin:0}.top button{font:inherit;padding:10px 18px;border-radius:99px;border:0;background:var(--pri);color:var(--onPri);font-weight:700;cursor:pointer}
+.intro{color:var(--mute);max-width:80ch;margin:8px 0 24px}
+.shot{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-bottom:44px}
+.note{flex:1 1 300px;max-width:470px;background:var(--card);border-radius:20px;padding:16px 18px;font-size:14px}
+.note h2{font-size:18px;margin:0 0 8px}.note ul{margin:0;padding-inline-start:18px}.note li{margin-bottom:5px}
+.note .was{color:var(--mute);font-size:13px;border-top:1px solid var(--rule);margin-top:10px;padding-top:8px}
+.phone{width:392px;background:var(--bg);border-radius:32px;overflow:hidden;box-shadow:0 2px 18px #0006;padding:14px 16px 18px;flex:none;position:relative}
+.hdr{display:flex;align-items:center;gap:10px;height:56px;margin-bottom:8px}
+.circ{width:48px;height:48px;border-radius:50%;background:var(--hi);display:grid;place-items:center;font-size:20px;flex:none}
+.hdr .t{flex:1;font-size:24px;font-weight:800}.ico{width:48px;height:48px;display:grid;place-items:center;font-size:20px;color:var(--mute)}
+.hero{background:var(--priC);color:var(--onPriC);border-radius:28px;padding:18px 18px 16px;margin-bottom:12px}
+.hero .k{font-size:13px;opacity:.85;font-weight:500}.hero .big{font-size:34px;font-weight:800;line-height:1.15;margin:2px 0}
+.hero .sub{font-size:15px;opacity:.92}.hero .row{display:flex;gap:12px;align-items:center;margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:99px;background:var(--pri);color:var(--onPri);font-weight:800;font-size:17px;padding:0 20px;flex:1}
+.btn.q{background:transparent;color:inherit;border:1.5px solid currentColor;font-weight:700;font-size:15px;min-height:48px}
+.btn.s{min-height:48px;font-size:15px;flex:none}
+.lnk{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;font-size:14px}
+.site{display:flex;align-items:center;gap:12px;background:#0002;border-radius:20px;padding:10px 12px;margin-top:12px}
+body.light .site{background:#fff6}
+.site .w{font-size:13px;opacity:.85}.site b{font-size:16px;display:block}
+.card{background:var(--card);border-radius:28px;padding:14px 16px;margin-bottom:12px}
+.card h3{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.card h3 .m{font-size:22px;color:var(--mute);width:48px;text-align:center}
+.mute{color:var(--mute);font-size:13.5px}
+.weeks{display:flex;direction:ltr;gap:6px;margin:6px 0 4px}
+.wk{flex:1;background:var(--tile);border-radius:16px;padding:8px 0;text-align:center;font-size:12.5px;min-height:64px}
+.wk .s{font-size:18px;display:block;font-weight:800}.wk.ok .s{color:var(--ok)}.wk.fut{background:transparent;outline:1.5px dashed var(--rule);color:var(--mute)}
+.wk.pre{opacity:.35}.wk.sel{outline:2px solid var(--pri)}
+.rx{font-size:14.5px}.rx p{margin:4px 0}.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:48px;display:inline-flex;align-items:center;padding:0 16px;border-radius:99px;border:1px solid var(--rule);font-size:14.5px}
+.chip.on{background:var(--priC);color:var(--onPriC);border-color:transparent;font-weight:700}
+.list{display:flex;flex-direction:column}.li{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-top:1px solid var(--rule);gap:8px}
+.li:first-child{border-top:0}.li .d{color:var(--mute);font-size:13px}
+.sheet{position:absolute;inset:auto 0 0 0;background:var(--card);border-radius:32px 32px 0 0;padding:10px 18px 22px;box-shadow:0 -6px 24px #0008}
+.scrim{position:absolute;inset:0;background:#0008}.grab{width:36px;height:4px;border-radius:2px;background:var(--mute);margin:0 auto 12px;opacity:.6}
+.sheet h4{font-size:19px;margin:2px 0 10px}
+.body{display:flex;gap:14px;align-items:center}
+.warn{background:var(--warnC);color:var(--warn);border-radius:20px;padding:12px 14px;font-size:14px;margin-top:10px}
+.notif{background:var(--hi);border-radius:24px;padding:12px 14px;margin-bottom:10px}
+.notif .a{font-size:12px;color:var(--mute)}.notif b{display:block;margin:2px 0}.notif .acts{display:flex;gap:18px;margin-top:8px;font-weight:700;color:var(--pri);font-size:14px}
+.tcard{background:var(--card);border-radius:28px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.tcard .i{width:44px;height:44px;border-radius:14px;background:var(--tile);display:grid;place-items:center;font-size:20px}
+.pill{background:var(--pri);color:var(--onPri);border-radius:99px;min-height:48px;padding:0 18px;display:grid;place-items:center;font-weight:800;flex:none}
+.steps{display:flex;gap:6px;margin:0 0 14px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--rule)}.steps i.on{background:var(--pri)}
+.field{background:var(--tile);border-radius:16px;padding:10px 14px;margin-bottom:10px}.field .l{font-size:12.5px;color:var(--mute)}.field .v{font-size:16px}
+.switch{display:flex;justify-content:space-between;align-items:center;min-height:56px}
+.sw{width:52px;height:32px;border-radius:99px;background:var(--pri);position:relative}.sw:after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--onPri)}
+.cnt{font-size:12px;color:var(--mute);text-align:left;direction:ltr}
+.n{unicode-bidi:isolate;direction:ltr;display:inline-block}
+/* ---------- v2: the live prototype ---------- */
+.proto{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-bottom:56px}
+.dev{width:392px;height:800px;border-radius:36px;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 0 0 10px #000,0 18px 50px #000a;flex:none}
+body.light .dev{box-shadow:0 0 0 10px #1b1b1b,0 18px 50px #0004}
+.sb{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:var(--mute);direction:ltr}
+.view{position:absolute;inset:30px 0 0 0;overflow-y:auto;padding:4px 16px 120px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}.hidden{visibility:hidden}
+.tdh{display:flex;justify-content:space-between;align-items:center;height:56px}.tdh b{font-size:24px}
+.ghost{background:var(--card);border-radius:28px;padding:16px;margin-bottom:12px}
+.ghost .r{display:flex;align-items:center;gap:14px}.gr{width:84px;height:84px;border-radius:50%;border:9px solid var(--tile);border-top-color:#B5631C;border-left-color:#B5631C;flex:none}
+.gl{height:10px;border-radius:6px;background:var(--tile);margin:8px 0}.gl.s{width:55%}
+.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.tiles2>div{background:var(--card);border-radius:24px;height:92px;padding:14px;font-size:13px;color:var(--mute)}
+#tcard{cursor:pointer}
+.hero2{border-radius:28px;padding:18px 18px 16px;margin-bottom:12px;position:relative;overflow:hidden;background:var(--priC);color:var(--onPriC)}
+.hero2.warm{background:var(--warnC);color:var(--warn)}.hero2.done{background:var(--card);color:var(--ink);outline:1.5px solid var(--priC)}
+.hero2 .k{font-size:13px;opacity:.85;font-weight:500}.hero2 .big{font-size:34px;font-weight:800;line-height:1.15;margin:2px 0}
+.hero2 .sub{font-size:15px;opacity:.92}.hero2 .ln{will-change:transform,opacity}
+.hrow{display:flex;gap:14px;align-items:center}
+.ring{width:92px;height:92px;flex:none;position:relative}.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1}
+.ring .c b{font-size:30px;font-weight:800}.ring .c span{font-size:12px;opacity:.85}
+.chk{width:64px;height:64px;flex:none}
+.btn2{position:relative;display:flex;align-items:center;justify-content:center;height:56px;border-radius:28px;background:var(--pri);color:var(--onPri);font-weight:800;font-size:17px;margin:14px auto 0;cursor:pointer;overflow:hidden;width:100%;user-select:none}
+.btn2.q{background:transparent;color:inherit;border:1.5px solid currentColor;font-size:15px;height:48px}
+.btn2 .sh{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff6 50%,transparent 70%);transform:translateX(-120%)}
+.two{display:flex;gap:10px}.two .btn2{flex:1}
+.wk2{flex:1;border-radius:16px;padding:8px 0;text-align:center;font-size:12.5px;min-height:66px;position:relative;overflow:hidden;background:var(--tile)}
+.wk2 .fill{position:absolute;inset:0;background:var(--priC);transform-origin:bottom;transform:scaleY(0)}
+.wk2 .in{position:relative}.wk2 .s{font-size:18px;display:block;font-weight:800;height:24px}
+.wk2.ok .fill{transform:scaleY(1)}.wk2.ok{color:var(--onPriC)}.wk2.cur{outline:2px solid var(--pri)}
+.wk2.fut{background:transparent;outline:1.5px dashed var(--rule);color:var(--mute)}.wk2.pre{opacity:.3}.wk2.skip{color:var(--mute)}
+#scrim{position:absolute;inset:0;background:#000a;opacity:0;pointer-events:none}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:32px 32px 0 0;padding:10px 18px 22px;transform:translateY(105%);box-shadow:0 -8px 30px #0009}
+.bm{flex:none}.bm .site{cursor:pointer}.bm .dot{transform-box:fill-box;transform-origin:center}
+.pulse{fill:none;stroke:var(--pri);stroke-width:2;transform-box:fill-box;transform-origin:center;opacity:0}
+.sch{display:flex;flex-direction:column;gap:6px}.sch .chip{cursor:pointer;justify-content:space-between;gap:8px}
+.when .chip{cursor:pointer}
+#cbar{position:absolute;left:16px;right:16px;bottom:18px;background:var(--hi);color:var(--ink);border-radius:20px;min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;box-shadow:0 6px 20px #0008;transform:translateY(140%)}
+#cbar a{color:var(--pri);font-weight:800;min-height:48px;display:grid;place-items:center;padding:0 12px;cursor:pointer}
+#hun{position:absolute;left:10px;right:10px;top:36px;background:var(--hi);border-radius:24px;padding:12px 14px;box-shadow:0 10px 30px #000a;transform:translateY(-140%);cursor:pointer;z-index:5}
+#hun .a{font-size:12px;color:var(--mute)}#hun b{display:block;margin:2px 0}
+#hun .acts{display:flex;gap:6px;margin-top:6px}#hun .acts span{color:var(--pri);font-weight:800;font-size:14px;min-height:44px;display:grid;place-items:center;padding:0 10px;cursor:pointer}
+.clone{position:absolute;z-index:4;border-radius:28px;overflow:hidden;pointer-events:none}
+.haptic{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-size:11px;background:var(--ink);color:var(--bg);padding:3px 8px;border-radius:99px;opacity:0;white-space:nowrap}
+.panel{flex:1 1 420px;max-width:620px}
+.panel .card{padding:16px 18px}.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.ctrl button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--rule);background:var(--tile);color:var(--ink);cursor:pointer}
+.ctrl button.on{background:var(--pri);color:var(--onPri);border-color:transparent;font-weight:700}
+table.mt{width:100%;border-collapse:collapse;font-size:13px}table.mt td,table.mt th{border-top:1px solid var(--rule);padding:7px 6px;vertical-align:top;text-align:start}
+table.mt th{color:var(--mute);font-weight:500}table.mt code{font-size:12px;direction:ltr;unicode-bidi:isolate}
+h2.sec{font-size:20px;margin:8px 0 14px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;background:var(--warnC);color:var(--warn);border-radius:99px;padding:2px 8px;margin-inline-start:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><h1>016 · אזור התרופות — מוקאפים לאישור</h1><button onclick="document.body.classList.toggle('light')">כהה / בהיר</button></div>
+<p class="intro"><b>v2 (2026-12-10):</b> אב-טיפוס חי עם התנועה המלאה, למעלה. מתחתיו — כל המצבים כתמונות (v1). <b>החלטה:</b> זריקה ביום אחר נרשמת על השבוע הקרוב; היום הקבוע לא זז.<br>בית אחד לתרופה: כל כניסה (מסך היום, ההתראה, „עוד“) מגיעה לכאן. למעלה תמיד „השבוע“ — נלקח או לא, מתי הבאה ואיפה להזריק — עם פעולה ראשית אחת. כל השאר מתחת, מסודר לפי כמה פעמים צריך אותו. הנתונים בדוגמה הם מהצילום שלך (Mounjaro, חמישי 10:00, 3.12 ו-10.12). מצב כהה כמו בטלפון שלך.</p>
+
+<h2 class="sec">v2 · אב-טיפוס חי — לחץ על הכל</h2>
+<section class="proto">
+<div class="dev" id="dev">
+  <div class="sb"><span>10:00</span><span>▲ ◉ 47%</span></div>
+
+  <!-- Today (simplified: only the medication card is live) -->
+  <div class="view" id="vToday">
+    <div class="tdh"><b>היום</b><span class="mute">חמישי 17.12</span></div>
+    <div class="ghost"><div class="r"><div class="gr"></div><div style="flex:1"><div class="gl"></div><div class="gl s"></div><div class="gl"></div></div></div></div>
+    <div class="tiles2"><div>אוכל</div><div>מים</div></div>
+    <div class="tcard" id="tcard"><div class="i">💊</div><div style="flex:1"><b>התרופה שלי</b><div class="mute" id="tline">היום · 10:00 · בטן ימין</div></div><div class="pill" id="tpill">נלקח</div></div>
+    <div class="mute" style="margin:14px 4px">נגיעה בכרטיס = האזור נפתח מתוכו. „נלקח“ = הגיליון ישר מכאן.</div>
+  </div>
+
+  <!-- The area -->
+  <div class="view hidden" id="vArea">
+    <div class="hdr"><div class="circ" id="back" style="cursor:pointer">→</div><div class="t">התרופה שלי</div><div class="ico">🕒</div><div class="ico">⋮</div></div>
+    <div class="hero2" id="hero"></div>
+    <div class="card"><h3>השבועות האחרונים</h3>
+      <div class="weeks" id="weeks"></div>
+      <div class="mute">התחלת ב-3.12 · החדש מימין · נגיעה בשבוע פותחת אותו</div></div>
+    <div class="card"><h3>Mounjaro KwikPen <span class="m">⋮</span></h3>
+      <div class="rx"><p>זריקה · כל חמישי ב-<span class="n">10:00</span> · <span class="n">2.5</span> מ״ג כפי שנרשם</p><p class="clip mute">זריקה תת-עורית, עם או בלי אוכל. מחט חדשה בכל פעם. להחליף אזור הזריקה. עט שלא נפתח – במקרר 2–8°, לא בהקפאה. שכחתי? …</p></div>
+      <span class="lnk">הכל</span> · <span class="lnk">פתח את העלון</span></div>
+    <div class="card"><h3>איך אתה מרגיש? <span class="lnk" style="font-size:13px;min-height:auto">מתי לפנות לעזרה</span></h3>
+      <div class="li"><span>היום עוד לא רשמת</span><span class="pill">רשום</span></div>
+      <div class="li"><span>עייפות</span><span class="d">2 ימים ב-4 השבועות · הכי חזק: קל</span></div></div>
+    <div class="card"><h3>משימות <span class="lnk" style="font-size:14px;min-height:auto">+ משימה</span></h3>
+      <div class="li"><span>ביקור מעקב</span><span class="d">שני 21.12 · תזכורת יום לפני</span></div></div>
+  </div>
+
+  <div id="scrim"></div>
+  <div id="sheet">
+    <div class="grab"></div>
+    <h4 style="font-size:19px;margin:2px 0 2px">סימון הזריקה של השבוע</h4>
+    <div class="mute" id="shWeek" style="margin-bottom:8px">נספר לשבוע של חמישי 17.12</div>
+    <div class="body">
+      <svg class="bm" id="bm" width="130" height="200" viewBox="0 0 120 190">
+        <g fill="none" stroke="currentColor" stroke-width="2" opacity=".45" stroke-linejoin="round" stroke-linecap="round">
+          <circle cx="60" cy="20" r="14"/><path d="M53 33v6M67 33v6"/>
+          <path d="M34 44c8-5 18-6 26-6s18 1 26 6l4 10-6 2-2 30c0 8 2 14 2 18H36c0-4 2-10 2-18l-2-30-6-2z"/>
+          <path d="M30 54l-10 46M90 54l10 46"/><path d="M38 104l-4 80M82 104l4 80M60 112v72"/></g>
+        <g class="site" data-s="ar"><circle class="pulse" cx="20" cy="76" r="7"/><circle class="dot" cx="20" cy="76" r="7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".45"/></g>
+        <g class="site" data-s="al"><circle class="pulse" cx="100" cy="76" r="7"/><circle class="dot" cx="100" cy="76" r="7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".45"/></g>
+        <g class="site" data-s="br"><circle class="pulse" cx="48" cy="86" r="10"/><circle class="dot" cx="48" cy="86" r="10"/></g>
+        <g class="site" data-s="bl"><circle class="pulse" cx="72" cy="86" r="10"/><circle class="dot" cx="72" cy="86" r="10"/></g>
+        <g class="site" data-s="tr"><circle class="pulse" cx="45" cy="134" r="9"/><circle class="dot" cx="45" cy="134" r="9"/></g>
+        <g class="site" data-s="tl"><circle class="pulse" cx="75" cy="134" r="9"/><circle class="dot" cx="75" cy="134" r="9"/></g>
+      </svg>
+      <div class="sch" id="sch">
+        <span class="chip" data-s="br">בטן ימין <small>מוצע</small></span>
+        <span class="chip" data-s="bl">בטן שמאל <small class="mute">10.12</small></span>
+        <span class="chip" data-s="tr">ירך ימין</span>
+        <span class="chip" data-s="tl">ירך שמאל</span>
+      </div>
+    </div>
+    <div class="mute" style="margin:6px 0 2px">ימין = הצד הימני שלך · זרועות כבויות (רק כשמישהו אחר מזריק)</div>
+    <div class="mute" style="margin:10px 0 6px">מתי?</div>
+    <div class="chips when" id="when"></div>
+    <div style="position:relative"><div class="btn2" id="save"><span class="lbl">שמור</span><span class="haptic" id="hap">רטט CONFIRM</span></div></div>
+  </div>
+
+  <div id="cbar"><span id="cbtext">נרשם · בטן ימין · 10:02</span><a id="undo">בטל</a></div>
+
+  <div id="hun"><div class="a" id="hunA">קליל · עכשיו</div><b id="hunT">הגיע הזמן לזריקה</b><span id="hunB">Mounjaro · 2.5 מ״ג כפי שנרשם</span>
+    <div class="acts" id="hunActs"></div></div>
+</div>
+
+<div class="panel">
+  <div class="card"><h3>נסה</h3>
+    <div class="ctrl" id="scen">
+      <button data-go="today" class="on">מסך היום (יום הזריקה)</button>
+      <button data-go="mid">שני — אמצע השבוע</button>
+      <button data-go="day">חמישי — יום הזריקה</button>
+      <button data-go="unmarked">שישי — לא סומן</button>
+      <button data-go="eve">התראה: ערב לפני</button>
+      <button data-go="due">התראה: בשעה</button>
+    </div>
+    <div class="ctrl">
+      <button id="tTheme">כהה / בהיר</button>
+      <button id="tSlow">הילוך איטי ×3</button>
+      <button id="tRM">הפחתת תנועה</button>
+    </div>
+    <div class="mute">כל תנועה כאן מחושבת מאותם קפיצים של קליל (<code>KalilMotion</code>) — מה שרואים פה זה מה שהבונה בונה. בהילוך איטי רואים כל שלב.</div>
+  </div>
+  <div class="card"><h3>מפרט התנועה (לבונה)</h3>
+  <table class="mt"><tr><th>רגע</th><th>מה זז</th><th>Compose</th><th>הפחתת תנועה</th></tr>
+  <tr><td>1 כרטיס היום → האזור</td><td>הכרטיס מתרחב לגבולות „השבוע“, פינה 28; התוכן מתחלף בדעיכה</td><td><code>kalilShared(AREA_MED)</code>, ‏<code>AREA_CONTENT_MILLIS</code> 250, emphasized; תוכן <code>Tween.fade</code></td><td>דעיכה 150</td></tr>
+  <tr><td>2 „השבוע“ מחליף מצב</td><td>הישן: דעיכה + 8dp למעלה; החדש: 12dp→0 + דעיכה, שורה אחרי שורה</td><td><code>Spatial.default</code> (0.8, 380); ‏<code>staggerDelay</code> 40ms; צבע המיכל 300ms</td><td>דעיכה</td></tr>
+  <tr><td>3 טבעת עד הזריקה</td><td>הקשת מתמלאת לחלק השבוע שעבר</td><td><code>ringFill</code> = <code>value()</code> (1.0, 380) — לא חורגת</td><td>מיידי</td></tr>
+  <tr><td>4 נצנוץ על הכפתור</td><td>פס אור אחד עובר על „סמנתי שלקחתי“ כשהיום מגיע — פעם אחת</td><td>tween 900ms, linear; רק בכניסה ראשונה ביום</td><td>ללא</td></tr>
+  <tr><td>5 הגיליון</td><td>עולה מלמטה; נסגר מהר יותר</td><td>פתיחה <code>Spatial.default</code>; סגירה <code>Effects.default</code>; רקע <code>Tween.fade</code></td><td>דעיכה</td></tr>
+  <tr><td>6 האזור המוצע</td><td>שתי פעימות טבעת מסביב לנקודה, פעם אחת בפתיחה</td><td>2×900ms, רדיוס ×2.2, שקיפות 0.6→0</td><td>ללא</td></tr>
+  <tr><td>7 בחירת אזור</td><td>הנקודה גדלה מ-0.4 עם קפיצה קטנה; הצ'יפ נצבע</td><td><code>Spatial.fast</code> (0.6, 800)</td><td>מיידי</td></tr>
+  <tr><td>8 שמירה</td><td>הכפתור מתכווץ לעיגול, ✓ נכתב, רטט אחד</td><td><code>ConfirmMorphButton</code> (קיים): <code>Spatial.default</code> + <code>Tween.check</code>; <code>CONFIRM</code> פעם אחת</td><td>✓ מיידי</td></tr>
+  <tr><td>9 „נלקח“</td><td>✓ נכתב בעיגול, השורות נכנסות</td><td><code>Tween.reveal</code> 400; stagger 40</td><td>דעיכה</td></tr>
+  <tr><td>10 השבוע ברצועה</td><td>האריח מתמלא מלמטה, ✓ מופיע; השבוע הבא מופיע מקווקו</td><td>מילוי <code>value()</code>; ✓ <code>Tween.fade</code>; הבא <code>Spatial.default</code> 0.92→1</td><td>מיידי</td></tr>
+  <tr><td>11 פס השינויים</td><td>עולה מלמטה עם „בטל“; נעלם אחרי 5 שניות</td><td>פס השינויים הקיים (P14)</td><td>דעיכה</td></tr>
+  <tr><td>12 התראה → האזור</td><td>האפליקציה נפתחת ישר באזור, „השבוע“ מואר רגע</td><td>deep link ל-<code>MedDest</code>, ‏Today ב-back stack; מסגרת 600ms <code>Effects</code></td><td>ללא הארה</td></tr>
+  </table>
+  <div class="mute" style="margin-top:8px">חוקים: נתונים (טבעת, מילוי) לא קופצים לעולם; אין לולאות; כלום לא זז ברקע; בלי הבועה (P13). אנימציות של כפתורים ומיכלים — כן קפיציות (Expressive).</div></div>
+</div>
+</section>
+
+<h2 class="sec">כל המצבים (סטטי) — v1</h2>
+<!-- 1 — the day -->
+<div class="shot" id="s1">
+<div class="phone">
+  <div class="hdr"><div class="circ">→</div><div class="t">התרופה שלי</div><div class="ico">🕒</div><div class="ico">⋮</div></div>
+  <div class="hero">
+    <div class="k">השבוע · Mounjaro KwikPen</div>
+    <div class="big">היום · <span class="n">10:00</span></div>
+    <div class="sub">זריקה · <span class="n">2.5</span> מ״ג כפי שנרשם</div>
+    <div class="site"><svg width="44" height="54" viewBox="0 0 44 54"><ellipse cx="22" cy="8" rx="6" ry="7" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><path d="M10 18h24l-2 18h-20z" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/><path d="M13 36l-2 17M31 36l2 17" stroke="currentColor" stroke-width="1.5" opacity=".6"/><circle cx="17" cy="29" r="4.5" fill="currentColor"/></svg>
+      <div><span class="w">מוצע להזריק</span><b>בטן ימין</b><span class="w">בפעם הקודמת: בטן שמאל · 10.12</span></div></div>
+    <div class="row"><div class="btn">סמנתי שלקחתי</div></div>
+  </div>
+  <div class="card"><h3>השבועות האחרונים</h3>
+    <div class="weeks"><div class="wk pre"></div><div class="wk pre"></div><div class="wk ok"><span class="s">✓</span>3.12</div><div class="wk ok"><span class="s">✓</span>10.12</div><div class="wk sel"><span class="s">○</span>היום</div></div>
+    <div class="mute">התחלת ב-3.12 · החדש מימין · נגיעה בשבוע פותחת אותו</div></div>
+  <div class="card"><h3>Mounjaro KwikPen <span class="m">⋮</span></h3>
+    <div class="rx"><p>זריקה · כל חמישי ב-<span class="n">10:00</span></p><p class="clip mute">זריקה תת-עורית, עם או בלי אוכל. מחט חדשה בכל פעם. להחליף אזור הזריקה. עט שלא נפתח – במקרר 2–8°, לא בהקפאה. שכחתי? אפשר עד 4 ימים…</p></div>
+    <span class="lnk">הכל</span> · <span class="lnk">פתח את העלון</span></div>
+</div>
+<div class="note"><h2>1 · יום הזריקה</h2><ul>
+<li>הכרטיס הגדול („השבוע“) עונה על שלוש שאלות: מתי, איפה, וכבר לקחתי? — והכפתור היחיד הבולט: <b>סמנתי שלקחתי</b>.</li>
+<li>האזור המוצע על ציור קטן, עם „בפעם הקודמת“ — במקום שתי רשימות כפולות.</li>
+<li>„השבועות האחרונים“ מחליף את „מנות שנרשמו“ + „אזורים אחרונים“. החדש מימין, כמו בכל הגרפים.</li>
+<li>ההוראות בשתי שורות + „הכל“. אין יותר חיתוך אחרי 120 תווים.</li>
+<li>⋮ בכותרת: על הליווי, מתי לפנות לעזרה, כבה, מחק. 🕒 = „שינויים“ (ביטול).</li></ul>
+<div class="was">היום: אין כפתור סימון במסך הזה בכלל; „סיום טיפול“ כפתור ראשי.</div></div>
+</div>
+
+<!-- 2 — the mark sheet -->
+<div class="shot" id="s2">
+<div class="phone" style="height:720px">
+  <div class="hdr"><div class="circ">→</div><div class="t">התרופה שלי</div></div>
+  <div class="hero"><div class="k">השבוע</div><div class="big">היום · <span class="n">10:00</span></div></div>
+  <div class="scrim"></div>
+  <div class="sheet"><div class="grab"></div>
+    <h4>סימון הזריקה של השבוע</h4>
+    <div class="mute" style="margin-bottom:6px">איפה הזרקת?</div>
+    <div class="body">
+      <svg width="120" height="170" viewBox="0 0 120 170"><g fill="none" stroke="currentColor" stroke-width="2" opacity=".55"><ellipse cx="60" cy="20" rx="15" ry="17"/><path d="M30 44h60l-6 56H36z"/><path d="M38 100l-6 66M82 100l6 66"/><path d="M30 46l-14 50M90 46l14 50"/></g>
+      <circle cx="47" cy="78" r="10" fill="var(--pri)"/><circle cx="73" cy="78" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="44" cy="128" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="76" cy="128" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="21" cy="72" r="7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".5"/><circle cx="99" cy="72" r="7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".5"/></svg>
+      <div class="chips" style="flex-direction:column;gap:6px"><span class="chip on">בטן ימין · מוצע</span><span class="chip">בטן שמאל</span><span class="chip">ירך ימין</span><span class="chip">ירך שמאל</span></div>
+    </div>
+    <div class="mute" style="margin:6px 0">ימין = הצד הימני שלך. זרועות כבויות (רק כשמישהו אחר מזריק).</div>
+    <div class="mute" style="margin:10px 0 6px">מתי?</div>
+    <div class="chips"><span class="chip on">עכשיו</span><span class="chip">בשעה&nbsp;<span class="n">10:00</span></span><span class="chip">יום ושעה אחרים</span></div>
+    <div class="row" style="display:flex;margin-top:14px"><div class="btn">שמור</div></div>
+  </div>
+</div>
+<div class="note"><h2>2 · סימון — מכל מקום, בכל יום של השבוע</h2><ul>
+<li>אותו גיליון מהאזור, מכרטיס היום ומההתראה.</li>
+<li><b>זריקה מוקדם או באיחור</b> נרשמת על השבוע הקרוב אליה: הזרקת ביום שלישי → השבוע של חמישי סגור, והתזכורת של חמישי לא תצלצל. היום הקבוע נשאר חמישי. <span class="tag">להנחה — לאשר</span></li>
+<li>„יום ושעה אחרים“ — כל יום מהשבוע האחרון, לא רק אתמול/היום.</li>
+<li>כמה נגיעות: האזור המוצע כבר מסומן → <b>שמור</b> = 2 נגיעות מהאזור (כמו היום).</li></ul>
+<div class="was">היום: מוקדם מ-12 שעות לפני — אי אפשר; רק „מנה נוספת – רק אם הרופא הורה“, שלא סוגרת את השבוע.</div></div>
+</div>
+
+<!-- 3 — taken -->
+<div class="shot" id="s3">
+<div class="phone">
+  <div class="hdr"><div class="circ">→</div><div class="t">התרופה שלי</div><div class="ico">🕒</div><div class="ico">⋮</div></div>
+  <div class="hero">
+    <div class="k">השבוע · Mounjaro KwikPen</div>
+    <div class="big">✓ נלקח היום</div>
+    <div class="sub"><span class="n">12:57</span> · בטן שמאל</div>
+    <div class="site"><div><span class="w">הבאה</span><b>חמישי <span class="n">17.12</span> · <span class="n">10:00</span></b><span class="w">תזכורת ערב לפני, ב-<span class="n">20:00</span></span></div></div>
+  </div>
+  <div class="card"><h3>השבועות האחרונים</h3>
+    <div class="weeks"><div class="wk pre"></div><div class="wk pre"></div><div class="wk ok"><span class="s">✓</span>3.12</div><div class="wk ok sel"><span class="s">✓</span>10.12</div><div class="wk fut"><span class="s">·</span>17.12</div></div></div>
+  <div class="card"><h3>איך אתה מרגיש? <span class="lnk" style="font-size:13px;min-height:auto">מתי לפנות לעזרה</span></h3>
+    <div class="li"><span>היום עוד לא רשמת</span><span class="pill">רשום</span></div>
+    <div class="li"><span>עייפות</span><span class="d">2 ימים ב-4 השבועות · הכי חזק: קל</span></div></div>
+  <div class="card"><h3>משימות <span class="lnk" style="font-size:14px;min-height:auto">+ משימה</span></h3>
+    <div class="li"><span>ביקור מעקב</span><span class="d">שני 21.12 · תזכורת יום לפני</span></div>
+    <div class="li"><span class="mute">בוצעו (2)</span><span class="d">⌄</span></div></div>
+  <div class="card"><h3>לביקור אצל הרופא</h3><div class="li"><span>סיכום של 4 השבועות — לשיתוף</span><span class="d">‹</span></div></div>
+</div>
+<div class="note"><h2>3 · אחרי שסימנת</h2><ul>
+<li>„השבוע“ מראה ✓ עם השעה והאזור, ואת הבאה + התזכורת שתגיע.</li>
+<li>ביטול — בפס השינויים שצץ למטה (כמו בכל קליל), וגם ב-🕒.</li>
+<li>תופעות לוואי: שורה אחת. 13 הצ'יפים נפתחים בגיליון (אותו גיליון של מסך היום). מתחת — רשימה קריאה במקום שורת הנקודות.</li>
+<li>משימות: תאריכים במילים, הוספה בגיליון, נגיעה במשימה = עריכה/מחיקה, „בוצעו“ מקופל.</li></ul>
+<div class="was">היום: 14 חלקים באותה רמה, ההיסטוריה והאזורים בתחתית ופעמיים.</div></div>
+</div>
+
+<!-- 4 — mid-week + unmarked -->
+<div class="shot" id="s4">
+<div class="phone">
+  <div class="hdr"><div class="circ">→</div><div class="t">התרופה שלי</div></div>
+  <div class="hero">
+    <div class="k">השבוע · הבאה</div>
+    <div class="big">חמישי · <span class="n">10:00</span></div>
+    <div class="sub">בעוד 3 ימים · <span class="n">17.12</span> · מוצע: בטן ימין</div>
+    <div class="row"><div class="btn q">כבר לקחתי</div></div>
+  </div>
+  <div style="height:14px"></div>
+  <div class="hero" style="background:var(--warnC);color:var(--warn)">
+    <div class="k">השבוע</div>
+    <div class="big" style="font-size:26px">הזריקה של חמישי עוד לא סומנה</div>
+    <div class="row"><div class="btn" style="background:var(--warn);color:var(--warnC)">לקחתי</div><div class="btn q">לא לקחתי</div></div>
+    <div style="font-size:14px;margin-top:10px">בעלון יש הנחיה למקרה שמנה נשכחה. <span class="lnk">פתח את העלון</span> · <span class="lnk">ההוראות שלי</span></div>
+  </div>
+</div>
+<div class="note"><h2>4 · באמצע השבוע, ומנה שלא סומנה</h2><ul>
+<li><b>למעלה:</b> יום רגיל — „הבאה: חמישי, בעוד 3 ימים“ וכפתור שקט „כבר לקחתי“ (למי שהזריק מוקדם).</li>
+<li><b>למטה:</b> אחרי היום הקבוע בלי סימון — „עוד לא סומנה“. אף פעם לא „החמצת“. „לקחתי“ פותח את הגיליון עם בחירת היום האמיתי.</li>
+<li>קליל לא אומר מה לעשות (D-80): מפנה לעלון ול<b>ההוראות שכתבת</b> — עכשיו הן נשמרות במלואן.</li>
+<li>השורה נשארת עד יום לפני הזריקה הבאה, ונעלמת ברגע שענית.</li></ul></div>
+</div>
+
+<!-- 5 — reminders + Today -->
+<div class="shot" id="s5">
+<div class="phone">
+  <div class="mute" style="margin:4px 0 8px">התראות</div>
+  <div class="notif"><div class="a">קליל · רביעי 20:00</div><b>מחר זריקה ב-<span class="n">10:00</span></b>Mounjaro · מוצע: בטן ימין<div class="acts"><span>כבר לקחתי</span><span>הבנתי</span></div></div>
+  <div class="notif"><div class="a">קליל · חמישי 10:00</div><b>הגיע הזמן לזריקה</b>Mounjaro · <span class="n">2.5</span> מ״ג כפי שנרשם<div class="acts"><span>נלקח</span><span>אחר כך</span><span>לא לקחתי</span></div></div>
+  <div class="notif"><div class="a">מסך נעול</div><b>תזכורת מקליל</b><span class="mute">בלי שם התרופה — כמו היום</span></div>
+  <div class="mute" style="margin:16px 0 8px">מסך היום</div>
+  <div class="tcard"><div class="i">💊</div><div style="flex:1"><b>התרופה שלי</b><div class="mute">היום · 10:00 · בטן ימין</div></div><div class="pill">נלקח</div></div>
+  <div style="height:8px"></div>
+  <div class="tcard"><div class="i">💊</div><div style="flex:1"><b>התרופה שלי</b><div class="mute">✓ נלקח היום · הבאה חמישי 17.12</div></div></div>
+</div>
+<div class="note"><h2>5 · תזכורות וכרטיס היום</h2><ul>
+<li><b>ערב לפני</b> (בחרת): ב-20:00, אפשר לשנות או לכבות. „כבר לקחתי“ למי שהקדים.</li>
+<li><b>בשעה:</b> „נלקח“ · „אחר כך“ · <b>„לא לקחתי“</b> (חדש). תזכורת המשך אחרי שעתיים — כמו היום.</li>
+<li><b>נגיעה בכל התראה פותחת את אזור התרופה</b>, עם מסך הבית מאחוריו (חזרה = הבית).</li>
+<li>כרטיס היום: אותה שורה כמו „השבוע“, ונגיעה בו פותחת את האזור — לא את ההגדרות.</li>
+<li>„נלקח“ מההתראה = נגיעה אחת; מכרטיס היום = 1 (+1 לאזור אחר). לא גדל.</li></ul>
+<div class="was">היום: נגיעה בהתראה פותחת את האפליקציה איפה שהייתה; כרטיס היום פותח את ההגדרות.</div></div>
+</div>
+
+<!-- 6 — the add flow -->
+<div class="shot" id="s6">
+<div class="phone">
+  <div class="hdr"><div class="circ">✕</div><div class="t">תרופה חדשה</div></div>
+  <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+  <div style="font-size:20px;font-weight:800;margin-bottom:10px">מתי?</div>
+  <div class="chips" style="margin-bottom:12px"><span class="chip on">פעם בשבוע</span><span class="chip">כל יום</span><span class="chip">בלי תזכורת</span></div>
+  <div class="mute" style="margin-bottom:6px">באיזה יום</div>
+  <div class="chips" style="margin-bottom:12px;gap:6px"><span class="chip">א׳</span><span class="chip">ב׳</span><span class="chip">ג׳</span><span class="chip">ד׳</span><span class="chip on">ה׳</span><span class="chip">ו׳</span><span class="chip">ש׳</span></div>
+  <div class="field"><div class="l">שעה</div><div class="v n">10:00</div></div>
+  <div class="switch"><div><b>תזכורת בערב שלפני</b><div class="mute">רביעי ב-<span class="n">20:00</span></div></div><div class="sw"></div></div>
+  <div class="field"><div class="l">התחלה</div><div class="v">חמישי 3.12.2026</div></div>
+  <div class="btn" style="margin-top:14px">המשך</div>
+  <div style="height:18px"></div>
+  <div style="font-size:20px;font-weight:800;margin-bottom:8px">שלב 3 · המנה וההוראות</div>
+  <div class="field"><div class="l">המנה כפי שנרשמה</div><div class="v n">2.5 מ״ג פעם בשבוע</div></div>
+  <div class="field"><div class="l">ההוראות כפי שנרשמו (לא חובה)</div><div class="v" style="font-size:14px">… שכחתי? אפשר עד 4 ימים אחרי, ואם עברו יותר — מדלגים וממשיכים ביום הקבוע.</div><div class="cnt">212 / 1000</div></div>
+</div>
+<div class="note"><h2>6 · הוספה ועריכה</h2><ul>
+<li>תרופה חדשה = 3 שלבים קצרים: <b>מה</b> (שם, צורה) → <b>מתי</b> (+ תזכורת ערב לפני) → <b>המנה וההוראות</b>.</li>
+<li>עריכה = אותם שדות בעמוד אחד, נפתח במסך משלו (לא בתוך הרשימה).</li>
+<li>מונה תווים גלוי בכל שדה. הוראות עד 1,000 תווים. מה שנחתך אצלך — תצטרך להקליד שוב פעם אחת.</li>
+<li>שינוי יום/שעה נרשם ומוצג ב„פרטים“ („מ-17.12: כל שישי“).</li>
+<li>„סיום טיפול“ ו„מנה נוספת“ — בתפריט ⋮ של כרטיס התרופה, עם אישור.</li></ul></div>
+</div>
+
+</div>
+<style>.hero2{transition:background-color var(--hd,300ms),color var(--hd,300ms),outline-color var(--hd,300ms)}</style>
+<script>
+(()=>{
+/* Springs = KalilMotion (damping ratio, stiffness), simulated at mass 1 and sampled at 60 fps → WAAPI keyframes. */
+let SLOW=1,RM=false;
+const $=s=>document.querySelector(s);
+const SP_DEF=[.8,380],SP_FAST=[.6,800],EF_DEF=[1,1600],VAL=[1,380];
+const EMPH='cubic-bezier(.2,0,0,1)',EMPH_DEC='cubic-bezier(.05,.7,.1,1)';
+const lerp=(a,b,p)=>a+(b-a)*p, cache={};
+function frames(z,k){const c=2*z*Math.sqrt(k);let x=0,v=0,t=0,acc=0;const dt=1/1200,st=1/60,o=[0];
+  while(t<4){const a=-k*(x-1)-c*v;v+=a*dt;x+=v*dt;t+=dt;acc+=dt;if(acc>=st){acc-=st;o.push(x);if(Math.abs(x-1)<4e-4&&Math.abs(v)<4e-3)break}}o.push(1);return o}
+function settle(el){el.getAnimations().forEach(a=>{try{a.commitStyles()}catch(e){}a.cancel()})}
+function spring(el,[z,k],map,o={}){const key=z+'/'+k,vals=cache[key]||(cache[key]=frames(z,k));
+  return el.animate(vals.map((p,i)=>Object.assign(map(p),{offset:i/(vals.length-1)})),{duration:(vals.length-1)*1000/60*SLOW,delay:(o.delay||0)*SLOW,easing:'linear',fill:'both'})}
+function tween(el,kf,d,e=EMPH,o={}){return el.animate(kf,{duration:d*SLOW,delay:(o.delay||0)*SLOW,easing:e,fill:'both',iterations:o.it||1})}
+function fade(el,inn=true,o={}){return tween(el,[{opacity:inn?0:1},{opacity:inn?1:0}],150,'linear',o)}
+/* a vertical slide in % (sheet, bar, heads-up); reduce motion = put it there and fade */
+function slide(el,from,to,spec){settle(el);if(RM){el.style.transform=`translateY(${to}%)`;return fade(el,to===0)}
+  el.style.opacity='';return spring(el,spec,p=>({transform:`translateY(${lerp(from,to,p)}%)`}))}
+
+/* ---------- state ---------- */
+const SITES={br:'בטן ימין',bl:'בטן שמאל',tr:'ירך ימין',tl:'ירך שמאל'};
+let mode='day',days=3,frac=4/7,cur=null,site='br',when=0,ctx='day',taken='',onToday=true,busy=false,cbTimer;
+
+function mini(){return `<svg width="40" height="56" viewBox="0 0 44 54" style="flex:none"><g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"><circle cx="22" cy="7" r="6"/><path d="M11 17c3-2 7-3 11-3s8 1 11 3l-2 20H13z"/><path d="M15 37l-2 16M29 37l2 16"/></g><circle cx="17.5" cy="28" r="4.5" fill="currentColor"/></svg>`}
+function hero(){
+  if(cur==='ok')return['done',`<div class="hrow"><svg class="chk ln" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="var(--priC)"/><path id="ck" d="M19 33l9 9 17-19" fill="none" stroke="var(--onPriC)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+    <div><div class="k ln">השבוע · Mounjaro KwikPen</div><div class="big ln" style="font-size:30px">נלקח ${taken}</div><div class="sub ln">${SITES[site]}</div></div></div>
+    <div class="site ln" style="background:var(--tile)"><div><span class="w">הבאה</span><b>חמישי <span class="n">24.12</span> · <span class="n">10:00</span></b><span class="w">תזכורת ערב לפני, רביעי ב-<span class="n">20:00</span></span></div></div>`];
+  if(cur==='skip')return['done',`<div class="k ln">השבוע</div><div class="big ln" style="font-size:26px">סומן: לא נלקח השבוע</div><div class="sub ln">הבאה: חמישי <span class="n">24.12</span> · <span class="n">10:00</span></div>`];
+  if(mode==='mid')return['',`<div class="hrow"><div class="ring ln"><svg width="92" height="92"><circle cx="46" cy="46" r="38" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="8"/><circle id="arc" cx="46" cy="46" r="38" fill="none" stroke="var(--pri)" stroke-width="8" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg><div class="c"><b>${days}</b><span>${days===1?'מחר':'ימים'}</span></div></div>
+    <div><div class="k ln">השבוע · הבאה</div><div class="big ln" style="font-size:30px">חמישי · <span class="n">10:00</span></div><div class="sub ln"><span class="n">17.12</span> · מוצע: בטן ימין</div></div></div>
+    <div class="btn2 q ln" data-open>כבר לקחתי</div>`];
+  if(mode==='unmarked')return['warm',`<div class="k ln">השבוע</div><div class="big ln" style="font-size:26px">הזריקה של חמישי עוד לא סומנה</div>
+    <div class="two ln"><div class="btn2" style="background:var(--warn);color:var(--warnC)" data-open>לקחתי</div><div class="btn2 q" data-skip>לא לקחתי</div></div>
+    <div class="ln" style="font-size:14px;margin-top:6px">בעלון יש הנחיה למקרה שמנה נשכחה. <span class="lnk">פתח את העלון</span> · <span class="lnk">ההוראות שלי</span></div>`];
+  return['',`<div class="k ln">השבוע · Mounjaro KwikPen</div><div class="big ln">היום · <span class="n">10:00</span></div><div class="sub ln">זריקה · <span class="n">2.5</span> מ״ג כפי שנרשם</div>
+    <div class="site ln">${mini()}<div><span class="w">מוצע להזריק</span><b>בטן ימין</b><span class="w">בפעם הקודמת: בטן שמאל · 10.12</span></div></div>
+    <div class="btn2 ln" data-open><span class="lbl">סמנתי שלקחתי</span><span class="sh"></span></div>`];
+}
+function build(){const h=$('#hero'),[c,html]=hero();h.className='hero2 '+c;h.innerHTML=html}
+function finals(){const a=$('#arc');if(a)a.style.strokeDashoffset=1-frac;const k=$('#ck');if(k)k.style.strokeDashoffset=0}
+function enter(){const ls=[...$('#hero').querySelectorAll('.ln')];
+  if(RM){ls.forEach(l=>fade(l));finals();return}
+  ls.forEach((l,i)=>spring(l,SP_DEF,p=>({opacity:Math.min(1,p*1.5),transform:`translateY(${lerp(12,0,p)}px)`}),{delay:Math.min(i,5)*40}));
+  const a=$('#arc');if(a)spring(a,VAL,p=>({strokeDashoffset:1-frac*p}),{delay:120});
+  const k=$('#ck');if(k)tween(k,[{strokeDashoffset:1},{strokeDashoffset:0}],400,EMPH,{delay:140});
+  const s=$('#hero .sh');if(s)tween(s,[{transform:'translateX(-120%)'},{transform:'translateX(120%)'}],900,'linear',{delay:450});
+}
+function renderHero(anim){const h=$('#hero');
+  if(!anim||!h.innerHTML){build();anim?enter():finals();return}
+  const outs=[...h.children].map(el=>tween(el,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-8px)'}],150));
+  outs[0].finished.then(()=>{build();enter()})}
+function weeks(animate){const t=(d,st,isC)=>`<div class="wk2 ${st==='ok'?'ok':st==='skip'?'skip':''} ${isC?'cur':''}" ${isC?'id="curw"':''}><div class="fill"></div><div class="in"><span class="s">${st==='ok'?'✓':st==='skip'?'—':'○'}</span>${isC&&!st?'השבוע':d}</div></div>`;
+  $('#weeks').innerHTML=t('3.12','ok')+t('10.12','ok')+t('17.12',cur,true)+`<div class="wk2 fut" id="nextw"><div class="in"><span class="s">·</span>24.12</div></div>`;
+  if(!animate||RM)return;const w=$('#curw');
+  if(cur==='ok'){spring(w.querySelector('.fill'),VAL,p=>({transform:`scaleY(${p})`}),{delay:200});fade(w.querySelector('.s'),true,{delay:320})}
+  if(cur)spring($('#nextw'),SP_DEF,p=>({transform:`scale(${lerp(.92,1,p)})`,opacity:Math.min(1,p*1.5)}),{delay:380})}
+function todayCard(){const l=$('#tline'),p=$('#tpill');p.style.display='';
+  if(cur==='ok'){l.textContent=`✓ נלקח ${taken} · הבאה חמישי 24.12`;p.style.display='none'}
+  else if(cur==='skip'){l.textContent='סומן: לא נלקח · הבאה חמישי 24.12';p.style.display='none'}
+  else if(mode==='mid'){l.textContent=days===1?'מחר · 10:00 · מוצע: בטן ימין':`הבאה: חמישי 10:00 · בעוד ${days} ימים`;p.style.display='none'}
+  else if(mode==='unmarked'){l.textContent='הזריקה של חמישי עוד לא סומנה';p.textContent='לקחתי'}
+  else{l.textContent='היום · 10:00 · בטן ימין';p.textContent='נלקח'}}
+
+/* ---------- views ---------- */
+function show(v){const T=$('#vToday'),A=$('#vArea');settle(T);settle(A);T.style.opacity=A.style.opacity='';A.style.visibility='';
+  onToday=v==='today';T.classList.toggle('hidden',!onToday);A.classList.toggle('hidden',onToday);A.scrollTop=0}
+function toArea(){ /* moment 1: the card grows into „השבוע“ (container transform) */
+  const dev=$('#dev').getBoundingClientRect(),T=$('#vToday'),A=$('#vArea'),card=$('#tcard');
+  build();finals();weeks(false);
+  if(RM){show('area');fade(A);return}
+  const c=card.getBoundingClientRect(),cBg=getComputedStyle(card).backgroundColor;
+  A.classList.remove('hidden');A.scrollTop=0;A.style.visibility='hidden';
+  const hEl=$('#hero'),h=hEl.getBoundingClientRect(),hBg=getComputedStyle(hEl).backgroundColor;
+  [...hEl.querySelectorAll('.ln')].forEach(l=>l.style.opacity=0);
+  const cl=document.createElement('div');cl.className='clone';$('#dev').appendChild(cl);
+  const r=b=>({left:b.left-dev.left+'px',top:b.top-dev.top+'px',width:b.width+'px',height:b.height+'px'});
+  tween(T,[{opacity:1},{opacity:0}],150,'linear');
+  tween(cl,[{...r(c),backgroundColor:cBg},{...r(h),backgroundColor:hBg}],250,EMPH).finished.then(()=>{
+    A.style.visibility='';T.classList.add('hidden');settle(T);T.style.opacity='';onToday=false;
+    [...hEl.querySelectorAll('.ln')].forEach(l=>l.style.opacity='');enter();
+    [...A.querySelectorAll('.card')].forEach((x,i)=>fade(x,true,{delay:60+i*40}));
+    fade(cl,false).finished.then(()=>cl.remove())})}
+function toToday(){todayCard();const A=$('#vArea'),T=$('#vToday');T.classList.remove('hidden');
+  if(RM){show('today');return}tween(A,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-24px)'}],200).finished.then(()=>{show('today');settle(A);A.style.transform=''});fade(T)}
+
+/* ---------- the sheet ---------- */
+const WHEN={day:['עכשיו','בשעה 10:00','יום ושעה אחרים'],mid:['עכשיו (שני)','אתמול','יום ושעה אחרים'],unmarked:['חמישי 10:00','היום','יום ושעה אחרים']};
+function sites(anim){document.querySelectorAll('#bm .site').forEach(g=>{const s=g.dataset.s,d=g.querySelector('.dot');if(s[0]==='a')return;
+    const on=s===site;d.setAttribute('fill',on?'var(--pri)':'none');d.setAttribute('stroke',on?'none':'currentColor');d.setAttribute('stroke-width','2');
+    if(on&&anim&&!RM)spring(d,SP_FAST,p=>({transform:`scale(${lerp(.4,1,p)})`}))});
+  document.querySelectorAll('#sch .chip').forEach(c=>c.classList.toggle('on',c.dataset.s===site))}
+function whenChips(){$('#when').innerHTML=WHEN[ctx].map((w,i)=>`<span class="chip ${i===when?'on':''}" data-w="${i}">${w}</span>`).join('')}
+function pulse(s){const p=document.querySelector(`#bm .site[data-s="${s}"] .pulse`);if(p&&!RM)tween(p,[{transform:'scale(1)',opacity:.6},{transform:'scale(2.2)',opacity:0}],900,'cubic-bezier(0,0,.2,1)',{it:2})}
+function openSheet(){ctx=cur?'day':mode;busy=false;site='br';when=0;
+  $('#shWeek').textContent=ctx==='mid'?'מוקדם מהיום הקבוע: נספר לשבוע של חמישי 17.12. היום הקבוע נשאר חמישי.':ctx==='unmarked'?'לשבוע של חמישי 17.12':'לשבוע של היום, חמישי 17.12';
+  whenChips();sites(false);const b=$('#save');settle(b);b.style.width='';const lb=b.querySelector('.lbl');lb.getAnimations().forEach(a=>a.cancel());lb.style.opacity='';b.querySelector('#bchk')?.remove();
+  const sc=$('#scrim');sc.style.pointerEvents='auto';settle(sc);tween(sc,[{opacity:0},{opacity:1}],150,'linear');
+  slide($('#sheet'),105,0,SP_DEF);setTimeout(()=>pulse('br'),260*SLOW)}
+function closeSheet(){const sc=$('#scrim');sc.style.pointerEvents='none';settle(sc);tween(sc,[{opacity:1},{opacity:0}],150,'linear');slide($('#sheet'),0,105,EF_DEF)}
+function save(){if(busy)return;busy=true;const b=$('#save'),l=b.querySelector('.lbl');
+  tween($('#hap'),[{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.8},{opacity:0}],1200,'linear');
+  if(!RM){tween(l,[{opacity:1},{opacity:0}],90);const W=b.offsetWidth;spring(b,SP_DEF,p=>({width:lerp(W,56,p)+'px'}))}
+  b.insertAdjacentHTML('beforeend','<svg id="bchk" width="28" height="28" viewBox="0 0 28 28" style="position:absolute"><path d="M6 14l6 6 10-12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>');
+  const ck=b.querySelector('#bchk path');if(RM){ck.style.strokeDashoffset=0;l.style.opacity=0}else tween(ck,[{strokeDashoffset:1},{strokeDashoffset:0}],160,EMPH_DEC,{delay:230});
+  setTimeout(()=>{closeSheet();commit('ok')},(RM?300:700)*SLOW)}
+function commit(st,quiet){cur=st;
+  taken=st!=='ok'?'':ctx==='mid'?(when===1?'ביום ראשון':'ביום שני'):ctx==='unmarked'?(when===0?'ביום חמישי':'היום'):(when===1?'היום ב-10:00':'היום · 10:02');
+  if(onToday){todayCard();const p=$('#tpill');}else{renderHero(true);weeks(true)}
+  if(!quiet)bar(st==='ok'?`נרשם · ${SITES[site]}`:'סומן: לא נלקח')}
+function undo(){cur=null;taken='';hideBar();if(onToday)todayCard();else{renderHero(true);weeks(false)}}
+let barOn=false;function bar(t){barOn=true;$('#cbtext').textContent=t;slide($('#cbar'),140,0,SP_DEF);clearTimeout(cbTimer);cbTimer=setTimeout(hideBar,5000*SLOW)}
+function hideBar(){clearTimeout(cbTimer);if(!barOn)return;barOn=false;slide($('#cbar'),0,140,EF_DEF)}
+
+/* ---------- notifications ---------- */
+const HUN={eve:['קליל · רביעי 20:00','מחר זריקה ב-10:00','Mounjaro · מוצע: בטן ימין',['כבר לקחתי','הבנתי']],
+  due:['קליל · חמישי 10:00','הגיע הזמן לזריקה','Mounjaro · 2.5 מ״ג כפי שנרשם',['נלקח','אחר כך','לא לקחתי']]};
+let hunKind=null;
+function hun(k){hunKind=k;const [a,t,b,acts]=HUN[k];$('#hunA').textContent=a;$('#hunT').textContent=t;$('#hunB').textContent=b;
+  $('#hunActs').innerHTML=acts.map(x=>`<span data-a="${x}">${x}</span>`).join('');slide($('#hun'),-140,0,SP_DEF)}
+function hunHide(){slide($('#hun'),0,-140,EF_DEF)}
+function hunSay(t){$('#hunT').textContent=t;$('#hunB').textContent='';$('#hunActs').innerHTML=t.startsWith('נרשם')||t.startsWith('סומן')?'<span data-a="בטל">בטל</span>':'';setTimeout(hunHide,2600*SLOW)}
+function fromNotif(sheet){hunHide();build();finals();weeks(false);show('area');[...$('#vArea').children].forEach((x,i)=>fade(x,true,{delay:i*30}));
+  if(!RM)tween($('#hero'),[{boxShadow:'0 0 0 0 transparent'},{boxShadow:'0 0 0 4px var(--pri)',offset:.3},{boxShadow:'0 0 0 0 transparent'}],600,'linear',{delay:150});
+  if(sheet)setTimeout(openSheet,350*SLOW)}
+
+/* ---------- scenarios ---------- */
+function scen(go){hideBar();settle($('#hun'));$('#hun').style.transform='translateY(-140%)';closeSheetQuiet();cur=null;taken='';$('#vArea').style.transform='';
+  ({today:()=>{mode='day';todayCard();show('today')},mid:()=>{mode='mid';days=3;frac=4/7;build();weeks(false);show('area');enter()},
+    day:()=>{mode='day';build();weeks(false);show('area');enter()},unmarked:()=>{mode='unmarked';build();weeks(false);show('area');enter()},
+    eve:()=>{mode='mid';days=1;frac=6/7;todayCard();show('today');setTimeout(()=>hun('eve'),300*SLOW)},
+    due:()=>{mode='day';todayCard();show('today');setTimeout(()=>hun('due'),300*SLOW)}})[go]()}
+function closeSheetQuiet(){const s=$('#sheet'),sc=$('#scrim');settle(s);settle(sc);s.style.transform='translateY(105%)';sc.style.opacity=0;sc.style.pointerEvents='none'}
+
+/* ---------- wiring ---------- */
+$('#tcard').addEventListener('click',e=>{if(e.target.id==='tpill')openSheet();else toArea()});
+$('#back').addEventListener('click',toToday);
+$('#hero').addEventListener('click',e=>{if(e.target.closest('[data-open]'))openSheet();if(e.target.closest('[data-skip]')){ctx='unmarked';commit('skip')}});
+$('#scrim').addEventListener('click',closeSheet);$('#save').addEventListener('click',save);$('#undo').addEventListener('click',undo);
+$('#bm').addEventListener('click',e=>{const g=e.target.closest('.site');if(g&&g.dataset.s[0]!=='a'){site=g.dataset.s;sites(true)}});
+$('#sch').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){site=c.dataset.s;sites(true)}});
+$('#when').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){when=+c.dataset.w;whenChips()}});
+$('#hun').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;
+  if(!a){fromNotif(false);return}
+  if(a==='נלקח'){ctx='day';when=0;site='br';commit('ok',true);hunSay('נרשם · 10:02 · בטן ימין')}
+  else if(a==='לא לקחתי'){ctx='day';commit('skip',true);hunSay('סומן: לא נלקח')}
+  else if(a==='אחר כך')hunSay('נזכיר שוב ב-10:30');
+  else if(a==='בטל'){undo();hunHide()}
+  else if(a==='כבר לקחתי')fromNotif(true);else hunHide()});
+document.querySelectorAll('#scen button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#scen button').forEach(x=>x.classList.toggle('on',x===b));scen(b.dataset.go)}));
+$('#tTheme').addEventListener('click',()=>document.body.classList.toggle('light'));
+$('#tSlow').addEventListener('click',e=>{SLOW=SLOW===1?3:1;e.target.classList.toggle('on',SLOW>1);document.documentElement.style.setProperty('--hd',300*SLOW+'ms')});
+$('#tRM').addEventListener('click',e=>{RM=!RM;e.target.classList.toggle('on',RM)});
+scen('today');
+})();
+</script>
+</body>
+</html>
