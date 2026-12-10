@@ -1,7 +1,5 @@
 # Architect handoff — 2026-12-08
 
-> **Superseded 2026-12-10 by `ops/architect-prompt.md`.** Kept for history; its state section is stale (1.9.4–1.9.6 have shipped since).
-
 For a new architect session (on the owner's PC, `C:\dev\kalil`). Read this first, then the files it names.
 
 ## 1. Your role
