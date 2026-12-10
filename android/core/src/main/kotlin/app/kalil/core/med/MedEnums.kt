@@ -38,6 +38,12 @@ enum class Severity { MILD, MODERATE, SEVERE }
 
 enum class MedTaskKind { BLOOD_TEST, DIETITIAN, FOLLOW_UP, RENEWAL, OTHER }
 
+/**
+ * 016 FR-MA102 (D-120, A-16): the active ingredient he chose — used only to decide whether the estimated-level curve
+ * exists (FR-MA70). Null = other / not sure. Stored by name; an unknown name on restore becomes null.
+ */
+enum class Ingredient { TIRZEPATIDE, SEMAGLUTIDE }
+
 /** The `medication.sitesOff` column: sorted site names, comma-separated; "" = every site on. */
 object SitesOff {
     /** A-12: arms are present but off until he turns them on (the leaflet: when someone else injects). */

@@ -605,12 +605,92 @@ class MigrationTest {
     }
 
     @Test
-    fun `F90 E2 schema 6 frozen and backup format 4 unchanged in 1_9_6`() {
-        // 015 changes no table and no backup key: still schema 6 (as frozen), no 7.json, backup format 4.
+    fun `F90 E2 schema 6 frozen in 1_9_6`() {
+        // 015 changed no table (1.9.6 = schema 6, as frozen). on purpose (016 T721): the "still 6, no 7.json, backup 4"
+        // half moved to F97_G1 below — 1.9.7 adds schema 7 and backup format 5 by design (FR-MA120, FR-MA121).
         v6_schemaIsFrozen_releasedSchemaJsonNeverChanges()
-        assertThat(KalilDatabase.VERSION).isEqualTo(6)
-        assertThat(File("schemas/${KalilDatabase::class.java.name}/7.json").exists()).isFalse()
-        assertThat(app.kalil.backup.FormatConverters.CURRENT).isEqualTo(4)
+    }
+
+    @Test
+    fun `F97_G1 v6 to v7 - every module row survives, the new columns hold their defaults (FR-MA120)`() = runTest {
+        helper.createDatabase(helperName, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO med_settings (id, createdAt, updatedAt, deletedAt, enabled, enabledAt, introSeenAt, " +
+                    "lastSummaryTo, summaryOffers, offRangesJson) VALUES ('med', 1, 2, NULL, 1, 1, 1, NULL, 'week4', " +
+                    "'[{\"from\":5,\"to\":9}]')",
+            )
+            listOf("m1" to "WEEKLY", "m2" to "DAILY").forEachIndexed { i, (id, schedule) ->
+                db.execSQL(
+                    "INSERT INTO medication (id, createdAt, updatedAt, deletedAt, name, form, schedule, weekday, " +
+                        "timeMin, doseText, doseChangesJson, instructions, leafletUrl, startDay, endedDay, sitesOff, " +
+                        "reminderOn, notifSlot, sortOrder) VALUES ('$id', 1, 2, NULL, 'Testmed$i', 'INJECTION', " +
+                        "'$schedule', 4, 600, '2.5 mg', '[]', 'call the clinic', NULL, '2026-11-01', NULL, " +
+                        "'ARM_L,ARM_R', 1, $i, $i)",
+                )
+            }
+            (1..10).forEach { n ->
+                db.execSQL(
+                    "INSERT INTO med_dose (id, createdAt, updatedAt, deletedAt, medicationId, logicalDay, dueAt, " +
+                        "takenAt, status, doseText, site, note) VALUES ('dose-m1-$n', 1, 2, NULL, 'm1', " +
+                        "'2026-11-0$n', $n, ${n + 1}, 'TAKEN', '2.5 mg', 'THIGH_R', NULL)",
+                )
+            }
+            db.execSQL(
+                "INSERT INTO med_side_effect (id, createdAt, updatedAt, deletedAt, logicalDay, loggedAt, symptom, " +
+                    "severity, note) VALUES ('se-2026-11-02-NAUSEA', 1, 2, NULL, '2026-11-02', 3, 'NAUSEA', 'MILD', NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO med_task (id, createdAt, updatedAt, deletedAt, kind, title, dueDay, remindDaysBefore, " +
+                    "remindAtMin, repeatMonths, doneAt, note) VALUES ('t1', 1, 2, NULL, 'BLOOD_TEST', NULL, " +
+                    "'2026-12-20', 1, 540, 3, NULL, NULL)",
+            )
+        }
+        helper.runMigrationsAndValidate(helperName, 7, true, MIGRATION_6_7).close()
+        val room = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            KalilDatabase::class.java,
+            dbName,
+        ).apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }.allowMainThreadQueries().build()
+        try {
+            val meds = room.medicationDao().all().sortedBy { it.id }
+            assertThat(meds.map { it.name }).containsExactly("Testmed0", "Testmed1").inOrder()
+            meds.forEach { m ->
+                assertThat(listOf(m.doseText, m.instructions, m.sitesOff, m.startDay))
+                    .containsExactly("2.5 mg", "call the clinic", "ARM_L,ARM_R", "2026-11-01").inOrder()
+                assertThat(listOf(m.ingredient, m.doseMg, m.supplyPerPack, m.supplyCount, m.supplySetAt))
+                    .containsExactly(null, null, null, null, null)
+                assertThat(m.eveOn).isTrue()
+                assertThat(m.eveMin).isEqualTo(1200)
+            }
+            val doses = room.medDoseDao().all()
+            assertThat(doses).hasSize(10)
+            assertThat(doses.map { it.site?.name }.toSet()).containsExactly("THIGH_R")
+            assertThat(doses.all { it.doseMg == null && it.doseText == "2.5 mg" }).isTrue()
+            assertThat(room.medSideEffectDao().all().single().id).isEqualTo("se-2026-11-02-NAUSEA")
+            assertThat(room.medTaskDao().all().single().repeatMonths).isEqualTo(3)
+            assertThat(room.medSettingsDao().all().single().summaryOffers).isEqualTo("week4")
+            assertThat(room.medHungerDao().all()).isEmpty()
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
+    fun `T721 MIGRATION_6_7 only adds - no rewrite, no drop (FR-MA120)`() {
+        assertThat(V7_COLUMNS.all { (_, def) -> def.contains("NOT NULL").not() || def.contains("DEFAULT") }).isTrue()
+        val creates = listOf("CREATE TABLE IF NOT EXISTS", "CREATE INDEX IF NOT EXISTS")
+        assertThat(V7_TABLES.all { sql -> creates.any { sql.startsWith(it) } }).isTrue()
+        assertThat(V7_COLUMNS.map { it.first }.toSet()).containsExactly("medication", "med_dose")
+        assertThat(KalilDatabase.VERSION).isEqualTo(7)
+    }
+
+    @Test
+    fun v7_schemaIsFrozen_releasedSchemaJsonNeverChanges() {
+        // D-58 / T721: v1.9.7 releases schema 7; any later change is a 7 → 8 migration, never an edit of 7.json.
+        val json = File("schemas/${KalilDatabase::class.java.name}/7.json").readText()
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        assertThat(hash).isEqualTo(FROZEN_V7_SHA256)
     }
 
     private companion object {
@@ -627,5 +707,8 @@ class MigrationTest {
 
         /** Set at T614, v1.9.0 (D-58, D-88): schema 6 left the branch; any change is a 6→7 migration, never an edit. */
         const val FROZEN_V6_SHA256 = "88460a1b68b7161f467388d312eae99977ae64911b25a915e44293c4de2f90bc"
+
+        /** Set at T721, v1.9.7 (D-58, FR-MA120): schema 7 leaves the branch; any change is a 7→8 migration. */
+        const val FROZEN_V7_SHA256 = "f80c7935fced2dd9e23439e255c7fd81ffd491ec2c990f3976ab3d94631c5430"
     }
 }

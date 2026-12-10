@@ -92,8 +92,10 @@ class Q12UpgradeFrom190Test {
 
             val new = KalilDatabaseFactory.create(ctx) // 1.9.1 opens the same file
             try {
-                val schema6 = File("schemas/app.kalil.data.KalilDatabase/6.json").readText()
-                assertThat(schema6).contains("\"identityHash\": \"${identityHash(new)}\"")
+                // on purpose (016 T721): the reopened file carries the current frozen schema (7 since 1.9.7); the
+                // 6 → 7 upgrade with module data is MigrationTest F97_G1.
+                val schema = File("schemas/app.kalil.data.KalilDatabase/${KalilDatabase.VERSION}.json").readText()
+                assertThat(schema).contains("\"identityHash\": \"${identityHash(new)}\"")
                 assertThat(counts(new)).isEqualTo(before)
                 assertThat(new.profileDao().get()).isNotNull()
                 // The 1.9.0 delete is still in „שינויים“ and its Restore brings the soup back.

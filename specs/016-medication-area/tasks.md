@@ -54,7 +54,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - **Baseline:** record the Macrobenchmark for opening the Weight area (plan §9).
 
 ## Phase 1 — data
-- [ ] **T721 Schema 7** (FR-MA120, plan §2.1)
+- [x] **T721 Schema 7** (FR-MA120, plan §2.1)
   - The entities, `MedHungerEntity` + DAO, `MIGRATION_6_7`, `VERSION = 7`, the exported `7.json`.
   - `MigrationTest` 6 → 7 with module data and the 1 → 7 chain; `FROZEN_V7_SHA256`.
 - [ ] **T722 Backup 5** (FR-MA121, plan §2.2)
