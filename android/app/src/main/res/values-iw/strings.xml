@@ -2676,8 +2676,8 @@
         <item quantity="two">נשארו %d מנות בעט</item>
         <item quantity="other">נשארו %d מנות בעט</item>
     </plurals>
-    <string name="medx_supply_1">נשארה מנה אחת בעט · כדאי לדאוג לעט הבא</string>
-    <string name="medx_supply_0">העט נגמר · לזריקה הבאה צריך עט חדש</string>
+    <string name="medx_supply_1">נשארה מנה אחת בעט</string>
+    <string name="medx_supply_0">העט נגמר</string>
     <plurals name="medx_supply_pill_n">
         <item quantity="one">נשאר %d כדור</item>
         <item quantity="two">נשארו %d כדורים</item>
@@ -2686,4 +2686,56 @@
     <string name="medx_supply_pill_0">החבילה נגמרה</string>
     <string name="medx_bought_pen">קניתי עט</string>
     <string name="medx_bought_pack">קניתי חבילה</string>
+    <!-- 016 T732 charts (copy §G) -->
+    <string name="medx_tab_level">רמה משוערת</string>
+    <string name="medx_tab_weight">משקל לפי מינון</string>
+    <string name="medx_level_now">רמה משוערת עכשיו</string>
+    <string name="medx_level_note">הערכה לפי מודל ממוצע, לא מדידה</string>
+    <string name="medx_how">איך חישבתי</string>
+    <string name="medx_since_start">מאז שהתחלת</string>
+    <string name="medx_weight_note">מגמה, לא שקילה בודדת · „בזמן“ ולא „בגלל“</string>
+    <string name="medx_band">בזמן %1$s</string>
+    <plurals name="medx_period_line">
+        <item quantity="one">%2$s · שבוע %1$d · %3$s ק״ג במגמה</item>
+        <item quantity="two">%2$s · %1$d שבועות · %3$s ק״ג במגמה</item>
+        <item quantity="many">%2$s · %1$d שבועות · %3$s ק״ג במגמה</item>
+        <item quantity="other">%2$s · %1$d שבועות · %3$s ק״ג במגמה</item>
+    </plurals>
+    <string name="medx_need_weighins">צריך עוד כמה שקילות כדי להראות שינוי</string>
+    <string name="medx_need_mg">כדי לראות רמה משוערת, הוסף חומר פעיל ומינון במ״ג</string>
+    <string name="medx_hint_ok">הבנתי</string>
+    <string name="medx_unit_mg">מ״ג</string>
+    <string name="medx_mg_value">%1$s מ״ג</string>
+    <string name="medx_level_a11y">רמה משוערת לפי מודל, עכשיו %1$s מיליגרם. הערכה, לא מדידה.</string>
+    <string name="medx_level_at">%1$s, %2$s</string>
+    <string name="medx_table_title">רמה משוערת ב־12:00 בכל יום</string>
+    <string name="medx_ingredient">חומר פעיל</string>
+    <string name="medx_ing_tirz">טירזפטייד</string>
+    <string name="medx_ing_sema">סמגלוטייד</string>
+    <string name="medx_ing_other">אחר / לא יודע</string>
+    <string name="medx_how_level_lead">הערכה לפי מודל של אדם ממוצע. לא בדיקת דם, ולא עצה מתי להזריק.</string>
+    <string name="medx_how_level_in_h">מה נכנס לחישוב</string>
+    <string name="medx_how_level_in">רק הזריקות שסימנת, עם המינון במ״ג שכתבת. זריקה שלא סומנה לא נספרת.</string>
+    <string name="medx_how_level_since">נספר מאז %1$s, מאז שנבחר החומר הפעיל הזה.</string>
+    <string name="medx_how_level_model_h">המודל</string>
+    <string name="medx_how_level_model">ספיגה הדרגתית ופירוק בקצב קבוע. %1$s: זמן מחצית חיים כ־%2$s, זמינות %3$d%%, שיא אחרי כ־%4$s. מקור: %5$s.</string>
+    <string name="medx_how_level_adds_h">למה המספר יכול להיות גדול מהמנה</string>
+    <string name="medx_how_level_adds">כל זריקה עוד לא התפרקה כשמגיעה הבאה, אז הכמויות מצטברות. זה צפוי, ולא אומר כלום על מינון.</string>
+    <string name="medx_how_level_not_h">מה זה לא אומר</string>
+    <string name="medx_how_level_not">אין כאן סף של „נמוך“ או „גבוה“, והקו לא משפיע על התזכורות. מתי להזריק, ומה לעשות אם מנה לא נלקחה: לפי העלון שלך, הרוקח או הרופא.</string>
+    <string name="medx_how_level_other_h">לתרופה אחרת</string>
+    <string name="medx_how_level_other">לחומר פעיל שלא ברשימה, הקו לא מוצג.</string>
+    <string name="medx_half_tirz">5 ימים</string>
+    <string name="medx_half_sema">שבוע</string>
+    <plurals name="medx_hours">
+        <item quantity="one">שעה</item>
+        <item quantity="two">שעתיים</item>
+        <item quantity="many">%d שעות</item>
+        <item quantity="other">%d שעות</item>
+    </plurals>
+    <string name="medx_src_tirz">העלון האמריקאי של מונג׳רו / זפבאונד, סעיף 12.3</string>
+    <string name="medx_src_sema">העלון האמריקאי של וגובי / אוזמפיק, סעיף 12.3</string>
+    <string name="medx_how_weight_lead">השינוי נמדד על קו המגמה של קליל, לא על שקילה אחת.</string>
+    <string name="medx_how_weight_body">שינוי בתקופה = המגמה בסוף פחות המגמה בתחילה. „בזמן“ ולא „בגלל“: אוכל, תנועה, שינה וגם התרופה משפיעים יחד.</string>
+    <string name="medx_how_weight_link">איך קליל מחשב את המגמה</string>
 </resources>

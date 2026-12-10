@@ -16,6 +16,14 @@ data class PkParams(val halfLifeH: Double, val bioavailability: Double, val kaPe
 
     /** The model's time of peak after one dose, in hours: ln(ka/ke) / (ka − ke). */
     val peakH: Double get() = ln(kaPerH / ke) / (kaPerH - ke)
+
+    /** „איך חישבתי“ (FR-MA74): the peak in whole hours and the availability in whole percent. */
+    val peakHours: Int get() = kotlin.math.round(peakH).toInt()
+    val bioavailabilityPercent: Int get() = kotlin.math.round(bioavailability * PERCENT).toInt()
+
+    private companion object {
+        const val PERCENT = 100
+    }
 }
 
 /**

@@ -52,6 +52,8 @@ private enum class MedMode { AREA, TOOLS, FORM, ABOUT }
 fun MedAreaHost(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
+    /** FR-MA80: „איך קליל מחשב את המגמה“ → About › „איך קליל מחשב“ › „קו המגמה“. */
+    onOpenTrend: () -> Unit = {},
     viewModel: MedAreaViewModel = hiltViewModel(),
     legacy: MedicationViewModel = hiltViewModel(),
 ) {
@@ -66,6 +68,10 @@ fun MedAreaHost(
     var help by rememberSaveable { mutableStateOf(false) }
     // FR-MA40: the open mark sheet — "" the hero's, else a row's medication id.
     var sheetOf by rememberSaveable { mutableStateOf<String?>(null) }
+    // FR-MA74 / FR-MA80 / FR-MA72: the chart's sheets — the level ones keyed by the medication id.
+    var howLevelOf by rememberSaveable { mutableStateOf<String?>(null) }
+    var tableOf by rememberSaveable { mutableStateOf<String?>(null) }
+    var howWeight by rememberSaveable { mutableStateOf(false) }
     val notificationsOff = notificationsOff(ui)
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.refresh()
@@ -95,6 +101,18 @@ fun MedAreaHost(
                 onDismiss = { sheetOf = null },
             )
         }
+    }
+    howLevelOf?.let { id ->
+        ui.charts.firstOrNull { it.med.id == id }?.level?.let { HowLevelSheet(it) { howLevelOf = null } }
+    }
+    tableOf?.let { id ->
+        ui.charts.firstOrNull { it.med.id == id }?.level?.let { LevelTableSheet(it) { tableOf = null } }
+    }
+    if (howWeight) {
+        HowWeightSheet(onDismiss = { howWeight = false }, onOpenTrend = {
+            howWeight = false
+            onOpenTrend()
+        })
     }
     if (!ui.loaded) return
     if (!ui.introSeen) {
@@ -168,6 +186,10 @@ fun MedAreaHost(
                     onRowMark = viewModel::markRowNow,
                     onRow = { id -> if (ui.sheetFor(id) != null) sheetOf = id else toTools() },
                     onBought = viewModel::bought,
+                    onHowLevel = { level -> howLevelOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
+                    onHowWeight = { howWeight = true },
+                    onOpenTable = { level -> tableOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
+                    onHideHint = viewModel::hideLevelHint,
                     onLog = { toTools() },
                     onFixNotifications = {
                         app.kalil.ui.handoff.SystemIntents.launch(

@@ -794,6 +794,7 @@ fun KalilApp(
                             app.kalil.ui.areas.MedAreaRoute(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
+                                onOpenTrend = { navController.openCalc(app.kalil.ui.about.CalcSection.TREND) },
                             )
                         }
                     }

@@ -24,6 +24,13 @@ class MedDeviceEffects
             }
         }
 
+        /** 016 T732: the one-time level hint (device-local, never backed up). */
+        suspend fun levelHintHidden(): Boolean = runCatching { local.levelHintHidden() }.getOrDefault(false)
+
+        suspend fun hideLevelHint() {
+            runCatching { local.hideLevelHint() }
+        }
+
         suspend fun clearCareCardShown() {
             runCatching { local.clearCareCardShown() }
         }

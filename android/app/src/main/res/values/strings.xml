@@ -2614,8 +2614,8 @@
         <item quantity="one">%d dose left in the pen</item>
         <item quantity="other">%d doses left in the pen</item>
     </plurals>
-    <string name="medx_supply_1">One dose left in the pen · time to sort out the next one</string>
-    <string name="medx_supply_0">The pen is empty · the next injection needs a new pen</string>
+    <string name="medx_supply_1">One dose left in the pen</string>
+    <string name="medx_supply_0">The pen is empty</string>
     <plurals name="medx_supply_pill_n">
         <item quantity="one">%d pill left</item>
         <item quantity="other">%d pills left</item>
@@ -2623,4 +2623,52 @@
     <string name="medx_supply_pill_0">The pack is empty</string>
     <string name="medx_bought_pen">I bought a pen</string>
     <string name="medx_bought_pack">I bought a pack</string>
+    <!-- 016 T732 charts (copy §G) -->
+    <string name="medx_tab_level">Estimated level</string>
+    <string name="medx_tab_weight">Weight by dose</string>
+    <string name="medx_level_now">Estimated level now</string>
+    <string name="medx_level_note">An estimate from an average model, not a measurement</string>
+    <string name="medx_how">How I worked it out</string>
+    <string name="medx_since_start">Since you started</string>
+    <string name="medx_weight_note">Trend, not a single weigh-in · \"while\", not \"because\"</string>
+    <string name="medx_band">On %1$s</string>
+    <plurals name="medx_period_line">
+        <item quantity="one">%2$s · %1$d week · %3$s kg trend</item>
+        <item quantity="other">%2$s · %1$d weeks · %3$s kg trend</item>
+    </plurals>
+    <string name="medx_need_weighins">A few more weigh-ins are needed to show a change</string>
+    <string name="medx_need_mg">To see an estimated level, add the active ingredient and the dose in mg</string>
+    <string name="medx_hint_ok">Got it</string>
+    <string name="medx_unit_mg">mg</string>
+    <string name="medx_mg_value">%1$s mg</string>
+    <string name="medx_level_a11y">Estimated level from a model, now %1$s milligrams. An estimate, not a measurement.</string>
+    <string name="medx_level_at">%1$s, %2$s</string>
+    <string name="medx_table_title">Estimated level at 12:00 each day</string>
+    <string name="medx_ingredient">Active ingredient</string>
+    <string name="medx_ing_tirz">Tirzepatide</string>
+    <string name="medx_ing_sema">Semaglutide</string>
+    <string name="medx_ing_other">Other / not sure</string>
+    <string name="medx_how_level_lead">An estimate from a model of an average person. Not a blood test, and not advice on when to inject.</string>
+    <string name="medx_how_level_in_h">What goes in</string>
+    <string name="medx_how_level_in">Only the injections you marked, with the mg you entered. An unmarked injection doesn\'t count.</string>
+    <string name="medx_how_level_since">Counted from %1$s, when this active ingredient was set.</string>
+    <string name="medx_how_level_model_h">The model</string>
+    <string name="medx_how_level_model">Gradual absorption and steady clearance. %1$s: half-life about %2$s, availability %3$d%%, peak after about %4$s. Source: %5$s.</string>
+    <string name="medx_how_level_adds_h">Why it can be above your dose</string>
+    <string name="medx_how_level_adds">Each injection hasn\'t cleared when the next arrives, so amounts add up. That\'s expected and says nothing about dosing.</string>
+    <string name="medx_how_level_not_h">What it doesn\'t say</string>
+    <string name="medx_how_level_not">There\'s no \"low\" or \"high\" line here, and the curve doesn\'t affect reminders. When to inject, and what to do if a dose was not taken: your leaflet, pharmacist or doctor.</string>
+    <string name="medx_how_level_other_h">For another medicine</string>
+    <string name="medx_how_level_other">For an active ingredient that isn\'t listed, there\'s no curve.</string>
+    <string name="medx_half_tirz">5 days</string>
+    <string name="medx_half_sema">a week</string>
+    <plurals name="medx_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="medx_src_tirz">the Mounjaro / Zepbound US label, section 12.3</string>
+    <string name="medx_src_sema">the Wegovy / Ozempic US label, section 12.3</string>
+    <string name="medx_how_weight_lead">The change is measured on Kalil\'s trend line, not on one weigh-in.</string>
+    <string name="medx_how_weight_body">Change over a period = the trend at its end minus at its start. \"While\", not \"because\": food, movement, sleep and the medication all play a part.</string>
+    <string name="medx_how_weight_link">How Kalil works out the trend</string>
 </resources>

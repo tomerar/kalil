@@ -2316,3 +2316,15 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
     — status: assumed (a), to confirm.
 17. **Several counted medications (FR-MA63, T731).** (a) One line per medication that is due, the name first when
     more than one medication is active. (b) Only the hero medication's line. — status: assumed (a), to confirm.
+18. **The chart's medication chips (spec Assumed #6, T732).** (a) A chip for every active scheduled medication that has
+    something to show, the curve-eligible ones first (a daily pill gets its weight-by-dose view too). (b) Chips only
+    between curve-eligible medications. — status: assumed (a), to confirm.
+19. **The level hint (plan §2.1, T732).** (a) It shows for a weekly injection with no listed ingredient **or** no mg
+    in today's dose (both are needed for a curve), once, until „הבנתי“ (kept on this phone only, cleared with the
+    module's data). (b) Only when the ingredient is missing. — status: assumed (a), to confirm.
+20. **The level axis (FR-MA72, T732).** „0 to the next whole mg above the peak, 3 ticks“: (a) the top is rounded up to
+    an even number so the middle tick is whole (peak 2.7 → 0 · 2 · 4, as screen 07). (b) The top is the next whole mg
+    (2.7 → 0 · 1.5 · 3). — status: assumed (a), to confirm.
+21. **The weight-by-dose labels (FR-MA77, T732).** (a) Up to 8 weeks the time axis has a date every 7 days and „היום“
+    at the right (as screen 09); longer spans use Progress's 3-month / year labels. (b) Always the 3-month labels.
+    — status: assumed (a), to confirm.

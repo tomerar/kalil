@@ -4343,10 +4343,40 @@ the plugin portal (machine only, not in the repo).
   „שעה או מקום אחר“ / „לקחתי מוקדם“, the LATE and EVE pills, and a row tap (FR-MA31, the row's own target); the DUE
   pill stays one tap (FR-MA43). SC-MA3: another site = 3 taps (open, site, „סיום“). The supply line (FR-MA63…MA66):
   derived with `Supply.left`, shown when `Supply.showLine` (a weekly pen at ≤ 2), „נשארו 2 מנות בעט“ / „נשארה מנה אחת
-  בעט · …“ / „העט נגמר · …“ (pills: „נשארו N כדורים“ / „החבילה נגמרה“), „קניתי עט“ / „קניתי חבילה“ → `boughtPack`
+  בעט“ / „העט נגמר“ (A-36: counts only; pills: „נשארו N כדורים“ / „החבילה נגמרה“), „קניתי עט“ / „קניתי חבילה“ → `boughtPack`
   (journaled; the bar says „נוספו 4 מנות · עכשיו 5“). Counting only — no link, no "order" (FR-MA66). Assumed #16, #17.
   Tests: MarkTimeTest (7), T731MarkSheetTest (9: DUE before/after the time, LATE, an early mark from BETWEEN, a pill, arms
   off + 60 dp + TalkBack, a row's sheet, the supply line + „קניתי עט“, when the line shows), T731MarkWritesTest (3
   FlowTests: a late mark keeps the due's time and the chosen site; an early mark answers the next open due and the
   schedule stays; „קניתי עט“ = left + a pen, journaled). Goldens: med_mark_{due,late,arms_off,pill} and
   med_area_supply × 4, new. :core 1252, :app 3211 (1 skipped, 0 failed).
+- **T732 Charts** (FR-MA70…MA80, plan §6, A-13, A-16, SC-MA6): `:core` `MedChart` (test-first, red 8/9 → green 9/9;
+  the A-13 steady-state case passed from the start, it checks the T725 model): the tab the card opens on (weight when
+  there is no curve, when a dose is LATE or DUE — FR-MA73 — or with fewer than 2 marks with mg), the weight span (the
+  start day or 28 days, whichever is longer), the level axis (0 to the next whole mg above the peak, even, 3 ticks;
+  assumed #20), the 12:00 table, the hint rule; `ChartSeries.weightSpan` (the 30-day range's points for any span,
+  shared code with `weight`). `KalilChart` gains `bands`, `marks`, `customFrom` (no range chips, no zoom) and `readout`
+  (shown while no day is selected); the overlays live in `ChartOverlays.kt` (`DoseBandDecoration` under the layers at
+  the medication container 45 % with „בזמן 2.5 מ״ג“ at the top start; `DoseTickDecoration` ▲ 6 dp on the base) with
+  the shared `SelectListener`, `canvasX/Y` (moved, not changed); without them the plot is the 1.9.6 one —
+  `verifyRoborazziDebug` over every screenshot test passes unchanged. `LevelChart` (Vico line every 3 h over 28 days,
+  today on the right, axis right in „מ״ג“, 12 % fill, ▲ per counted mark, a ring on now, the 015 scrub with one tick a
+  day; TalkBack „רמה משוערת לפי מודל, עכשיו … מיליגרם. הערכה, לא מדידה.“ + previous / next day + „פתח את הטבלה“).
+  `MedChartCard`: chips when several medications (assumed #18), the tabs only when the level exists, the readouts
+  (A-13: never beside a dose text), „מאז שהתחלת“ through `signedRun` (the minus on the left in Hebrew, never coloured),
+  „צריך עוד כמה שקילות…“ under 2 trend days, one line per period ≥ 14 days, newest first; both „איך חישבתי“ sheets
+  (A-13 accumulation, A-14 wording, A-30 „נספר מאז“, the label source; weight → About › „קו המגמה“), the table sheet,
+  the one-time hint row (assumed #19, `DeviceLocalStore` flag, cleared with „מחק את נתוני הליווי“). The area reads his
+  weigh-ins and trend (as Progress; never stored). A-36 fix: `medx_supply_1/_0` count only („נשארה מנה אחת בעט“,
+  „העט נגמר“) — T731 had added a second half; med_area_supply ×4 goldens re-recorded for it.
+  Tests: MedChartTest (9), T732MedChartTest (11: F94 G1, G2/G3, B1 ×2, E1, FR-MA73, FR-MA11 hidden, How sheet,
+  TalkBack table/steps, chips, a gain with a plus), T732NeverAdviceTest (3: SC-MA6 grep — only MedCharts / MedChartCard
+  / LevelChart read `DoseLevel`, no line/band/colour scale on the level, one accent; band and ▲ mapping; a band keeps
+  the line's colour). Goldens med_chart_{level,weight}, med_how_level, med_level_hint ×3, med_chart_weight_only, new.
+  Changed on purpose: T730bMedAreaWritesTest / T731MarkWritesTest build the view model with its two new inputs (the
+  weight repository and the device flags); no assertion changed. `CopyLintTest` F47_U1 (FR-RX71, 1.8 "no mg in any
+  string"): D-120 amends D-80, so the four 016 level keys (`medx_need_mg`, `medx_unit_mg`, `medx_mg_value`,
+  `medx_how_level_in`) may name mg; every other string keeps the rule, and the banned phrases still apply to all.
+  The How sheet's whole numbers come from `:core` (`PkParams.peakHours`, `bioavailabilityPercent`, +1 MedChartTest
+  case written after them) — no rounding in `ui` (BUG-102 RR3 stays as it is).
+  Counts: :core 1262, :app 3230 (1 skipped, 0 failed: the full run had the two above red, both re-run green).

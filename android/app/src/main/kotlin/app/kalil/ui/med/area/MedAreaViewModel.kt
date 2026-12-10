@@ -24,6 +24,32 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private data class Inputs(
+    val settings: app.kalil.data.entity.MedSettingsEntity?,
+    val meds: List<app.kalil.data.entity.MedicationEntity>,
+    val doses: List<app.kalil.data.entity.MedDoseEntity>,
+    val rows: List<app.kalil.data.entity.WeightEntryEntity>,
+    val hidden: Boolean?,
+)
+
+/** FR-MA77: his weigh-ins (every stored one, as Progress's dots, O-2) and the trend, by day — never stored. */
+internal class WeightByDay(
+    val weighIns: Map<java.time.LocalDate, Double>,
+    val trend: Map<java.time.LocalDate, Double>,
+) {
+    companion object {
+        fun of(rows: List<app.kalil.data.entity.WeightEntryEntity>): WeightByDay {
+            val live = rows.filter { it.deletedAt == null }
+            val points = live.map { app.kalil.core.trend.WeightPoint(java.time.LocalDate.parse(it.logicalDay), it.kg) }
+            val trend = app.kalil.core.trend.WeightTrend.compute(points, app.kalil.domain.ConfirmedWeights.days(live))
+            return WeightByDay(
+                weighIns = points.associate { it.day to it.kg },
+                trend = trend.associate { it.day to it.trendKg },
+            )
+        }
+    }
+}
+
 /** What an area write did, for its line (FR-MA14; the change bar's own sentence arrives with T730c). */
 sealed interface MedAreaEvent {
     data class Taken(val at: Long, val site: InjectionSite?) : MedAreaEvent
@@ -46,7 +72,10 @@ class MedAreaViewModel
     constructor(
         private val repo: MedicationRepository,
         private val clock: DayClock,
+        private val weights: app.kalil.data.repo.WeightRepository,
+        private val device: app.kalil.med.MedDeviceEffects,
     ) : ViewModel() {
+        private val hintHidden = MutableStateFlow<Boolean?>(null)
         private val resumed = MutableStateFlow(0)
         private val _events = MutableSharedFlow<MedAreaEvent>(
             extraBufferCapacity = 1,
@@ -60,21 +89,35 @@ class MedAreaViewModel
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val ui: StateFlow<MedAreaUi> = combine(
-            repo.observeSettings(),
-            repo.observeMedications(),
-            repo.observeDoses(),
+            combine(repo.observeSettings(), repo.observeMedications(), repo.observeDoses(), ::Triple),
+            weights.observeAll(),
+            hintHidden,
             resumed,
-        ) { settings, meds, doses, _ -> Triple(settings, meds, doses) }
-            .transformLatest { (settings, meds, doses) ->
+        ) { (settings, meds, doses), rows, hidden, _ -> Inputs(settings, meds, doses, rows, hidden) }
+            .transformLatest { inputs ->
+                val (settings, meds, doses) = inputs
+                val rows = inputs.rows
+                val hidden = inputs.hidden
                 if (settings?.enabled != true) {
                     emit(MedAreaUi(loaded = true, on = false))
                     return@transformLatest
                 }
                 val off = repo.offRanges(settings)
+                val hiddenNow = hidden ?: device.levelHintHidden().also { hintHidden.value = it }
+                val weight = WeightByDay.of(rows)
                 while (true) {
                     val now = clock.nowMillis()
-                    val ui = MedArea.build(meds, doses, off, now, clock.zone(), clock.dayStartHour())
-                        .copy(introSeen = settings.introSeenAt != null)
+                    val ui = MedArea.build(
+                        meds,
+                        doses,
+                        off,
+                        now,
+                        clock.zone(),
+                        clock.dayStartHour(),
+                        weight.weighIns,
+                        weight.trend,
+                        hiddenNow,
+                    ).copy(introSeen = settings.introSeenAt != null)
                     emit(ui)
                     val next =
                         listOfNotNull(ui.hero?.state?.nextChangeAt) + ui.rows.mapNotNull { it.state.nextChangeAt }
@@ -117,6 +160,12 @@ class MedAreaViewModel
 
         /** The clock's now, read when a sheet opens (its chips say „עכשיו, 10:03“). */
         fun now(): Long = clock.nowMillis()
+
+        /** plan §2.1: „הבנתי“ on the one-time level hint. */
+        fun hideLevelHint() {
+            hintHidden.value = true
+            viewModelScope.launch { device.hideLevelHint() }
+        }
 
         fun introSeen() {
             viewModelScope.launch { repo.markIntroSeen() }

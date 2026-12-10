@@ -72,6 +72,10 @@ data class MedAreaUi(
     val medications: List<MedicationEntity> = emptyList(),
     /** FR-MA63: the quiet supply lines, only when due. */
     val supply: List<SupplyUi> = emptyList(),
+    /** FR-MA70…MA80: the chart card's medications (empty = no card), the curve-eligible ones first. */
+    val charts: List<MedChartUi> = emptyList(),
+    /** plan §2.1: the one-time „הוסף חומר פעיל ומינון במ״ג“ row. */
+    val levelHint: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
     val now: Long = 0,
     val dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
@@ -94,6 +98,10 @@ object MedArea {
         now: Long,
         zone: ZoneId,
         dsh: Int,
+        /** FR-MA77: his weigh-ins and trend by day (Progress's own). */
+        weighIns: Map<LocalDate, Double> = emptyMap(),
+        trend: Map<LocalDate, Double> = emptyMap(),
+        hintHidden: Boolean = true,
     ): MedAreaUi {
         val today = LogicalDay.of(now, zone, dsh)
         val active = meds.filter { m -> m.endedDay?.let { !LocalDate.parse(it).isBefore(today) } ?: true }
@@ -105,6 +113,8 @@ object MedArea {
             .filter { if (it.schedule == MedSchedule.NONE) it.med in active else it.state.kind != HeroKind.NONE }
             .sortedBy { it.med.sortOrder }
         val asNeeded = rows.firstOrNull { it.schedule == MedSchedule.NONE }.takeIf { hero == null }
+        val kinds =
+            rows.associate { it.med.id to it.state.kind } + listOfNotNull(hero).associate { it.med.id to it.state.kind }
         return MedAreaUi(
             loaded = true,
             on = true,
@@ -114,6 +124,10 @@ object MedArea {
             allEnded = hero == null && asNeeded == null && meds.isNotEmpty() && active.isEmpty(),
             medications = meds,
             supply = active.mapNotNull { supplyOf(it, doses, today) },
+            charts = MedCharts.build(meds, doses, kinds, weighIns, trend, now, zone, dsh),
+            levelHint = active.any { m ->
+                app.kalil.core.med.MedChart.levelHint(m.form, m.schedule, m.ingredient, m.doseOn(today).mg, hintHidden)
+            },
             zone = zone,
             now = now,
             dayStartHour = dsh,

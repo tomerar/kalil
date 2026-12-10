@@ -121,4 +121,30 @@ object MedAreaSamples {
 
     /** The weekly DUE hero with the daily pill as a row. */
     val two get() = build(at(12, 10, 9), meds = listOf(med(), pill), doses = history + pillDays)
+
+    /** 016 T732: 98.0 kg on 5.11, 0.1 kg less every other day (invented). */
+    fun weighIns(
+        from: LocalDate = LocalDate.of(2026, 11, 5),
+        to: LocalDate = LocalDate.of(2026, 12, 7),
+    ): Map<LocalDate, Double> = generateSequence(from) { it.plusDays(2) }.takeWhile { !it.isAfter(to) }
+        .mapIndexed { i, d -> d to 98.0 - i * 0.1 }.toMap()
+
+    /**
+     * 016 T732: the weekly injection as tirzepatide [mg] (every Thursday 5.11–3.12 marked with mg), his weigh-ins and a
+     * trend 0.2 kg above them — the chart card's inputs through [MedArea.build].
+     */
+    @Suppress("LongParameterList")
+    fun charted(
+        now: Long = at(12, 7, 12),
+        ingredient: app.kalil.core.med.Ingredient? = app.kalil.core.med.Ingredient.TIRZEPATIDE,
+        mg: Double? = 2.5,
+        doses: List<MedDoseEntity> = history.map { it.copy(doseMg = mg) },
+        weights: Map<LocalDate, Double> = weighIns(),
+        hintHidden: Boolean = true,
+        meds: List<MedicationEntity> = listOf(med().copy(ingredient = ingredient, doseMg = mg)),
+    ): MedAreaUi {
+        val trend = weights.mapValues { it.value + 0.2 }
+        return MedArea.build(meds, doses, emptyList(), now, zone, DSH, weights, trend, hintHidden)
+            .copy(introSeen = true)
+    }
 }

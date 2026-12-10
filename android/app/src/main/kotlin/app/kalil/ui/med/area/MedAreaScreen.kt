@@ -81,6 +81,12 @@ class MedAreaActions(
     val onFixNotifications: () -> Unit = {},
     /** FR-MA64: „קניתי עט“ / „קניתי חבילה“. */
     val onBought: (String) -> Unit = {},
+    /** FR-MA74 / FR-MA80: the two „איך חישבתי“ sheets; FR-MA72: the level's table. */
+    val onHowLevel: (LevelUi) -> Unit = {},
+    val onHowWeight: () -> Unit = {},
+    val onOpenTable: (LevelUi) -> Unit = {},
+    /** plan §2.1: „הבנתי“ on the one-time level hint. */
+    val onHideHint: () -> Unit = {},
 )
 
 /**
@@ -146,6 +152,21 @@ fun MedAreaScreen(
             if (ui.rows.isNotEmpty()) item(key = "rows") { MedRows(ui, actions) }
             if (ui.supply.isNotEmpty()) item(key = "supply") { SupplyLines(ui, actions.onBought) }
             extras()
+            if (ui.levelHint) {
+                item(key = "level_hint") { LevelHintRow(actions.onHideHint, Modifier.padding(horizontal = 16.dp)) }
+            }
+            if (ui.charts.isNotEmpty()) {
+                item(key = "chart") {
+                    MedChartCard(
+                        ui.charts,
+                        ui.zone,
+                        actions.onHowLevel,
+                        actions.onHowWeight,
+                        actions.onOpenTable,
+                        Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
         }
         item(key = "nav") { NavRows(empty = hero == null && asNeeded == null, actions) }
     }

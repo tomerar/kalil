@@ -111,7 +111,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - Text by form (A-15).
   - The supply line + „קניתי עט“ (FR-MA63…MA66).
   - Goldens.
-- [ ] **T732 Charts** (FR-MA70…MA80, plan §6, A-13, A-16)
+- [x] **T732 Charts** (FR-MA70…MA80, plan §6, A-13, A-16)
   - `KalilChart` `bands`, `marks`, `customFrom`, `readout` (byte-identical without them).
   - `LevelChart`, the tabs, both How sheets (with the A-13 line), the per-period lines, the hint row.
   - TalkBack summaries + tables.

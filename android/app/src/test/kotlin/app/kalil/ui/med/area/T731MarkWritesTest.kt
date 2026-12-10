@@ -59,7 +59,15 @@ class T731MarkWritesTest : FlowTest() {
     private suspend fun save(draft: MedDraft) = (repo.saveMedication(draft) as MedSave.Saved).id
 
     private fun area(): MedAreaViewModel {
-        val vm = MedAreaViewModel(repo, t.dayClock)
+        val vm = MedAreaViewModel(
+            repo,
+            t.dayClock,
+            app.kalil.data.repo.WeightRepository(t.db.weightEntryDao(), t.dayClock),
+            app.kalil.med.MedDeviceEffects(
+                app.kalil.data.local.DeviceLocalStore(java.nio.file.Files.createTempDirectory("med").toFile()),
+                ctx,
+            ),
+        )
         scope = CoroutineScope(Dispatchers.Main).also { s -> s.launch { vm.ui.collect {} } }
         return vm
     }
