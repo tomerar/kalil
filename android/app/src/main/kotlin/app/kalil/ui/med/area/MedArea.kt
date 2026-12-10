@@ -35,6 +35,8 @@ data class MedHeroUi(
     val suggested: InjectionSite? = null,
     val lastSite: InjectionSite? = null,
     val dots: List<DoseStatus?> = emptyList(),
+    /** A-17: the earliest time a mark for the state's target may have (null = nothing to mark). */
+    val floor: Long? = null,
 )
 
 /** FR-MA31…MA34: another medication under the hero; [lastAt] the last time an as-needed one was logged. */
@@ -44,6 +46,8 @@ data class MedRowUi(
     val schedule: MedSchedule,
     val lastAt: Long? = null,
     val suggested: InjectionSite? = null,
+    val floor: Long? = null,
+    val lastSite: InjectionSite? = null,
 ) {
     /** FR-MA34: the circle shows for a daily row, and for a weekly one only in DUE or LATE. */
     val markable: Boolean
@@ -66,10 +70,17 @@ data class MedAreaUi(
     /** A-3: every medication has ended → FR-MA35 with „הטיפולים הסתיימו“. */
     val allEnded: Boolean = false,
     val medications: List<MedicationEntity> = emptyList(),
+    /** FR-MA63: the quiet supply lines, only when due. */
+    val supply: List<SupplyUi> = emptyList(),
     val zone: ZoneId = ZoneId.systemDefault(),
     val now: Long = 0,
     val dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
 )
+
+/** FR-MA63: [med] has [left] doses (never below 0); [canBuy] = it counts per pen / pack („קניתי עט“). */
+data class SupplyUi(val med: MedicationEntity, val left: Int) {
+    val canBuy: Boolean get() = med.supplyPerPack != null
+}
 
 /** 016 T730b: the page from the module's rows (A-32: all live dose rows, small data). */
 object MedArea {
@@ -102,6 +113,7 @@ object MedArea {
             rows = rows.filter { it !== asNeeded },
             allEnded = hero == null && asNeeded == null && meds.isNotEmpty() && active.isEmpty(),
             medications = meds,
+            supply = active.mapNotNull { supplyOf(it, doses, today) },
             zone = zone,
             now = now,
             dayStartHour = dsh,
@@ -129,7 +141,41 @@ object MedArea {
             suggested = suggestSite(med, own).takeIf { injection }?.site,
             lastSite = state.last?.site.takeIf { injection },
             dots = if (schedule == MedSchedule.DAILY) dots(med.id, own, today) else emptyList(),
+            floor = floorOf(med, state.target, own, zone, dsh),
         )
+    }
+
+    /**
+     * A-17: the picker's earliest time for [target] — after the previous due's `takenAt`, or that due itself when it
+     * was never taken, and at most 6 days before [target].
+     */
+    private fun floorOf(
+        med: MedicationEntity,
+        target: app.kalil.core.med.DueDose?,
+        own: List<MedDoseEntity>,
+        zone: ZoneId,
+        dsh: Int,
+    ): Long? {
+        target ?: return null
+        val previous = app.kalil.core.med.DoseSchedule.previous(med.plan(), target.at - 1, zone, dsh)
+        val previousAt = previous?.let { p ->
+            own.firstOrNull { it.id == DoseIds.scheduled(med.id, p.date) }?.takenAt ?: p.at
+        }
+        return app.kalil.core.med.MarkTime.floor(target, previousAt)
+    }
+
+    /** FR-MA63: the line when what is left covers 14 days or less (derived, never stored). */
+    private fun supplyOf(med: MedicationEntity, doses: List<MedDoseEntity>, today: LocalDate): SupplyUi? {
+        val count = med.supplyCount ?: return null
+        val taken = doses.filter { it.medicationId == med.id && it.deletedAt == null && it.status == DoseStatus.TAKEN }
+            .mapNotNull { it.takenAt }
+        val left = app.kalil.core.med.Supply.left(count, med.supplySetAt, taken)
+        val schedule = if (med.schedule == MedSchedule.NONE) {
+            MedSchedule.NONE
+        } else {
+            MedWeek.kindOn(med.plan(), med.schedules(), today)
+        }
+        return SupplyUi(med, left).takeIf { app.kalil.core.med.Supply.showLine(left, schedule) }
     }
 
     @Suppress("LongParameterList")
@@ -154,6 +200,8 @@ object MedArea {
             schedule = schedule,
             lastAt = own.mapNotNull { it.takenAt }.maxOrNull(),
             suggested = suggestSite(med, own).takeIf { med.form == MedForm.INJECTION }?.site,
+            floor = floorOf(med, state.target, own, zone, dsh),
+            lastSite = state.last?.site.takeIf { med.form == MedForm.INJECTION },
         )
     }
 
@@ -182,6 +230,27 @@ enum class MedPill {
 
     /** FR-MA35: no medication (or all ended) — „הוסף תרופה“. */
     ADD,
+}
+
+/** FR-MA40: the sheet for [medicationId] (null = the hero) — its target, LATE or not, the floor and the sites. */
+fun MedAreaUi.sheetFor(medicationId: String? = null): MarkSheetUi? {
+    val heroMatch = hero?.takeIf { medicationId == null || it.med.id == medicationId }
+    val row = rows.firstOrNull { it.med.id == medicationId }
+    val med = heroMatch?.med ?: row?.med
+    val state = heroMatch?.state ?: row?.state
+    val target = state?.target
+    return if (med == null || state == null || target == null) {
+        null
+    } else {
+        MarkSheetUi(
+            med = med,
+            target = target,
+            late = state.kind == HeroKind.LATE,
+            floor = (heroMatch?.floor ?: row?.floor) ?: target.at,
+            suggested = heroMatch?.suggested ?: row?.suggested,
+            lastSite = heroMatch?.lastSite ?: row?.lastSite,
+        )
+    }
 }
 
 /** FR-MA13 / A-26: the pill for the page. */

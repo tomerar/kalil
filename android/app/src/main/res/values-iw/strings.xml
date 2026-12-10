@@ -2646,4 +2646,44 @@
         <item quantity="two">עוד יומיים</item>
         <item quantity="other">עוד %d ימים</item>
     </plurals>
+    <!-- 016 T731 (copy §D, §F; A-15): the mark sheet, the site grid, the supply line. -->
+    <string name="medx_mark_title">סימון הזריקה</string>
+    <string name="medx_mark_title_pill">סימון הכדור</string>
+    <string name="medx_mark_title_dose">סימון המנה</string>
+    <string name="medx_mark_for">זה יירשם למנה של %1$s %2$s</string>
+    <string name="medx_mark_late_sub">בחר מתי זה היה באמת.</string>
+    <string name="medx_when">מתי</string>
+    <string name="medx_when_now">עכשיו, %1$s</string>
+    <string name="medx_when_due">במועד, %1$s</string>
+    <string name="medx_when_due_day">ביום המועד, %1$s</string>
+    <string name="medx_when_today_now">היום, עכשיו %1$s</string>
+    <string name="medx_when_other">שעה אחרת</string>
+    <string name="medx_when_other_day">יום ושעה אחרים</string>
+    <string name="medx_when_picked">%1$s · %2$s</string>
+    <string name="medx_where">איפה</string>
+    <string name="medx_site_belly">בטן</string>
+    <string name="medx_site_thigh">ירך</string>
+    <string name="medx_site_arm">זרוע</string>
+    <string name="medx_site_right">ימין</string>
+    <string name="medx_site_left">שמאל</string>
+    <string name="medx_site_tag_suggested">מוצע</string>
+    <string name="medx_site_tag_last">בשבוע שעבר</string>
+    <string name="medx_site_a11y">%1$s %2$s</string>
+    <string name="medx_arms_off">זרוע כבויה, כמו בעלון. אפשר להפעיל בכלים.</string>
+    <string name="medx_done">סיום</string>
+    <plurals name="medx_supply_2">
+        <item quantity="one">נשארה %d מנה בעט</item>
+        <item quantity="two">נשארו %d מנות בעט</item>
+        <item quantity="other">נשארו %d מנות בעט</item>
+    </plurals>
+    <string name="medx_supply_1">נשארה מנה אחת בעט · כדאי לדאוג לעט הבא</string>
+    <string name="medx_supply_0">העט נגמר · לזריקה הבאה צריך עט חדש</string>
+    <plurals name="medx_supply_pill_n">
+        <item quantity="one">נשאר %d כדור</item>
+        <item quantity="two">נשארו %d כדורים</item>
+        <item quantity="other">נשארו %d כדורים</item>
+    </plurals>
+    <string name="medx_supply_pill_0">החבילה נגמרה</string>
+    <string name="medx_bought_pen">קניתי עט</string>
+    <string name="medx_bought_pack">קניתי חבילה</string>
 </resources>

@@ -2311,3 +2311,8 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 15. **The task date in words (FR-MA59, G-12; T728).** Java's Hebrew month name has no „ב“ („16 דצמבר“). (a) The
     pattern adds it: „יום ד׳, 16 בדצמבר“ as the copy. (b) Leave Java's form. — status: assumed (a) (the copy), to
     confirm.
+16. **The supply line for a medication that is neither a pen nor a pill (A-15, T731).** The copy has pen and pill
+    lines only. (a) „OTHER“ uses the pill / pack words („נשארו N“, „קניתי חבילה“). (b) A third set („נשארו N מנות“).
+    — status: assumed (a), to confirm.
+17. **Several counted medications (FR-MA63, T731).** (a) One line per medication that is due, the name first when
+    more than one medication is active. (b) Only the hero medication's line. — status: assumed (a), to confirm.

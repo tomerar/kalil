@@ -2585,4 +2585,42 @@
         <item quantity="one">tomorrow</item>
         <item quantity="other">in %d days</item>
     </plurals>
+    <!-- 016 T731 (copy §D, §F; A-15): the mark sheet, the site grid, the supply line. -->
+    <string name="medx_mark_title">Mark the injection</string>
+    <string name="medx_mark_title_pill">Mark the pill</string>
+    <string name="medx_mark_title_dose">Mark the dose</string>
+    <string name="medx_mark_for">This counts for the %1$s %2$s dose</string>
+    <string name="medx_mark_late_sub">Pick when it really happened.</string>
+    <string name="medx_when">When</string>
+    <string name="medx_when_now">Now, %1$s</string>
+    <string name="medx_when_due">On time, %1$s</string>
+    <string name="medx_when_due_day">On the due day, %1$s</string>
+    <string name="medx_when_today_now">Today, now %1$s</string>
+    <string name="medx_when_other">Another time</string>
+    <string name="medx_when_other_day">Another day and time</string>
+    <string name="medx_when_picked">%1$s · %2$s</string>
+    <string name="medx_where">Where</string>
+    <string name="medx_site_belly">Belly</string>
+    <string name="medx_site_thigh">Thigh</string>
+    <string name="medx_site_arm">Arm</string>
+    <string name="medx_site_right">Right</string>
+    <string name="medx_site_left">Left</string>
+    <string name="medx_site_tag_suggested">Suggested</string>
+    <string name="medx_site_tag_last">Last week</string>
+    <string name="medx_site_a11y">%1$s %2$s</string>
+    <string name="medx_arms_off">Arm is off, as in the leaflet. You can turn it on in Tools.</string>
+    <string name="medx_done">Done</string>
+    <plurals name="medx_supply_2">
+        <item quantity="one">%d dose left in the pen</item>
+        <item quantity="other">%d doses left in the pen</item>
+    </plurals>
+    <string name="medx_supply_1">One dose left in the pen · time to sort out the next one</string>
+    <string name="medx_supply_0">The pen is empty · the next injection needs a new pen</string>
+    <plurals name="medx_supply_pill_n">
+        <item quantity="one">%d pill left</item>
+        <item quantity="other">%d pills left</item>
+    </plurals>
+    <string name="medx_supply_pill_0">The pack is empty</string>
+    <string name="medx_bought_pen">I bought a pen</string>
+    <string name="medx_bought_pack">I bought a pack</string>
 </resources>

@@ -64,6 +64,8 @@ fun MedAreaHost(
     var mode by rememberSaveable { mutableStateOf(MedMode.AREA) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var help by rememberSaveable { mutableStateOf(false) }
+    // FR-MA40: the open mark sheet — "" the hero's, else a row's medication id.
+    var sheetOf by rememberSaveable { mutableStateOf<String?>(null) }
     val notificationsOff = notificationsOff(ui)
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.refresh()
@@ -77,6 +79,23 @@ fun MedAreaHost(
         pillPending = false
     }
     if (help) CareCardSheet(leafletOf(ui.medications)) { help = false }
+    sheetOf?.let { which ->
+        val sheet = ui.sheetFor(which.ifEmpty { null })
+        if (sheet == null) {
+            sheetOf = null
+        } else {
+            MedMarkSheet(
+                sheet,
+                now = androidx.compose.runtime.remember(which) { viewModel.now() },
+                zone = ui.zone,
+                onDone = { at, site ->
+                    viewModel.markFromSheet(sheet, at, site)
+                    sheetOf = null
+                },
+                onDismiss = { sheetOf = null },
+            )
+        }
+    }
     if (!ui.loaded) return
     if (!ui.introSeen) {
         AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
@@ -122,6 +141,7 @@ fun MedAreaHost(
         }
         MedMode.AREA -> {
             val toTools = { mode = MedMode.TOOLS }
+            val heroSheet = { sheetOf = "" }
             val add = {
                 editing = null
                 mode = MedMode.FORM
@@ -132,7 +152,7 @@ fun MedAreaHost(
                     onBack = onBack,
                     onOpenChanges = onOpenChanges,
                     hero = MedHeroActions(
-                        onSheet = toTools,
+                        onSheet = heroSheet,
                         onSkip = viewModel::skipHero,
                         onLeaflet = { url -> withScheme(url)?.let { runCatching { uri.openUri(it) } } },
                     ),
@@ -140,13 +160,14 @@ fun MedAreaHost(
                         pillPending = true
                         viewModel.markHeroNow()
                     },
-                    onSheet = toTools,
+                    onSheet = heroSheet,
                     onFeel = toTools,
                     onLearn = toTools,
                     onTools = toTools,
                     onAdd = add,
                     onRowMark = viewModel::markRowNow,
-                    onRow = { toTools() },
+                    onRow = { id -> if (ui.sheetFor(id) != null) sheetOf = id else toTools() },
+                    onBought = viewModel::bought,
                     onLog = { toTools() },
                     onFixNotifications = {
                         app.kalil.ui.handoff.SystemIntents.launch(

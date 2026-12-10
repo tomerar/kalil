@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kalil.R
+import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.MedTile
 import app.kalil.ui.areas.AreaScaffold
@@ -77,6 +79,8 @@ class MedAreaActions(
     /** FR-MA32: an as-needed medication's „רשום מנה“. */
     val onLog: (String) -> Unit = {},
     val onFixNotifications: () -> Unit = {},
+    /** FR-MA64: „קניתי עט“ / „קניתי חבילה“. */
+    val onBought: (String) -> Unit = {},
 )
 
 /**
@@ -140,6 +144,7 @@ fun MedAreaScreen(
         }
         if (hero != null || asNeeded != null) {
             if (ui.rows.isNotEmpty()) item(key = "rows") { MedRows(ui, actions) }
+            if (ui.supply.isNotEmpty()) item(key = "supply") { SupplyLines(ui, actions.onBought) }
             extras()
         }
         item(key = "nav") { NavRows(empty = hero == null && asNeeded == null, actions) }
@@ -183,6 +188,68 @@ private fun NotificationsOff(onFix: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * FR-MA63…MA66: the quiet supply line(s) — counting only, never advice (no "order", no pharmacy, no link). The name
+ * leads only when more than one medication is active.
+ */
+@Composable
+private fun SupplyLines(ui: MedAreaUi, onBought: (String) -> Unit) {
+    val roles = KalilTheme.area.med
+    val named = ui.medications.count { it.endedDay == null } > 1
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = CardShape,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag(MED_SUPPLY_TAG),
+    ) {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            ui.supply.forEach { s ->
+                Row(
+                    Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val line = supplyLine(s)
+                    Text(
+                        if (named) "${isolate(s.med.name)} · $line" else line,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                    )
+                    if (s.canBuy) {
+                        TextButton(
+                            onClick = { onBought(s.med.id) },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag(medBoughtTag(s.med.id)),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (s.med.form ==
+                                        MedForm.INJECTION
+                                    ) {
+                                        R.string.medx_bought_pen
+                                    } else {
+                                        R.string.medx_bought_pack
+                                    },
+                                ),
+                                color = roles.text,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A-15: a pen for an injection; pills or a pack otherwise. */
+@Composable
+private fun supplyLine(s: SupplyUi): String = when {
+    s.med.form == MedForm.INJECTION -> when (s.left) {
+        0 -> stringResource(R.string.medx_supply_0)
+        1 -> stringResource(R.string.medx_supply_1)
+        else -> pluralStringResource(R.plurals.medx_supply_2, s.left, s.left)
+    }
+    s.left == 0 -> stringResource(R.string.medx_supply_pill_0)
+    else -> pluralStringResource(R.plurals.medx_supply_pill_n, s.left, s.left)
 }
 
 /** FR-MA35 / A-3: no medication yet, or all ended. */
@@ -387,3 +454,7 @@ const val MED_NOTIF_OFF_TAG = "med_notif_off"
 const val MED_FEEL_TAG = "med_row_feel"
 const val MED_LEARN_TAG = "med_row_learn"
 const val MED_TOOLS_TAG = "med_row_tools"
+
+const val MED_SUPPLY_TAG = "med_supply"
+
+fun medBoughtTag(id: String) = "med_bought_$id"

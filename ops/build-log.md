@@ -4329,3 +4329,24 @@ the plugin portal (machine only, not in the repo).
   the same group from the area's bar (`medAreaShown(true)`). T733 removes that card. Goldens med_area_{due,two,daily} ×4
   re-recorded (the DUE pill's label is drawn by the confirm pill: a sub-pixel move). `:app` 3194 tests (1 skipped),
   0 failed; ktlint, detekt, lint green.
+- **T731 Mark sheet and site grid** (FR-MA40…MA47, MA63…MA66, A-15, A-17): `:core` `MarkTime` (test-first, red 7/7 →
+  green 7/7): the „מתי“ chips (DUE / EARLY: „עכשיו“, „במועד“ only once the due has passed, „שעה אחרת“; LATE: „ביום
+  המועד“ preselected, „היום, עכשיו“, „יום ושעה אחרים“), each chip's instant, the A-17 floor (the later of the due − 6
+  days and a minute after the previous due's `takenAt`, or that due when never taken) and the clamp (never the future;
+  now wins over a later floor). `MedMarkSheet` (`KalilSheet`): the title by form (A-15: „סימון הזריקה“ / „הכדור“ /
+  „המנה“), the subtitle „זה יירשם למנה של {day} {date}“ always (FR-MA40; + „בחר מתי זה היה באמת.“ in LATE), the chips,
+  a time picker (today) or a date picker (floor day … today) then a time, and for an injection `SiteGrid`: rows „בטן“,
+  „ירך“ (+ „זרוע“ only when arms are on; else „זרוע כבויה, כמו בעלון. אפשר להפעיל בכלים.“), columns „ימין“ then
+  „שמאל“ (the right column first in RTL), 60 dp buttons, „מוצע“ in the accent and preselected, „בשבוע שעבר“ on the
+  previous mark's site, the selected one with the container fill, an accent border and a ✓; TalkBack „ירך ימין,
+  מוצע“ (radio, selected). „סיום“ writes through `answerDue` (journaled, the area's bar). The sheet opens from the hero's
+  „שעה או מקום אחר“ / „לקחתי מוקדם“, the LATE and EVE pills, and a row tap (FR-MA31, the row's own target); the DUE
+  pill stays one tap (FR-MA43). SC-MA3: another site = 3 taps (open, site, „סיום“). The supply line (FR-MA63…MA66):
+  derived with `Supply.left`, shown when `Supply.showLine` (a weekly pen at ≤ 2), „נשארו 2 מנות בעט“ / „נשארה מנה אחת
+  בעט · …“ / „העט נגמר · …“ (pills: „נשארו N כדורים“ / „החבילה נגמרה“), „קניתי עט“ / „קניתי חבילה“ → `boughtPack`
+  (journaled; the bar says „נוספו 4 מנות · עכשיו 5“). Counting only — no link, no "order" (FR-MA66). Assumed #16, #17.
+  Tests: MarkTimeTest (7), T731MarkSheetTest (9: DUE before/after the time, LATE, an early mark from BETWEEN, a pill, arms
+  off + 60 dp + TalkBack, a row's sheet, the supply line + „קניתי עט“, when the line shows), T731MarkWritesTest (3
+  FlowTests: a late mark keeps the due's time and the chosen site; an early mark answers the next open due and the
+  schedule stays; „קניתי עט“ = left + a pen, journaled). Goldens: med_mark_{due,late,arms_off,pill} and
+  med_area_supply × 4, new. :core 1252, :app 3211 (1 skipped, 0 failed).

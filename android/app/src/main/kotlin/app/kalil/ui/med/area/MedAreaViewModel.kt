@@ -105,6 +105,19 @@ class MedAreaViewModel
             write(row.med.id, due, DoseStatus.TAKEN, row.suggested.takeIf { row.med.form == MedForm.INJECTION })
         }
 
+        /** FR-MA40…MA42: the sheet's „סיום“ — [sheet]'s target, at his time (clamped again by the repository). */
+        fun markFromSheet(sheet: MarkSheetUi, takenAt: Long, site: InjectionSite?) {
+            write(sheet.med.id, sheet.target, DoseStatus.TAKEN, site, takenAt)
+        }
+
+        /** FR-MA64 „קניתי עט“ / „קניתי חבילה“: journaled; the change bar says „נוספו … · עכשיו …“. */
+        fun bought(medicationId: String) {
+            viewModelScope.launch { repo.boughtPack(medicationId) }
+        }
+
+        /** The clock's now, read when a sheet opens (its chips say „עכשיו, 10:03“). */
+        fun now(): Long = clock.nowMillis()
+
         fun introSeen() {
             viewModelScope.launch { repo.markIntroSeen() }
         }
@@ -114,13 +127,13 @@ class MedAreaViewModel
             due: app.kalil.core.med.DueDose,
             status: DoseStatus,
             site: InjectionSite?,
+            at: Long? = null,
         ) {
             viewModelScope.launch {
-                val now = clock.nowMillis()
-                val takenAt = now.takeIf { status == DoseStatus.TAKEN }
+                val takenAt = (at ?: clock.nowMillis()).takeIf { status == DoseStatus.TAKEN }
                 val event = when (repo.answerDue(medicationId, due, status, takenAt, site)) {
                     is DoseWrite.AlreadyMarked -> MedAreaEvent.AlreadyMarked
-                    else -> if (status == DoseStatus.TAKEN) MedAreaEvent.Taken(now, site) else MedAreaEvent.Skipped
+                    else -> if (takenAt != null) MedAreaEvent.Taken(takenAt, site) else MedAreaEvent.Skipped
                 }
                 _events.emit(event)
             }

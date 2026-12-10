@@ -106,7 +106,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - The morph, the area change bar (G-9).
   - `MedPart` MEDICATION/HUNGER/SUPPLY and the DOSE summary fields, so `ChangeSentence` renders the bar lines.
   - MED groups only inside the area (A-1); SC-MA1's "mark, then Today" case.
-- [ ] **T731 Mark sheet and site grid** (FR-MA40…MA47, A-15, A-17)
+- [x] **T731 Mark sheet and site grid** (FR-MA40…MA47, A-15, A-17)
   - Chips, pickers (A-17's floor), `SiteGrid` (arms on/off), the target subtitle, early/late/skip.
   - Text by form (A-15).
   - The supply line + „קניתי עט“ (FR-MA63…MA66).
