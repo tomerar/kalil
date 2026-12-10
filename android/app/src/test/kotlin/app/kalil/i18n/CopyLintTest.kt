@@ -191,8 +191,10 @@ class CopyLintTest {
         )
         val mg = Regex("""(?i)(?<![a-z])mg(?![a-z])|מ״ג|מ"ג""")
         // 016 D-120 (amends D-80, T732): the estimated level and its „איך חישבתי“ name mg — only these keys; every
-        // other string keeps the 1.8 rule. The banned phrases apply to all of them.
-        val mgKeys = setOf("medx_need_mg", "medx_unit_mg", "medx_mg_value", "medx_how_level_in").map { "\"$it\"" }
+        // other string keeps the 1.8 rule. The banned phrases apply to all of them. T734c: the form's own mg field
+        // (copy §K, FR-MA104); the backfill question takes its amount through medx_mg_value.
+        val mgKeys = setOf("medx_need_mg", "medx_unit_mg", "medx_mg_value", "medx_how_level_in", "medx_dose_mg")
+            .map { "\"$it\"" }
         val badHe = values("values-iw").filter { (key, text) ->
             he.any { it in text } || (mgKeys.none { it in key } && mg.containsMatchIn(text))
         }

@@ -305,10 +305,11 @@ private fun SupplySheet(
 }
 
 @Composable
-private fun NumberField(value: String, label: Int, tag: String, onValue: (String) -> Unit) {
+internal fun NumberField(value: String, label: Int, tag: String, onValue: (String) -> Unit) {
     OutlinedTextField(
         value = value,
-        onValueChange = { typed -> onValue(typed.filter(Char::isDigit).take(SUPPLY_DIGITS)) },
+        // FR-MA103: no cut in the UI — a non-digit or a fourth digit is simply not taken.
+        onValueChange = { typed -> if (typed.length <= SUPPLY_DIGITS && typed.all(Char::isDigit)) onValue(typed) },
         label = { Text(stringResource(label)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -412,7 +413,7 @@ internal fun RemindersContent(
 
 /** One switch, the whole 48 dp row (one TalkBack stop), in the area's berry. */
 @Composable
-private fun SwitchRow(label: Int, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: Int, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     val roles = KalilTheme.area.med
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)

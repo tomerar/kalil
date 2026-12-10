@@ -32,7 +32,6 @@ import app.kalil.core.notify.AlarmChannel
 import app.kalil.ui.areas.AreaScaffold
 import app.kalil.ui.med.DeleteDialog
 import app.kalil.ui.med.MedIntro
-import app.kalil.ui.med.MedicationForm
 import app.kalil.ui.med.MedicationPlace
 import app.kalil.ui.med.MedicationViewModel
 import app.kalil.ui.med.leafletOf
@@ -43,10 +42,11 @@ import kotlinx.coroutines.launch
 private enum class MedMode { AREA, TOOLS, FORM, ABOUT }
 
 /**
- * 016 T730b: the medication area — the intro once (FR-MA04), then [MedAreaScreen]. The mark sheet (T731), the feel
+ * 016 T730b: the medication area — the intro once, then (with nothing yet) the form, then [MedAreaScreen] (FR-MA04).
+ * The mark sheet (T731), the feel
  * sheet and „ידע קצר“ (T733) are the area's own; „כלים“ is `MedToolsDest` (T734a). Until T734d, „מנה נוספת“ and an
  * as-needed row's „רשום מנה“ open the 1.9.6 place (every 1.9.6 item stays reachable; T734d removes this bridge). The
- * add and edit entries open the form (T734c rebuilds it).
+ * add and edit entries open the form (T734c: [MedFormRoute], its questions in [MedFormDialogs]).
  */
 @Composable
 fun MedAreaHost(
@@ -59,10 +59,10 @@ fun MedAreaHost(
     viewModel: MedAreaViewModel = hiltViewModel(),
     legacy: MedicationViewModel = hiltViewModel(),
     feelVm: MedFeelViewModel = hiltViewModel(),
+    formVm: MedFormViewModel = hiltViewModel(key = MED_FORM_VM_KEY),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val feel by feelVm.ui.collectAsStateWithLifecycle()
-    val place by legacy.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -101,6 +101,7 @@ fun MedAreaHost(
     }
     if (learnOpen) MedLearnSheet(ui.learn.cards, ui.learn.pick(feel.gap != null)) { learnOpen = false }
     if (help) MedHelpSheet(leafletOf(ui.medications)) { help = false }
+    MedFormDialogs(formVm, snackbar)
     sheetOf?.let { which ->
         val sheet = ui.sheetFor(which.ifEmpty { null })
         if (sheet == null) {
@@ -133,7 +134,16 @@ fun MedAreaHost(
     if (!ui.loaded) return
     if (!ui.introSeen) {
         AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
-            item { MedIntro(onOk = viewModel::introSeen) }
+            // FR-MA04: the intro once, then the form (when there is nothing yet), then the area.
+            item {
+                MedIntro(onOk = {
+                    viewModel.introSeen()
+                    if (ui.medications.isEmpty()) {
+                        editing = null
+                        mode = MedMode.FORM
+                    }
+                })
+            }
         }
         return
     }
@@ -156,15 +166,7 @@ fun MedAreaHost(
             val id = editing
             BackHandler { mode = MedMode.AREA }
             AreaScaffold(R.string.area_med, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
-                item {
-                    MedicationForm(
-                        initial = ui.medications.firstOrNull { it.id == id },
-                        today = place.today,
-                        quiet = place.quiet,
-                        onSave = { draft -> legacy.save(draft, id) { mode = MedMode.AREA } },
-                        onCancel = { mode = MedMode.AREA },
-                    )
-                }
+                item(key = "form") { MedFormRoute(id, { mode = MedMode.AREA }, formVm) }
             }
         }
         MedMode.ABOUT -> {

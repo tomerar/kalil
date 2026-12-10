@@ -2751,6 +2751,31 @@
     <string name="medx_rem_change_cd">שנה את השעה של %1$s</string>
     <string name="medx_rem_eve">הודעה בערב שלפני</string>
     <string name="medx_rem_none">אין שעה קבועה — אין תזכורת.</string>
+    <!-- 016 T734c (FR-MA100…MA106, A-5; copy §K): the form -->
+    <string name="medx_form_step">שלב %1$d מתוך 3</string>
+    <string name="medx_form_what">מה</string>
+    <string name="medx_form_when">מתי</string>
+    <string name="medx_form_dose">מינון והוראות</string>
+    <string name="medx_form_next">המשך</string>
+    <string name="medx_form_back">חזרה</string>
+    <string name="medx_eve_on">תזכורת בערב שלפני</string>
+    <string name="medx_eve_at">בערב בשעה %1$s</string>
+    <string name="medx_dose_text">המינון כפי שנרשם לך</string>
+    <string name="medx_dose_mg">מספר במ״ג (לגרף ההערכה בלבד)</string>
+    <string name="medx_instructions">ההוראות שלך (למשל מה לעשות כששוכחים)</string>
+    <string name="medx_form_leaflet">קישור לעלון (אם יש)</string>
+    <string name="medx_limit">הגעת למקסימום</string>
+    <string name="medx_counter">⁦%1$d/%2$d⁩</string>
+    <string name="medx_form_supply">ספירת מנות (אם תרצה)</string>
+    <string name="medx_sched_moved">המנה של השבוע כבר סומנה. היום החדש מתחיל מ%1$s %2$s.</string>
+    <plurals name="medx_mg_backfill">
+        <item quantity="one">להחיל %1$s גם על הזריקה הקודמת שנרשמה כ„%3$s“?</item>
+        <item quantity="two">להחיל %1$s גם על %2$d הזריקות הקודמות שנרשמו כ„%3$s“?</item>
+        <item quantity="many">להחיל %1$s גם על %2$d הזריקות הקודמות שנרשמו כ„%3$s“?</item>
+        <item quantity="other">להחיל %1$s גם על %2$d הזריקות הקודמות שנרשמו כ„%3$s“?</item>
+    </plurals>
+    <string name="medx_mg_backfill_yes">כן</string>
+    <string name="medx_mg_backfill_no">לא</string>
     <string name="medx_menu_extra">מנה נוספת</string>
     <string name="medx_menu_off">כבה את הליווי</string>
     <string name="medx_menu_delete">מחק את כל נתוני התרופות</string>

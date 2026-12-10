@@ -2689,6 +2689,29 @@
     <string name="medx_rem_change_cd">Change the time of %1$s</string>
     <string name="medx_rem_eve">A notice the evening before</string>
     <string name="medx_rem_none">No set time — no reminder.</string>
+    <!-- 016 T734c (FR-MA100…MA106, A-5; copy §K): the form -->
+    <string name="medx_form_step">Step %1$d of 3</string>
+    <string name="medx_form_what">What</string>
+    <string name="medx_form_when">When</string>
+    <string name="medx_form_dose">Dose and instructions</string>
+    <string name="medx_form_next">Continue</string>
+    <string name="medx_form_back">Back</string>
+    <string name="medx_eve_on">Reminder the evening before</string>
+    <string name="medx_eve_at">In the evening at %1$s</string>
+    <string name="medx_dose_text">The dose as prescribed to you</string>
+    <string name="medx_dose_mg">Number in mg (for the estimate chart only)</string>
+    <string name="medx_instructions">Your instructions (for example, what to do if you forget a dose)</string>
+    <string name="medx_form_leaflet">Leaflet link (if you have one)</string>
+    <string name="medx_limit">That\'s the maximum</string>
+    <string name="medx_counter">%1$d/%2$d</string>
+    <string name="medx_form_supply">Count doses (optional)</string>
+    <string name="medx_sched_moved">This week\'s dose is already marked. The new day starts from %1$s %2$s.</string>
+    <plurals name="medx_mg_backfill">
+        <item quantity="one">Apply %1$s to the earlier injection recorded as \"%3$s\" too?</item>
+        <item quantity="other">Apply %1$s to the %2$d earlier injections recorded as \"%3$s\" too?</item>
+    </plurals>
+    <string name="medx_mg_backfill_yes">Yes</string>
+    <string name="medx_mg_backfill_no">No</string>
     <string name="medx_menu_extra">Extra dose</string>
     <string name="medx_menu_off">Turn off medication support</string>
     <string name="medx_menu_delete">Delete all medication data</string>

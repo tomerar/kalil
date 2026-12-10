@@ -87,7 +87,6 @@ import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.shortDate
 import app.kalil.ui.med.MedSummaryRequest
-import app.kalil.ui.med.MedicationViewModel
 import app.kalil.ui.med.SideEffectChips
 import app.kalil.ui.med.chosenMark
 import app.kalil.ui.med.severityName
@@ -141,7 +140,11 @@ fun MedToolsHost(
     target: String? = null,
     viewModel: MedToolsViewModel = hiltViewModel(),
     summary: @Composable (onFailed: () -> Unit) -> Unit = { failed -> HiltSummary(failed) },
-    form: @Composable (id: String?, onDone: () -> Unit) -> Unit = { id, done -> HiltForm(id, done) },
+    /** Row 7's add / edit (T734c): the form, and the questions after its save, on one view model per destination. */
+    form: @Composable (id: String?, onDone: () -> Unit) -> Unit = { id, done ->
+        MedFormRoute(id, done, hiltViewModel(key = MED_FORM_VM_KEY))
+    },
+    formDialogs: @Composable (SnackbarHostState) -> Unit = { MedFormDialogs(hiltViewModel(key = MED_FORM_VM_KEY), it) },
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -172,6 +175,7 @@ fun MedToolsHost(
     }
     LaunchedEffect(viewModel) { viewModel.events.collect { help = true } }
     if (help) MedHelpSheet(leafletOfMeds(ui)) { help = false }
+    formDialogs(snackbar)
     when (sheet) {
         ToolsRow.SITES -> SitesSheet(ui.sites, viewModel::setSite) { sheet = null }
         ToolsRow.SYMPTOMS -> SymptomsSheet(ui, viewModel) { sheet = null }
@@ -252,26 +256,6 @@ private fun HiltSummary(onFailed: () -> Unit) {
             },
             onFailed = onFailed,
         ),
-    )
-}
-
-/** Row 7's add / edit: the 1.9.6 form and its save (the first-dose question included) until T734c rebuilds it. */
-@Composable
-private fun HiltForm(id: String?, onDone: () -> Unit, legacy: MedicationViewModel = hiltViewModel()) {
-    val place by legacy.state.collectAsStateWithLifecycle()
-    val first by legacy.firstDose.collectAsStateWithLifecycle()
-    first?.let { ask ->
-        app.kalil.ui.med.FirstDoseDialog(ask, place.zone, place.today, onYes = { legacy.answerFirst(it) }, onNotYet = {
-            legacy.notYet()
-        })
-    }
-    if (!place.loaded) return
-    app.kalil.ui.med.MedicationForm(
-        initial = place.medications.firstOrNull { it.id == id },
-        today = place.today,
-        quiet = place.quiet,
-        onSave = { draft -> legacy.save(draft, id) { onDone() } },
-        onCancel = onDone,
     )
 }
 

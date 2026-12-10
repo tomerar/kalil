@@ -2366,3 +2366,17 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 31. **Changing a medical task (FR-MA94 row 5, gaps G-13, T734b).** (a) Tap the task: its editor opens filled in
     („שינוי · {kind}“), „שמור“ keeps the same task, „מחק“ deletes it at once and the change bar can undo it. (b) Ask
     „למחוק?“ before deleting. — status: assumed (a), to confirm.
+32. **The 3-step form (FR-MA100, T734c).** (a) As built: „שלב 1 מתוך 3“ — name (with the suggestions), form, active
+    ingredient; „שלב 2“ — schedule, day, time, start day, „תזכורת בשעת המנה“, „תזכורת בערב שלפני“ with its time; „שלב 3“
+    — the dose as prescribed, the mg number (only for an injection with tirzepatide or semaglutide), your instructions,
+    the leaflet link, and „ספירת מנות (אם תרצה)“ folded. „המשך“ / „חזרה“ between steps; the edit is one page. Injection
+    sites are set in Tools › „מקומות הזרקה“ (no longer in the form). (b) A different split — tell me which. — status:
+    assumed (a), to confirm.
+33. **A new pen in the form (FR-MA63, T734c).** (a) „כמה מנות בעט / בחבילה?“ typed and „כמה נשארו עכשיו?“ left empty on a
+    new medication = a full pen (left = the number per pen). (b) Leave the count empty until he types how many are left.
+    — status: assumed (a), to confirm.
+34. **The mg number when it no longer applies (FR-MA104, T734c).** (a) The mg field shows only for an injection with a
+    listed ingredient; switching to a pill or to „אחר / לא יודע“ saves no mg (the dose text stays; a change of amount
+    starts from the next mark, FR-MA106). (b) Keep the mg hidden but saved. — status: assumed (a), to confirm.
+35. **After the intro (FR-MA04, T734c).** (a) „הבנתי“ on the intro opens the form when he has no medication yet; „ביטול“
+    on the form lands in the area's empty state. (b) Always land in the area first. — status: assumed (a), to confirm.

@@ -130,7 +130,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - Tasks with edit and delete; the summary (also from a stale 1.9.6 intent, A-11).
   - My medications: end with confirmation, supply fix, reorder; reverts through `reactivatedSlots` (A-6).
   - Reminders: shows the times, with „שנה“ → the form.
-- [ ] **T734c The form** (FR-MA100…MA106, A-5, A-17)
+- [x] **T734c The form** (FR-MA100…MA106, A-5, A-17)
   - 3 steps for a new medication.
   - Ingredient prefill, the mg field, counters (typed one character at a time).
   - The backfill question.

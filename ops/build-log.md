@@ -4470,3 +4470,39 @@ the plugin portal (machine only, not in the repo).
   `legacyPlace`.
 - Assumptions #29–#31.
 - Counts: :core 1267, :app 3259 (1 skipped), 0 failed; ktlint, detekt, lint and the Roborazzi verify of MedTools/MedArea green.
+
+### T734c The form (FR-MA100…MA106, A-5, A-17, A-29) — 2026-12-10
+- `:core` `MedFormRules` test-first (T734cMedFormRulesTest 5): red 4/5 on a stub (the 80 % counter, the mg number with
+  a dot or a comma > 0 and < 1,000, the typing shape, the name → ingredient for the listed names only, ׳ and ' alike),
+  then green 5/5.
+- `MedFormPage` + `MedFormViewModel` + `MedFormRoute` / `MedFormDialogs` (ui/med/area): a new medication = 3 steps
+  („שלב 1 מתוך 3“ what · when · dose and instructions, „המשך“ / „חזרה“, Back steps back); the edit = one page. FR-MA101
+  defaults (injection, weekly, today's weekday, 09:00, dose reminder on, evening on at 20:00). The ingredient is
+  prefilled from the name until he picks one (FR-MA102). The mg field only for an injection with a listed ingredient,
+  digits and one separator (FR-MA104). Limits (name 60, dose 40, instructions 1,000) show a counter from 80 % and stop
+  at the limit with „הגעת למקסימום“ in the error colour; nothing is cut in the UI (`LimitedField`; the supply digits
+  too) and `guardHits` stays 0 (FR-MA103). Supply folded in step 3 (FR-MA63). The A-5 line before saving
+  („המנה של השבוע כבר סומנה. היום החדש מתחיל מ…“) from `MedicationRepository.planStartPreview` (read only; the same
+  `ScheduleTimeline.startOf` the save uses). After the save: the 1.8 first-dose question for a new one (FR-L42) and the
+  FR-MA105 backfill question after the first mg (`backfillMg`, one journaled change, undo in the bar). A-17 / A-29 /
+  FR-MA106 were already in the repository (T723); the form only passes the values.
+- The dialogs are hosted by the destination (they outlive the page): Tools' `form` slot + `formDialogs`, the area's
+  FORM mode; one view model per destination (`MED_FORM_VM_KEY`). FR-MA04: „הבנתי“ on the intro opens the form when
+  there is no medication yet. Sites left the form (Tools › Sites, screen-map row 22). P17: berry chips, buttons,
+  „שינוי תאריך“ and the evening time; the leaflet label without „לא חובה“ (copy §L).
+- Bug found while testing: the edit prefilled the mg through `isolate()` (invisible marks in the field would not
+  parse) — fixed (`mgPlain` for the field, `mgText` in sentences) and covered by the FR-MA105 „No“ test's reopen.
+- Tests: T734cMedFormTest (8: the 3 steps with the defaults and the first-dose question; his ingredient pick wins,
+  mg only for a listed injection, letters / a second separator not taken, 0 and 1,000 not saved; limits typed one
+  character at a time (name 60, dose 40, instructions 1,000) and guardHits unchanged; the edit on one page keeps the
+  id; FR-MA105 yes + Undo; „No“ and no second question; the A-5 line (Friday no, Sunday „15.11“, back no); the dose
+  count folded, a new pen full), goldens med_form_new and med_form_edit (×3, reviewed).
+- Changed on purpose: CopyLintTest F47_U1's D-120 mg keys gain `medx_dose_mg` (copy §K, FR-MA104's own field; the
+  backfill question takes its amount through `medx_mg_value`, already allowed). copy.md §K en `medx_instructions`
+  „…if you forget a dose“ (the en copy had „missed“, on the §L banned list; the Hebrew already says „כששוכחים“).
+- Harness race fixed (full run only, 2 of 3269): an Undo clicked while the bar still showed the previous change
+  undid that one (T734bMedToolsPagesTest tasks; T734cMedFormTest FR-MA105). `undo(before)` now waits for the bar to
+  show the write's own group; the same applied to the end and order undos. No assertion changed.
+- The 1.9.6 `MedicationForm` stays for the 1.9.6 place until T734d.
+- Assumptions #32–#35.
+- Counts: :core 1272, :app 3269 (1 skipped), 0 failed; ktlint, detekt, lint green.

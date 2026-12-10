@@ -69,8 +69,19 @@ class T734bMedToolsPagesTest {
             }.isSuccess
     }
 
-    private fun undo() {
-        until { compose.onAllNodes(hasText("Undo"), true).fetchSemanticsNodes().isNotEmpty() }
+    /** The group the change bar shows now (null = none). */
+    private fun barGroup(): String? = rig.bar.state.value?.group?.groupId
+
+    /**
+     * Undo the write made after [before] was read: wait for the bar to show that write's own group first — under load
+     * the bar can still show the previous change, and its Undo would revert that one instead.
+     */
+    private fun undo(before: String?) {
+        until {
+            barGroup().let { it != null && it != before } &&
+                compose.onAllNodes(hasText("Undo"), true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
         compose.onNode(hasText("Undo"), true).performClick()
     }
 
@@ -120,10 +131,11 @@ class T734bMedToolsPagesTest {
         // Delete: a tombstone, and Undo in the area's bar brings it back.
         until { shown("task_row_$id") }
         compose.onNode(hasText("Clinic", substring = true), true).performClick()
+        val beforeDelete = barGroup()
         click("task_delete")
         until { runBlocking { rig.med.tasks() }.isEmpty() }
         assertThat(runBlocking { rig.t.db.medTaskDao().get(id) }!!.deletedAt).isNotNull()
-        undo()
+        undo(beforeDelete)
         until { runBlocking { rig.med.tasks() }.singleOrNull()?.id == id }
     }
 
@@ -157,10 +169,11 @@ class T734bMedToolsPagesTest {
         click(medEndTag(id))
         until { textShown("? Your records are kept.") && textShown("End \u2068Example injection") }
         assertThat(meds().single().endedDay).isNull() // nothing yet: the question first
+        val beforeEnd = barGroup()
         click(MED_END_YES_TAG)
         until { meds().single().endedDay != null }
         until { shown(medEndedTag(id)) && !shown(medCardTag(id)) }
-        undo()
+        undo(beforeEnd)
         until { meds().single().endedDay == null }
         until { shown(medCardTag(id)) }
     }
@@ -177,9 +190,10 @@ class T734bMedToolsPagesTest {
             compose.onNode(hasTestTag(medMoveTag(a, up = true)), true).fetchSemanticsNode().config
                 .contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled),
         ).isTrue()
+        val beforeMove = barGroup()
         click(medMoveTag(b, up = true))
         until { rig.toolsVm.ui.value.active.map { it.id } == listOf(b, a) }
-        undo()
+        undo(beforeMove)
         until { rig.toolsVm.ui.value.active.map { it.id } == listOf(a, b) }
     }
 

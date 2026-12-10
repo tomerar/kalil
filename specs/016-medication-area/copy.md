@@ -304,7 +304,7 @@ T720 re-opens each one and records the URL and the date checked.
 | medx_eve_on | תזכורת בערב שלפני | Reminder the evening before |
 | medx_dose_text | המינון כפי שנרשם לך | The dose as prescribed to you |
 | medx_dose_mg | מספר במ״ג (לגרף ההערכה בלבד) | Number in mg (for the estimate chart only) |
-| medx_instructions | ההוראות שלך (למשל מה לעשות כששוכחים) | Your instructions (for example, what to do after a missed dose) |
+| medx_instructions | ההוראות שלך (למשל מה לעשות כששוכחים) | Your instructions (for example, what to do if you forget a dose) |
 | medx_limit | הגעת למקסימום | That's the maximum |
 | medx_counter | {n}/{max} | {n}/{max} |
 

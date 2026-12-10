@@ -121,7 +121,7 @@ fun MedicationForm(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
-        StartDay(start) { start = it }
+        StartDay(start, onStart = { start = it })
         if (form == MedForm.INJECTION) Sites(SitesOff.decode(sitesOff)) { sitesOff = SitesOff.encode(it) }
         if (tried && !ready) {
             Text(stringResource(R.string.med_form_required), color = MaterialTheme.colorScheme.error)
@@ -210,7 +210,12 @@ private fun ScheduleFields(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StartDay(start: String, onStart: (String) -> Unit) {
+internal fun StartDay(
+    start: String,
+    onStart: (String) -> Unit,
+    /** 016 P17: the area's text colour for the action inside the medication area. */
+    action: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val day = runCatching { LocalDate.parse(start) }.getOrNull() ?: LocalDate.now()
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -220,7 +225,7 @@ private fun StartDay(start: String, onStart: (String) -> Unit) {
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = { picking = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.med_form_change_day))
+            Text(stringResource(R.string.med_form_change_day), color = action)
         }
     }
     if (picking) {

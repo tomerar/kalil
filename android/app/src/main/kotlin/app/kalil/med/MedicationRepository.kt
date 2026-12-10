@@ -381,6 +381,31 @@ class MedicationRepository
             return ScheduleTimeline.change(existing, oldPlan, newPlan, gapFrom, from)
         }
 
+        /**
+         * 016 A-5: the form's line before saving — the day a weekly plan change starts when an answered dose pushes it
+         * past the new plan's first due („המנה של השבוע כבר סומנה. היום החדש מתחיל מ…“). Null when nothing moves: a
+         * new medication, the same plan, not weekly, or nothing answered that holds it back. Reads only.
+         */
+        suspend fun planStartPreview(id: String, draft: MedDraft): LocalDate? {
+            val old = db.medicationDao().get(id)?.takeIf { it.deletedAt == null } ?: return null
+            val oldPlan = old.plan()
+            val newPlan = old.copy(schedule = draft.schedule, weekday = draft.weekday, timeMin = draft.timeMin).plan()
+            val moved = draft.schedule == MedSchedule.WEEKLY &&
+                (
+                    oldPlan.schedule != newPlan.schedule ||
+                        oldPlan.weekday != newPlan.weekday ||
+                        oldPlan.timeMin != newPlan.timeMin
+                )
+            if (!moved) return null
+            val answered = db.medDoseDao().live().filter { it.medicationId == id }
+                .mapNotNull { DoseIds.dueDate(it.id, id) }.maxOrNull() ?: return null
+            val now = clock.nowMillis()
+            val zone = clock.zone()
+            val dsh = clock.dayStartHour()
+            val held = ScheduleTimeline.startOf(newPlan, answered, now, zone, dsh)
+            return held?.takeIf { it != ScheduleTimeline.startOf(newPlan, null, now, zone, dsh) }
+        }
+
         private fun firstTimeline(draft: MedDraft, today: LocalDate) = listOf(
             DoseChange(
                 draft.startDay?.let(LocalDate::parse) ?: today,

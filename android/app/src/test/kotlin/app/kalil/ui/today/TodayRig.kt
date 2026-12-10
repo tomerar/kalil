@@ -346,6 +346,30 @@ class TodayRig(dir: File) {
         ).also { made += it }
     }
 
+    /** 016 T734c: the form's view model, on the same data. */
+    val formVm by lazy {
+        app.kalil.ui.med.area.MedFormViewModel(med, t.dayClock, app.kalil.notify.ReminderRepository(t.db, t.dayClock))
+            .also { made += it }
+    }
+
+    /** 016 T734c: the form as the area and Tools host it (its questions after a save included), with the bar. */
+    @Composable
+    fun MedForm(id: String? = null, onDone: () -> Unit = {}) {
+        val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+        androidx.compose.runtime.LaunchedEffect(Unit) { bar.medAreaShown(true) }
+        KalilTheme {
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    app.kalil.ui.areas.AreaScaffold(app.kalil.R.string.area_med, {}, {}, snackbar) {
+                        item { app.kalil.ui.med.area.MedFormRoute(id, onDone, formVm) }
+                    }
+                    app.kalil.ui.med.area.MedFormDialogs(formVm, snackbar)
+                }
+                app.kalil.ui.changes.ChangeBarHost(bar)
+            }
+        }
+    }
+
     /** 016 T734a/b: Tools as `MedToolsDest` shows it (the summary and the form stand in as labels), with the bar. */
     @Composable
     fun MedTools(onBack: () -> Unit = {}, target: String? = null) {
@@ -360,6 +384,7 @@ class TodayRig(dir: File) {
                         viewModel = toolsVm,
                         summary = { androidx.compose.material3.Text("summary stand-in") },
                         form = { id, _ -> androidx.compose.material3.Text("form stand-in ${id ?: "new"}") },
+                        formDialogs = {},
                     )
                 }
                 app.kalil.ui.changes.ChangeBarHost(bar)
