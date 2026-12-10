@@ -416,7 +416,8 @@ fun KalilApp(
     androidx.compose.runtime.LaunchedEffect(changeBar, saveMoment) { changeBar.moments.collect(saveMoment::fire) }
     val inAdd = destination?.hasRoute(AddFoodDest::class) == true
     // 016 A-1: medication changes reach the bar only inside the medication area.
-    val inMedArea = destination?.hasRoute(app.kalil.ui.navigation.MedDest::class) == true
+    val inMedArea = destination?.hasRoute(app.kalil.ui.navigation.MedDest::class) == true ||
+        destination?.hasRoute(app.kalil.ui.navigation.MedToolsDest::class) == true
     androidx.compose.runtime.SideEffect { changeBar.medAreaShown(inMedArea) }
     androidx.compose.runtime.LaunchedEffect(inAdd) { saveMoment.holdForAdd(inAdd) }
     app.kalil.ui.components.KalilScaffold(
@@ -795,6 +796,20 @@ fun KalilApp(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
                                 onOpenTrend = { navController.openCalc(app.kalil.ui.about.CalcSection.TREND) },
+                                onOpenTools = {
+                                    navController.navigate(app.kalil.ui.navigation.MedToolsDest()) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    composable<app.kalil.ui.navigation.MedToolsDest> { entry ->
+                        ProvideNavScope {
+                            app.kalil.ui.med.area.MedToolsRoute(
+                                onBack = { navController.popBackStack() },
+                                onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
+                                target = entry.toRoute<app.kalil.ui.navigation.MedToolsDest>().target,
                             )
                         }
                     }
@@ -1060,8 +1075,8 @@ private fun NavHostController.openClaude() {
 }
 
 /**
- * 016 FR-MA03 (plan §5.4): the back stack Today › More › the area. Until Tools exists (T734a), a Tools target opens
- * the medication section where the summary and the tasks still live, on top of the area.
+ * 016 FR-MA03 (plan §5.4): the back stack Today › More › the area (› Tools for a TOOLS_TASKS / TOOLS_SUMMARY target,
+ * T734a).
  */
 private fun NavHostController.openMed(target: app.kalil.ui.navigation.MedTarget) {
     navigate(app.kalil.ui.navigation.MoreRoute) {
@@ -1073,7 +1088,7 @@ private fun NavHostController.openMed(target: app.kalil.ui.navigation.MedTarget)
         if (target == app.kalil.ui.navigation.MedTarget.TOOLS_SUMMARY) {
             app.kalil.ui.med.MedSummaryRequest.pending.value = true
         }
-        navigate(SettingsRoute(app.kalil.ui.navigation.SettingsSection.MEDICATION.name)) { launchSingleTop = true }
+        navigate(app.kalil.ui.navigation.MedToolsDest(target.name)) { launchSingleTop = true }
     }
 }
 

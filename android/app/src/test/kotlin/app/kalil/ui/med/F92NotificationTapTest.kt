@@ -2,6 +2,7 @@ package app.kalil.ui.med
 
 import android.content.Intent
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
@@ -108,6 +109,22 @@ class F92NotificationTapTest {
             app.kalil.diagnostics.InternalIntents.stamp(it, SettingsLinks.intent(it, SettingsSection.MEDICATION))
         }
         compose.waitUntilAtLeastOneExists(area, WAIT_MS)
+        back()
+        compose.waitUntil(WAIT_MS) { !shows(area) && shows(selectedTab("More")) }
+    }
+
+    /** 016 T734a (FR-MA03, FR-MA94): a task reminder opens Tools on top of the area; Back walks out through both. */
+    @Test
+    fun `F92_G3 T734a a task reminder - Tools over the area, back to the area, back to More`() {
+        compose.waitUntilAtLeastOneExists(selectedTab("Today"), WAIT_MS)
+        deliver { MedLinks.intent(it, MedTarget.TOOLS_TASKS) }
+        compose.waitUntilAtLeastOneExists(hasText("Tools"), WAIT_MS)
+        back() // the 1.9.6 place → the Tools list
+        // A Tools row is one TalkBack sentence (cleared semantics): found by its tag.
+        val historyRow = hasTestTag(app.kalil.ui.med.area.toolsRowTag(app.kalil.ui.med.area.ToolsRow.HISTORY))
+        compose.waitUntilAtLeastOneExists(historyRow, WAIT_MS)
+        back()
+        compose.waitUntil(WAIT_MS) { shows(area) && !shows(historyRow) }
         back()
         compose.waitUntil(WAIT_MS) { !shows(area) && shows(selectedTab("More")) }
     }

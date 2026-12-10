@@ -466,6 +466,22 @@ class MedicationRepository
                 }
             }
 
+        /**
+         * 016 T734a (FR-MA94 row 2): Tools › „מקומות הזרקה“ — the sites he uses (arms included). Journaled; never
+         * every site off (the switches keep one on).
+         */
+        suspend fun setSitesOff(medicationId: String, off: Set<InjectionSite>): MedUndo =
+            changes.record(ChangeHint(area = Area.MED, namesOf = { medNames(medicationId) })) {
+                db.withTransaction {
+                    val old = db.medicationDao().get(medicationId)?.takeIf { it.deletedAt == null }
+                        ?: return@withTransaction undoOf()
+                    val text = SitesOff.encode(off)
+                    if (old.sitesOff == text || off.containsAll(InjectionSite.entries)) return@withTransaction undoOf()
+                    db.medicationDao().upsert(old.copy(sitesOff = text, updatedAt = stamps.stamp(old.updatedAt)))
+                    undoOf(medications = mapOf(medicationId to old))
+                }
+            }
+
         // ---- supply (016 FR-MA63, FR-MA64) --------------------------------------------------------------------
 
         /**
@@ -889,6 +905,20 @@ class MedicationRepository
             refreshNames()
             id to undoOf(sideEffects = mapOf(id to old))
         }
+
+        /** 016 T734a (FR-MA94 row 3): a day's symptom removed in Tools — kept as a tombstone, journaled, undoable. */
+        suspend fun removeSymptom(id: String): MedUndo =
+            changes.record(ChangeHint(area = Area.MED)) {
+                db.withTransaction {
+                    val old = db.medSideEffectDao().get(id)?.takeIf { it.deletedAt == null }
+                        ?: return@withTransaction undoOf()
+                    db.medSideEffectDao().upsert(
+                        old.copy(updatedAt = stamps.stamp(old.updatedAt), deletedAt = clock.nowMillis()),
+                    )
+                    refreshNames()
+                    undoOf(sideEffects = mapOf(id to old))
+                }
+            }
 
         // ---- tasks ---------------------------------------------------------------------------------------------
 

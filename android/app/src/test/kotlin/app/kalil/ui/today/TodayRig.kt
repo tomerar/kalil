@@ -336,6 +336,28 @@ class TodayRig(dir: File) {
         ).also { made += it }
     }
 
+    /** 016 T734a: Tools' view model, on the same data. */
+    val toolsVm by lazy { app.kalil.ui.med.area.MedToolsViewModel(med, t.dayClock, symptoms).also { made += it } }
+
+    /** 016 T734a: Tools as `MedToolsDest` shows it (rows 5–8's 1.9.6 place stands in as a label), with the bar. */
+    @Composable
+    fun MedTools(onBack: () -> Unit = {}) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { bar.medAreaShown(true) }
+        KalilTheme {
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    app.kalil.ui.med.area.MedToolsHost(
+                        onBack = onBack,
+                        onOpenChanges = {},
+                        viewModel = toolsVm,
+                        legacyPlace = { _, _ -> androidx.compose.material3.Text("legacy place") },
+                    )
+                }
+                app.kalil.ui.changes.ChangeBarHost(bar)
+            }
+        }
+    }
+
     /**
      * 016 T733: the medication area as `MedAreaHost` wires the page, the feel sheet and the help card (the 1.9.6
      * bridges left out), with the change bar under it — shown as inside the area (A-1).

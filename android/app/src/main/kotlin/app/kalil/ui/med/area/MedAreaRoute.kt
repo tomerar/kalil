@@ -39,13 +39,14 @@ import app.kalil.ui.med.leafletOf
 import app.kalil.ui.med.withScheme
 import kotlinx.coroutines.launch
 
-/** What the area shows on top of the page. TOOLS is the 1.9.6 place until T734a builds `MedToolsDest`. */
+/** What the area shows on top of the page. TOOLS is the 1.9.6 place (the extra dose, a row's log) until T734d. */
 private enum class MedMode { AREA, TOOLS, FORM, ABOUT }
 
 /**
  * 016 T730b: the medication area — the intro once (FR-MA04), then [MedAreaScreen]. The mark sheet (T731), the feel
- * sheet and „ידע קצר“ (T733) are the area's own; until T734 lands, Tools and „רשום מנה“ open the 1.9.6 place (every
- * 1.9.6 item stays reachable; T734d removes this bridge). The add and edit entries open the form (T734c rebuilds it).
+ * sheet and „ידע קצר“ (T733) are the area's own; „כלים“ is `MedToolsDest` (T734a). Until T734d, „מנה נוספת“ and an
+ * as-needed row's „רשום מנה“ open the 1.9.6 place (every 1.9.6 item stays reachable; T734d removes this bridge). The
+ * add and edit entries open the form (T734c rebuilds it).
  */
 @Composable
 fun MedAreaHost(
@@ -53,6 +54,8 @@ fun MedAreaHost(
     onOpenChanges: () -> Unit,
     /** FR-MA80: „איך קליל מחשב את המגמה“ → About › „איך קליל מחשב“ › „קו המגמה“. */
     onOpenTrend: () -> Unit = {},
+    /** FR-MA94: „כלים“ → `MedToolsDest` (T734a). */
+    onOpenTools: () -> Unit = {},
     viewModel: MedAreaViewModel = hiltViewModel(),
     legacy: MedicationViewModel = hiltViewModel(),
     feelVm: MedFeelViewModel = hiltViewModel(),
@@ -195,7 +198,7 @@ fun MedAreaHost(
                     onSheet = heroSheet,
                     onFeel = { feelOpen = true },
                     onLearn = { learnOpen = true },
-                    onTools = toTools,
+                    onTools = onOpenTools,
                     onAdd = add,
                     onRowMark = viewModel::markRowNow,
                     onRow = { id -> if (ui.sheetFor(id) != null) sheetOf = id else toTools() },

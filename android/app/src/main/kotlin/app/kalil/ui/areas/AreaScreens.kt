@@ -737,13 +737,15 @@ fun MedAreaRoute(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
     onOpenTrend: () -> Unit = {},
+    /** 016 T734a (FR-MA94): the „כלים“ row → `MedToolsDest`. */
+    onOpenTools: () -> Unit = {},
     gate: MedGateViewModel = hiltViewModel(),
 ) {
     val module by gate.on.collectAsStateWithLifecycle()
     val on = module?.let { ModuleGate.visible(ModuleEntry.HUB_PLACE, it) }
     LaunchedEffect(on) { if (on == false) onBack() }
     if (on != true) return
-    app.kalil.ui.med.area.MedAreaHost(onBack, onOpenChanges, onOpenTrend)
+    app.kalil.ui.med.area.MedAreaHost(onBack, onOpenChanges, onOpenTrend, onOpenTools)
 }
 
 /** P13: whether the medication module is on (null = not read yet, so nothing flashes or leaves early). */

@@ -33,6 +33,12 @@ import kotlinx.serialization.Serializable
 /** P13: only while the medication module is on (the destination leaves at once when it is off). */
 @Serializable data object MedDest
 
+/**
+ * 016 T734a (FR-MA94): the area's „כלים“, on top of [MedDest]; [target] a notification's TOOLS_TASKS / TOOLS_SUMMARY
+ * (`MedTarget.name`), null = the list.
+ */
+@Serializable data class MedToolsDest(val target: String? = null)
+
 @Serializable data object ProgressRoute
 
 /** 011 T612 (FR-H10): Claude is no longer a tab — it opens from More, the add sheet and the Food FAB long-press. */

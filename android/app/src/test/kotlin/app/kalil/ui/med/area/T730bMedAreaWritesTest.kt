@@ -1,5 +1,6 @@
 package app.kalil.ui.med.area
 
+import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.med.DoseStatus
 import app.kalil.core.med.HeroKind
@@ -13,7 +14,9 @@ import app.kalil.qa.FlowTest
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -40,6 +43,7 @@ class T730bMedAreaWritesTest : FlowTest() {
     private val repo by lazy { MedicationRepository(t.db, t.dayClock) }
     private val scheduler = TestCoroutineScheduler()
     private var scope: CoroutineScope? = null
+    private val vms = mutableListOf<MedAreaViewModel>()
 
     @Before fun main() {
         Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
@@ -48,6 +52,9 @@ class T730bMedAreaWritesTest : FlowTest() {
 
     @After fun reset() {
         scope?.cancel()
+        // The view model's `stateIn(WhileSubscribed)` keeps its upstream alive on viewModelScope after the collector
+        // goes; a Room emission could then dispatch to Main while resetMain() runs (a flaky "used concurrently").
+        runBlocking { vms.forEach { it.viewModelScope.coroutineContext[Job]?.cancelAndJoin() } }
         Dispatchers.resetMain()
     }
 
@@ -66,6 +73,7 @@ class T730bMedAreaWritesTest : FlowTest() {
                 ctx,
             ),
         )
+        vms += vm
         scope = CoroutineScope(Dispatchers.Main).also { s -> s.launch { vm.ui.collect {} } }
         return vm
     }

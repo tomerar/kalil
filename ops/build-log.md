@@ -4420,3 +4420,31 @@ the plugin portal (machine only, not in the repo).
   supersedes it, so it now names T733TodayWithoutMedTest (SC-MA1) and T730aMedTileTest (the tile opens the area in one
   tap) instead of the deleted D1104MedAreaCardTest.
   Counts: :core 1262, :app 3232 (1 skipped; the full run had the three gate fixes above red, each re-run green).
+
+### T734a Tools + History, Sites, Symptoms, Hunger (FR-MA94, MA95, G-20) — 2026-12-10
+- `:core` test-first: `T734MedToolsTest` (5) red as a compile failure (no `MedHistory`), then green — `MedHistory.weeks`
+  (Sun–Sat weeks newest first, lines newest first; TAKEN shows when he took it, the rest their due time; extras by
+  their logical day; schedule changes in the week they start, G-20) and `SymptomDays.of` (the last 28 days, one day a
+  line, the chips' order). The new row type is `SymptomEntry` (1.8's `VisitSummary.SymptomRow` keeps its name).
+- Repository: `setSitesOff` (journaled; all-off or no change refused) and `removeSymptom` (tombstone, journaled, undo).
+- `MedToolsDest` („כלים“) on top of the area (A-1: the area's change bar shows Tools' writes); the area's „כלים“ row
+  and the TOOLS_TASKS / TOOLS_SUMMARY notification targets open it (Back → the area → More). Eight rows in the spec's
+  order, each one TalkBack sentence; History (by week, edit a line: „נלקח“ → the mark sheet, „לא נלקח“; FR-MA95 one
+  row per due, the schedule never moves), Sites (next in the rotation, the last 8 with their days, one switch row per
+  site in the area's berry, the last one on stays on), Symptoms (a day opens its editor: strength, „הסר“, add for that
+  day; today goes through the 1.8 write so the help card still opens), Hunger (weekly averages). Rows 5–8 open the 1.9.6
+  place until T734b.
+- Tests: T734aMedToolsTest (10), F92 "a task reminder - Tools over the area, back to the area, back to More",
+  goldens med_tools, med_tools_history, med_tools_sites, med_tools_symptoms, med_tools_hunger (×3 each, reviewed).
+- Fixed while testing: a site row was not itself a switch (only the small Switch was) → the whole 48 dp row is one
+  `toggleable` switch; two test expectations were wrong — the fixture now marks 15.10 taken at its due time (the
+  default stamps "now"), and a mark's bar sentence names its time and day, not the medication (copy §C).
+- Noted for T735: „בחילה (קל)“ — the 1.8 strength words do not agree with the symptom's gender. In tests the bar's time
+  reads the JVM's zone, not the rig's (the phone's zone is both, so no product change).
+- No tests changed on purpose. Assumptions #26–#28 (Tools' own lines, hunger as a list, past-day symptoms editable).
+- Flaky harness root-caused (the full run): T730bMedAreaWritesTest's `reset()` cancelled only its collector, while
+  the view model's `stateIn(WhileSubscribed)` kept the Room upstream alive on viewModelScope — an emission could then
+  dispatch to Main during `resetMain()` ("Dispatchers.Main is used concurrently with setting it", 2 of 3248). The
+  view models' scopes are now cancelled and joined first; the same latent race fixed in T731MarkWritesTest and
+  T730aMedTileTest. No assertion changed.
+- Counts: :core 1267, :app 3248 (1 skipped; the 2 harness failures above, re-run green after the fix).

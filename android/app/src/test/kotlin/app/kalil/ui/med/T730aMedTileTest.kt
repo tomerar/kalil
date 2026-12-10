@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kalil.core.backup.BackupLine
 import app.kalil.core.med.DoseStatus
@@ -28,7 +29,9 @@ import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -59,11 +62,14 @@ class T730aMedTileTest : FlowTest() {
     private val repo by lazy { MedicationRepository(t.db, t.dayClock) }
     private val scheduler = TestCoroutineScheduler()
     private var scope: CoroutineScope? = null
+    private val vms = mutableListOf<androidx.lifecycle.ViewModel>()
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
 
     @After fun reset() {
         scope?.cancel()
+        // As T730bMedAreaWritesTest: stop the view models' WhileSubscribed upstream before resetMain().
+        runBlocking { vms.forEach { it.viewModelScope.coroutineContext[Job]?.cancelAndJoin() } }
         Dispatchers.resetMain()
     }
 
@@ -79,6 +85,7 @@ class T730aMedTileTest : FlowTest() {
     /** A collected tile model (WhileSubscribed needs a subscriber). */
     private fun tile(): MedTileViewModel {
         val vm = MedTileViewModel(repo, t.dayClock)
+        vms += vm
         scope = CoroutineScope(Dispatchers.Main).also { s -> s.launch { vm.ui.collect {} } }
         return vm
     }

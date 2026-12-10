@@ -2341,3 +2341,15 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 25. **The hunger slider before he touches it (FR-MA82, T733).** (a) The thumb rests in the middle, the track stays grey
     and the value reads „—“ (TalkBack: „לא נבחר“); „שמור“ then saves nothing. (b) No thumb until the first touch (not
     possible with the stock slider without a custom control). — status: assumed (a), to confirm.
+26. **Tools' own lines that copy §J does not give (FR-MA94, T734a).** (a) As built: History groups by „שבוע 1.11“ with
+    one line per dose „יום חמישי 15.10 · 18:04 · בטן ימין · 2.5 mg · נלקח“ (states „נלקח“, „לא נלקח“, „לא סומן“, „עוד
+    פתוח“, „נוספת“) and a schedule change as „מ-2.11: כל יום חמישי ב-18:00“; Sites „הבא בסבב: …“, „8 הפעמים
+    האחרונות“, „המקומות שבהם אתה מזריק“, „מקום אחד לפחות נשאר פעיל.“; Symptoms one line a day „שבת 7.11 · בחילה (קל)“ (the
+    1.8 strength words; T735 fixes the agreement to „(קלה)“);
+    Hunger one line a week „שבוע 1.11 · 4 בממוצע · 6 תשובות“. (b) Other words — tell me which. — status: assumed (a),
+    to confirm.
+27. **Hunger in Tools (FR-MA94 row 4, T734a).** (a) A plain list of weekly averages, newest first (no chart; the area's
+    hunger line keeps the comparison). (b) A small weekly chart. — status: assumed (a), to confirm.
+28. **A symptom on a past day (FR-MA94 row 3, T734a).** (a) Tapping a day in Symptoms opens that day: change the
+    strength, remove (journaled, undo in the bar), or add one for that day; a past day never opens the help card by
+    itself. (b) Past days are read only. — status: assumed (a), to confirm.

@@ -123,7 +123,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - Remove the Today card, the hero extras, the close-day line and the fluids line on Today and Water (plan §4.4, A-2).
   - The global What's new: no medication line; the area's one-time line (A-2).
   - SC-MA1 tests and goldens (Today and Water with the module on = off).
-- [ ] **T734a Tools + History, Sites, Symptoms, Hunger** (FR-MA94, MA95, G-20)
+- [x] **T734a Tools + History, Sites, Symptoms, Hunger** (FR-MA94, MA95, G-20)
   - `MedToolsDest`.
   - History with late answers, corrections and the schedule-change lines; the symptom table; the hunger table.
 - [ ] **T734b Tasks, Summary, My medications, Reminders** (FR-MA94, MA96, MA97, A-6, A-21)
