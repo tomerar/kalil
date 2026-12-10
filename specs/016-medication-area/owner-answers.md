@@ -62,3 +62,12 @@ The owner looked at the board on the phone and named three faults; all fixed in 
    the suggested site is preselected with „מוצע“, last week's site says „בשבוע שעבר“; arms appear only when turned on
    (`SitesOff.DEFAULT_OFF`), with one line saying so. No body drawing anywhere in 016.
 Also: the last dose and site moved from the hero text into a chip, so the hero text never wraps a site name.
+
+## 2026-12-10 — round 6 (before the final spec)
+| Question | Answer |
+|---|---|
+| The More tile (anyone holding the phone can see More) | Live state („היום · 10:00“, „נלקח ✓“), no name or dose |
+| Notification text when unlocked | With the medication name (the lock screen stays „תזכורת מקליל“) |
+| „קניתי עט“ with one dose still left | The recommended, safe count: add a pen to what is left (1 + 4 = 5); "we don't play with medication" |
+| Version | 1.9.7 |
+| The 1.8 protein-first chips (Today, from 15:00) and the low-intake line (close-day) | Move into the medication area; home stays exactly as without the module |

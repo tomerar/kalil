@@ -97,3 +97,7 @@ a **preventive control** (stop it happening), a **detective control** (notice ea
 | R84 | **Zoom and scrub fight** over one drag in the full view | Medium · Minor | Fit = scrub, zoomed = pan, long-press = scrub (D-115); the cards never zoom | Gesture UI tests he/en | F86 |
 | R85 | **The estimated burn is read as fact** or mixed with watch calories | Low · Major | „משוערת“ everywhere; learned weeks only; the sheet; D-97 test | SC-D3 text-node test | F88 |
 | R86 | **A library bump (Vico 3.4.0) changes charts silently** | Medium · Minor | A version-only task with the full chart suite and a reviewed golden diff; fall back to 3.3.1 | T701 | F85 |
+| R87 | **The estimated level curve is read as advice** (when to inject, "low") | Medium · Major | D-120 guardrails: no thresholds or value words/colours, „הערכה, לא מדידה“ + „איך חישבתי“, a grep test that nothing else reads `DoseLevel`, the banned-words test | T725, T732, T735 | F94 |
+| R88 | **An early mark answers the wrong week** | Medium · Minor | The mark sheet names the dose it answers before „סיום“; undo; History correction | T724, T731 | F91, F93 |
+| R89 | **Stale 1.9.6 alarms after the upgrade** (a 30-min „אחר כך“ in flight, old ids) | Medium · Minor | Cancel every module id and re-plan on the first 1.9.7 start and after a restore; the old receiver branches stay harmless | T728 | F92 |
+| R90 | **The supply count drifts** from reality | Low · Minor | Derived from marks (undo restores), a manual „יש לי עכשיו X“ fix, counting only, never advice | T726, T731 | F96 |
