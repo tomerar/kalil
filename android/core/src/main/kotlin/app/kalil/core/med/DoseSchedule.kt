@@ -33,6 +33,12 @@ data class DoseMark(
     val medicationId: String,
     val status: DoseStatus?,
     val answeredOn: LocalDate? = null,
+    /** 016 A-16: when he took it (TAKEN), the amount and the site — the hero's lines and the level read them. */
+    val takenAt: Long? = null,
+    val doseMg: Double? = null,
+    val site: InjectionSite? = null,
+    /** The dose text as recorded (the dose periods group by it when there is no mg, FR-MA77). */
+    val doseText: String? = null,
 )
 
 /** A-10: a stretch the module was off ([to] null = still off), epoch millis. */
@@ -98,7 +104,7 @@ object DoseSchedule {
     }
 
     /** [minute] on the calendar [date] (DST: a gap moves forward, an overlap takes the earlier offset). */
-    private fun calendarAt(date: LocalDate, minute: Int, zone: ZoneId): Long {
+    internal fun calendarAt(date: LocalDate, minute: Int, zone: ZoneId): Long {
         val time = LocalTime.of(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR)
         return ZonedDateTime.ofLocal(date.atTime(time), zone, null).toInstant().toEpochMilli()
     }
