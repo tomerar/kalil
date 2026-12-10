@@ -337,11 +337,18 @@ class TodayRig(dir: File) {
     }
 
     /** 016 T734a: Tools' view model, on the same data. */
-    val toolsVm by lazy { app.kalil.ui.med.area.MedToolsViewModel(med, t.dayClock, symptoms).also { made += it } }
+    val toolsVm by lazy {
+        app.kalil.ui.med.area.MedToolsViewModel(
+            med,
+            t.dayClock,
+            symptoms,
+            app.kalil.med.MedDeviceEffects(local, ApplicationProvider.getApplicationContext()),
+        ).also { made += it }
+    }
 
-    /** 016 T734a: Tools as `MedToolsDest` shows it (rows 5–8's 1.9.6 place stands in as a label), with the bar. */
+    /** 016 T734a/b: Tools as `MedToolsDest` shows it (the summary and the form stand in as labels), with the bar. */
     @Composable
-    fun MedTools(onBack: () -> Unit = {}) {
+    fun MedTools(onBack: () -> Unit = {}, target: String? = null) {
         androidx.compose.runtime.LaunchedEffect(Unit) { bar.medAreaShown(true) }
         KalilTheme {
             androidx.compose.foundation.layout.Column {
@@ -349,8 +356,10 @@ class TodayRig(dir: File) {
                     app.kalil.ui.med.area.MedToolsHost(
                         onBack = onBack,
                         onOpenChanges = {},
+                        target = target,
                         viewModel = toolsVm,
-                        legacyPlace = { _, _ -> androidx.compose.material3.Text("legacy place") },
+                        summary = { androidx.compose.material3.Text("summary stand-in") },
+                        form = { id, _ -> androidx.compose.material3.Text("form stand-in ${id ?: "new"}") },
                     )
                 }
                 app.kalil.ui.changes.ChangeBarHost(bar)

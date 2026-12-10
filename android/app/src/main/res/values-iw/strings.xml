@@ -2730,6 +2730,27 @@
         <item quantity="two">שתי תשובות</item>
         <item quantity="other">%d תשובות</item>
     </plurals>
+    <!-- 016 T734b (FR-MA94 rows 5-8, FR-MA97; copy §J): Tools pages -->
+    <string name="medx_end_q">לסיים את %1$s? הרשומות נשמרות.</string>
+    <string name="medx_end_yes">סיים</string>
+    <string name="medx_ended">הסתיימו</string>
+    <string name="medx_rem_follow_info">אם לא סימנת, תגיע תזכורת אחת אחרי שעתיים, ולא אחרי \u206622:00\u2069 ולא בשעות השקטות.</string>
+    <string name="medx_task_edit_title">שינוי · %1$s</string>
+    <string name="medx_task_edit_cd">שנה את %1$s</string>
+    <string name="medx_task_delete">מחק</string>
+    <string name="medx_task_save_changes">שמור</string>
+    <string name="medx_meds_up_cd">הזז את %1$s למעלה</string>
+    <string name="medx_meds_down_cd">הזז את %1$s למטה</string>
+    <string name="medx_meds_count">ספירת מנות</string>
+    <string name="medx_meds_count_off">הפסק לספור</string>
+    <string name="medx_supply_per">כמה מנות בעט / בחבילה?</string>
+    <string name="medx_supply_now">כמה נשארו עכשיו?</string>
+    <string name="medx_rem_dose">תזכורת בשעת המנה</string>
+    <string name="medx_rem_at">בשעה %1$s</string>
+    <string name="medx_rem_change">שנה</string>
+    <string name="medx_rem_change_cd">שנה את השעה של %1$s</string>
+    <string name="medx_rem_eve">הודעה בערב שלפני</string>
+    <string name="medx_rem_none">אין שעה קבועה — אין תזכורת.</string>
     <string name="medx_menu_extra">מנה נוספת</string>
     <string name="medx_menu_off">כבה את הליווי</string>
     <string name="medx_menu_delete">מחק את כל נתוני התרופות</string>

@@ -482,6 +482,50 @@ class MedicationRepository
                 }
             }
 
+        /**
+         * 016 T734b (FR-MA94 row 8): Tools › „תזכורות“ — the dose reminder on/off and the evening-before notice on/off
+         * and its time. The dose time itself is the schedule (the form, A-5). Journaled; nothing when unchanged.
+         */
+        suspend fun setReminders(medicationId: String, reminderOn: Boolean, eveOn: Boolean, eveMin: Int): MedUndo =
+            changes.record(ChangeHint(area = Area.MED, namesOf = { medNames(medicationId) })) {
+                db.withTransaction {
+                    val old = db.medicationDao().get(medicationId)?.takeIf { it.deletedAt == null }
+                        ?: return@withTransaction undoOf()
+                    val row = old.copy(
+                        reminderOn = reminderOn,
+                        eveOn = eveOn,
+                        eveMin = eveMin.coerceIn(0, MINUTES_PER_DAY - 1),
+                    )
+                    if (row == old) return@withTransaction undoOf()
+                    db.medicationDao().upsert(row.copy(updatedAt = stamps.stamp(old.updatedAt)))
+                    undoOf(medications = mapOf(medicationId to old))
+                }
+            }
+
+        /**
+         * 016 T734b (FR-MA94 row 7): „התרופות שלי“ — move an active medication one place up or down (the order the area
+         * shows its rows in). Both rows are journaled in one change; nothing at either end.
+         */
+        suspend fun moveMedication(medicationId: String, up: Boolean): MedUndo =
+            changes.record(ChangeHint(area = Area.MED, namesOf = { medNames(medicationId) })) {
+                db.withTransaction {
+                    val active = db.medicationDao().all()
+                        .filter { it.deletedAt == null && it.endedDay == null }
+                        .sortedWith(compareBy({ it.sortOrder }, { it.createdAt }))
+                    val i = active.indexOfFirst { it.id == medicationId }
+                    val j = if (up) i - 1 else i + 1
+                    if (i < 0 || j !in active.indices) return@withTransaction undoOf()
+                    // Renumber the whole list so equal sort orders (older rows) still swap cleanly.
+                    val order = active.toMutableList().apply { add(j, removeAt(i)) }
+                    val olds = order.mapIndexedNotNull { n, m ->
+                        m.takeIf { it.sortOrder != n }?.also {
+                            db.medicationDao().upsert(it.copy(sortOrder = n, updatedAt = stamps.stamp(it.updatedAt)))
+                        }
+                    }
+                    undoOf(medications = olds.associateBy { it.id })
+                }
+            }
+
         // ---- supply (016 FR-MA63, FR-MA64) --------------------------------------------------------------------
 
         /**
@@ -938,6 +982,22 @@ class MedicationRepository
             refreshNames()
             undoOf(tasks = mapOf(task.id to old))
         }
+
+        /**
+         * 016 T734b (FR-MA94 row 5, gaps G-13): delete a task — a tombstone (merges see the deletion), its text blanked
+         * only by „מחק את נתוני הליווי“. Journaled; the bar's Undo brings it back.
+         */
+        suspend fun deleteTask(id: String): MedUndo =
+            changes.record(ChangeHint(area = Area.MED)) {
+                db.withTransaction {
+                    val old =
+                        db.medTaskDao().get(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction undoOf()
+                    val now = clock.nowMillis()
+                    db.medTaskDao().upsert(old.copy(deletedAt = now, updatedAt = stamps.stamp(old.updatedAt)))
+                    refreshNames()
+                    undoOf(tasks = mapOf(id to old))
+                }
+            }
 
         /** A new task row with defaults (2 taps: kind › save). */
         fun newTask(kind: MedTaskKind, dueDay: String? = null): MedTaskEntity =

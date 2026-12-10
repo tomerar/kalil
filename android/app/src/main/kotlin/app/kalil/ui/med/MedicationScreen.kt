@@ -326,7 +326,7 @@ private fun Timeline(m: MedicationEntity) {
 }
 
 @Composable
-private fun scheduleLine(m: MedicationEntity): String {
+internal fun scheduleLine(m: MedicationEntity): String {
     val time = m.timeMin?.let { ltr(hhmm(it)) } ?: ""
     return when (m.schedule) {
         MedSchedule.WEEKLY -> stringResource(

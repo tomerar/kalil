@@ -2668,6 +2668,27 @@
         <item quantity="one">one answer</item>
         <item quantity="other">%d answers</item>
     </plurals>
+    <!-- 016 T734b (FR-MA94 rows 5-8, FR-MA97; copy §J): Tools pages -->
+    <string name="medx_end_q">End %1$s? Your records are kept.</string>
+    <string name="medx_end_yes">End</string>
+    <string name="medx_ended">Ended</string>
+    <string name="medx_rem_follow_info">If you haven\'t marked it, one more reminder comes 2 hours later, never after 22:00 or in quiet hours.</string>
+    <string name="medx_task_edit_title">Change · %1$s</string>
+    <string name="medx_task_edit_cd">Change %1$s</string>
+    <string name="medx_task_delete">Delete</string>
+    <string name="medx_task_save_changes">Save</string>
+    <string name="medx_meds_up_cd">Move %1$s up</string>
+    <string name="medx_meds_down_cd">Move %1$s down</string>
+    <string name="medx_meds_count">Dose count</string>
+    <string name="medx_meds_count_off">Stop counting</string>
+    <string name="medx_supply_per">Doses per pen / pack?</string>
+    <string name="medx_supply_now">How many are left now?</string>
+    <string name="medx_rem_dose">Reminder at the dose time</string>
+    <string name="medx_rem_at">At %1$s</string>
+    <string name="medx_rem_change">Change</string>
+    <string name="medx_rem_change_cd">Change the time of %1$s</string>
+    <string name="medx_rem_eve">A notice the evening before</string>
+    <string name="medx_rem_none">No set time — no reminder.</string>
     <string name="medx_menu_extra">Extra dose</string>
     <string name="medx_menu_off">Turn off medication support</string>
     <string name="medx_menu_delete">Delete all medication data</string>

@@ -4448,3 +4448,25 @@ the plugin portal (machine only, not in the repo).
   view models' scopes are now cancelled and joined first; the same latent race fixed in T731MarkWritesTest and
   T730aMedTileTest. No assertion changed.
 - Counts: :core 1267, :app 3248 (1 skipped; the 2 harness failures above, re-run green after the fix).
+
+### T734b Tasks, Summary, My medications, Reminders (FR-MA94 rows 5–8, MA96, MA97, A-6, A-21) — 2026-12-10
+- Tools' rows 5–8 are its own pages now (the 1.9.6 place no longer opens from Tools): „משימות רפואיות“ (the 1.8
+  section; a tap opens the task filled in — „שמור“ keeps the same row, „מחק“ is a journaled tombstone, gaps G-13),
+  „סיכום לביקור אצל הרופא“ (the 1.8 summary, unchanged; a TOOLS_SUMMARY target, the row, and a „הכן סיכום“ request
+  while Tools is open all land there, FR-MA96/A-11), „התרופות שלי“ (edit → the form, ↑ ↓ order, „ספירת מנות“ start /
+  correct / stop, „סיום טיפול“ asks once — FR-MA97 — then „הסתיימו“), „תזכורות“ (dose reminder and, weekly, the
+  evening notice with its time; „שנה“ opens the form; the follow-up rule; the area's notifications-off line).
+- Repository (all journaled): `setReminders`, `moveMedication` (renumbers so equal old sort orders still swap),
+  `deleteTask` (tombstone). A-6's revert rules were already in T723 (`reactivatedSlots`, `MedRevertGuard`).
+- The add / edit form is a slot: the 1.9.6 form and its save with the first-dose question until T734c.
+- Tests: T734bMedToolsPagesTest (9: tasks add/edit/delete + undo; summary from the row, a target and a request while
+  open; end asks once, Ended, undo; order + undo, the top cannot move up; the dose count typed one character at a time,
+  letters dropped, stop counting; reminders switches, the follow-up line, „שנה“ → the form and back to Reminders; a
+  daily pill has no evening notice, no set time says so; the repository writes nothing at either end / unchanged /
+  for a missing task), goldens med_tools_meds and med_tools_reminders (×3, reviewed: berry switches and text actions).
+- Changed on purpose: T734aMedToolsTest's rows check — „משימות רפואיות“ opens the tasks page, not the 1.9.6 stand-in
+  label (replaced by T734bMedToolsPagesTest); F92 G3 — a task reminder lands on the tasks page (then Back → the list →
+  the area → More, the same walk out); `TodayRig.MedTools` takes summary / form stand-ins and a target instead of
+  `legacyPlace`.
+- Assumptions #29–#31.
+- Counts: :core 1267, :app 3259 (1 skipped), 0 failed; ktlint, detekt, lint and the Roborazzi verify of MedTools/MedArea green.

@@ -126,9 +126,9 @@ class T734aMedToolsTest {
             "My medications",
             "Reminders",
         ).forEach { assertThat(textShown(it)).isTrue() }
-        // Rows 5–8 open the 1.9.6 place until T734b.
+        // Rows 5–8 open their own pages (T734b).
         compose.onNodeWithTag(toolsRowTag(ToolsRow.TASKS)).performClick()
-        until { textShown("legacy place") }
+        until { shown("med_tasks") }
     }
 
     @Test

@@ -113,13 +113,13 @@ class F92NotificationTapTest {
         compose.waitUntil(WAIT_MS) { !shows(area) && shows(selectedTab("More")) }
     }
 
-    /** 016 T734a (FR-MA03, FR-MA94): a task reminder opens Tools on top of the area; Back walks out through both. */
+    /** 016 T734a/b (FR-MA03, FR-MA94): a task reminder opens Tools › tasks over the area; Back walks out. */
     @Test
     fun `F92_G3 T734a a task reminder - Tools over the area, back to the area, back to More`() {
         compose.waitUntilAtLeastOneExists(selectedTab("Today"), WAIT_MS)
         deliver { MedLinks.intent(it, MedTarget.TOOLS_TASKS) }
-        compose.waitUntilAtLeastOneExists(hasText("Tools"), WAIT_MS)
-        back() // the 1.9.6 place → the Tools list
+        compose.waitUntilAtLeastOneExists(hasText("Medical tasks"), WAIT_MS) // T734b: the task page itself
+        back() // the task page → the Tools list
         // A Tools row is one TalkBack sentence (cleared semantics): found by its tag.
         val historyRow = hasTestTag(app.kalil.ui.med.area.toolsRowTag(app.kalil.ui.med.area.ToolsRow.HISTORY))
         compose.waitUntilAtLeastOneExists(historyRow, WAIT_MS)

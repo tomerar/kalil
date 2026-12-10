@@ -202,11 +202,11 @@ private fun subtitle(ui: MedAreaUi): String? {
 
 /** FR-MA11 1: only while the phone blocks the reminders; „הפעל“ opens the system page. */
 @Composable
-private fun NotificationsOff(onFix: () -> Unit) {
+internal fun NotificationsOff(onFix: () -> Unit, modifier: Modifier = Modifier.padding(horizontal = 16.dp)) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = CardShape,
-        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag(MED_NOTIF_OFF_TAG),
+        modifier = modifier.fillMaxWidth().testTag(MED_NOTIF_OFF_TAG),
     ) {
         Row(
             Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -277,7 +277,7 @@ private fun SupplyLines(ui: MedAreaUi, onBought: (String) -> Unit) {
 
 /** A-15: a pen for an injection; pills or a pack otherwise. */
 @Composable
-private fun supplyLine(s: SupplyUi): String = when {
+internal fun supplyLine(s: SupplyUi): String = when {
     s.med.form == MedForm.INJECTION -> when (s.left) {
         0 -> stringResource(R.string.medx_supply_0)
         1 -> stringResource(R.string.medx_supply_1)

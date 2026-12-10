@@ -87,7 +87,6 @@ import app.kalil.ui.components.isolate
 import app.kalil.ui.components.ltr
 import app.kalil.ui.components.shortDate
 import app.kalil.ui.med.MedSummaryRequest
-import app.kalil.ui.med.MedicationPlace
 import app.kalil.ui.med.MedicationViewModel
 import app.kalil.ui.med.SideEffectChips
 import app.kalil.ui.med.chosenMark
@@ -108,12 +107,12 @@ import java.time.format.TextStyle
 /** The eight rows of Tools (FR-MA94), in the spec's order. */
 enum class ToolsRow { HISTORY, SITES, SYMPTOMS, HUNGER, TASKS, SUMMARY, MEDS, REMINDERS }
 
-/** Tools' own pages: the list, History (a pushed list), and the 1.9.6 place for rows 5–8 until T734b. */
-private enum class ToolsPage { LIST, HISTORY, LEGACY }
+/** Tools' own pages: the list and each row's page (rows 2–4 are sheets over the list); FORM the medication form. */
+private enum class ToolsPage { LIST, HISTORY, TASKS, SUMMARY, MEDS, REMINDERS, FORM }
 
 /**
  * 016 T734a (FR-MA94, P13): „כלים“ — `MedToolsDest`. Only while the module is on (off → it leaves at once, as the
- * area). [target] a notification's TOOLS_TASKS / TOOLS_SUMMARY (FR-MA03): it opens where those live.
+ * area). [target] a notification's TOOLS_TASKS / TOOLS_SUMMARY (FR-MA03): it opens on that page.
  */
 @Composable
 fun MedToolsRoute(
@@ -130,27 +129,43 @@ fun MedToolsRoute(
 }
 
 /**
- * The list (rows 1–4 open their own History page or sheet; rows 5–8 open the 1.9.6 place, where tasks, the summary,
- * the medications and the reminders still live until T734b). Every write is journaled; the area's change bar shows it
- * here too (A-1: Tools is inside the area).
+ * The list and its eight rows' pages (T734a rows 1–4, T734b rows 5–8). Every write is journaled; the area's change
+ * bar shows it here too (A-1: Tools is inside the area). [summary] and [form] are the 1.8 summary and the medication
+ * form (T734c rebuilds the form); tests pass stand-ins.
  */
 @Composable
+@Suppress("LongParameterList", "CyclomaticComplexMethod")
 fun MedToolsHost(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
     target: String? = null,
     viewModel: MedToolsViewModel = hiltViewModel(),
-    /** Rows 5–8 until T734b: the 1.9.6 place (built only when opened). */
-    legacyPlace: @Composable (onDone: () -> Unit, snackbar: SnackbarHostState) -> Unit = { done, bar ->
-        LegacyPlace(done, bar)
-    },
+    summary: @Composable (onFailed: () -> Unit) -> Unit = { failed -> HiltSummary(failed) },
+    form: @Composable (id: String?, onDone: () -> Unit) -> Unit = { id, done -> HiltForm(id, done) },
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val fromTarget = target == MedTarget.TOOLS_TASKS.name || target == MedTarget.TOOLS_SUMMARY.name
-    var page by rememberSaveable { mutableStateOf(if (fromTarget) ToolsPage.LEGACY else ToolsPage.LIST) }
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val start = when (target) {
+        MedTarget.TOOLS_TASKS.name -> ToolsPage.TASKS
+        MedTarget.TOOLS_SUMMARY.name -> ToolsPage.SUMMARY
+        else -> ToolsPage.LIST
+    }
+    var page by rememberSaveable { mutableStateOf(start) }
+    // The page the form returns to (My medications or Reminders).
+    var formFrom by rememberSaveable { mutableStateOf(ToolsPage.MEDS) }
+    var formId by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf<ToolsRow?>(null) }
     var help by rememberSaveable { mutableStateOf(false) }
+    // FR-MA96: a task reminder's „הכן סיכום“ (and a stale 1.9.6 intent, A-11) while Tools is already open.
+    val requested by MedSummaryRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(requested) {
+        if (requested) {
+            page = ToolsPage.SUMMARY
+            MedSummaryRequest.pending.value = false
+        }
+    }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         onPauseOrDispose {}
@@ -164,6 +179,13 @@ fun MedToolsHost(
         else -> Unit
     }
     if (!ui.loaded) return
+    val toList = { page = ToolsPage.LIST }
+    val openForm = { id: String?, from: ToolsPage ->
+        formId = id
+        formFrom = from
+        page = ToolsPage.FORM
+    }
+    if (page != ToolsPage.LIST) BackHandler { page = if (page == ToolsPage.FORM) formFrom else ToolsPage.LIST }
     when (page) {
         ToolsPage.LIST -> AreaScaffold(
             R.string.medx_tools,
@@ -177,42 +199,93 @@ fun MedToolsHost(
                     when (row) {
                         ToolsRow.HISTORY -> page = ToolsPage.HISTORY
                         ToolsRow.SITES, ToolsRow.SYMPTOMS, ToolsRow.HUNGER -> sheet = row
-                        ToolsRow.SUMMARY -> {
-                            MedSummaryRequest.pending.value = true
-                            page = ToolsPage.LEGACY
-                        }
-                        else -> page = ToolsPage.LEGACY
+                        ToolsRow.TASKS -> page = ToolsPage.TASKS
+                        ToolsRow.SUMMARY -> page = ToolsPage.SUMMARY
+                        ToolsRow.MEDS -> page = ToolsPage.MEDS
+                        ToolsRow.REMINDERS -> page = ToolsPage.REMINDERS
                     }
                 }
             }
         }
-        ToolsPage.HISTORY -> {
-            BackHandler { page = ToolsPage.LIST }
-            HistoryPage(ui, viewModel, snackbar, onOpenChanges) { page = ToolsPage.LIST }
+        ToolsPage.HISTORY -> HistoryPage(ui, viewModel, snackbar, onOpenChanges, toList)
+        ToolsPage.TASKS -> TasksPage(ui, viewModel, snackbar, onOpenChanges, toList)
+        ToolsPage.SUMMARY -> {
+            val failed = stringResource(R.string.sum_share_failed)
+            AreaScaffold(R.string.medx_t_summary, toList, onOpenChanges, snackbar) {
+                item(key = "summary") { summary { scope.launch { snackbar.showSnackbar(failed) } } }
+            }
         }
-        ToolsPage.LEGACY -> {
-            BackHandler { page = ToolsPage.LIST }
-            AreaScaffold(R.string.medx_tools, { page = ToolsPage.LIST }, onOpenChanges, snackbar) {
-                item { legacyPlace({ page = ToolsPage.LIST }, snackbar) }
+        ToolsPage.MEDS -> MedsPage(ui, viewModel, snackbar, onOpenChanges, toList) { openForm(it, ToolsPage.MEDS) }
+        ToolsPage.REMINDERS -> RemindersPage(
+            ui,
+            viewModel,
+            snackbar,
+            onOpenChanges,
+            toList,
+            onForm = { openForm(it, ToolsPage.REMINDERS) },
+            notificationsOff = notificationsOff(ui.active),
+            onFixNotifications = {
+                app.kalil.ui.handoff.SystemIntents.launch(
+                    context,
+                    app.kalil.ui.handoff.SystemIntents.channel(context, app.kalil.med.ModuleState.CHANNEL),
+                )
+            },
+        )
+        ToolsPage.FORM -> {
+            val back = { page = formFrom }
+            AreaScaffold(R.string.medx_t_meds, back, onOpenChanges, snackbar) {
+                item(key = "form") { form(formId, back) }
             }
         }
     }
 }
 
+/** Row 6: the 1.8 visit summary, unchanged (its own view model keeps its choices, F52 I1). */
 @Composable
-private fun LegacyPlace(
-    onDone: () -> Unit,
-    snackbar: SnackbarHostState,
-    legacy: MedicationViewModel = hiltViewModel(),
-) {
-    val scope = rememberCoroutineScope()
-    MedicationPlace(
-        about = false,
-        onAboutDone = {},
-        onSkip = onDone,
-        onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
-        viewModel = legacy,
+private fun HiltSummary(onFailed: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    app.kalil.ui.med.VisitSummaryRoute(
+        hiltViewModel<app.kalil.ui.med.VisitSummaryViewModel>(key = "visit-summary"),
+        app.kalil.ui.med.SummaryActions(
+            onShare = { intent ->
+                runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            },
+            onFailed = onFailed,
+        ),
     )
+}
+
+/** Row 7's add / edit: the 1.9.6 form and its save (the first-dose question included) until T734c rebuilds it. */
+@Composable
+private fun HiltForm(id: String?, onDone: () -> Unit, legacy: MedicationViewModel = hiltViewModel()) {
+    val place by legacy.state.collectAsStateWithLifecycle()
+    val first by legacy.firstDose.collectAsStateWithLifecycle()
+    first?.let { ask ->
+        app.kalil.ui.med.FirstDoseDialog(ask, place.zone, place.today, onYes = { legacy.answerFirst(it) }, onNotYet = {
+            legacy.notYet()
+        })
+    }
+    if (!place.loaded) return
+    app.kalil.ui.med.MedicationForm(
+        initial = place.medications.firstOrNull { it.id == id },
+        today = place.today,
+        quiet = place.quiet,
+        onSave = { draft -> legacy.save(draft, id) { onDone() } },
+        onCancel = onDone,
+    )
+}
+
+/** FR-L32: a medication has a reminder time but Android has its notifications off. */
+@Composable
+private fun notificationsOff(active: List<MedicationEntity>): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var off by remember { mutableStateOf(false) }
+    val timed = active.any { it.schedule != app.kalil.core.med.MedSchedule.NONE && it.timeMin != null && it.reminderOn }
+    androidx.lifecycle.compose.LifecycleResumeEffect(timed) {
+        off = timed && !app.kalil.notify.NotifyAccess.allowed(context, app.kalil.core.notify.AlarmChannel.MED_DOSE)
+        onPauseOrDispose {}
+    }
+    return off
 }
 
 private fun leafletOfMeds(ui: MedToolsUi): String? =

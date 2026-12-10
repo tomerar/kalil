@@ -25,6 +25,9 @@ import app.kalil.core.med.SymptomEntry
 import app.kalil.ui.med.area.HistoryMedUi
 import app.kalil.ui.med.area.HungerContent
 import app.kalil.ui.med.area.MedToolsUi
+import app.kalil.ui.med.area.MedsActions
+import app.kalil.ui.med.area.MedsContent
+import app.kalil.ui.med.area.RemindersContent
 import app.kalil.ui.med.area.SitesContent
 import app.kalil.ui.med.area.SitesUi
 import app.kalil.ui.med.area.SymptomsContent
@@ -39,7 +42,7 @@ import java.time.LocalDate
 /**
  * 016 T734a (FR-MA94, FR-MA95; screens 18–20): Tools — the eight rows, History by week (taken, not taken, not marked,
  * still open, an extra, a schedule change), the Sites, Symptoms and Hunger sheets' bodies. Hebrew light at 100 / 200 %,
- * dark English at 100 %. Invented names only (`MedSamples`).
+ * dark English at 100 %. T734b adds „התרופות שלי“ and „תזכורות“. Invented names only (`MedSamples`).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -174,4 +177,43 @@ class MedToolsScreenshotTest {
     @Test fun symptoms() = captureMatrix("med_tools_symptoms", variants, sheet { SymptomsContent(ui) {} })
 
     @Test fun hunger() = captureMatrix("med_tools_hunger", variants, sheet { HungerContent(ui) })
+
+    // T734b: „התרופות שלי“ (two active, one ended, a dose count) and „תזכורות“ (notifications off in Android).
+    private val tablet = med.copy(
+        id = "m2",
+        name = "Sample tablet",
+        form = app.kalil.core.med.MedForm.PILL,
+        schedule = MedSchedule.DAILY,
+        weekday = null,
+        timeMin = 8 * 60,
+        doseText = "1 tablet",
+        instructions = null,
+        sortOrder = 1,
+    )
+    private val pages = ui.copy(
+        meds = listOf(
+            med.copy(supplyPerPack = 4, supplyCount = 2),
+            tablet,
+            tablet.copy(id = "m3", name = "Old sample", endedDay = "2026-10-20", sortOrder = 2),
+        ),
+        supplyLeft = mapOf(med.id to 2),
+    )
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xxhdpi")
+    fun meds() = captureMatrix("med_tools_meds", variants) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.padding(vertical = 16.dp)) { MedsContent(pages, MedsActions()) }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xxhdpi")
+    fun reminders() = captureMatrix("med_tools_reminders", variants) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.padding(vertical = 16.dp)) {
+                RemindersContent(pages, notificationsOff = true, onFixNotifications = {}, onForm = {}) { _, _, _, _ -> }
+            }
+        }
+    }
 }

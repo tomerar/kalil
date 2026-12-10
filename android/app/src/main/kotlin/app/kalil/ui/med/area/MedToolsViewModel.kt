@@ -21,8 +21,10 @@ import app.kalil.core.med.SymptomDays
 import app.kalil.core.med.SymptomEntry
 import app.kalil.data.entity.MedDoseEntity
 import app.kalil.data.entity.MedSideEffectEntity
+import app.kalil.data.entity.MedTaskEntity
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.data.repo.DayClock
+import app.kalil.med.MedDeviceEffects
 import app.kalil.med.MedicationRepository
 import app.kalil.med.SideEffectWrites
 import app.kalil.med.enabledSites
@@ -30,6 +32,7 @@ import app.kalil.med.mark
 import app.kalil.med.plan
 import app.kalil.med.schedules
 import app.kalil.med.suggestSite
+import app.kalil.ui.med.TaskDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
@@ -73,7 +76,15 @@ data class MedToolsUi(
     val symptomRows: List<MedSideEffectEntity> = emptyList(),
     val hunger: List<HungerWeek> = emptyList(),
     val doses: List<MedDoseEntity> = emptyList(),
+    /** T734b (rows 5, 7, 8): his tasks; every live medication, the active ones in their order, then the ended. */
+    val tasks: List<MedTaskEntity> = emptyList(),
+    val meds: List<MedicationEntity> = emptyList(),
+    /** FR-MA63: what is left now, per counting medication (derived, never stored). */
+    val supplyLeft: Map<String, Int> = emptyMap(),
 ) {
+    val active: List<MedicationEntity> get() = meds.filter { it.endedDay == null }
+    val ended: List<MedicationEntity> get() = meds.filter { it.endedDay != null }
+
     /** FR-MA95: the mark sheet for a History line — its due (an extra: its own time), floored a week before it. */
     fun sheetFor(med: MedicationEntity, line: HistoryLine): MarkSheetUi {
         val target = line.due ?: app.kalil.core.med.DueDose(med.id, line.day, line.at)
@@ -102,6 +113,7 @@ class MedToolsViewModel
         private val repo: MedicationRepository,
         private val clock: DayClock,
         private val symptoms: SideEffectWrites,
+        private val device: MedDeviceEffects,
     ) : ViewModel() {
         private val resumed = MutableStateFlow(0)
         private val _events = MutableSharedFlow<MedToolsEvent>(
@@ -122,7 +134,8 @@ class MedToolsViewModel
                 combine(repo.observeSettings(), repo.observeMedications(), repo.observeDoses(), ::Triple),
                 repo.observeSideEffectsSince(today.minusDays(SymptomDays.DAYS - 1).toString()),
                 repo.observeHungers(),
-            ) { (settings, meds, doses), effects, hungers ->
+                repo.observeTasks(),
+            ) { (settings, meds, doses), effects, hungers, tasks ->
                 if (settings?.enabled != true) return@combine MedToolsUi(loaded = true)
                 build(
                     meds,
@@ -133,7 +146,7 @@ class MedToolsViewModel
                         LocalDate.parse(it.logicalDay) to it.value
                     },
                     today,
-                )
+                ).copy(tasks = tasks)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), MedToolsUi())
 
@@ -150,7 +163,7 @@ class MedToolsViewModel
             val zone = clock.zone()
             val dsh = clock.dayStartHour()
             val live = doses.filter { it.deletedAt == null }
-            val ordered = meds.sortedWith(compareBy({ it.endedDay != null }, { it.sortOrder }))
+            val ordered = meds.sortedWith(compareBy({ it.endedDay != null }, { it.sortOrder }, { it.createdAt }))
             return MedToolsUi(
                 loaded = true,
                 on = true,
@@ -178,6 +191,13 @@ class MedToolsViewModel
                 symptomRows = effects,
                 hunger = MedHunger.weeks(hungers),
                 doses = live,
+                meds = ordered,
+                supplyLeft = ordered.mapNotNull { med ->
+                    val count = med.supplyCount ?: return@mapNotNull null
+                    val taken = live.filter { it.medicationId == med.id && it.status == DoseStatus.TAKEN }
+                        .mapNotNull { it.takenAt }
+                    med.id to app.kalil.core.med.Supply.left(count, med.supplySetAt, taken)
+                }.toMap(),
             )
         }
 
@@ -246,6 +266,61 @@ class MedToolsViewModel
             viewModelScope.launch {
                 repo.logSymptom(row.symptom, severity, row.note, day = row.logicalDay, exact = true)
             }
+        }
+
+        // ---- T734b: tasks, my medications, reminders (FR-MA94 rows 5, 7, 8; FR-MA97) -------------------------------
+
+        /** Row 5: a new task ([editId] null) or the same task changed (its kind, date, reminder, repeat). Journaled. */
+        fun saveTask(draft: TaskDraft, editId: String? = null) {
+            viewModelScope.launch {
+                val old = editId?.let { id -> ui.value.tasks.firstOrNull { it.id == id } }
+                val base = old?.copy(dueDay = draft.dueDay) ?: repo.newTask(draft.kind, draft.dueDay)
+                repo.saveTask(
+                    base.copy(
+                        title = draft.title.takeIf { it.isNotBlank() },
+                        remindDaysBefore = draft.remindDaysBefore,
+                        remindAtMin = draft.remindDaysBefore?.let { draft.remindAtMin },
+                        repeatMonths = draft.repeatMonths,
+                    ),
+                )
+            }
+        }
+
+        /** Row 5 (gaps G-13): delete a task (a tombstone; Undo in the bar). Its reminder notification goes too. */
+        fun deleteTask(id: String) {
+            viewModelScope.launch {
+                repo.deleteTask(id)
+                device.taskAnswered(id, true)
+            }
+        }
+
+        /** Row 5 (FR-RX62/RX63, as 1.8): „בוצע“ in one tap (a repeating one creates the next), or „פתח שוב“. */
+        fun setTaskDone(id: String, done: Boolean) {
+            viewModelScope.launch {
+                val task = ui.value.tasks.firstOrNull { it.id == id } ?: return@launch
+                repo.setDone(id, done, repo.nextRepeat(task).takeIf { done })
+                device.taskAnswered(id, done) // 010 FR-L45: done in the app → its reminder notification goes too
+            }
+        }
+
+        /** FR-MA97: end a treatment after the one question. Journaled (A-6: a revert goes through its slot rules). */
+        fun end(id: String) {
+            viewModelScope.launch { repo.endMedication(id) }
+        }
+
+        /** Row 7: one place up or down among the active medications. */
+        fun move(id: String, up: Boolean) {
+            viewModelScope.launch { repo.moveMedication(id, up) }
+        }
+
+        /** Row 7 (FR-MA63): start, correct („יש לי עכשיו X מנות“) or stop counting. */
+        fun setSupply(id: String, perPack: Int?, left: Int?) {
+            viewModelScope.launch { repo.setSupply(id, perPack, left) }
+        }
+
+        /** Row 8: the dose reminder and the evening-before notice. */
+        fun setReminders(med: MedicationEntity, reminderOn: Boolean, eveOn: Boolean, eveMin: Int) {
+            viewModelScope.launch { repo.setReminders(med.id, reminderOn, eveOn, eveMin) }
         }
 
         /** The clock's now, read when the mark sheet opens. */

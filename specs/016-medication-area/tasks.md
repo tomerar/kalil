@@ -126,7 +126,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
 - [x] **T734a Tools + History, Sites, Symptoms, Hunger** (FR-MA94, MA95, G-20)
   - `MedToolsDest`.
   - History with late answers, corrections and the schedule-change lines; the symptom table; the hunger table.
-- [ ] **T734b Tasks, Summary, My medications, Reminders** (FR-MA94, MA96, MA97, A-6, A-21)
+- [x] **T734b Tasks, Summary, My medications, Reminders** (FR-MA94, MA96, MA97, A-6, A-21)
   - Tasks with edit and delete; the summary (also from a stale 1.9.6 intent, A-11).
   - My medications: end with confirmation, supply fix, reorder; reverts through `reactivatedSlots` (A-6).
   - Reminders: shows the times, with „שנה“ → the form.

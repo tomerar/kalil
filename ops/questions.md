@@ -2353,3 +2353,16 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 28. **A symptom on a past day (FR-MA94 row 3, T734a).** (a) Tapping a day in Symptoms opens that day: change the
     strength, remove (journaled, undo in the bar), or add one for that day; a past day never opens the help card by
     itself. (b) Past days are read only. — status: assumed (a), to confirm.
+29. **„התרופות שלי“ (FR-MA94 row 7, T734b).** (a) As built: one card per active medication — name, form · schedule,
+    the dose as prescribed, the instructions, the dose count line — with „ערוך“, „ספירת מנות“ and „סיום טיפול“, and ↑ ↓
+    to change the order (when there are two or more); „הוסף תרופה“ under them; then „הסתיימו“ with each ended one and
+    its date. Ending asks „לסיים את {name}? הרשומות נשמרות.“ and the change bar can undo it. (b) A different layout —
+    tell me which. — status: assumed (a), to confirm.
+30. **„תזכורות“ (FR-MA94 row 8, T734b).** (a) Per medication with a set time: „תזכורת בשעת המנה“ (switch), „בשעה
+    18:00“ with „שנה“ (opens the form — the time is the schedule, A-5), and for a weekly one „הודעה בערב שלפני“ (switch)
+    with its time (a tap picks it); then the follow-up rule in one line. A medication without a set time says „אין שעה
+    קבועה — אין תזכורת.“; a daily one has no evening notice (FR-MA51). (b) Change the dose time right here, without
+    the form. — status: assumed (a), to confirm.
+31. **Changing a medical task (FR-MA94 row 5, gaps G-13, T734b).** (a) Tap the task: its editor opens filled in
+    („שינוי · {kind}“), „שמור“ keeps the same task, „מחק“ deletes it at once and the change bar can undo it. (b) Ask
+    „למחוק?“ before deleting. — status: assumed (a), to confirm.
