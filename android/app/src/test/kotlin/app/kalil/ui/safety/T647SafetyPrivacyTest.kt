@@ -190,7 +190,8 @@ class T647SafetyPrivacyTest {
         // A format-4 backup.
         val backup = BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) { error("no folder") }
         val json = backup.exportJson()
-        assertThat(json).contains("\"formatVersion\":4")
+        // on purpose (016 T722): the current format (5 since 1.9.7).
+        assertThat(json).contains("\"formatVersion\":${app.kalil.backup.FormatConverters.CURRENT}")
         assertNoAnswer("$path: backup", json)
         // The data-repo export.
         val exporter = DataRepoExporter(
