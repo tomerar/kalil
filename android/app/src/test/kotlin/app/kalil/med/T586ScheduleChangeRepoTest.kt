@@ -31,23 +31,31 @@ class T586ScheduleChangeRepoTest {
     private fun draft(weekday: Int, minute: Int, dose: String = "as prescribed") =
         MedDraft("Example", MedForm.INJECTION, MedSchedule.WEEKLY, weekday, minute, dose, startDay = start.toString())
 
+    // 016 A-5 / A-23 (on purpose; was "the new from today"): Thursday 5.11 taken, changed on Saturday 7.11 to Monday —
+    // Monday 9.11 would be 4 days after the dose, so nothing is due from today and the new plan starts Monday 16.11.
     @Test
-    fun `F55_M1 FR-L44 weekday then dose text change - the old plan from its start, the new from today`() = runTest {
-        val id = (repo.saveMedication(draft(4, 18 * 60)) as MedSave.Saved).id
-        repo.answer(id, LocalDate.of(2026, 11, 5), null, DoseStatus.TAKEN)
-        repo.saveMedication(draft(1, 9 * 60), id)
-        val json = repo.medications().single().doseChangesJson
-        assertThat(DoseChanges.decodeSchedules(json)).containsExactly(
-            ScheduleChange(start, MedSchedule.WEEKLY, 4, 18 * 60),
-            ScheduleChange(today, MedSchedule.WEEKLY, 1, 9 * 60),
-        ).inOrder()
-        assertThat(DoseChanges.decode(json).map { it.text }).containsExactly("as prescribed")
-        // A dose-text change keeps the schedule rows.
-        repo.saveMedication(draft(1, 9 * 60, "more, as prescribed"), id)
-        val after = repo.medications().single().doseChangesJson
-        assertThat(DoseChanges.decodeSchedules(after)).hasSize(2)
-        assertThat(DoseChanges.decode(after).map { it.text }).containsExactly("as prescribed", "more, as prescribed")
-    }
+    fun `F55_M1 FR-L44 weekday then dose text change - the old plan from its start, the new a week after the dose`() =
+        runTest {
+            val id = (repo.saveMedication(draft(4, 18 * 60)) as MedSave.Saved).id
+            repo.answer(id, LocalDate.of(2026, 11, 5), null, DoseStatus.TAKEN)
+            repo.saveMedication(draft(1, 9 * 60), id)
+            val json = repo.medications().single().doseChangesJson
+            assertThat(DoseChanges.decodeSchedules(json)).containsExactly(
+                ScheduleChange(start, MedSchedule.WEEKLY, 4, 18 * 60),
+                ScheduleChange(today, MedSchedule.NONE, null, null),
+                ScheduleChange(LocalDate.of(2026, 11, 16), MedSchedule.WEEKLY, 1, 9 * 60),
+            ).inOrder()
+            assertThat(DoseChanges.decode(json).map { it.text }).containsExactly("as prescribed")
+            // A dose-text change keeps the schedule rows.
+            repo.saveMedication(draft(1, 9 * 60, "more, as prescribed"), id)
+            val after = repo.medications().single().doseChangesJson
+            assertThat(DoseChanges.decodeSchedules(after)).hasSize(3)
+            assertThat(
+                DoseChanges.decode(after).map {
+                    it.text
+                },
+            ).containsExactly("as prescribed", "more, as prescribed")
+        }
 
     @Test
     fun `FR-L44 only the dose text changed - no schedule row`() = runTest {
@@ -62,9 +70,12 @@ class T586ScheduleChangeRepoTest {
             val id = (repo.saveMedication(draft(6, 9 * 60)) as MedSave.Saved).id // Saturday 09:00, today is Saturday
             repo.answer(id, today, null, DoseStatus.TAKEN)
             repo.saveMedication(draft(1, 9 * 60), id)
+            // 016 A-5 / A-23 (on purpose; was Monday from tomorrow): today keeps the old plan (the taken dose counts),
+            // nothing is due from tomorrow, and Monday starts at least 6 days after the dose — 16.11.
             assertThat(DoseChanges.decodeSchedules(repo.medications().single().doseChangesJson)).containsExactly(
                 ScheduleChange(start, MedSchedule.WEEKLY, 6, 9 * 60),
-                ScheduleChange(today.plusDays(1), MedSchedule.WEEKLY, 1, 9 * 60),
+                ScheduleChange(today.plusDays(1), MedSchedule.NONE, null, null),
+                ScheduleChange(LocalDate.of(2026, 11, 16), MedSchedule.WEEKLY, 1, 9 * 60),
             ).inOrder()
         }
 }

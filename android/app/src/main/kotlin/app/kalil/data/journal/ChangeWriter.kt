@@ -159,8 +159,10 @@ class ChangeWriter
                     val later = db.changeJournalDao().after(groupId).groupBy { it.groupId }.map { (id, rs) ->
                         LaterGroup(id, rs.first().revertsGroupId, rs.map { RowKey(it.tableName, it.rowId) to it.role })
                     }
-                    outcome = when (val plan = Revert.plan(group, current, later)) {
-                        is RevertPlan.Changed -> RevertResult.Changed(plan.rows)
+                    // 016 A-6: the medication rules (slots, 5 active, a plan change with later doses).
+                    val (planned, refusal) = guarded(sql, group, Revert.plan(group, current, later), current)
+                    outcome = when (val plan = planned) {
+                        is RevertPlan.Changed -> RevertResult.Changed(plan.rows, refusal)
                         is RevertPlan.Ready -> liveClash(sql, plan, current)?.let {
                             RevertResult.Changed(listOf(it))
                         } ?: run {
@@ -188,6 +190,20 @@ class ChangeWriter
                 outcome = RevertResult.Changed(e.rows)
             }
             return outcome
+        }
+
+        /** 016 A-6: [plan] with the medication rules applied ([MedRevertGuard]), or refused with the rule's reason. */
+        private fun guarded(
+            sql: androidx.sqlite.db.SupportSQLiteDatabase,
+            group: List<RowChange>,
+            plan: RevertPlan,
+            current: Map<RowKey, JsonObject?>,
+        ): Pair<RevertPlan, RevertRefusal?> = when (plan) {
+            is RevertPlan.Changed -> plan to null
+            is RevertPlan.Ready -> when (val v = MedRevertGuard.check(sql, group, plan, current)) {
+                is MedRevertGuard.Verdict.Go -> v.plan to null
+                is MedRevertGuard.Verdict.Refuse -> RevertPlan.Changed(v.rows) to v.reason
+            }
         }
 
         /** F1-34: every row of [before] reads as it did, bookkeeping aside — the revert's writes changed nothing. */
@@ -412,8 +428,11 @@ sealed interface RevertResult {
     /** Reverted by the new group [groupId] (kind REVERT). */
     data class Reverted(val groupId: String) : RevertResult
 
-    /** Rows edited since (FR-H41: „השתנה מאז“ → open the first one); nothing was written. */
-    data class Changed(val rows: List<RowKey>) : RevertResult
+    /**
+     * Rows edited since (FR-H41: „השתנה מאז“ → open the first one); nothing was written. 016 A-6: [reason] when the
+     * refusal is a rule rather than a later edit (null = changed since).
+     */
+    data class Changed(val rows: List<RowKey>, val reason: RevertRefusal? = null) : RevertResult
 
     /** No such group (pruned, or a restore emptied the journal). */
     data object Missing : RevertResult

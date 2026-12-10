@@ -117,7 +117,8 @@ class F46BackupFormat4Test {
             assertThat(s.export()).isEqualTo(first) // byte-stable
             s.restore(s.parse(first), RestoreMode.MERGE)
             assertThat(s.snapshot()).isEqualTo(original)
-            assertThat(Json.parseToJsonElement(first).jsonObject.getValue("formatVersion")).isEqualTo(JsonPrimitive(5)) // on purpose (016 T722)
+            // on purpose (016 T722): v5
+            assertThat(Json.parseToJsonElement(first).jsonObject.getValue("formatVersion")).isEqualTo(JsonPrimitive(5))
         }
 
     @Test

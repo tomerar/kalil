@@ -87,7 +87,12 @@ data class BackupData(
     /** Live module rows (A-1: a phone with only module data still keeps a safety copy before a Replace). */
     val liveModuleRows: Int
         get() = listOfNotNull(medSettings).count { it.deletedAt == null } +
-            listOf(medications, medDoses, medSideEffects, medTasks, medHunger).sumOf { l -> l.count { it.deletedAt == null } }
+            listOf(medications, medDoses, medSideEffects, medTasks, medHunger).sumOf { l ->
+                l.count {
+                    it.deletedAt ==
+                        null
+                }
+            }
 
     val recordCount: Int get() = records().sumOf { it.size }
 
@@ -164,6 +169,7 @@ data class BackupData(
 
 /**
  * 009 FR-RX52 (D-79): FULL = every table (folder, manual export, safety copies, Auto Backup); REPO = the data repo
- * snapshot, without the medication module — its six keys (016: + `medHunger`) are absent and the envelope says `"scope":"repo"`.
+ * snapshot, without the medication module — its six keys (016: + `medHunger`) are absent and the envelope says
+ * `"scope":"repo"`.
  */
 enum class BackupScope { FULL, REPO }

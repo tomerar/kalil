@@ -240,6 +240,6 @@ class F46ModuleStateTest {
         module.setEnabled(true)
         addMed("Quandatix")
         assertThat(MedNames.current).contains("Quandatix")
-        assertThat(BackupData.MODULE_KEYS).hasSize(5)
+        assertThat(BackupData.MODULE_KEYS).hasSize(6) // 016 A-9 (on purpose): + medHunger
     }
 }

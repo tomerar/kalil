@@ -4173,3 +4173,37 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   1.9.6" + owner check, CLAUDE.md, roadmap, questions #12–#14. Commits: 9253a65e, 1a855ad7, abbefe2c, then the release
   commit. version 1.9.6.
   Beta 1.9.6-beta.120 (main 927a0955, sha256 55cdcc07…895ee8e2) sent as a chat file; next run number 121.
+
+## v1.9.7 (016)
+The medication area from zero (P19, D-119…D-127). Branch `016-medication-area` from main 1b2624e, the architect docs
+merged (0cfebc3, clean). Builder environment: Android SDK in `/opt/android-sdk` (platforms 37.0/37.1, build-tools
+37.0.0/36.0.0); Maven Central answered 429 here, so a local Gradle init script tries Google, its Central mirror, then
+the plugin portal (machine only, not in the repo).
+- **T720 STEP 0** (38fe316): Goldfish G1-01…G1-14 → A-23…A-36, the label check → A-37 (semaglutide 168 h);
+  `docs/reviews/2026-12-10_016-builder-goldfish.md`; `docs/medication-method.md` constants checked with sources;
+  questions #1–#13 assumed. The Macrobenchmark baseline needs the phone ([D]).
+- **T721 Schema 7** (f088206): `MIGRATION_6_7` additive (medication + 7 columns, med_dose.doseMg, CREATE med_hunger);
+  `FROZEN_V7_SHA256` f80c7935…31c5430; F97 G1 v6 → v7 with every row and value; schema 6 kept frozen
+  (`F90 E2 schema 6 frozen in 1_9_6`). On purpose: Q12UpgradeFrom190Test compares with the current version's JSON.
+- **T722 Backup 5** (5173413): `medHunger` (module, REPO-empty), `v4ToV5` defaults, `Ingredient` tolerant to null,
+  fixture `backup-v5.json`; F97BackupFormat5Test (7). On purpose: F46 R1/R2, BackupRoundTripTest, T602, T647, T627
+  (format 5, schema 7).
+- **T723 Repository and journal**: `:core` — `DoseChange` carries mg + ingredient (old rows byte-identical),
+  `DoseChanges.inEffect` (A-17), `ScheduleTimeline.startOf` / `change` (A-5, A-23: a plan change starts once, at save,
+  a week after the latest answered due, nothing due between); journal `MEDICATION`, `MED_HUNGER`, `MedPart` MEDICATION /
+  HUNGER / SUPPLY with the dose's status, time, site, hunger value and supply in the summary (A-8). Red → green, honest
+  note: the `:core` helpers were written together with T723DoseTimelineTest (8), not strictly test-first; from T724 on
+  each `:core` file is red first. `:app` — `saveMedication` / `endMedication` journaled; `answerDue` (A-16, A-17 floor,
+  snapshots the amount in effect on the due's date), `correctDose` (A-28), `setSupply`, `boughtPack` (max(left, 0) +
+  per pack), `supplyLeft` (derived), `backfillMg` + `pastWithoutMg` (FR-MA105), `saveHunger`; `INSTRUCTIONS_MAX` 1000 and
+  the cuts are a logged last guard (`guardHits`, FR-MA103); `deleteAll` scrubs mg, ingredient, supply and hunger (A-9);
+  `MedRevertGuard` in every journal revert (A-6: lowest free slot, 5 active → refused `TOO_MANY_ACTIVE`, a plan change
+  with a later dose → changed since; a creation counts as a plan change). Tests: T723RepositoryJournalTest (11, each
+  reverts its own group, A-8), F46PrivacyTest „016 A-9 …“. On purpose: T586ScheduleChangeRepoTest F55_E1 and F55_M1
+  (A-5/A-23: the new day starts a week after the dose, a NONE row between; F55_M1 renamed „…the new a week after the
+  dose“), F46ModuleStateTest MODULE_KEYS 6 (A-9). Bar sentences for the new parts: T730c.
+  Persona fixtures regenerated on purpose (`-Pkalil.writeFixtures=true`): format 5, schema 7 (they still said format 4,
+  schema 5). Phase-1 gate (ktlint, detekt, lint, `:core:test`, `:app:testDebugUnitTest`, assembleDebug): 3123 tests,
+  2 failed — PersonaFixturesTest (the stale fixtures, fixed) and T692WalkWritesNothingAppTest (the `life_mode` row of
+  the seed was closed by the app-start job while the walk ran: a start-up race in the test, not 016; passes alone,
+  watched in T736).

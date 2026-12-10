@@ -123,7 +123,12 @@ object ChangeSentence {
         } else {
             names(res, s)?.let { res.getString(R.string.change_med_dose, it) }
         }
-        null -> null
+        // 016: the medication, hunger and supply bar lines (copy §C/§F/§H) come with the area (T730c, A-8).
+        app.kalil.core.journal.MedPart.MEDICATION,
+        app.kalil.core.journal.MedPart.HUNGER,
+        app.kalil.core.journal.MedPart.SUPPLY,
+        null,
+        -> null
     }
 
     /** What the change was about — its names, else its amount (for „<name> נערך אחרי זה“). */

@@ -24,12 +24,7 @@ object SummaryOf {
             Area.WEIGHT -> weight(primary)
             Area.MOVEMENT -> movement(primary)
             Area.DAY -> mealMove(primary) ?: day(primary)
-            Area.MED -> ChangeSummary(
-                area = Area.MED,
-                kind = kindOf(primary),
-                day = primary.dayOf(),
-                medPart = medPart(primary),
-            )
+            Area.MED -> med(primary)
         }
         return if (names.isEmpty()) base else base.copy(names = ChangeSummary.of(area, base.kind, names).names)
     }
@@ -66,8 +61,58 @@ object SummaryOf {
         JournalTables.MED_DOSE -> MedPart.DOSE
         JournalTables.MED_SIDE_EFFECT -> MedPart.SIDE_EFFECT
         JournalTables.MED_TASK -> MedPart.TASK
+        JournalTables.MED_HUNGER -> MedPart.HUNGER
+        JournalTables.MEDICATION -> if (rows.filter { it.table == JournalTables.MEDICATION }.all { it.supplyOnly() }) {
+            MedPart.SUPPLY
+        } else {
+            MedPart.MEDICATION
+        }
         else -> null
     }
+
+    /** 016 A-8: the MED summary — the part, and for a dose / hunger / supply change the facts its bar line shows. */
+    private fun med(rows: List<RowChange>): ChangeSummary {
+        val part = medPart(rows)
+        val base = ChangeSummary(area = Area.MED, kind = kindOf(rows), day = rows.dayOf(), medPart = part)
+        val first = part?.let { p -> rows.firstOrNull { it.table == tableOf(p) } }
+        val after = first?.after
+        return when (part) {
+            MedPart.DOSE -> if (rows.count { it.table == JournalTables.MED_DOSE } == 1) {
+                base.copy(medStatus = after?.str("status"), takenAt = after?.lng("takenAt"), site = after?.str("site"))
+            } else {
+                base.copy(count = rows.count { it.table == JournalTables.MED_DOSE })
+            }
+            MedPart.HUNGER -> base.copy(medValue = after?.lng("value")?.toInt())
+            MedPart.SUPPLY -> {
+                val now = after?.lng("supplyCount")?.toInt()
+                val was = first?.before?.lng("supplyCount")?.toInt()
+                base.copy(medNow = now, medValue = if (now != null && was != null) now - was else null)
+            }
+            else -> base
+        }
+    }
+
+    private fun tableOf(part: MedPart) = when (part) {
+        MedPart.DOSE -> JournalTables.MED_DOSE
+        MedPart.SIDE_EFFECT -> JournalTables.MED_SIDE_EFFECT
+        MedPart.TASK -> JournalTables.MED_TASK
+        MedPart.HUNGER -> JournalTables.MED_HUNGER
+        MedPart.MEDICATION, MedPart.SUPPLY -> JournalTables.MEDICATION
+    }
+
+    private val SUPPLY_FIELDS = setOf("supplyCount", "supplySetAt", "supplyPerPack")
+
+    /** A medication row whose change is only its supply count (FR-MA64): the bar says „נוספו … · עכשיו …“. */
+    private fun RowChange.supplyOnly(): Boolean {
+        val b = before ?: return false
+        val a = after ?: return false
+        val changed = (b.keys + a.keys).filter { (b[it] ?: JsonNull) != (a[it] ?: JsonNull) }
+        return changed.isNotEmpty() && changed.all { it in SUPPLY_FIELDS || it in JournalTables.BOOKKEEPING }
+    }
+
+    private fun JsonObject.lng(field: String): Long? = (this[field] as? JsonPrimitive)?.takeIf {
+        it !is JsonNull
+    }?.content?.toDoubleOrNull()?.toLong()
 
     private fun kindOf(rows: List<RowChange>): Kind {
         if (rows.isEmpty()) return Kind.EDIT

@@ -89,6 +89,7 @@ class F97BackupFormat5Test {
         val s = serializer(target)
         s.restore(s.parse(first), RestoreMode.REPLACE)
         val again = serializer(target).export(serializer(target).snapshot())
+
         fun data(text: String) = Json.parseToJsonElement(text).jsonObject.getValue("data")
         assertThat(BackupSerializer.canonical(data(again))).isEqualTo(BackupSerializer.canonical(data(first)))
     }
@@ -110,7 +111,9 @@ class F97BackupFormat5Test {
     fun `F97_G3 A-9 a hunger save makes no REPO snapshot newer - maxStamp of REPO ignores module rows`() = runTest {
         seedAll(source)
         val before = serializer(source).snapshot().forScope(BackupScope.REPO).maxStamp()
-        source.db.medHungerDao().upsert(MedHungerEntity("hunger-2026-12-01", 1, Long.MAX_VALUE / 2, null, "2026-12-01", 3))
+        source.db.medHungerDao().upsert(
+            MedHungerEntity("hunger-2026-12-01", 1, Long.MAX_VALUE / 2, null, "2026-12-01", 3),
+        )
         val after = serializer(source).snapshot().forScope(BackupScope.REPO).maxStamp()
         assertThat(after).isEqualTo(before)
     }

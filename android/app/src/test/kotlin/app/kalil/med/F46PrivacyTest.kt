@@ -286,6 +286,49 @@ class F46PrivacyTest {
         assertThat(undo).isInstanceOf(MedUndo.Rows::class.java)
     }
 
+    @Test
+    fun `016 A-9 delete scrubs the numbers he typed too - mg, ingredient, supply, hunger - and their changes`() =
+        runTest {
+            repo.setEnabled(true)
+            val id = (
+                repo.saveMedication(
+                    MedDraft(
+                        NAMES[0],
+                        MedForm.INJECTION,
+                        MedSchedule.WEEKLY,
+                        6,
+                        540,
+                        "$DOSE A",
+                        startDay = "2026-10-03",
+                        ingredient = app.kalil.core.med.Ingredient.TIRZEPATIDE,
+                        doseMg = 2.5,
+                        supplyPerPack = 4,
+                        supplyLeft = 2,
+                    ),
+                ) as MedSave.Saved
+            ).id
+            repo.answer(id, LocalDate.parse("2026-11-07"), null, DoseStatus.TAKEN)
+            repo.saveHunger("2026-11-07", 7)
+            repo.saveHunger("2026-11-06", 4)
+            assertThat(t.db.medDoseDao().all().single().doseMg).isEqualTo(2.5)
+            repo.deleteAll()
+            t.db.medicationDao().all().forEach {
+                assertThat(it.deletedAt).isNotNull()
+                assertThat(listOf(it.ingredient, it.doseMg, it.supplyPerPack, it.supplyCount, it.supplySetAt))
+                    .containsExactly(null, null, null, null, null)
+            }
+            t.db.medDoseDao().all().forEach { assertThat(it.doseMg).isNull() }
+            assertThat(t.db.medHungerDao().all()).hasSize(2)
+            t.db.medHungerDao().all().forEach {
+                assertThat(it.deletedAt).isNotNull()
+                assertThat(it.value).isEqualTo(0)
+            }
+            val left = t.db.changeJournalDao().all().filter {
+                it.area == app.kalil.core.journal.Area.MED || it.tableName in app.kalil.core.journal.JournalTables.MED
+            }
+            assertThat(left).isEmpty()
+        }
+
     private companion object {
         val NAMES = listOf("Zelbrimor", "Quandatix", "Vorpenal", "Ostrilux", "Pemdaflor")
         const val DOSE = "dosetextmarker"

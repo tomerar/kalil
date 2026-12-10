@@ -32,6 +32,7 @@ import java.time.ZoneId
  * For every new version N+1 (skill kalil-migration): add a test that creates the DB at N with
  * representative rows, runs MIGRATION_N_N+1 and asserts every row and value survived.
  */
+@Suppress("LargeClass") // one harness, one test set per schema version (kalil-migration)
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
     private val dbName = "migration-test.db"
@@ -637,7 +638,8 @@ class MigrationTest {
             }
             db.execSQL(
                 "INSERT INTO med_side_effect (id, createdAt, updatedAt, deletedAt, logicalDay, loggedAt, symptom, " +
-                    "severity, note) VALUES ('se-2026-11-02-NAUSEA', 1, 2, NULL, '2026-11-02', 3, 'NAUSEA', 'MILD', NULL)",
+                    "severity, note) VALUES ('se-2026-11-02-NAUSEA', 1, 2, NULL, '2026-11-02', 3, 'NAUSEA', 'MILD', " +
+                    "NULL)",
             )
             db.execSQL(
                 "INSERT INTO med_task (id, createdAt, updatedAt, deletedAt, kind, title, dueDay, remindDaysBefore, " +

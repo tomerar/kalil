@@ -61,7 +61,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - `CURRENT = 5`, the 4 → 5 converter, `MODULE_KEYS` + `medHunger`, `carriesModule`, `EnumTolerance`.
   - The fixture `backup-v5.json`; the contract row.
   - Tests: v1…v5 fixtures, round trip, REPO scope.
-- [ ] **T723 Repository and journal** (FR-MA103, MA105, MA106, MA122, plan §2.3)
+- [x] **T723 Repository and journal** (FR-MA103, MA105, MA106, MA122, plan §2.3) (2026-12-10: + `correctDose` A-28, `MedRevertGuard` A-6, the A-9 scrub; build log)
   - `JournalTables.MED` += medication, med_hunger.
   - Journaled: `saveMedication` and `endMedication`.
   - New: `answerDue`, `setSupply`, `boughtPack`, `backfillMg`, `saveHunger`.
