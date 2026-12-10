@@ -33,3 +33,19 @@ Draft record of the owner's answers during the 016 design rounds. Becomes `spec.
 - No threshold lines, no "low" colour, no wording that ties the level to when to inject.
 - The curve never drives reminders or any copy; everything else in D-80 stays (no missed-dose rules, no titration, never take/skip).
 - Calculation in `:core`, test-first; nothing from it is saved.
+
+## 2026-12-10 — round 3, after the prototype (owner: "looks really good")
+- **Home (Today) shows nothing about medication** — it is optional and private. Today stays as it is in 1.9.6 minus the medication card. The area is reached from More and from the notifications. Only the medication area changes.
+
+| Question | Answer |
+|---|---|
+| Several medications (up to 5 active) | One hero for whatever is nearest/needs action; every other medication is a compact row under it with a one-tap mark |
+| „אחר כך“ in the dose notification | Silence until the single follow-up (+2 h, never after 22:00), then silence until he marks in the app (replaces 3 × 30 min) |
+| An unmarked dose keeps asking until | The evening before the next dose; then it moves to history as „לא סומן“, silently, and can be corrected there |
+| Evening-before reminder | 20:00 by default, changeable per medication, can be turned off on its own (quiet channel) |
+| A dose change (e.g. 2.5 → 5 mg) | Counts from the next dose he marks; older marks keep their amount; the chart starts a new dose period |
+| Supply (pens/doses) | Yes: doses left + a reminder to buy |
+| Supply reminder | A quiet line in the area at 2 doses left; at 1 left, one line inside the evening-before notification (no extra notification); „קניתי עט“ resets the count |
+| Hunger question | Only in the area, no notification |
+| 1.8 side-effect chips + dot strip | Move inside „קשה לי היום“; the unlabeled dot strip becomes a dated table in Tools; recorded data kept |
+| Medical tasks, visit summary, week-4 summary offer | In Tools; no offers on the area itself; task reminders keep working |
