@@ -4263,3 +4263,25 @@ the plugin portal (machine only, not in the repo).
   F92NotificationsTest F92_G3 (targets + trusted), NotificationIdsTest (8300/8301/8302). On purpose in
   F47DoseReminderTest F52_D2: „Prepare a summary“ is checked through `MedLinks.EXTRA_MED_TARGET` = TOOLS_SUMMARY
   instead of `SettingsLinks.EXTRA_MED_SUMMARY` (A-12).
+- **T730a Area colour and the More tile** (FR-MA02, MA23, MA110, A-19, A-21, A-31): `AreaRoles.med` (berry) joins
+  `KalilAreaColors`, the same in every theme, its own table (light button = the accent; dark track and ink berry).
+  Measured (WCAG): light text/container 6.81, onContainer 9.66, onButton/button 6.37, accent/track 4.07,
+  accent/container 4.97, text/white 8.72; dark text/container 7.55, onContainer 12.0, onButton/button 8.11,
+  accent/track 5.73 — and every pair passes on all 30 schemes' surfaces (ThemeQualityTest SC-V2 now includes med).
+  A-19 hue distance (HSL) of the container: light `#F7DCE8` was 18.7° from Movement's → fails → moved toward violet to
+  `#F7DCEC` (27.6°; food 65.6°, water 114.4°, weight 171.1°, fasting 91.4°), contrast unchanged; dark `#3A1A2D` 25.6°,
+  kept. The accent stays `#A23670`. Logged in design-system §T. `:core` `MedTile` (test-first: red 7/8 → green 8/8):
+  the short line (TODAY / TOMORROW / ON_DAY compare calendar dates, so a 01:30 dose in EVE after midnight says „היום“,
+  A-24; TAKEN for TAKEN and EARLY; LATE; SKIPPED week / today) and the ring fill (DUE, LATE full; SKIPPED and no mark
+  empty; else day k), the ring only for a weekly hero (assumed #5). `heroOf` (app, FR-MA34: the scheduled medication
+  whose state ranks first; ended ones stay in for A-23's 6 days). `MedTileViewModel` re-reads at `nextChangeAt`, on
+  any change and on More's resume (A-31). `WeekRing` (7 segments, from the top, clockwise LTR / mirrored RTL, a local
+  40 ms × index stagger, a tween (no overshoot), snap with reduce motion, an empty segment draws only its track; 64 dp
+  on the tile, 118 dp default for T730b). `MedMoreTile`: the full-width berry row after the other tiles (its 1.9.6
+  place, screen-map row 33), „טיפול תרופתי“, the line, the ring; ring under the words at ≥ 150 % font; one TalkBack
+  sentence; never a name or dose. `area_med` → „טיפול תרופתי“ / "Medication" (copy §A). Strings `medx_tile_*` (7).
+  Tests: MedTileTest (8), T730aMedTileTest (6: off, DUE → LATE at the boundary on a fake clock, taken + no name or
+  dose on screen, daily no ring, the TalkBack sentence and tap, no state yet), ThemeQualityTest (+2: the table, A-19).
+  Goldens: med_tile_due / taken / between / daily × 8 (new). On purpose: `more_*` ×8 re-recorded (the berry tile);
+  T612MoreTest and T678MoreTest read „טיפול תרופתי“ instead of „התרופה שלי“, T610AreasHiltTest and
+  F92NotificationTapTest "Medication" instead of "My medication" (the renamed area, copy §A).

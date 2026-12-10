@@ -54,7 +54,7 @@ class T610AreasHiltTest {
         var back = 0
         compose.setContent { KalilTheme { MedAreaRoute(onBack = { back++ }, onOpenChanges = {}) } }
         until { back == 1 }
-        compose.onNode(hasText("My medication")).assertDoesNotExist()
+        compose.onNode(hasText("Medication")).assertDoesNotExist()
         compose.onNode(hasTestTag("med_screen")).assertDoesNotExist()
     }
 
@@ -63,7 +63,7 @@ class T610AreasHiltTest {
         runBlocking { module.setEnabled(true) }
         var back = 0
         compose.setContent { KalilTheme { MedAreaRoute(onBack = { back++ }, onOpenChanges = {}) } }
-        compose.waitUntilAtLeastOneExists(hasText("My medication"), 10_000)
+        compose.waitUntilAtLeastOneExists(hasText("Medication"), 10_000)
         compose.onNode(hasContentDescription("Changes")).assertExists()
         assertThat(back).isEqualTo(0)
     }

@@ -94,7 +94,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - UI test SC-MA4.
 
 ## Phase 4 — the area (kalil-screen)
-- [ ] **T730a Area colour and the More tile** (FR-MA02, MA110, A-19, A-21)
+- [x] **T730a Area colour and the More tile** (FR-MA02, MA110, A-19, A-21)
   - `AreaRoles.med`, light and dark. Measure contrast and the hue distance to Movement, then log both.
   - The More tile: live state, no name, the 64 dp ring.
   - Goldens.

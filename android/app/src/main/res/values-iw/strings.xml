@@ -2271,7 +2271,7 @@
     <string name="area_water">שתייה</string>
     <string name="area_weight">משקל</string>
     <string name="area_movement">תנועה</string>
-    <string name="area_med">התרופה שלי</string>
+    <string name="area_med">טיפול תרופתי</string>
     <string name="area_quick_weigh">שקילה</string>
     <string name="area_quick_workout">+ אימון</string>
     <string name="area_food">אוכל</string>
@@ -2554,4 +2554,12 @@
     <string name="claude_update">עדכן</string>
     <string name="claude_keep">השאר</string>
     <string name="claude_stale">מבוסס על נתונים מ-%s</string>
+    <!-- 016 T730a FR-MA02: the More tile (no name, no dose) -->
+    <string name="medx_tile_due">היום · %1$s</string>
+    <string name="medx_tile_eve">מחר · %1$s</string>
+    <string name="medx_tile_next">%1$s · %2$s</string>
+    <string name="medx_tile_taken">נלקח ✓</string>
+    <string name="medx_tile_late">עוד לא סומן</string>
+    <string name="medx_tile_skipped">לא נלקח השבוע</string>
+    <string name="medx_tile_daily_skipped">היום לא נלקח</string>
 </resources>

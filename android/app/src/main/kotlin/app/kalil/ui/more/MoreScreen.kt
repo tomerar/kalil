@@ -209,7 +209,7 @@ private fun MoreItem.icon(): ImageVector = when (this) {
     MoreItem.PAST_FASTS -> Icons.Rounded.DateRange
 }
 
-/** A tile's colours (FR-V24): the area roles; האוכל שלי the food roles; Claude brand mint; medication neutral. */
+/** A tile's colours (FR-V24): the area roles; האוכל שלי the food roles; Claude brand mint; medication berry (016). */
 private data class TileColors(val container: Color, val content: Color, val label: Color)
 
 @Composable
@@ -221,6 +221,7 @@ private fun MoreItem.tileColors(): TileColors {
         MoreItem.MOVEMENT -> area.movement
         MoreItem.FASTING -> area.fasting
         MoreItem.MY_FOODS -> area.food
+        MoreItem.MED -> area.med
         else -> null
     }
     val scheme = MaterialTheme.colorScheme
@@ -247,6 +248,9 @@ fun MoreScreen(
     ui: MoreUi,
     backup: BackupLine? = null,
     fastHistory: List<FastHistoryRow> = emptyList(),
+    /** 016 FR-MA02: the medication tile's live state (null = not read yet or the module is off). */
+    medTile: app.kalil.ui.med.area.MedTileUi? = null,
+    zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
     onOpen: (MoreItem) -> Unit,
 ) {
     // 014 FR-V12 (D-104, A-1): the header bubble — the band with More's companion, SETTINGS. „התרופה שלי“ is a neutral
@@ -270,7 +274,10 @@ fun MoreScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(TILE_GAP),
         ) {
-            items(moreTiles(ui).chunked(columns), key = { row -> row.joinToString { it.name } }) { row ->
+            // 016 FR-MA02: the medication tile keeps its place after the others, as one full-width berry row.
+            val tiles = moreTiles(ui)
+            val grid = tiles.filter { it != MoreItem.MED }.chunked(columns)
+            items(grid, key = { row -> row.joinToString { it.name } }) { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(TILE_GAP)) {
                     row.forEach { item ->
                         MoreTile(
@@ -281,6 +288,17 @@ fun MoreScreen(
                         ) { open(item) }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            if (MoreItem.MED in tiles) {
+                item(key = MoreItem.MED.name) {
+                    app.kalil.ui.med.area.MedMoreTile(
+                        medTile,
+                        zone,
+                        Modifier
+                            .kalilShared(app.kalil.ui.navigation.SharedKeys.AREA_MED, area = true)
+                            .testTag(moreTag(MoreItem.MED)),
+                    ) { open(MoreItem.MED) }
                 }
             }
             item(key = "rows") {
@@ -488,11 +506,18 @@ fun MoreRoute(
     onOpen: (MoreItem, Boolean) -> Unit,
     viewModel: MoreViewModel = hiltViewModel(),
     extras: MoreExtrasViewModel = hiltViewModel(),
+    medTile: app.kalil.ui.med.area.MedTileViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val backup by extras.backup.collectAsStateWithLifecycle()
     val history by extras.fastHistory.collectAsStateWithLifecycle()
-    MoreScreen(ui.copy(claude = claudeVisible), backup, history) { onOpen(it, ui.fasting) }
+    val med by medTile.ui.collectAsStateWithLifecycle()
+    // 016 A-31: the clock, zone and day start are read again when More comes back.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        medTile.refresh()
+        onPauseOrDispose {}
+    }
+    MoreScreen(ui.copy(claude = claudeVisible), backup, history, med, medTile.zone()) { onOpen(it, ui.fasting) }
 }
 
 /**

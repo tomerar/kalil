@@ -71,7 +71,7 @@ class F92NotificationTapTest {
     @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private val area = hasText("My medication")
+    private val area = hasText("Medication")
 
     private fun deliver(intent: (android.content.Context) -> Intent) {
         compose.activityRule.scenario.onActivity {

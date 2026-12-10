@@ -2,6 +2,7 @@ package app.kalil.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.io.File
@@ -166,7 +167,8 @@ class ThemeQualityTest {
                 "card" to s.surfaceContainerLow,
                 "surfaceContainer" to s.surfaceContainer,
             )
-            spec.areaColors().roles().forEach { (area, r) ->
+            // 016 FR-MA110: medication's berry reaches the same pairs as the five areas.
+            (spec.areaColors().roles() + ("med" to spec.areaColors().med)).forEach { (area, r) ->
                 val where = "$spec $area"
                 (surfaces + ("container" to r.container)).forEach { (name, bg) ->
                     assertWithMessage("$where text on $name").that(contrast(r.text, bg)).isAtLeast(AA)
@@ -234,6 +236,70 @@ class ThemeQualityTest {
             assertWithMessage("$area dark button = accent").that(r.button).isEqualTo(r.accent)
             assertWithMessage("$area dark onButton = ink").that(r.onButton).isEqualTo(BrandInk)
         }
+    }
+
+    @Test
+    fun `FR-MA110 the berry roles follow the 016 table, the same in every theme`() {
+        specs.forEach { spec ->
+            assertWithMessage("$spec med").that(spec.areaColors().med)
+                .isEqualTo(if (spec.dark) KalilAreaColorsDark.med else KalilAreaColorsLight.med)
+        }
+        val light = KalilAreaColorsLight.med
+        assertThat(
+            listOf(light.accent, light.onContainer, light.track, light.text, light.button, light.onButton),
+        ).containsExactly(
+            Color(0xFFA23670),
+            Color(0xFF5E1A40),
+            Color(0xFFEEC3D7),
+            Color(0xFF8A1E58),
+            Color(0xFFA23670),
+            Color.White,
+        ).inOrder()
+        val dark = KalilAreaColorsDark.med
+        assertThat(
+            listOf(dark.accent, dark.container, dark.onContainer, dark.track, dark.text, dark.button, dark.onButton),
+        ).containsExactly(
+            Color(0xFFF29BC9),
+            Color(0xFF3A1A2D),
+            Color(0xFFFFD9EC),
+            Color(0xFF5A2645),
+            Color(0xFFF29BC9),
+            Color(0xFFF29BC9),
+            Color(0xFF3A0E26),
+        ).inOrder()
+    }
+
+    @Test
+    fun `A-19 the berry container hue is at least 20 degrees from Movement's, light and dark`() {
+        val measured = mutableListOf<String>()
+        listOf("light" to KalilAreaColorsLight, "dark" to KalilAreaColorsDark).forEach { (name, colors) ->
+            colors.roles().forEach { (area, r) ->
+                measured += "$name med vs $area %.1f".format(hueDistance(colors.med.container, r.container))
+            }
+            val movement = hueDistance(colors.med.container, colors.movement.container)
+            assertWithMessage("$name berry vs Movement").that(movement).isAtLeast(MIN_HUE_DEGREES)
+        }
+        // A-19: the light container moved from #F7DCE8 (18.7°) toward violet; the accent stays #A23670.
+        assertThat(KalilAreaColorsLight.med.container).isEqualTo(Color(0xFFF7DCEC))
+        println(measured.joinToString("\n"))
+    }
+
+    /** The HSL hue distance in degrees (0–180). */
+    private fun hueDistance(a: Color, b: Color): Double {
+        fun hue(c: Color): Double {
+            val max = maxOf(c.red, c.green, c.blue)
+            val min = minOf(c.red, c.green, c.blue)
+            val d = (max - min).toDouble()
+            if (d == 0.0) return 0.0
+            val h = when (max) {
+                c.red -> ((c.green - c.blue) / d).mod(6.0)
+                c.green -> (c.blue - c.red) / d + 2
+                else -> (c.red - c.green) / d + 4
+            }
+            return h * 60
+        }
+        val diff = kotlin.math.abs(hue(a) - hue(b))
+        return minOf(diff, 360 - diff)
     }
 
     @Test
@@ -350,6 +416,9 @@ class ThemeQualityTest {
     }
 
     private companion object {
+        /** A-19: the berry container sits at least this far from Movement's. */
+        const val MIN_HUE_DEGREES = 20.0
+
         const val AA = 4.5
         const val GRAPHICS = 3.0
         const val MIN_DELTA_E = 12.0
