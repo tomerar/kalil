@@ -49,3 +49,16 @@ Draft record of the owner's answers during the 016 design rounds. Becomes `spec.
 | Hunger question | Only in the area, no notification |
 | 1.8 side-effect chips + dot strip | Move inside „קשה לי היום“; the unlabeled dot strip becomes a dated table in Tools; recorded data kept |
 | Medical tasks, visit summary, week-4 summary offer | In Tools; no offers on the area itself; task reminders keep working |
+
+## Owner review of the screens board (2026-12-10)
+The owner looked at the board on the phone and named three faults; all fixed in the prototype and board:
+1. **The minus was on the wrong side** („2.4–“ instead of „−2.4“). Cause: a leading minus in an RTL line takes the
+   line's direction. Spec rule: every signed number in the area goes through `signedRun` (`APP/ui/components/Format.kt:132`,
+   LTR isolate + LRM), same as the rest of the app; a screenshot test in Hebrew checks it.
+2. **The week ring was not centred** — the label sat on the ring's stroke, and an empty segment drew a stray dot at its
+   end. Spec rule: one centred block inside the ring („יום“ small, the number large, „מתוך 7“ small); empty segments
+   draw nothing (no zero-length round caps).
+3. **The drawn body figure looked bad.** Replaced by a site grid: rows בטן / ירך, columns ימין / שמאל, 60 dp buttons;
+   the suggested site is preselected with „מוצע“, last week's site says „בשבוע שעבר“; arms appear only when turned on
+   (`SitesOff.DEFAULT_OFF`), with one line saying so. No body drawing anywhere in 016.
+Also: the last dose and site moved from the hero text into a chip, so the hero text never wraps a site name.

@@ -96,8 +96,10 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .hero .site{display:inline-flex;margin-inline-end:6px;align-items:center;gap:6px;background:var(--cont2);border-radius:999px;padding:4px 10px 4px 12px;font-size:13px;font-weight:600;margin-top:8px}
 .ring{width:118px;height:118px;flex:none;position:relative}
 .ring>svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:700;font-size:15px;line-height:1.15}
-.ring .ctr b{display:block;font-size:24px;font-weight:800}
+.ring .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:12px;line-height:1.1;gap:1px}
+.ring .ctr b{display:block;font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ring .ctr b.w{font-size:20px}
+.ring .ctr span{opacity:.8}
 .seg-t{stroke:var(--cont2);fill:none;stroke-width:10;stroke-linecap:round}
 .seg-f{stroke:var(--acc);fill:none;stroke-width:10;stroke-linecap:round}
 .instr{margin-top:12px;background:var(--surf);color:var(--ink);border-radius:20px;padding:12px 14px;font-size:14px}
@@ -156,14 +158,18 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .c{min-height:44px;padding:0 14px;border-radius:14px;background:var(--surf);border:1.5px solid var(--line);font-size:15px;display:inline-flex;align-items:center;gap:6px}
 .c[aria-pressed=true]{background:var(--cont);border-color:var(--acc);color:var(--on-cont);font-weight:600}
-.body-map{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;background:var(--surf);border-radius:24px;padding:10px 12px}
-.body-map svg{width:150px;height:210px}
-.zone{transform-box:fill-box;transform-origin:center;fill:var(--surf2);stroke:var(--line);stroke-width:1.5;cursor:pointer;transition:fill .15s}
-.zone.sug{stroke:var(--acc);stroke-dasharray:4 3}
-.zone.sel{fill:var(--acc);stroke:var(--acc)}
-.zone.last{fill:var(--cont2)}
-.legend{font-size:13px;display:grid;gap:6px;color:var(--ink2)}
-.legend b{color:var(--ink);font-size:16px;display:block}
+.sites{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;background:var(--surf);border-radius:24px;padding:12px}
+.sites .rl{font-size:15px;font-weight:700}
+.st{position:relative;min-height:60px;border-radius:18px;background:var(--bg);border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:background .15s,border-color .15s}
+.st .nm{font-size:16px;font-weight:600}
+.st .tg{font-size:12px;color:var(--ink2);min-height:15px}
+.st.sug .tg{color:var(--acc);font-weight:600}
+.st[aria-pressed=true]{background:var(--cont);border-color:var(--acc);color:var(--on-cont)}
+.st[aria-pressed=true] .tg{color:var(--on-cont)}
+.st .ck{position:absolute;inset-inline-end:8px;top:8px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:var(--on-acc);display:none;place-items:center}
+.st[aria-pressed=true] .ck{display:grid}
+.st .ck svg{width:12px;height:12px;stroke-width:3}
+.armt{margin-top:6px;font-size:13px;color:var(--ink2)}
 .sfoot{padding:10px 18px 18px;display:flex;justify-content:center}
 .hvrow{display:flex;gap:12px;align-items:center;background:var(--surf);border-radius:20px;padding:6px 14px}
 .hvrow input{flex:1;height:44px;accent-color:var(--acc)}
@@ -384,7 +390,7 @@ function ringSVG(filled,dueSeg,small){
   const R=small?30:47,cx=small?39:59,sw=small?8:10,gap=small?.16:.12;let s=`<svg viewBox="0 0 ${cx*2} ${cx*2}" aria-hidden="true">`;
   for(let i=0;i<7;i++){const a0=(i/7)*2*Math.PI+gap,a1=((i+1)/7)*2*Math.PI-gap,x0=cx+R*Math.cos(a0),y0=cx+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cx+R*Math.sin(a1);
     const d=`M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-    s+=`<path class="seg-t" style="stroke-width:${sw}" d="${d}"/><path class="seg-f" data-i="${i}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${i<filled?0:1}" style="stroke-width:${sw}" d="${d}"/>`;
+    s+=`<path class="seg-t" style="stroke-width:${sw}" d="${d}"/><path class="seg-f" data-i="${i}" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="${i<filled?0:1}" style="stroke-width:${sw}" d="${d}"/>`;
     if(i===dueSeg)s+=`<circle cx="${(cx+(R+(small?9:12))*Math.cos((a0+a1)/2)).toFixed(2)}" cy="${(cx+(R+(small?9:12))*Math.sin((a0+a1)/2)).toFixed(2)}" r="${small?2.5:3.2}" fill="var(--on-cont)"/>`;}
   return s+'</svg>';
 }
@@ -401,11 +407,11 @@ function heroModel(){
   const st=status(),lm=lastMark(),sug=suggested(),dw=dayOfWeek();
   const site=t=>`<span class="site"><svg class="i" width="14" height="14"><use href="#pin"/></svg>${esc(t)}</span>`;
   switch(st){
-  case'eve':return{st,kick:'מחר, יום חמישי',big:'10:00',ln:'הזריקה השבועית. מתכוננים בערב, מסמנים מחר.',ext:site('מקום מוצע: '+sug),ctr:'<b>7</b>מתוך 7',fill:7,pp:['כבר לקחתי',true]};
-  case'due':return{st,kick:'היום, יום חמישי',big:'10:00',ln:'בשבוע שעבר: '+esc(lm.site),ext:site('מקום מוצע: '+sug)+'<div class="sec"><button class="b tb" id="other">שעה או מקום אחר</button></div>',ctr:'<b>היום</b>',fill:7,pp:['סימנתי שלקחתי',false]};
+  case'eve':return{st,kick:'מחר, יום חמישי',big:'10:00',ln:'הזריקה השבועית. מתכוננים בערב, מסמנים מחר.',ext:site('מקום מוצע: '+sug),ctr:'<span>יום</span><b>7</b><span>מתוך 7</span>',fill:7,pp:['כבר לקחתי',true]};
+  case'due':return{st,kick:'היום, יום חמישי',big:'10:00',ln:'בשבוע שעבר: '+esc(lm.site),ext:site('מקום מוצע: '+sug)+'<div class="sec"><button class="b tb" id="other">שעה או מקום אחר</button></div>',ctr:'<b class="w">היום</b>',fill:7,pp:['סימנתי שלקחתי',false]};
   case'taken':return{st,kick:'נלקח היום',big:hm(lm.t),ln:'הבאה: חמישי 17.12, 10:00',ext:site(lm.site),ctr:'<svg class="i" width="34" height="34" style="stroke-width:2.6"><use href="#checkI"/></svg>',fill:1,pp:['איך אתה מרגיש?',true]};
   case'early':return{st,kick:'נלקח מוקדם, '+dname(lm.t/H)+' '+hm(lm.t),big:'נרשם לחמישי',m:1,ln:'התזכורת של מחר לא תצלצל. היום הקבוע נשאר חמישי.',ext:site(lm.site),ctr:'<svg class="i" width="34" height="34" style="stroke-width:2.6"><use href="#checkI"/></svg>',fill:7,pp:['איך אתה מרגיש?',true]};
-  case'mid':return{st,kick:'הזריקה הבאה',big:'חמישי',ln:'17.12, 10:00 · עוד '+(28-Math.floor(S.now/H)-0)+' ימים<br>האחרונה: '+dname(lm.t/H)+' '+dstr(lm.t/H)+', '+esc(lm.site),ctr:`<b>יום ${dw}</b>מתוך 7`,fill:dw,pp:['איך אתה מרגיש?',true]};
+  case'mid':return{st,kick:'הזריקה הבאה',big:'חמישי',ln:'17.12, 10:00 · עוד '+(28-Math.floor(S.now/H)-0)+' ימים',ext:site('האחרונה: '+dname(lm.t/H)+' '+dstr(lm.t/H)+' · '+lm.site),ctr:`<span>יום</span><b>${dw}</b><span>מתוך 7</span>`,fill:dw,pp:['איך אתה מרגיש?',true]};
   case'skipped':return{st,kick:'השבוע',big:'לא נלקח',m:1,ln:'נרשם כמו שהיה. הבאה: חמישי 17.12, 10:00.',ctr:'<b>—</b>',fill:0,pp:['איך אתה מרגיש?',true]};
   default:return{st,kick:'המנה של חמישי 10.12',big:'עוד לא סומנה',m:1,ln:'מה שהיה, נרשום כמו שהיה.',ext:`<div class="instr"><b>ההוראות שכתבת</b>אם שכחתי: אפשר להזריק עד 4 ימים אחרי המועד. אם עבר יותר, לדלג ולחזור ליום הקבוע.<br><button class="b lnk" id="leaf">פתח את העלון<svg class="i"><use href="#ext"/></svg></button></div><div class="sec"><button class="b tb" id="notTaken">לא לקחתי</button></div>`,ctr:'<b>?</b>',fill:7,pp:['לקחתי…',false]};
   }
@@ -473,7 +479,7 @@ function drawChart(animate){
 }
 let cntRaf=0;
 function countTo(el,v,unit,sign){cancelAnimationFrame(cntRaf);const from=parseFloat(el.dataset.v||0),t0=performance.now(),D=(REDUCE?1:700)*SLOW;
-  const f=now=>{const p=Math.min(1,(now-t0)/D),e=1-Math.pow(1-p,3),x=lerp(from,v,e);el.innerHTML=(sign&&x<0?'−':'')+Math.abs(x).toFixed(1)+`<small>${unit}</small>`;if(p<1)cntRaf=requestAnimationFrame(f)};el.dataset.v=v;cntRaf=requestAnimationFrame(f)}
+  const f=now=>{const p=Math.min(1,(now-t0)/D),e=1-Math.pow(1-p,3),x=lerp(from,v,e);el.innerHTML=`<span dir="ltr" class="num">${sign&&x<0?'−':''}${Math.abs(x).toFixed(1)}</span><small>${unit}</small>`;if(p<1)cntRaf=requestAnimationFrame(f)};el.dataset.v=v;cntRaf=requestAnimationFrame(f)}
 function scrub(e){const svg=$('#chart'),m=svg._m;if(!m)return;const r=svg.getBoundingClientRect(),k=r.width/svg.clientWidth;let x=(e.clientX-r.left)/k;x=Math.max(m.x0,Math.min(m.x1,x));
   const t=(x-m.x0)/(m.x1-m.x0)*m.tMax;let best=m.pts[0];for(const p of m.pts)if(Math.abs(p[0]-t)<Math.abs(best[0]-t))best=p;
   const X=m.X(best[0]),Y=m.Y(best[1]),xh=$('#xh'),xd=$('#xd'),tip=$('#tip');xh.setAttribute('x1',X);xh.setAttribute('x2',X);xh.setAttribute('opacity',.35);xd.setAttribute('cx',X);xd.setAttribute('cy',Y);xd.setAttribute('opacity',1);
@@ -538,16 +544,16 @@ $('#undo').onclick=()=>{if(!snapS)return;S=snapS;snapS=null;hideBar();renderHero
 function markSheet(){
   const st=status(),sug=suggested(),lm=lastMark();
   const when=st==='unm'?[['חמישי 10.12, 10:00',21*H+10],['היום, עכשיו 09:00',22*H+9],['יום ושעה אחרים',null]]:st==='eve'?[['עכשיו, רביעי '+hm(S.now+.08),S.now+.08],['שעה אחרת',null]]:[['עכשיו, '+hm(S.now+.08),S.now+.08],['במועד, 10:00',21*H+10],['שעה אחרת',null]];
-  const z=[['בטן ימין','M58 92h20v34H58z'],['בטן שמאל','M80 92h20v34H80z'],['ירך ימין','M56 150h20v40H56z'],['ירך שמאל','M82 150h20v40H82z'],['זרוע ימין','M28 66h14v40H28z'],['זרוע שמאל','M116 66h14v40h-14z']];
-  const zones=z.map(([n,d])=>`<path class="zone${n===sug?' sug sel':''}${n===lm.site?' last':''}" data-z="${n}" d="${d}" tabindex="0" role="button" aria-label="${n}${n===sug?', מוצע':''}${n===lm.site?', בשבוע שעבר':''}"/>`).join('');
+  const rows=[['בטן',['בטן ימין','בטן שמאל']],['ירך',['ירך ימין','ירך שמאל']]];
+  const tag=n=>n===sug?'מוצע':n===lm.site?'בשבוע שעבר':'';
+  const zones=rows.map(([r,ns])=>`<div class="rl">${r}</div>`+ns.map(n=>`<button class="b st${n===sug?' sug':''}" data-z="${n}" aria-pressed="${n===sug}" aria-label="${n}${tag(n)?', '+tag(n):''}"><span class="nm">${n.split(' ')[1]}</span><span class="tg">${tag(n)}</span><span class="ck" aria-hidden="true"><svg class="i"><use href="#checkI"/></svg></span></button>`).join('')).join('');
   openSheet(`<h4 id="shT">סימון הזריקה</h4><p class="sub">${st==='eve'?'מוקדם? זה בסדר. זה יירשם לזריקה של חמישי.':st==='unm'?'בחר מתי זה היה באמת.':'זריקה אחת, שני פרטים.'}</p>
   <div class="lbl2">מתי</div><div class="chips" id="when">${when.map((w,i)=>`<button class="b c" aria-pressed="${i===0}" data-t="${w[1]}">${w[0]}</button>`).join('')}</div>
-  <div class="lbl2">איפה</div><div class="body-map"><svg viewBox="0 0 158 212" aria-label="מפת גוף, בחר מקום"><g fill="var(--surf2)" stroke="var(--line)" stroke-width="1.5"><circle cx="79" cy="26" r="16"/><path d="M50 50h58l10 14v48h-10v28H50v-28H40V64z"/><path d="M52 140h54l-2 64H84l-5-44-5 44H54z"/><path d="M40 64l-14 4v44h16zM118 64l14 4v44h-16z"/></g>${zones}</svg>
-  <div class="legend"><div><b id="zSel">${sug}</b>נבחר</div><div>קו מקווקו: המקום המוצע, לפי הסבב</div><div>מילוי בהיר: בשבוע שעבר (${esc(lm.site)})</div><div>זרוע: לפי העלון, רק כשמישהו אחר מזריק</div></div></div>`,
+  <div class="lbl2">איפה</div><div class="sites" role="group" aria-label="מקום הזריקה">${zones}</div><div class="armt">זרוע כבויה, כמו בעלון. אפשר להפעיל בכלים.</div>`,
   `<button class="b pp" id="save" style="max-width:100%"><span class="lbl">סיום</span><span class="cm"><svg class="i"><path d="M6 12.5l4 4 8-9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg></span><span class="burst"></span></button>`,'סימון');
   let pick=sug,tm=when[0][1];
   sheet.querySelectorAll('#when .c').forEach(b=>b.onclick=()=>{sheet.querySelectorAll('#when .c').forEach(x=>x.setAttribute('aria-pressed',x===b));tm=b.dataset.t==='null'?null:+b.dataset.t;if(tm===null)toast('כאן נפתח בורר יום ושעה')});
-  sheet.querySelectorAll('.zone').forEach(zn=>{const go=()=>{sheet.querySelectorAll('.zone').forEach(x=>x.classList.toggle('sel',x===zn));pick=zn.dataset.z;$('#zSel').textContent=pick;anim(zn,'spFast',p=>({transform:`scale(${lerp(.9,1,p)})`}));log('מקום נבחר','spatial fast')};zn.onclick=go;zn.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  sheet.querySelectorAll('.st').forEach(zn=>{zn.onclick=()=>{sheet.querySelectorAll('.st').forEach(x=>x.setAttribute('aria-pressed',x===zn));pick=zn.dataset.z;anim(zn,'spFast',p=>({transform:`scale(${lerp(.94,1,p)})`}));log('מקום נבחר','spatial fast')}});
   $('#save').onclick=e=>{confirmMorph(e.currentTarget).then(()=>{closeSheet();snap();S.marks.push({t:tm??S.now,site:pick});S.left=Math.max(0,S.left-1);renderHero(true);drawChart(true);bar('הזריקה נרשמה, '+pick)})};
 }
 async function confirmMorph(b){
