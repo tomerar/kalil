@@ -88,7 +88,7 @@ class F47DoseReminderTest : FlowTest() {
     private suspend fun fire(channel: AlarmChannel) = c.fireNow(channel)
 
     @Test
-    fun `F47_G1 F47_R1 a weekly dose - armed, posts private with Taken and Later, the site, Undo`() =
+    fun `F47_G1 F47_R1 a weekly dose - armed, posts private with Taken, Later and Didn't take it, the site, Undo`() =
         runTest {
             weekly()
             c.recompute()
@@ -96,20 +96,22 @@ class F47DoseReminderTest : FlowTest() {
             goTo(12, 18)
             fire(AlarmChannel.MED_DOSE)
             val n = dose()!!
-            assertThat(title(n)).contains("Time for your medication")
-            assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()).contains("as prescribed")
-            assertThat(actions(n)).containsExactly("Taken", "Later").inOrder()
+            // 016 FR-MA52: „{name} {dose} · {time}“ (the dose text, here "as prescribed", moved into the title).
+            assertThat(title(n)).isEqualTo("⁨Example injection⁩ ⁨as prescribed⁩ · 18:00")
+            assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+                .isEqualTo("Your weekly injection · Suggested site: Abdomen right")
+            assertThat(actions(n)).containsExactly("Taken", "Later", "Didn't take it").inOrder()
             assertThat(n.visibility).isEqualTo(Notification.VISIBILITY_PRIVATE)
             assertThat(n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
                 .isEqualTo("Reminder from Kalil")
             assertThat(n.channelId).isEqualTo(ModuleState.CHANNEL)
-            // Taken from the notification: one row, the suggested site, „Saved · 18:00 · Abdomen right“ with Undo.
+            // Taken from the notification: one row, the suggested site, „Recorded 18:00 · Abdomen right“ with Undo.
             MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(n.actions[0].actionIntent).savedIntent)
             val row = repo.doses().single()
             assertThat(row.status).isEqualTo(DoseStatus.TAKEN)
             assertThat(row.site).isEqualTo(app.kalil.core.med.InjectionSite.ABDOMEN_R)
             val answer = nm.getNotification(MedAlarmPlanner.answerId(0))!!
-            assertThat(title(answer)).contains("Saved · 18:00 · Abdomen right")
+            assertThat(title(answer)).contains("Recorded 18:00 · Abdomen right")
             assertThat(dose()).isNull()
             // A second „Taken“ (an old notification) is refused — never a double log (R52).
             MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(n.actions[0].actionIntent).savedIntent)
@@ -140,7 +142,7 @@ class F47DoseReminderTest : FlowTest() {
     }
 
     @Test
-    fun `A-4 a 23_00 dose rings inside quiet hours, the 01_00 follow-up does not, never a third`() = runTest {
+    fun `A-4 a 23_00 dose rings inside quiet hours, no 01_00 follow-up is planned, never a third`() = runTest {
         weekly(time = 23 * 60)
         c.recompute()
         goTo(12, 23)
@@ -148,14 +150,14 @@ class F47DoseReminderTest : FlowTest() {
         assertThat(dose()).isNotNull()
         ctx.getSystemService(NotificationManager::class.java).cancelAll()
         c.recompute()
-        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(13, 1))
+        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isNull() // 016 A-10: ≥ 22:00 → none, not armed and dropped
         goTo(13, 1)
-        fire(AlarmChannel.MED_FOLLOW_UP)
-        assertThat(dose()).isNull() // the card covers it; never wakes him for a question
+        planner.fire(AlarmChannel.MED_FOLLOW_UP, app.kalil.notify.FireContext(at(13, 1), at(13, 1)))
+        assertThat(dose()).isNull() // the area covers it; never wakes him for a question
     }
 
     @Test
-    fun `F47_B2 one follow-up 2 h later with Taken and Not now, then nothing more for that due`() = runTest {
+    fun `F47_B2 one follow-up 2 h later with Taken and Didn't take it, then nothing more for that due`() = runTest {
         weekly()
         c.recompute()
         goTo(12, 18)
@@ -166,8 +168,8 @@ class F47DoseReminderTest : FlowTest() {
         goTo(12, 20)
         fire(AlarmChannel.MED_FOLLOW_UP)
         val n = dose()!!
-        assertThat(title(n)).isEqualTo("Not marked yet — did you take ⁨Example injection⁩?")
-        assertThat(actions(n)).containsExactly("Taken", "Not now").inOrder()
+        assertThat(title(n)).isEqualTo("⁨Example injection⁩ · not marked yet today") // 016 FR-MA56
+        assertThat(actions(n)).containsExactly("Taken", "Didn't take it").inOrder()
         c.recompute()
         // The next follow-up is next week's, never a third for this due.
         assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(19, 20))
@@ -186,22 +188,18 @@ class F47DoseReminderTest : FlowTest() {
     }
 
     @Test
-    fun `F47_R2 Later - 30 minutes, at most 3 times`() = runTest {
+    fun `F47_R2 016 FR-MA55 Later - writes nothing, no snooze, the follow-up stays the one second ring`() = runTest {
         daily(time = 9 * 60)
         c.recompute()
         goTo(8, 9)
         fire(AlarmChannel.MED_DOSE)
-        repeat(3) { i ->
-            val n = dose()!!
-            assertThat(actions(n)).contains("Later")
-            MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(n.actions[1].actionIntent).savedIntent)
-            assertThat(dose()).isNull()
-            assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(t.clock.millis() + 30 * 60_000L)
-            t.advance(30 * 60_000L)
-            fire(AlarmChannel.MED_DOSE)
-            com.google.common.truth.Truth.assertWithMessage("later #${i + 1}").that(dose()).isNotNull()
-        }
-        assertThat(actions(dose()!!)).containsExactly("Taken") // a fourth Later is not offered
+        val n = dose()!!
+        assertThat(actions(n)).contains("Later")
+        MedActions(ctx, t.db, t.dayClock, c, local).handle(shadowOf(n.actions[1].actionIntent).savedIntent)
+        assertThat(dose()).isNull()
+        assertThat(repo.doses()).isEmpty()
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(9, 9)) // tomorrow's, never in 30 minutes
+        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(8, 11))
     }
 
     @Test
@@ -351,41 +349,35 @@ class F47DoseReminderTest : FlowTest() {
     }
 
     @Test
-    fun `R1 a Later that comes due with another medication's dose - both are posted (A-3)`() = runTest {
+    fun `R1 016 a Later on one medication never takes another one's dose away (A-3)`() = runTest {
         daily("Sample tablet", time = 7 * 60 + 30) // slot 0
         daily("Example pill", time = 8 * 60) // slot 1
         c.recompute()
         goTo(8, 7, 30)
         fire(AlarmChannel.MED_DOSE)
-        t.advance(10_000L)
-        act(dose(0)!!, 1) // „Later“ at 07:30:10 → due 08:00:10
+        act(dose(0)!!, 1) // „Later“ on the 07:30 one: it only goes away
         assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(8, 8))
         goTo(8, 8)
-        t.advance(20_000L) // the 08:00 alarm is delivered late, after the Later came due
-        clearAll()
+        t.advance(20_000L) // the 08:00 alarm is delivered late
         fire(AlarmChannel.MED_DOSE)
-        assertThat(dose(0)).isNotNull() // the Later
-        assertThat(dose(1)).isNotNull() // and the dose the alarm was armed for — never lost
+        assertThat(dose(0)).isNull() // no snooze brings it back
+        assertThat(dose(1)).isNotNull() // the dose the alarm was armed for — never lost
         c.recompute()
-        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(9, 7, 30))
+        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(8, 9, 30)) // the 07:30 one's single follow-up
     }
 
     @Test
-    fun `R4 no follow-up while a Later is pending past it (FR-RX15)`() = runTest {
+    fun `R4 016 a late Later never moves the follow-up - it comes at plus 2 h (FR-MA55)`() = runTest {
         daily(time = 8 * 60)
         c.recompute()
         goTo(8, 8)
         fire(AlarmChannel.MED_DOSE)
         goTo(8, 9, 45)
-        act(dose()!!, 1) // „Later“ → 10:15, past the 10:00 follow-up
-        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isNotEqualTo(at(8, 10))
-        clearAll()
+        act(dose()!!, 1) // „Later“ at 09:45: nothing is snoozed
+        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(8, 10))
         goTo(8, 10)
-        planner.fire(AlarmChannel.MED_FOLLOW_UP, app.kalil.notify.FireContext(at(8, 10), at(8, 10)))
-        assertThat(dose()).isNull() // an old armed follow-up finds the Later and stays quiet
-        goTo(8, 10, 15)
-        fire(AlarmChannel.MED_DOSE)
-        assertThat(title(dose()!!)).contains("Time for your medication") // the Later he asked for
+        fire(AlarmChannel.MED_FOLLOW_UP)
+        assertThat(title(dose()!!)).contains("not marked yet today")
     }
 
     @Test
@@ -520,22 +512,17 @@ class F47DoseReminderTest : FlowTest() {
     }
 
     @Test
-    fun `F54_M1 T584 A-13 FR-L41 a Later at 03_40 on a 02_00 dose rings at 04_10 and answers that night's due`() =
+    fun `F54_M1 T584 A-13 FR-L41 Taken at 03_40 on a 02_00 dose answers that night's due`() =
         runTest {
             val id = daily(time = 2 * 60)
             c.recompute()
             goTo(8, 2) // Sunday 02:00 = the night of logical Saturday 7th
             fire(AlarmChannel.MED_DOSE)
+            val n = dose()!!
+            // 016 A-25/A-27: no snooze; the notification lasts until the next DUE starts (the 04:00 day start).
+            assertThat(n.timeoutAfter).isEqualTo(at(8, 4) - at(8, 2))
             goTo(8, 3, 40)
-            act(dose()!!, 1) // „Later“ → 04:10, after the 04:00 day start
-            assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(8, 4, 10))
-            goTo(8, 4, 5)
-            c.recompute() // a recompute after the day start keeps it (1.8.0 dropped it here)
-            assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(8, 4, 10))
-            goTo(8, 4, 10)
-            clearAll()
-            fire(AlarmChannel.MED_DOSE)
-            act(dose()!!, 0) // „Taken“
+            act(n, 0) // „Taken“
             val night = app.kalil.core.med.DoseIds.scheduled(id, java.time.LocalDate.of(2026, 11, 7))
             assertThat(t.db.medDoseDao().get(night)?.status).isEqualTo(app.kalil.core.med.DoseStatus.TAKEN)
             val sunday = app.kalil.core.med.DoseIds.scheduled(id, java.time.LocalDate.of(2026, 11, 8))

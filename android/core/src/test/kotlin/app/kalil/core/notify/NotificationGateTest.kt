@@ -78,6 +78,8 @@ class NotificationGateTest {
         // 009 A-4: never dropped by a life mode; in quiet hours only with ringsInQuiet (MedReminderRulesTest).
         NotificationKind.MEDICATION to listOf(Drop, Drop, loud, loud, loud, loud),
         NotificationKind.MED_TASK to listOf(Drop, Drop, loud, loud, loud, loud),
+        // 016 FR-MA51: the evening notice always posts, always silent (its own low channel).
+        NotificationKind.MEDICATION_EVE to listOf(silent, silent, silent, silent, silent, silent),
     )
 
     private val situations = listOf(

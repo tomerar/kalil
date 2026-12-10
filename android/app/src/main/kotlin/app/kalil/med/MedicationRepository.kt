@@ -1170,9 +1170,7 @@ class MedicationRepository
             fun validMg(mg: Double?): Double? = mg?.takeIf { it > 0 && it < DoseChanges.MG_LIMIT && !it.isNaN() }
 
             /** 016 A-17: the amount (text and mg) in effect on [date]; the current values when there is no entry. */
-            internal fun MedicationEntity.amountOn(date: LocalDate): DoseChange =
-                DoseChanges.inEffect(DoseChanges.decode(doseChangesJson), date)
-                    ?: DoseChange(date, doseText, doseMg, ingredient)
+            internal fun MedicationEntity.amountOn(date: LocalDate): DoseChange = doseOn(date)
 
             private fun MedicationEntity.hasModuleNumbers() =
                 ingredient != null ||

@@ -79,7 +79,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - The whole table, the 22:00 cap, quiet hours, off ranges, early mark, two medications, DST.
 
 ## Phase 3 — reminders and navigation
-- [ ] **T728 Planner, channel, actions** (FR-MA51…MA60, plan §5)
+- [x] **T728 Planner, channel, actions** (FR-MA51…MA60, plan §5)
   - The `medication_quiet` channel (created and deleted with the module, `ModuleState.syncChannel`).
   - `NotificationKind.MEDICATION_EVE` and the gate.
   - The EVE posts; the three actions (`ACTION_SKIP`); „אחר כך“ = cancel only; the follow-up replaces the first.

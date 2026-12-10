@@ -2304,3 +2304,10 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
     number). (b) 165 h. — status: assumed (a) (label wins, T720 rule), to confirm.
 13. **The emergency number in English (copy §H, A-14).** (a) English says "call your local emergency number"; the
     „חייג 101“ chip only in Hebrew. (b) 101 in both. — status: assumed (a), to confirm.
+14. **„נלקח“ on a notification that outlived its dose (A-25, T728; safety → the safer option).** Android does not let
+    a notification button open an app screen any more (no "trampolines"), so: (a) nothing is written and a short
+    notice says „לא נרשם · אפשר לסמן באזור התרופות“, its tap opens the area. (b) The old dose is written anyway. —
+    status: assumed (a), to confirm.
+15. **The task date in words (FR-MA59, G-12; T728).** Java's Hebrew month name has no „ב“ („16 דצמבר“). (a) The
+    pattern adds it: „יום ד׳, 16 בדצמבר“ as the copy. (b) Leave Java's form. — status: assumed (a) (the copy), to
+    confirm.

@@ -4228,3 +4228,25 @@ the plugin portal (machine only, not in the repo).
     on, ahead), DOSE, FOLLOW (+2 h; never ≥ 22:00, before the morning edge — the quiet end when quiet hours wrap
     midnight, else 07:00 — inside quiet hours or an off range); `until` = when the dose stops asking; `onlyOne`.
     MedReminderPlanTest (11) incl. plan §5.6's quiet-hours cases, A-10 23:00 / 00:30, two medications, DST.
+- **T728 Planner, channel, actions** (FR-MA50…MA60, A-10, A-11, A-20, A-24…A-26): `MedAlarmPlanner` plans from
+  `:core` `MedReminderPlan` (no logic of its own): four channels — MED_DOSE, MED_FOLLOW_UP, MED_EVE (new,
+  `NotificationKind.MEDICATION_EVE`, the gate posts it silent always), MED_TASK — appended last in both enums. Fire
+  re-reads the plan as it stood a minute before the armed time and re-checks now: answered or past its asking time →
+  nothing (A-25). The evening notice on `medication_quiet` (IMPORTANCE_LOW, created and deleted with the module):
+  „מחר / הלילה: {name} {dose} · {time}“, the site, the supply line computed at fire, no buttons, times out at the due.
+  The dose: „{name} {dose} · {time}“, the weekly shot or pill line, A-26's previous-late fact, „זו התזכורת היחידה
+  היום.“, his instructions; „נלקח · אחר כך · לא לקחתי“; clears the evening notice; times out at eveAt(next) / the next
+  DUE start. The follow-up replaces it (same id): „{name} · עוד לא סומן היום“, „נלקח · לא לקחתי“. „אחר כך“ only
+  cancels (the 30-minute snooze path is gone; `LATER_MIN`, `MAX_LATER` removed); „לא לקחתי“ = `ACTION_SKIP` → SKIPPED
+  with „נרשם: לא נלקח · בטל“; the 1.9.6 „לא עכשיו“ intent still only cancels. Every module notification
+  `setLocalOnly` (A-20) and carries its due id, so `ModuleState`'s dose observer clears it when a mark lands anywhere
+  (A-11, FR-MA57). Upgrade (§5.5): once (`LedgerState.medPlan` = 1) the 1.9.6 MED_DOSE snoozes leave the ledger and the
+  dose / evening / answer ids are cancelled, then the plan re-arms. Task date in words (G-12; Hebrew adds „ב“, #15).
+  Six 1.9.6 strings that nothing reads any more removed (`med_notif_title`, `med_notif_follow_up`, `med_action_later`,
+  `med_action_not_now`, `med_answer_taken_site`, `med_task_on`). Tests: F92NotificationsTest (16: G1, G2, M1, the skip,
+  R2, E1, E3 ×2, E4, E5, E6, I1, R1, A-24, A-25, A-26, the channels on/off), NotificationIdsTest (eve range),
+  NotificationGateTest / MedReminderRulesTest (the new kind). The channel test lives in F92 (not F56MedChannelTest: the
+  quiet channel is not a Settings screen case). On purpose in F47DoseReminderTest: G1 (title, three actions,
+  „Recorded …“), B2 (the follow-up's words and buttons), A-4 (no 01:00 follow-up is armed, A-10), F47_R2 / R1 / R4
+  (the Later snooze is gone → Later only cancels, never takes another dose away, never moves the follow-up), F54_M1
+  (no snooze: Taken at 03:40 answers that night's due; the notification times out at the 04:00 day start).

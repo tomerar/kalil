@@ -27,6 +27,7 @@ object NotifyAccess {
         AlarmChannel.CRAVING -> app.kalil.habits.CravingTimer.CHANNEL
         AlarmChannel.CLAUDE -> ClaudeNotifier.CHANNEL_NORMAL
         AlarmChannel.MED_DOSE, AlarmChannel.MED_FOLLOW_UP, AlarmChannel.MED_TASK -> app.kalil.med.ModuleState.CHANNEL
+        AlarmChannel.MED_EVE -> MedAlarmPlanner.QUIET_CHANNEL
         AlarmChannel.PLANNED_ENTRY, AlarmChannel.HELD, AlarmChannel.WIDGET_EDGE -> null
     }
 

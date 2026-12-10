@@ -8,14 +8,19 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.kalil.MainActivity
 import app.kalil.R
-import app.kalil.core.med.DoseSchedule
 import app.kalil.core.med.DueDose
 import app.kalil.core.med.MedForm
+import app.kalil.core.med.MedReminderInput
+import app.kalil.core.med.MedReminderPlan
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.MedTaskKind
 import app.kalil.core.med.MedTasks
+import app.kalil.core.med.MedWeek
 import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
+import app.kalil.core.med.PlannedReminder
+import app.kalil.core.med.ReminderKind
+import app.kalil.core.med.Supply
 import app.kalil.core.notify.AlarmChannel
 import app.kalil.core.notify.ChannelInput
 import app.kalil.core.notify.Due
@@ -29,20 +34,29 @@ import app.kalil.data.local.DeviceLocalStore
 import app.kalil.data.repo.DayClock
 import app.kalil.med.MedicationRepository
 import app.kalil.med.ModuleState
+import app.kalil.med.doseOn
+import app.kalil.med.mark
 import app.kalil.med.plan
+import app.kalil.med.schedules
 import app.kalil.med.suggestSite
 import app.kalil.ui.components.isolate
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
 
 /**
- * 009 T563 (FR-RX14…RX17, RX61; A-3, A-4, D-82): the one planner of the module's three channels. Nothing is armed
- * while the module is off. One alarm per channel — the earliest — and `fire` posts for every medication or task due at
- * that minute (each under its own id, plan §5). Every post is re-checked at fire (answered → nothing) and is
- * lock-screen private with a neutral public version (FR-RX16).
+ * 009 T563 + 016 T728 (FR-MA50…MA60, A-10, A-11, A-24…A-26; plan §5): the one planner of the module's four channels.
+ * Nothing is armed while the module is off. The plan itself is `:core` [MedReminderPlan] — per reminding medication
+ * the evening-before notice (quiet channel, silent), the dose (rings in quiet hours, D-82) and at most one follow-up
+ * (same id, replaces the dose; never at or after 22:00, before the morning edge or inside quiet hours). One alarm per
+ * channel — the earliest — and `fire` posts every reminder planned for that minute, re-checked at fire (answered or
+ * past its asking time → nothing). Every post is lock-screen private with a neutral public version, and stays off a
+ * paired watch (A-20).
  */
 @Singleton
 class MedAlarmPlanner
@@ -61,7 +75,8 @@ class MedAlarmPlanner
             coordinator.attach(this)
         }
 
-        override val channels = setOf(AlarmChannel.MED_DOSE, AlarmChannel.MED_FOLLOW_UP, AlarmChannel.MED_TASK)
+        override val channels =
+            setOf(AlarmChannel.MED_DOSE, AlarmChannel.MED_FOLLOW_UP, AlarmChannel.MED_EVE, AlarmChannel.MED_TASK)
 
         private suspend fun on() =
             ModuleGate.visible(ModuleEntry.NOTIFICATIONS, db.medSettingsDao().get()?.enabled == true)
@@ -71,25 +86,33 @@ class MedAlarmPlanner
             it.endedDay == null && it.reminderOn && it.schedule != MedSchedule.NONE
         }
 
+        /** The `:core` plan as of [now] for every reminding medication. */
+        private suspend fun planAt(now: Long, meds: List<MedicationEntity>): List<PlannedReminder> =
+            MedReminderPlan.plan(
+                meds.map { MedReminderInput(it.plan(), it.schedules(), it.reminderOn, it.eveOn, it.eveMin) },
+                repo.doses().map { it.mark() },
+                repo.offRanges(repo.settings()),
+                reminders.quietHours(),
+                now,
+                clock.zone(),
+                clock.dayStartHour(),
+            )
+
         override suspend fun inputs(ctx: PlanContext): List<ChannelInput> {
             if (!on()) {
                 cancelAll()
                 return emptyList()
             }
-            val meds = reminding()
-            val doses = repo.doses()
-            val dsh = clock.dayStartHour()
-            val answered = doses.map { it.id }.toSet()
-            // An answer made early (the card, another device, a restore — A-2) skips that due.
-            val nextDue = meds.mapNotNull { m ->
-                generateSequence(DoseSchedule.next(m.plan(), ctx.now, ctx.zone, dsh)) {
-                    DoseSchedule.next(m.plan(), it.at, ctx.zone, dsh)
-                }.take(LOOK_AHEAD).firstOrNull { it.id !in answered }?.at
-            }.minOrNull()
-            val snooze = ctx.ledger.nextSnooze(AlarmChannel.MED_DOSE)?.snooze()
+            upgradeOnce()
+            val plan = planAt(ctx.now, reminding())
+
+            fun first(kind: ReminderKind) =
+                plan.filter { it.kind == kind && it.at > ctx.now }.minOfOrNull { it.at }?.let { Due.At(it) }
+            // A-11: no MED_DOSE snooze any more — „אחר כך“ only cancels; the follow-up is the one second ring.
             return listOf(
-                ChannelInput(AlarmChannel.MED_DOSE, nextDue?.let { Due.At(it) }, snooze),
-                ChannelInput(AlarmChannel.MED_FOLLOW_UP, followUp(meds, doses, ctx)?.let { Due.At(it) }),
+                ChannelInput(AlarmChannel.MED_DOSE, first(ReminderKind.DOSE)),
+                ChannelInput(AlarmChannel.MED_FOLLOW_UP, first(ReminderKind.FOLLOW)),
+                ChannelInput(AlarmChannel.MED_EVE, first(ReminderKind.EVE)),
                 ChannelInput(
                     AlarmChannel.MED_TASK,
                     taskTimes(ctx.now).values.filter { it > ctx.now }.minOrNull()
@@ -98,37 +121,27 @@ class MedAlarmPlanner
             )
         }
 
-        /** FR-RX15: the earliest „due + 2 h“ still ahead for a due with no answer and no „אחר כך“ past it (R4). */
-        private suspend fun followUp(
-            meds: List<MedicationEntity>,
-            doses: List<MedDoseEntity>,
-            ctx: PlanContext,
-        ): Long? {
-            val dsh = clock.dayStartHour()
-            val answered = doses.map { it.id }.toSet()
-            val off = repo.offRanges(repo.settings())
-            val laters = laterUntil(ctx.ledger)
-            return meds.flatMap { m ->
-                val p = m.plan()
-                listOfNotNull(
-                    DoseSchedule.previous(p, ctx.now, ctx.zone, dsh),
-                    DoseSchedule.next(p, ctx.now, ctx.zone, dsh),
+        /**
+         * Plan §5.5 (A-11, risk R89): once, on the first plan of 1.9.7 — the 1.9.6 „אחר כך“ snoozes leave the ledger
+         * and every dose, evening and answer notification is cleared; the plan then re-arms what is still due.
+         */
+        private fun upgradeOnce() {
+            if (coordinator.ledger.read().medPlan >= MED_PLAN_VERSION) return
+            coordinator.ledger.update { s ->
+                s.copy(
+                    snoozes = s.snoozes.filterKeys {
+                        AlarmLedger.snoozeChannel(it) != AlarmChannel.MED_DOSE.name
+                    },
+                    medPlan = MED_PLAN_VERSION,
                 )
-            }.filter { d -> d.id !in answered && off.none { it.contains(d.at) } }
-                .map { it to it.at + DoseSchedule.FOLLOW_UP_AFTER_MIN * MINUTE }
-                .filter { (d, at) -> at > ctx.now && !snoozedPast(laters, d.medicationId, at) }
-                .minOfOrNull { it.second }
+            }
+            val nm = NotificationManagerCompat.from(context)
+            for (slot in 0 until MedicationRepository.MAX_ACTIVE) {
+                nm.cancel(doseId(slot))
+                nm.cancel(eveId(slot))
+                nm.cancel(answerId(slot))
+            }
         }
-
-        /** Each medication's pending „אחר כך“ (the ledger's MED_DOSE snooze with its extra `<id>:<count>`). */
-        private fun laterUntil(ledger: LedgerState): Map<String, Long> =
-            ledger.snoozesOf(AlarmChannel.MED_DOSE).values.mapNotNull { r ->
-                r.extra?.substringBefore(':')?.let { it to r.until }
-            }.toMap()
-
-        /** FR-RX15 (R4): a „אחר כך“ that rings at or after the follow-up's time replaces it. */
-        private fun snoozedPast(laters: Map<String, Long>, medicationId: String, followUpAt: Long) =
-            laters[medicationId]?.let { it >= followUpAt } == true
 
         /** Open dated tasks with a reminder → when each rings (a „מחר“ moves it). */
         private suspend fun taskTimes(now: Long): Map<String, Long> {
@@ -150,44 +163,31 @@ class MedAlarmPlanner
         override suspend fun fire(channel: AlarmChannel, ctx: FireContext) {
             if (!on()) return
             when (channel) {
-                AlarmChannel.MED_DOSE -> fireDose(ctx)
-                AlarmChannel.MED_FOLLOW_UP -> fireFollowUp(ctx)
+                AlarmChannel.MED_DOSE -> fireReminders(ReminderKind.DOSE, ctx)
+                AlarmChannel.MED_FOLLOW_UP -> fireReminders(ReminderKind.FOLLOW, ctx)
+                AlarmChannel.MED_EVE -> fireReminders(ReminderKind.EVE, ctx)
                 AlarmChannel.MED_TASK -> fireTasks(ctx)
                 else -> Unit
             }
         }
 
         /**
-         * A-3: one post per medication due at the minute the alarm was armed for, and — when a „אחר כך“ came due with
-         * it ([FireContext.snoozeExtra]) — that medication again (R1: a snooze never takes another one's dose away).
+         * A-3: one post per medication planned at the minute the alarm was armed for. The plan is read as it stood just
+         * before that minute, then re-checked now: an answered due, or one past its asking time (A-25: a catch-up after
+         * the phone was off), posts nothing. The 1.9.6 snooze extra is ignored (A-11).
          */
-        private suspend fun fireDose(ctx: FireContext) {
-            val dsh = clock.dayStartHour()
-            val zone = clock.zone()
-            val snoozedId = ctx.snoozeExtra?.substringBefore(':')
-            val laters = ctx.snoozeExtra?.substringAfter(':', "0")?.toIntOrNull() ?: 0
-            reminding().forEach { m ->
-                val snoozed = m.id == snoozedId
-                val due = if (snoozed) {
-                    DoseSchedule.previous(m.plan(), ctx.now, zone, dsh)
-                } else {
-                    DoseSchedule.dues(m.plan(), ctx.dueAt - MINUTE, ctx.dueAt + MINUTE, zone, dsh).firstOrNull()
-                } ?: return@forEach
-                if (unanswered(due)) postDose(m, due, followUp = false, laters = if (snoozed) laters else 0)
-            }
-        }
-
-        private suspend fun fireFollowUp(ctx: FireContext) {
-            val dsh = clock.dayStartHour()
-            val zone = clock.zone()
-            val dueAt = ctx.dueAt - DoseSchedule.FOLLOW_UP_AFTER_MIN * MINUTE
-            val laters = laterUntil(coordinator.ledger.read())
-            reminding().forEach { m ->
-                val due = DoseSchedule.dues(m.plan(), dueAt - MINUTE, dueAt + MINUTE, zone, dsh).firstOrNull()
-                    ?: return@forEach
-                if (snoozedPast(laters, m.id, ctx.dueAt)) return@forEach // R4: the „אחר כך“ he asked for comes
-                if (unanswered(due)) postDose(m, due, followUp = true, laters = MAX_LATER)
-            }
+        private suspend fun fireReminders(kind: ReminderKind, ctx: FireContext) {
+            val meds = reminding().associateBy { it.id }
+            planAt(ctx.dueAt - MINUTE, meds.values.toList())
+                .filter { it.kind == kind && abs(it.at - ctx.dueAt) < MINUTE }
+                .forEach { r ->
+                    val m = meds[r.medicationId] ?: return@forEach
+                    if (!unanswered(r.due) || ctx.now >= (r.until ?: Long.MAX_VALUE)) return@forEach
+                    when (kind) {
+                        ReminderKind.EVE -> postEve(m, r)
+                        ReminderKind.DOSE, ReminderKind.FOLLOW -> postDose(m, r, ctx.now)
+                    }
+                }
         }
 
         private suspend fun unanswered(due: DueDose): Boolean {
@@ -230,39 +230,124 @@ class MedAlarmPlanner
             return taskOffer(t.id) !in repo.summaryOffers()
         }
 
+        private fun hhmm(at: Long): String =
+            Instant.ofEpochMilli(at).atZone(clock.zone()).format(DateTimeFormatter.ofPattern("HH:mm"))
+
+        private fun site(m: MedicationEntity, doses: List<MedDoseEntity>) =
+            if (m.form == MedForm.INJECTION) suggestSite(m, doses)?.site else null
+
+        /**
+         * FR-MA51 (A-24, A-36): „מחר: {name} {dose} · {time}“ („הלילה“ for a dose before the day start), the suggested
+         * site and, weekly, the supply line computed now. Silent on its own low channel; no buttons; times out at the
+         * due.
+         */
+        private suspend fun postEve(m: MedicationEntity, r: PlannedReminder) {
+            val doses = repo.doses()
+            val time = Instant.ofEpochMilli(r.due.at).atZone(clock.zone())
+            val night = time.hour < clock.dayStartHour()
+            val dose = m.doseOn(r.due.date).text
+            val title = context.getString(
+                if (night) R.string.medx_n_eve_title_night else R.string.medx_n_eve_title,
+                isolate(m.name),
+                isolate(dose),
+                hhmm(r.due.at),
+            )
+            val supply = repo.supplyLeft(m)?.let { Supply.eveLine(it) }?.let {
+                context.getString(if (it == 1) R.string.medx_n_eve_supply1 else R.string.medx_n_eve_supply0)
+            }
+            val text = listOfNotNull(
+                site(m, doses)?.let { context.getString(R.string.medx_n_eve_text, context.getString(siteName(it))) },
+                supply,
+            ).joinToString("\n")
+            coordinator.post(NotificationKind.MEDICATION_EVE, eveId(m.notifSlot)) { _ ->
+                base(QUIET_CHANNEL, title, text, silent = true, due = r.due)
+                    .setContentIntent(openToday())
+                    .setTimeoutAfter((r.due.at - clock.nowMillis()).coerceAtLeast(MINUTE))
+                    .build()
+            }
+        }
+
+        /**
+         * FR-MA52, MA55, MA56 (A-25, A-26): the dose — „{name} {dose} · {time}“, the weekly shot's site or the pill
+         * line, the previous dose's late mark as a fact, „זו התזכורת היחידה היום.“ when no follow-up comes, and his
+         * instructions; „נלקח · אחר כך · לא לקחתי“. The follow-up replaces it (same id): „{name} · עוד לא סומן היום“
+         * with „נלקח · לא לקחתי“. Posting it clears the evening notice; both time out when the dose can't be marked.
+         */
         @android.annotation.SuppressLint("MissingPermission")
-        private suspend fun postDose(m: MedicationEntity, due: DueDose, followUp: Boolean, laters: Int) {
-            val site = if (m.form == MedForm.INJECTION) suggestSite(m, repo.doses())?.site else null
-            coordinator.post(NotificationKind.MEDICATION, doseId(m.notifSlot), ringsInQuiet = !followUp) { silent ->
-                val title = if (followUp) {
-                    context.getString(R.string.med_notif_follow_up, isolate(m.name))
-                } else {
-                    context.getString(R.string.med_notif_title)
-                }
-                val body = listOfNotNull("${isolate(m.name)} · ${isolate(m.doseText)}", m.instructions?.let(::isolate))
-                    .joinToString("\n")
-                val b = base(title, body, silent).setContentIntent(openToday())
+        private suspend fun postDose(m: MedicationEntity, r: PlannedReminder, now: Long) {
+            val follow = r.kind == ReminderKind.FOLLOW
+            val doses = repo.doses()
+            val site = site(m, doses)
+            val dose = m.doseOn(r.due.date).text
+            val title = if (follow) {
+                context.getString(R.string.medx_n_follow_title, isolate(m.name))
+            } else {
+                context.getString(R.string.medx_n_dose_title, isolate(m.name), isolate(dose), hhmm(r.due.at))
+            }
+            val lines = if (follow) {
+                listOf(context.getString(R.string.medx_n_follow_text))
+            } else {
+                listOfNotNull(
+                    doseLine(m, site),
+                    previousLate(m, doses, r.due, now),
+                    context.getString(R.string.medx_n_only_one).takeIf { r.onlyOne },
+                    m.instructions?.takeIf { it.isNotBlank() }?.let(::isolate),
+                )
+            }
+            NotificationManagerCompat.from(context).cancel(eveId(m.notifSlot)) // A-25: the dose replaces the eve
+            coordinator.post(NotificationKind.MEDICATION, doseId(m.notifSlot), ringsInQuiet = !follow) { silent ->
+                val b = base(ModuleState.CHANNEL, title, lines.joinToString("\n"), silent, r.due)
+                    .setContentIntent(openToday())
+                r.until?.let { b.setTimeoutAfter((it - now).coerceAtLeast(MINUTE)) }
                 b.addAction(
                     0,
                     context.getString(R.string.med_action_taken),
-                    MedActionReceiver.taken(context, m, due, site),
+                    MedActionReceiver.taken(context, m, r.due, site),
                 )
-                if (followUp) {
-                    b.addAction(
-                        0,
-                        context.getString(R.string.med_action_not_now),
-                        MedActionReceiver.dismiss(context, m),
-                    )
-                } else if (laters < MAX_LATER) {
-                    b.addAction(
-                        0,
-                        context.getString(R.string.med_action_later),
-                        MedActionReceiver.later(context, m, laters),
-                    )
+                if (!follow) {
+                    b.addAction(0, context.getString(R.string.medx_action_later), MedActionReceiver.later(context, m))
                 }
+                b.addAction(
+                    0,
+                    context.getString(R.string.medx_action_skip),
+                    MedActionReceiver.skip(context, m, r.due),
+                )
                 b.build()
             }
         }
+
+        private fun doseLine(m: MedicationEntity, site: app.kalil.core.med.InjectionSite?): String? = when {
+            m.form == MedForm.PILL -> context.getString(R.string.medx_n_dose_pill)
+            site != null && m.schedule == MedSchedule.WEEKLY ->
+                context.getString(R.string.medx_n_dose_shot, context.getString(siteName(site)))
+            site != null -> context.getString(R.string.medx_n_eve_text, context.getString(siteName(site)))
+            else -> null
+        }
+
+        /** A-26: the previous dose's TAKEN mark when it came after its due's logical day — the fact only, no advice. */
+        private suspend fun previousLate(
+            m: MedicationEntity,
+            doses: List<MedDoseEntity>,
+            due: DueDose,
+            now: Long,
+        ): String? {
+            val state = MedWeek.state(
+                m.plan(),
+                m.schedules(),
+                doses.map { it.mark() },
+                repo.offRanges(repo.settings()),
+                m.eveMin,
+                maxOf(now, due.at),
+                clock.zone(),
+                clock.dayStartHour(),
+            )
+            val late = state.previousLate?.takeIf { state.dose?.date == due.date }?.takenAt ?: return null
+            val at = Instant.ofEpochMilli(late).atZone(clock.zone())
+            val day = at.format(DateTimeFormatter.ofPattern("EEEE", locale()))
+            return context.getString(R.string.medx_prev_late, day, hhmm(late))
+        }
+
+        private fun locale(): Locale = context.resources.configuration.locales[0]
 
         private fun buildTask(t: MedTaskEntity, silent: Boolean, today: String, prepare: Boolean): Notification {
             val kind = context.getString(taskKindName(t.kind))
@@ -271,9 +356,11 @@ class MedAlarmPlanner
             val text = if (day == today) {
                 context.getString(R.string.med_task_today, name)
             } else {
-                context.getString(R.string.med_task_on, name, day)
+                // FR-MA59 (gaps G-12): the date in words, never ISO.
+                context.getString(R.string.medx_task_on, name, dateWords(LocalDate.parse(day), locale()))
             }
-            val b = base(context.getString(R.string.med_task_notif_title), text, silent).setContentIntent(openToday())
+            val b = base(ModuleState.CHANNEL, context.getString(R.string.med_task_notif_title), text, silent, null)
+                .setContentIntent(openToday())
             b.addAction(0, context.getString(R.string.med_action_done), MedActionReceiver.taskDone(context, t.id))
             b.addAction(
                 0,
@@ -287,23 +374,32 @@ class MedAlarmPlanner
 
         /**
          * FR-RX16: private on the lock screen, with a public version that says nothing. 013 A-27 (P13): both carry the
-         * plain glyph, never the bubble's face.
+         * plain glyph, never the bubble's face. A-20: never bridged to a paired watch. [due] rides along so a mark
+         * anywhere can clear the notice (A-11, FR-MA57).
          */
-        private fun base(title: String, text: String, silent: Boolean): NotificationCompat.Builder {
-            val public = NotificationCompat.Builder(context, ModuleState.CHANNEL)
+        private fun base(
+            channel: String,
+            title: String,
+            text: String,
+            silent: Boolean,
+            due: DueDose?,
+        ): NotificationCompat.Builder {
+            val public = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_plain)
                 .setContentTitle(context.getString(R.string.med_notif_public))
                 .build()
-            return NotificationCompat.Builder(context, ModuleState.CHANNEL)
+            val b = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_plain)
                 .setContentTitle(title)
-                .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(public)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setLocalOnly(true)
                 .setAutoCancel(true)
                 .setSilent(silent)
+            if (text.isNotEmpty()) b.setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            due?.let { b.addExtras(android.os.Bundle().apply { putString(EXTRA_DUE_ID, it.id) }) }
+            return b
         }
 
         private fun openToday(): PendingIntent = PendingIntent.getActivity(
@@ -334,6 +430,7 @@ class MedAlarmPlanner
             val nm = NotificationManagerCompat.from(context)
             for (slot in 0 until MedicationRepository.MAX_ACTIVE) {
                 nm.cancel(doseId(slot))
+                nm.cancel(eveId(slot))
                 nm.cancel(answerId(slot))
             }
             // R3: each task's notification is its own tag under [TASK_ID].
@@ -345,17 +442,24 @@ class MedAlarmPlanner
         companion object {
             private const val MINUTE = 60_000L
             private const val DAY = 24 * 60 * MINUTE
-            private const val LOOK_AHEAD = 3
-            const val MAX_LATER = 3
-            const val LATER_MIN = 30
             const val DEFAULT_TASK_MIN = 9 * 60
 
+            /** Plan §5.5: the ledger's `medPlan` — 1 = the 1.9.7 plan (snoozes gone, notifications re-posted). */
+            const val MED_PLAN_VERSION = 1
+
+            /** FR-MA51: the evening notice's own low channel (silent, no heads-up), lives and goes with the module. */
+            const val QUIET_CHANNEL = "medication_quiet"
+
+            /** The due a dose, follow-up or evening notice is about (A-11: a mark anywhere clears it). */
+            const val EXTRA_DUE_ID = "app.kalil.med.dueId"
+
             /**
-             * Plan §5 (checked free in 1.7.0): 8100–8104 dose, 8110–8114 its answer, 8150 tasks — every task under its
-             * own notification tag (R3: two tasks never share a notification).
+             * Plan §5 (checked free in 1.7.0): 8100–8104 dose (and its follow-up), 8110–8114 its answer, 8120–8124 the
+             * evening notice (FR-MA60), 8150 tasks — every task under its own notification tag (R3).
              */
             const val DOSE_BASE = 8100
             const val ANSWER_BASE = 8110
+            const val EVE_BASE = 8120
             const val TASK_ID = 8150
             private const val TASK_TAG = "med-task:"
             const val REQUEST_OPEN = 8300
@@ -365,9 +469,29 @@ class MedAlarmPlanner
 
             fun answerId(slot: Int) = ANSWER_BASE + slot
 
+            fun eveId(slot: Int) = EVE_BASE + slot
+
             fun taskTag(id: String) = TASK_TAG + id
 
             fun taskOffer(id: String) = "task:$id"
+
+            /** FR-MA59: „יום ג׳, 16 בדצמבר“ / "Tue, 16 December". */
+            fun dateWords(day: LocalDate, locale: Locale): String {
+                val hebrew = locale.language == "he" || locale.language == "iw" // CLDR's month has no „ב“
+                return day.format(DateTimeFormatter.ofPattern(if (hebrew) "EEE, d 'ב'MMMM" else "EEE, d MMMM", locale))
+            }
+
+            /**
+             * FR-MA57 (A-11): a mark anywhere — the area, a notification, another device, a restore — clears the dose,
+             * follow-up and evening notices of a due that now has a row ([answered] = the live dose row ids).
+             */
+            fun clearAnswered(context: Context, answered: Set<String>) {
+                val nm = NotificationManagerCompat.from(context)
+                val ids = (0 until MedicationRepository.MAX_ACTIVE).flatMap { listOf(doseId(it), eveId(it)) }.toSet()
+                runCatching { nm.activeNotifications }.getOrDefault(emptyList())
+                    .filter { it.id in ids && it.notification.extras.getString(EXTRA_DUE_ID) in answered }
+                    .forEach { nm.cancel(it.tag, it.id) }
+            }
 
             fun taskKindName(kind: app.kalil.core.med.MedTaskKind): Int = when (kind) {
                 MedTaskKind.BLOOD_TEST -> R.string.med_task_BLOOD_TEST

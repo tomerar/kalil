@@ -63,6 +63,8 @@ data class LedgerState(
     val nudges: Map<String, List<Long>> = emptyMap(),
     /** T418 "mute today": channel → the logical day (yyyy-MM-dd) it was muted on; device-local, survives a reboot. */
     val mutes: Map<String, String> = emptyMap(),
+    /** 016 plan §5.5: the medication plan this ledger was cleaned for (0 = before 1.9.7; see MedAlarmPlanner). */
+    val medPlan: Int = 0,
 ) {
     fun nudges(channel: AlarmChannel): List<Long> = nudges[channel.name].orEmpty()
 

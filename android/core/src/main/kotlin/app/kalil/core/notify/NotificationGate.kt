@@ -35,6 +35,9 @@ enum class NotificationKind {
 
     /** 009 (FR-RX61): a medical-task reminder, planned at quiet end by `MedTasks.reminderAt` (never held). */
     MED_TASK,
+
+    /** 016 (FR-MA51): the evening-before notice — always posted silent (its channel is low), in quiet hours too. */
+    MEDICATION_EVE,
 }
 
 /** What to do with a notification that wants to show now. */
@@ -124,6 +127,7 @@ object NotificationGate {
         }
         return when {
             kind in settings.disabled -> GateDecision.Drop
+            kind == NotificationKind.MEDICATION_EVE -> GateDecision.Post(silent = true)
             snoozeDayOver -> GateDecision.Drop
             restsFrom(settings.lifeMode, kind) -> GateDecision.Drop
             snooze != null && now < snooze.until -> GateDecision.HoldUntil(snooze.until)

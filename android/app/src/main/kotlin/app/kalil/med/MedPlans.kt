@@ -1,8 +1,11 @@
 package app.kalil.med
 
+import app.kalil.core.med.DoseChange
+import app.kalil.core.med.DoseChanges
 import app.kalil.core.med.DoseMark
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedPlan
+import app.kalil.core.med.ScheduleChange
 import app.kalil.core.med.SiteRotation
 import app.kalil.core.med.SiteSuggestion
 import app.kalil.core.med.SiteUse
@@ -21,7 +24,23 @@ fun MedicationEntity.plan(): MedPlan = MedPlan(
     endedDay = endedDay?.let { LocalDate.parse(it) },
 )
 
-fun MedDoseEntity.mark(): DoseMark = DoseMark(id, medicationId, status)
+/** 016 A-16: the row as `MedWeek`, the level and the dose periods read it (the time, amount, site and text). */
+fun MedDoseEntity.mark(): DoseMark = DoseMark(
+    id = id,
+    medicationId = medicationId,
+    status = status,
+    takenAt = takenAt,
+    doseMg = doseMg,
+    site = site,
+    doseText = doseText,
+)
+
+/** 016 A-23: the schedule timeline stored with the dose changes (empty = the current plan from the start day). */
+fun MedicationEntity.schedules(): List<ScheduleChange> = DoseChanges.decodeSchedules(doseChangesJson)
+
+/** 016 A-17: the amount (text and mg) in effect on [date]; the current values when there is no entry. */
+fun MedicationEntity.doseOn(date: LocalDate): DoseChange =
+    DoseChanges.inEffect(DoseChanges.decode(doseChangesJson), date) ?: DoseChange(date, doseText, doseMg, ingredient)
 
 /** FR-RX19: the enabled sites (every site minus the ones he turned off, A-12). */
 fun MedicationEntity.enabledSites(): Set<InjectionSite> = InjectionSite.entries.toSet() - SitesOff.decode(sitesOff)

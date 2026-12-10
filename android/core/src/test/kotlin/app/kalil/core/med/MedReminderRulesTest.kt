@@ -74,10 +74,19 @@ class MedReminderRulesTest {
         assertThat(AlarmChannel.MED_FOLLOW_UP.ttlMin).isEqualTo(120)
         assertThat(AlarmChannel.MED_TASK.kind).isEqualTo(NotificationKind.MED_TASK)
         assertThat(AlarmChannel.MED_TASK.ttlMin).isEqualTo(240)
-        assertThat(NotificationKind.entries.takeLast(2))
-            .containsExactly(NotificationKind.MEDICATION, NotificationKind.MED_TASK).inOrder()
-        assertThat(AlarmChannel.entries.takeLast(3))
-            .containsExactly(AlarmChannel.MED_DOSE, AlarmChannel.MED_FOLLOW_UP, AlarmChannel.MED_TASK).inOrder()
+        // 016 FR-MA51 (A-11): the evening notice's kind and channel are appended after them.
+        assertThat(AlarmChannel.MED_EVE.kind).isEqualTo(NotificationKind.MEDICATION_EVE)
+        assertThat(AlarmChannel.MED_EVE.ttlMin).isEqualTo(120)
+        assertThat(NotificationKind.entries.takeLast(3))
+            .containsExactly(NotificationKind.MEDICATION, NotificationKind.MED_TASK, NotificationKind.MEDICATION_EVE)
+            .inOrder()
+        assertThat(AlarmChannel.entries.takeLast(4))
+            .containsExactly(
+                AlarmChannel.MED_DOSE,
+                AlarmChannel.MED_FOLLOW_UP,
+                AlarmChannel.MED_TASK,
+                AlarmChannel.MED_EVE,
+            ).inOrder()
     }
 
     @Test

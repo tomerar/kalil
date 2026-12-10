@@ -59,7 +59,13 @@ class ModuleState
                     db.medTaskDao().observeLive(), // T571: a new, done or deleted task re-plans its reminder
                 ) { m, d, t -> Triple(m, d, t) }
                     .distinctUntilChanged().drop(1)
-                    .collect { runCatching { alarms.get().recompute() } }
+                    .collect { (_, doses, _) ->
+                        // FR-MA57 (A-11): a mark anywhere clears that due's dose, follow-up and evening notices.
+                        runCatching {
+                            app.kalil.notify.MedAlarmPlanner.clearAnswered(context, doses.map { it.id }.toSet())
+                        }
+                        runCatching { alarms.get().recompute() }
+                    }
             }
         }
 
@@ -89,7 +95,10 @@ class ModuleState
             runCatching { alarms.get().recompute() }
         }
 
-        /** A-5: creating an existing channel is a no-op; off deletes it, so the system list never shows it. */
+        /**
+         * A-5: creating an existing channel is a no-op; off deletes it, so the system list never shows it. 016 FR-MA51:
+         * the quiet channel for the evening notice follows the same rule.
+         */
         fun syncChannel(on: Boolean) {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
             if (on) {
@@ -100,14 +109,25 @@ class ModuleState
                         NotificationManager.IMPORTANCE_HIGH,
                     ).apply { lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE },
                 )
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        QUIET_CHANNEL,
+                        context.getString(R.string.medx_ch_quiet),
+                        NotificationManager.IMPORTANCE_LOW,
+                    ).apply { lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE },
+                )
             } else {
                 nm.deleteNotificationChannel(CHANNEL)
+                nm.deleteNotificationChannel(QUIET_CHANNEL)
             }
         }
 
         companion object {
             /** Design-system §10: fixed once created on a device. */
             const val CHANNEL = "medication"
+
+            /** 016 FR-MA51: the evening notice's low channel (= `MedAlarmPlanner.QUIET_CHANNEL`). */
+            const val QUIET_CHANNEL = app.kalil.notify.MedAlarmPlanner.QUIET_CHANNEL
         }
     }
 

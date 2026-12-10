@@ -1832,22 +1832,37 @@
         <item quantity="other">%1$d תרופות</item>
     </plurals>
     <!-- 009 reminders (T563) -->
-    <string name="med_notif_title">🗓️ הגיע הזמן לתרופה</string>
     <string name="med_notif_public">תזכורת מקליל</string>
-    <string name="med_notif_follow_up">עוד לא סומן — לקחת את %1$s?</string>
     <string name="med_action_taken">נלקח</string>
-    <string name="med_action_later">אחר כך</string>
-    <string name="med_action_not_now">לא עכשיו</string>
     <string name="med_answer_taken">נרשם · %1$s</string>
-    <string name="med_answer_taken_site">נרשם · %1$s · %2$s</string>
     <string name="med_already_marked">כבר סומן ב-%1$s</string>
     <string name="med_task_notif_title">משימה רפואית</string>
     <string name="med_task_today">%1$s · היום</string>
-    <string name="med_task_on">%1$s · %2$s</string>
     <string name="med_task_prepare">הכן סיכום</string>
     <string name="med_action_done">בוצע</string>
     <string name="med_action_tomorrow">מחר</string>
     <string name="med_answer_done">סומן כבוצע · %1$s</string>
+    <!-- 016 reminders (T728, copy §E) -->
+    <string name="medx_ch_quiet">תזכורות אישיות שקטות</string>
+    <string name="medx_n_eve_title">מחר: %1$s %2$s · %3$s</string>
+    <string name="medx_n_eve_title_night">הלילה: %1$s %2$s · %3$s</string>
+    <string name="medx_n_eve_text">מקום מוצע: %1$s</string>
+    <string name="medx_n_eve_supply1">נשארה מנה אחת בעט</string>
+    <string name="medx_n_eve_supply0">העט נגמר</string>
+    <string name="medx_n_dose_title">%1$s %2$s · %3$s</string>
+    <string name="medx_n_dose_shot">הזריקה השבועית · מקום מוצע: %1$s</string>
+    <string name="medx_n_dose_pill">הגיע הזמן לכדור</string>
+    <string name="medx_n_only_one">זו התזכורת היחידה היום.</string>
+    <string name="medx_n_follow_title">%1$s · עוד לא סומן היום</string>
+    <string name="medx_n_follow_text">זו התזכורת האחרונה להיום.</string>
+    <string name="medx_action_later">אחר כך</string>
+    <string name="medx_action_skip">לא לקחתי</string>
+    <string name="medx_n_done_taken">נרשם %1$s · %2$s</string>
+    <string name="medx_n_done_skip">נרשם: לא נלקח</string>
+    <string name="medx_n_done_text">אפשר לבטל מכאן או מהאפליקציה</string>
+    <string name="medx_n_cant_mark">לא נרשם · אפשר לסמן באזור התרופות</string>
+    <string name="medx_prev_late">הקודמת נרשמה %1$s %2$s</string>
+    <string name="medx_task_on">%1$s · %2$s</string>
     <string name="med_site_ABDOMEN_R">בטן ימין</string>
     <string name="med_site_ABDOMEN_L">בטן שמאל</string>
     <string name="med_site_THIGH_R">ירך ימין</string>

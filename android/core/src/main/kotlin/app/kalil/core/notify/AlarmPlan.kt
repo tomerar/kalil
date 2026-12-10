@@ -60,6 +60,12 @@ enum class AlarmChannel(val kind: NotificationKind?, val ttlMin: Int?) {
 
     /** 009 FR-RX61: the earliest medical-task reminder. */
     MED_TASK(NotificationKind.MED_TASK, 240),
+
+    /**
+     * 016 FR-MA51 (A-11): the earliest evening-before notice — silent on its own low channel; not dropped by a life
+     * mode nor scaled by intensity (as D-82).
+     */
+    MED_EVE(NotificationKind.MEDICATION_EVE, 120),
 }
 
 /** A time from a planner: an absolute instant, or a local wall time resolved in the zone (B18). */
