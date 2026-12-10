@@ -80,8 +80,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .medtile .v{font-size:26px;margin-top:6px}
 .medtile .s{font-size:14px;margin-top:4px}
 .nav{position:absolute;bottom:18px;inset-inline:16px;height:64px;border-radius:32px;background:var(--surf);display:flex;justify-content:space-around;align-items:center;box-shadow:0 8px 24px -12px rgba(0,0,0,.25);font-size:12px;color:var(--ink2)}
-.nav span{display:grid;justify-items:center;gap:2px}
-.nav span.on{color:var(--ink);font-weight:600}
+.nav span,.nav button{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--ink2);min-width:56px;min-height:48px;align-content:center}
+.nav .on{color:var(--ink);font-weight:600}
 .nav svg{width:22px;height:22px}
 
 /* area */
@@ -224,18 +224,30 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 <div class="tiles">
 <div class="tile"><div class="k"><span class="dot" style="background:var(--food)"></span>אוכל</div><div class="v">820<small>/ 1,900</small></div></div>
 <div class="tile"><div class="k"><span class="dot" style="background:var(--water)"></span>שתייה</div><div class="v">1.1<small>ליטר</small></div></div>
-<button class="b tile medtile" id="medTile" aria-label="טיפול תרופתי, פתח את האזור">
-<div class="tx"><div class="k"><svg class="i" width="16" height="16"><use href="#pen"/></svg>הזריקה השבועית</div><div class="v" id="tV">היום · 10:00</div><div class="s" id="tS">מקום מוצע: ירך ימין</div></div>
-<div class="ring" style="width:78px;height:78px" id="tRing"></div>
-</button>
+
 <div class="tile"><div class="k"><span class="dot" style="background:var(--weight)"></span>משקל</div><div class="v">95.4<small>ק״ג</small></div></div>
 <div class="tile"><div class="k"><span class="dot" style="background:#D9475A"></span>תנועה</div><div class="v">3,240<small>צעדים</small></div></div>
 </div>
 </div>
-<div class="nav" aria-hidden="true">
-<span class="on"><svg class="i"><use href="#homeI"/></svg>היום</span><span><svg class="i"><use href="#bowl"/></svg>אוכל</span><span><svg class="i"><use href="#chartI"/></svg>התקדמות</span><span><svg class="i"><use href="#grid"/></svg>עוד</span>
+<nav class="nav"><span class="on"><svg class="i" aria-hidden="true"><use href="#homeI"/></svg>היום</span><span><svg class="i" aria-hidden="true"><use href="#bowl"/></svg>אוכל</span><span><svg class="i" aria-hidden="true"><use href="#chartI"/></svg>התקדמות</span><button class="b" id="toMore"><svg class="i" aria-hidden="true"><use href="#grid"/></svg>עוד</button></nav>
 </div>
+
+<!-- MORE -->
+<div class="view" id="moreV" hidden>
+<div class="hello"><div class="t"><h3>עוד</h3><small>כל האזורים והכלים</small></div></div>
+<div class="body"><div class="tiles">
+<button class="b tile medtile" id="medTile" aria-label="טיפול תרופתי, פתח את האזור">
+<div class="tx"><div class="k"><svg class="i" width="16" height="16"><use href="#pen"/></svg>הזריקה השבועית</div><div class="v" id="tV" style="font-size:22px">היום · 10:00</div><div class="s" id="tS">מקום מוצע: ירך ימין</div></div>
+<div class="ring" style="width:78px;height:78px" id="tRing"></div>
+</button>
+<div class="tile"><div class="k"><span class="dot" style="background:#4C5FD5"></span>צום</div><div class="v" style="font-size:22px">16:8</div></div>
+<div class="tile"><div class="k"><span class="dot" style="background:var(--ink2)"></span>שינויים</div><div class="v" style="font-size:22px">30 יום</div></div>
+<div class="tile"><div class="k"><span class="dot" style="background:var(--ink2)"></span>הגדרות</div><div class="v" style="font-size:22px">&nbsp;</div></div>
+<div class="tile"><div class="k"><span class="dot" style="background:var(--ink2)"></span>על קליל</div><div class="v" style="font-size:22px">&nbsp;</div></div>
+</div></div>
+<nav class="nav"><button class="b" id="toHome"><svg class="i" aria-hidden="true"><use href="#homeI"/></svg>היום</button><span><svg class="i" aria-hidden="true"><use href="#bowl"/></svg>אוכל</span><span><svg class="i" aria-hidden="true"><use href="#chartI"/></svg>התקדמות</span><span class="on"><svg class="i" aria-hidden="true"><use href="#grid"/></svg>עוד</span></nav>
 </div>
+
 
 <!-- AREA -->
 <div class="view" id="area" hidden>
@@ -246,7 +258,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 </div>
 <div class="body" id="abody">
 <div class="hero" id="hero"></div>
-<div id="pillSlot"></div>
+<div id="pillSlot"></div><div id="supSlot"></div>
 <div class="card">
 <div class="tabs" role="tablist"><i id="tabInd"></i><button class="b" role="tab" aria-selected="true" id="tLevel">רמה משוערת</button><button class="b" role="tab" aria-selected="false" id="tWeight">משקל לפי מינון</button></div>
 <div class="chd"><div><div class="lab" id="cLab">רמה משוערת עכשיו</div><div class="val" id="cVal">0</div></div><div class="est" id="cEst"></div></div>
@@ -318,7 +330,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 <script>
 {
 const $=s=>document.querySelector(s);
-const phone=$('#phone'),screen=$('#screen'),home=$('#home'),area=$('#area');
+const phone=$('#phone'),screen=$('#screen'),home=$('#home'),area=$('#area'),moreV=$('#moreV');
 const lerp=(a,b,p)=>a+(b-a)*p;
 /* ---------- motion: KalilMotion springs simulated, played with WAAPI ---------- */
 const SPR={spFast:[.6,800],spDef:[.8,380],spSlow:[.8,200],efFast:[1,3800],efDef:[1,1600],efSlow:[1,800]};
@@ -345,10 +357,10 @@ const dname=d=>DN[(Math.floor(d)+4)%7];
 const hm=h=>{const m=Math.round((h%24)*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const SITES=['בטן ימין','בטן שמאל','ירך ימין','ירך שמאל','זרוע ימין','זרוע שמאל'];
 const SCEN={eve:{now:20*H+20},due:{now:21*H+9.97},mid:{now:23*H+12,mark:true},unm:{now:22*H+9}};
-let S={};
+let S={};const PEN=4;
 function reset(s){
-  S={scen:s,now:SCEN[s].now,marks:[{t:10,site:'בטן שמאל'},{t:7*H+10,site:'בטן ימין'},{t:14*H+10,site:'בטן שמאל'}],skip:false,pill:S.pill||false,pillT:false,hunger:null,hard:false};
-  if(SCEN[s].mark)S.marks.push({t:21*H+10.03,site:'ירך ימין'});
+  S={scen:s,now:SCEN[s].now,marks:[{t:10,site:'בטן שמאל'},{t:7*H+10,site:'בטן ימין'},{t:14*H+10,site:'בטן שמאל'}],skip:false,left:1,pill:S.pill||false,pillT:false,hunger:null,hard:false};
+  if(SCEN[s].mark){S.marks.push({t:21*H+10.03,site:'ירך ימין'});S.left=0}
 }
 const lastMark=()=>S.marks[S.marks.length-1];
 const answered=()=>S.skip||S.marks.some(m=>Math.abs(m.t-DUE)<3.5*H);  /* a mark answers the nearest open due date */
@@ -409,7 +421,7 @@ function renderHero(animate){
   }
   const b=$('#pp');$('#ppLbl').textContent=m.pp[0];b.classList.toggle('ton',m.pp[1]);b.dataset.st=m.st;
   const ot=$('#other');if(ot)ot.onclick=()=>markSheet();const nt=$('#notTaken');if(nt)nt.onclick=()=>markNot();const lf=$('#leaf');if(lf)lf.onclick=()=>toast('פותח את העלון ששמרת (קובץ או קישור)');
-  renderTile();renderRules();
+  renderTile();renderRules();renderSup();
 }
 function renderTile(){
   const st=status(),lm=lastMark();
@@ -417,6 +429,9 @@ function renderTile(){
   $('#tV').textContent=t[0];$('#tS').textContent=t[1]+(S.pill?' · כדור: '+(S.pillT?'✓':'עוד לא'):'');
   const m=heroModel();$('#tRing').innerHTML=ringSVG(m.fill,-1,true);
 }
+function renderSup(){const sl=$('#supSlot');if(S.left>2){sl.innerHTML='';return}
+  sl.innerHTML=`<div class="pillrow"><span class="ico"><svg class="i"><use href="#pen"/></svg></span><span class="tx">${S.left===0?'העט נגמר':S.left===1?'נשארה מנה אחת בעט':'נשארו 2 מנות בעט'}<small>${S.left===0?'לזריקה הבאה צריך עט חדש':'כדאי לדאוג לעט הבא'}</small></span><button class="b tb" id="bought" style="background:var(--cont);color:var(--on-cont)">קניתי עט</button></div>`;
+  $('#bought').onclick=()=>{snap();S.left+=PEN;renderSup();bar('נשמר: '+S.left+' מנות')}}
 function renderPill(){
   const sl=$('#pillSlot');if(!S.pill){sl.innerHTML='';return}
   sl.innerHTML=`<div class="pillrow"><span class="ico"><svg class="i"><use href="#pillI"/></svg></span><span class="tx">כדור יומי · 08:00<small id="pillSub">${S.pillT?'נלקח היום 08:10':'עוד לא סומן היום'}</small></span><button class="b ck${S.pillT?' on':''}" id="pillCk" aria-pressed="${S.pillT}" aria-label="סמן כדור היום"><svg class="i"><path d="M6 12.5l4 4 8-9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${S.pillT?0:1}"/></svg></button></div>`;
@@ -471,22 +486,25 @@ function placeInd(animate){const sel=tab==='level'?$('#tLevel'):$('#tWeight'),in
 /* ---------- navigation: tile → area container transform ---------- */
 let fit=1;
 function rel(el){const s=screen.getBoundingClientRect(),r=el.getBoundingClientRect();return{t:(r.top-s.top)/fit,l:(r.left-s.left)/fit,r:(s.right-r.right)/fit,b:(s.bottom-r.bottom)/fit}}
-function openArea(from){
+const base=()=>moreV.hidden?home:moreV;
+function openArea(from){if(moreV.hidden&&!from){moreV.hidden=false;home.hidden=true}
   const g=rel(from||$('#medTile'));area.hidden=false;placeInd(false);drawChart(false);
   const ov=document.createElement('div');ov.style.cssText='position:absolute;inset:0;background:var(--cont);z-index:3;pointer-events:none';area.appendChild(ov);
   anim(area,'spDef',p=>({clipPath:`inset(${Math.max(0,lerp(g.t,0,p))}px ${Math.max(0,lerp(g.r,0,p))}px ${Math.max(0,lerp(g.b,0,p))}px ${Math.max(0,lerp(g.l,0,p))}px round ${Math.max(0,lerp(28,44,p))}px)`})).then(()=>area.style.clipPath='');
   anim(ov,'efDef',p=>({opacity:1-p}),{delay:120}).then(()=>ov.remove());
-  anim(home,'spDef',p=>({transform:`scale(${lerp(1,.94,p)})`,opacity:lerp(1,.5,p)}));
+  anim(base(),'spDef',p=>({transform:`scale(${lerp(1,.94,p)})`,opacity:lerp(1,.5,p)}));
   log('כרטיס נפתח לאזור','container transform · spatial default');
   setTimeout(()=>{drawChart(true);$('#back').focus({preventScroll:true})},260*SLOW);
 }
 function closeArea(){
   const g=rel($('#medTile'));
   anim(area,'spDef',p=>({clipPath:`inset(${Math.max(0,lerp(0,g.t,p))}px ${Math.max(0,lerp(0,g.r,p))}px ${Math.max(0,lerp(0,g.b,p))}px ${Math.max(0,lerp(0,g.l,p))}px round ${lerp(44,28,p)}px)`,opacity:p>.85?lerp(1,0,(p-.85)/.15):1})).then(()=>{area.hidden=true;area.style.clipPath='';area.style.opacity='';$('#medTile').focus({preventScroll:true})});
-  anim(home,'spDef',p=>({transform:`scale(${lerp(.94,1,p)})`,opacity:lerp(.5,1,p)}));
-  log('חזרה לבית','container transform, הפוך');
+  anim(base(),'spDef',p=>({transform:`scale(${lerp(.94,1,p)})`,opacity:lerp(.5,1,p)}));
+  log('חזרה ל„עוד“','container transform, הפוך');
 }
 $('#medTile').onclick=e=>openArea(e.currentTarget);$('#back').onclick=closeArea;
+function fadeThrough(from,to){to.hidden=false;to.style.opacity=0;anim(from,'efFast',p=>({opacity:1-p})).then(()=>{from.hidden=true;from.style.opacity=''});anim(to,'spDef',p=>({transform:`scale(${lerp(.96,1,p)})`}),{delay:60});anim(to,'efDef',p=>({opacity:p}),{delay:60});log('מעבר בין לשוניות','fade through')}
+$('#toMore').onclick=()=>fadeThrough(home,moreV);$('#toHome').onclick=()=>fadeThrough(moreV,home);
 const inArea=()=>!area.hidden;
 
 /* ---------- sheets (drag to close) ---------- */
@@ -529,7 +547,7 @@ function markSheet(){
   let pick=sug,tm=when[0][1];
   sheet.querySelectorAll('#when .c').forEach(b=>b.onclick=()=>{sheet.querySelectorAll('#when .c').forEach(x=>x.setAttribute('aria-pressed',x===b));tm=b.dataset.t==='null'?null:+b.dataset.t;if(tm===null)toast('כאן נפתח בורר יום ושעה')});
   sheet.querySelectorAll('.zone').forEach(zn=>{const go=()=>{sheet.querySelectorAll('.zone').forEach(x=>x.classList.toggle('sel',x===zn));pick=zn.dataset.z;$('#zSel').textContent=pick;anim(zn,'spFast',p=>({transform:`scale(${lerp(.9,1,p)})`}));log('מקום נבחר','spatial fast')};zn.onclick=go;zn.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
-  $('#save').onclick=e=>{confirmMorph(e.currentTarget).then(()=>{closeSheet();snap();S.marks.push({t:tm??S.now,site:pick});renderHero(true);drawChart(true);bar('הזריקה נרשמה, '+pick)})};
+  $('#save').onclick=e=>{confirmMorph(e.currentTarget).then(()=>{closeSheet();snap();S.marks.push({t:tm??S.now,site:pick});S.left=Math.max(0,S.left-1);renderHero(true);drawChart(true);bar('הזריקה נרשמה, '+pick)})};
 }
 async function confirmMorph(b){
   const w=b.offsetWidth,lbl=b.querySelector('.lbl'),cm=b.querySelector('.cm'),ck=cm.querySelector('path'),br=b.querySelector('.burst');b.disabled=true;
@@ -545,7 +563,7 @@ function markNot(){snap();S.skip=true;renderHero(true);bar('נרשם: לא נל�
 $('#pp').onclick=e=>{const st=e.currentTarget.dataset.st;if(st==='due'||st==='eve'||st==='unm'){if(st==='due'){const b=e.currentTarget;quickMark(b)}else markSheet()}else feelSheet()};
 function quickMark(b){
   /* shot day: one tap marks now, with the suggested site; another time or place is one tap away in the hero */
-  confirmMorph(b).then(()=>{snap();S.marks.push({t:S.now+.08,site:suggested()});const lb=b.querySelector('.lbl'),cm=b.querySelector('.cm');
+  confirmMorph(b).then(()=>{snap();S.marks.push({t:S.now+.08,site:suggested()});S.left=Math.max(0,S.left-1);const lb=b.querySelector('.lbl'),cm=b.querySelector('.cm');
     renderHero(true);drawChart(true);bar('נרשם '+hm(lastMark().t)+', '+lastMark().site);
     anim(b,'spDef',p=>({width:lerp(60,b.parentElement.clientWidth-32,p)+'px'})).then(()=>{b.style.width='';b.disabled=false});cm.style.opacity=0;anim(lb,'efDef',p=>({opacity:p}),{delay:80})})}
 
@@ -603,19 +621,19 @@ $('#more').onclick=()=>openSheet(`<h4 id="shT">עוד</h4><div class="rows" styl
 const hun=$('#hun');let hunT=0;
 function notify(kind){
   const priv=$('#nLock').getAttribute('aria-pressed')==='true';
-  const N={eve:{t:priv?'תזכורת מקליל':'מחר יום הזריקה',x:priv?'פתח את קליל לפרטים':'חמישי 10:00 · מקום מוצע: '+suggested(),a:[]},
+  const N={eve:{t:priv?'תזכורת מקליל':'מחר יום הזריקה',x:priv?'פתח את קליל לפרטים':'חמישי 10:00 · מקום מוצע: '+suggested()+(S.left===1?' · נשארה מנה אחת בעט':''),a:[]},
            due:{t:priv?'תזכורת מקליל':'הזריקה השבועית',x:priv?'פתח את קליל לפרטים':'מונג׳רו 2.5 מ״ג · מקום מוצע: '+suggested(),a:['נלקח','אחר כך','לא לקחתי']},
            fol:{t:priv?'תזכורת מקליל':'עוד לא סומן היום',x:priv?'פתח את קליל לפרטים':'הזריקה של 10:00. זו התזכורת האחרונה להיום.',a:['נלקח','לא לקחתי']}}[kind];
   hun.innerHTML=`<div class="h1"><span class="ap"><svg class="i"><use href="#pen"/></svg></span>קליל · ${kind==='eve'?'20:00':kind==='due'?'10:00':'12:00'}${kind==='eve'?' · שקטה':''}</div><div class="ti">${N.t}</div><div class="tx2">${N.x}</div>${N.a.length?`<div class="acts">${N.a.map(a=>`<button class="b" data-a="${a}">${a}</button>`).join('')}</div>`:'<div style="height:8px"></div>'}`;
   hun.hidden=false;clearTimeout(hunT);
   anim(hun,'spFast',p=>({transform:`translateY(${lerp(-140,0,p)}%)`}));log(kind==='eve'?'התראה שקטה, ערוץ נפרד':'התראה עם שלוש פעולות','spatial fast');
-  hun.onclick=e=>{const a=e.target.closest('[data-a]');if(a){e.stopPropagation();notifAct(a.dataset.a);return}hideHun();if(sheetOpen)closeSheet();if(!inArea())setTimeout(()=>openArea($('#medTile')),120*SLOW);log('לחיצה על ההתראה פותחת את האזור','back = home')};
+  hun.onclick=e=>{const a=e.target.closest('[data-a]');if(a){e.stopPropagation();notifAct(a.dataset.a);return}hideHun();if(sheetOpen)closeSheet();if(!inArea())setTimeout(()=>{if(moreV.hidden){moreV.hidden=false;home.hidden=true}openArea($('#medTile'))},120*SLOW);log('לחיצה על ההתראה פותחת את האזור','back stack: עוד ← אזור')};
   hunT=setTimeout(hideHun,(kind==='eve'?5000:9000)*SLOW);
 }
 function hideHun(){clearTimeout(hunT);anim(hun,'spDef',p=>({transform:`translateY(${lerp(0,-140,p)}%)`})).then(()=>hun.hidden=true)}
 function notifAct(a){
   if(a==='אחר כך'){hideHun();toast('תזכורת חוזרת אחת ב-12:00, ואז שקט');return}
-  snap();if(a==='נלקח')S.marks.push({t:S.now+.08,site:suggested()});else S.skip=true;
+  snap();if(a==='נלקח'){S.marks.push({t:S.now+.08,site:suggested()});S.left=Math.max(0,S.left-1)}else S.skip=true;
   hun.querySelector('.ti').textContent=a==='נלקח'?'נרשם '+hm(S.now+.08)+' · '+lastMark().site:'נרשם: לא נלקח';
   hun.querySelector('.tx2').textContent='אפשר לבטל מכאן או מהאפליקציה';
   hun.querySelector('.acts').innerHTML='<button class="b" data-u="1">בטל</button>';
@@ -626,7 +644,7 @@ $('#nEve').onclick=()=>{setScen('eve');notify('eve')};$('#nDue').onclick=()=>{se
 $('#nLock').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);toast(on?'במסך נעילה: בלי שם התרופה':'במסך נעילה: טקסט מלא')};
 
 /* ---------- rules per moment ---------- */
-const RULES={eve:['הערב שלפני: התראה שקטה בערוץ נפרד, בלי צליל. אפשר לכבות רק אותה.','הכרטיס אומר מתי ואיפה, וזהו.','„כבר לקחתי“ מקדים: הסימון נרשם לזריקה של חמישי, והתזכורת של מחר לא תצלצל.'],
+const RULES={eve:['המסך הראשי לא מראה תרופה. נכנסים מ„עוד“ או מההתראה.','הערב שלפני: התראה שקטה בערוץ נפרד, בלי צליל. אפשר לכבות רק אותה.','הכרטיס אומר מתי ואיפה, וזהו.','„כבר לקחתי“ מקדים: הסימון נרשם לזריקה של חמישי, והתזכורת של מחר לא תצלצל.'],
  due:['יום הזריקה: הכפתור היחיד במסך. לחיצה אחת מסמנת עם המקום המוצע.','ההתראה ב-10:00: נלקח · אחר כך · לא לקחתי. לחיצה עליה פותחת את האזור, „חזור“ מוביל לבית.','„אחר כך“ = תזכורת חוזרת אחת, לא אחרי 22:00, ואז שקט. שום ספירה של איחורים.'],
  mid:['ימים בלי זריקה: מצב, לא פעולה. „יום 3 מתוך 7“ והזריקה הבאה.','הגרף: רמה משוערת במ״ג, רק עבר, בלי קווי סף. „איך חישבתי“ פתוח לכולם.','עזרה לימים קשים מופיעה רק כשאתה אומר „קשה לי היום“.'],
  unm:['לא סומן: בלי „החמצת“ ובלי צבע אזהרה. מה שהיה, נרשם כמו שהיה.','„לקחתי…“ שואל מתי באמת, „לא לקחתי“ נרשם בשקט. שניהם ניתנים לביטול.','ההוראות שכתבת מוצגות במלואן, עם „פתח את העלון“. קליל לא מחשב כללי זריקה שנשכחה.']};
