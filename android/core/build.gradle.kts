@@ -27,6 +27,9 @@ val bankCsv = rootDir.resolve("../data/food-bank/bank.csv")
 // 013 SC-C3 (A-23): the method document's Constants table is checked against the code.
 val methodDoc = rootDir.resolve("../docs/nutrition-method.md")
 
+// 016 T725 (A-34): the medication method document's Constants table is checked against `DoseLevel.PARAMS`.
+val medMethodDoc = rootDir.resolve("../docs/medication-method.md")
+
 tasks.test {
     useJUnitPlatform()
     // 006 A-17: :core tests read the real bank (outside android/, a declared input) with :core's own parser.
@@ -34,6 +37,8 @@ tasks.test {
     inputs.file(bankCsv)
     systemProperty("kalil.methodDoc", methodDoc.canonicalPath)
     inputs.file(methodDoc)
+    systemProperty("kalil.medMethodDoc", medMethodDoc.canonicalPath)
+    inputs.file(medMethodDoc)
 }
 
 // Guard: fail the build if any Android / AndroidX artifact sneaks into :core.
