@@ -70,12 +70,12 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - Undo tests for each new write (`MedUndo.Rows` exact).
 
 ## Phase 2 — `:core` (test-first)
-- [ ] **T724 `MedWeek`** (FR-MA20…MA34, MA40, plan §3.1)
+- [x] **T724 `MedWeek`** (FR-MA20…MA34, MA40, plan §3.1)
   - Every listed case, including DST, the night case, early, late, skipped, unmarked expiry, daily, and the rank.
   - `MedCard` stays until T733 removes its last caller.
-- [ ] **T725 `DoseLevel` + `docs/medication-method.md` constants test** (FR-MA70…MA73, plan §3.2)
-- [ ] **T726 `Supply`, `MedHunger`, `DosePeriods`, `LearnPick`** (FR-MA63…MA65, MA83, MA77, MA79, MA92, plan §3.3–3.6)
-- [ ] **T727 `MedReminderPlan`** (FR-MA50…MA57, plan §5.1, §5.6)
+- [x] **T725 `DoseLevel` + `docs/medication-method.md` constants test** (FR-MA70…MA73, plan §3.2)
+- [x] **T726 `Supply`, `MedHunger`, `DosePeriods`, `LearnPick`** (FR-MA63…MA65, MA83, MA77, MA79, MA92, plan §3.3–3.6)
+- [x] **T727 `MedReminderPlan`** (FR-MA50…MA57, plan §5.1, §5.6)
   - The whole table, the 22:00 cap, quiet hours, off ranges, early mark, two medications, DST.
 
 ## Phase 3 — reminders and navigation

@@ -4207,3 +4207,24 @@ the plugin portal (machine only, not in the repo).
   2 failed — PersonaFixturesTest (the stale fixtures, fixed) and T692WalkWritesNothingAppTest (the `life_mode` row of
   the seed was closed by the app-start job while the walk ran: a start-up race in the test, not 016; passes alone,
   watched in T736).
+- **T724–T727 `:core`, red → green**: the tests were written first, over stubs that answer NONE / 0 / empty; red =
+  `:core:test --tests 'app.kalil.core.med.*'` 147 run, 48 failed (MedWeekTest 19 of 20, DoseLevelTest 8, T726MedCountsTest
+  8, MedReminderPlanTest 11, MedicationMethodTest 2); green = all 49 new pass, `:core` 1237.
+  - **T724 `MedWeek`** (FR-MA20…MA34, MA40): the hero states in rank order from the schedule timeline (A-23), DUE start
+    min(day start, due − 60 min) never before eveAt (A-24), LATE until eveAt(next) weekly / the next DUE start daily
+    (A-27), k from the previous scheduled due (A-3), `previousLate` (A-26), `canMark` (A-25), `nextChangeAt` (A-31),
+    History rows (`ASKING` / `UNMARKED`, never „החמצת“), `rank`. `DoseMark` carries the time, mg, site and text (A-16);
+    `DoseSchedule.calendarAt` is internal for the evening instant. MedWeekTest (20) incl. F91 G1, E1–E5, E7, R1, M1,
+    DST (Asia/Jerusalem's own rules).
+  - **T725 `DoseLevel`** (FR-MA70…MA73, D-120): one compartment, first-order absorption; tirzepatide 120 h / F 0.80 /
+    ka 0.10 h⁻¹, semaglutide 168 h / F 0.89 / ka 0.05 h⁻¹ (A-37); a 3-hourly series ending now; only weekly injections of
+    the two ingredients with a typed mg, counting marks of the current ingredient (A-30). Golden 4 × 2.5 mg table from an
+    independent Python computation (±0.01 mg); A-13 steady state ≈ 1.6× (±0.08). `MedicationMethodTest` reads the
+    constants table in `docs/medication-method.md` (Gradle passes the path, the file is a test input).
+  - **T726 `Supply`, `MedHunger`, `DosePeriods`, `LearnPick`** (FR-MA63…MA65, MA77…MA79, MA83, MA92; A-15, A-21, A-36):
+    the derived count (never below 0), the 14-day line, the evening supply line; hunger weeks (Sun–Sat, half-up) with
+    A-21's base week; dose periods by mg (else text) — „בזמן“ only for ≥ 14 days with 2 trend points; the one card.
+  - **T727 `MedReminderPlan`** (FR-MA50…MA57, A-10, A-25): per reminding medication the next 3 open dues: EVE (weekly,
+    on, ahead), DOSE, FOLLOW (+2 h; never ≥ 22:00, before the morning edge — the quiet end when quiet hours wrap
+    midnight, else 07:00 — inside quiet hours or an off range); `until` = when the dose stops asking; `onlyOne`.
+    MedReminderPlanTest (11) incl. plan §5.6's quiet-hours cases, A-10 23:00 / 00:30, two medications, DST.
