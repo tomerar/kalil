@@ -65,6 +65,8 @@ fun KalilApp(
     openFeedRequest: Int = 0,
     /** E-07: a weekly notification was tapped → Progress. */
     openProgressRequest: Int = 0,
+    /** 016 FR-MA03: a module notification was tapped (counter, target) → Today › More › the area. */
+    openMedRequest: Pair<Int, app.kalil.ui.navigation.MedTarget> = 0 to app.kalil.ui.navigation.MedTarget.AREA,
     /** "📷 Snap" from a meal reminder (counter) → the Claude app, where food is recognised (D-52). */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
     /** 008 FR-E20: the launcher shortcut „צלם ארוחה“ (counter) → Today, the camera, the meal by the clock. */
@@ -95,6 +97,9 @@ fun KalilApp(
                 launchSingleTop = true
             }
         }
+    }
+    androidx.compose.runtime.LaunchedEffect(openMedRequest.first, inOnboarding) {
+        if (openMedRequest.first > 0 && !inOnboarding) navController.openMed(openMedRequest.second)
     }
     androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {
         if (openFeedRequest > 0 && !inOnboarding) {
@@ -1045,6 +1050,24 @@ private fun NavHostController.openClaude() {
         restoreState = true
     }
     navigate(ClaudeRoute) { launchSingleTop = true }
+}
+
+/**
+ * 016 FR-MA03 (plan §5.4): the back stack Today › More › the area. Until Tools exists (T734a), a Tools target opens
+ * the medication section where the summary and the tasks still live, on top of the area.
+ */
+private fun NavHostController.openMed(target: app.kalil.ui.navigation.MedTarget) {
+    navigate(app.kalil.ui.navigation.MoreRoute) {
+        popUpToToday(save = true)
+        launchSingleTop = true
+    }
+    navigate(app.kalil.ui.navigation.MedDest) { launchSingleTop = true }
+    if (target != app.kalil.ui.navigation.MedTarget.AREA) {
+        if (target == app.kalil.ui.navigation.MedTarget.TOOLS_SUMMARY) {
+            app.kalil.ui.med.MedSummaryRequest.pending.value = true
+        }
+        navigate(SettingsRoute(app.kalil.ui.navigation.SettingsSection.MEDICATION.name)) { launchSingleTop = true }
+    }
 }
 
 /** 013 FR-I02: a „איך זה מחושב?“ link opens „איך קליל מחשב“ at [section]; Back returns to the link's screen. */

@@ -39,4 +39,10 @@ class NotificationIdsTest {
         val tags = (0 until 500).map { MedAlarmPlanner.taskTag("task-$it") }
         assertThat(tags).containsNoDuplicates()
     }
+
+    @Test
+    fun `A-12 one request code per target - 8300 the area, 8301 the summary, 8302 the tasks`() {
+        val codes = app.kalil.ui.navigation.MedTarget.entries.map { app.kalil.ui.navigation.MedLinks.requestCode(it) }
+        assertThat(codes).containsExactly(8300, 8301, 8302).inOrder()
+    }
 }

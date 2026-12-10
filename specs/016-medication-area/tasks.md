@@ -86,7 +86,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - The new content (copy §E) and the task date in words.
   - The upgrade re-plan (§5.5).
   - Tests: `F91…`, `NotificationIdsTest`, `F56MedChannelTest` extended.
-- [ ] **T729 Every notification opens the area** (FR-MA03, MA04, plan §5.4)
+- [x] **T729 Every notification opens the area** (FR-MA03, MA04, plan §5.4)
   - `ACTION_OPEN_MED` + target.
   - `KalilApp` builds the back stack Today › More › area (› Tools).
   - `SettingsSection.MEDICATION` routes to `MedDest` (with A-11's summary case). The Settings place stays until T734d.

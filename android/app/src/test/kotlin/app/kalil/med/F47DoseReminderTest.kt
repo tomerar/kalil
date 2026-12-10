@@ -271,7 +271,9 @@ class F47DoseReminderTest : FlowTest() {
             val n = task(task.id)!!
             assertThat(actions(n)).containsExactly("Done", "Tomorrow", "Prepare a summary").inOrder()
             val open = shadowOf(n.actions[2].actionIntent).savedIntent
-            assertThat(open.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false)).isTrue()
+            // 016 FR-MA03 (A-12): „הכן סיכום“ opens Tools › the summary through the area's own link.
+            assertThat(open.getStringExtra(app.kalil.ui.navigation.MedLinks.EXTRA_MED_TARGET))
+                .isEqualTo(app.kalil.ui.navigation.MedTarget.TOOLS_SUMMARY.name)
             assertThat(repo.settings()!!.summaryOffers.split(',')).contains("task:${task.id}") // D9-05: recorded
             val blood = repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-10").copy(
                 remindDaysBefore = 1,

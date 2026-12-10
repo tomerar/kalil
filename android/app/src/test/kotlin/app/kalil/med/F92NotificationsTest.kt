@@ -334,6 +334,25 @@ class F92NotificationsTest : FlowTest() {
             .isEqualTo("יום ד׳, 16 בדצמבר")
     }
 
+    private fun target(n: Notification) =
+        shadowOf(n.contentIntent).savedIntent.getStringExtra(app.kalil.ui.navigation.MedLinks.EXTRA_MED_TARGET)
+
+    @Test
+    fun `F92_G3 A-12 the dose opens the area, the task Tools tasks - neither changes the other's target`() = runTest {
+        weekly(time = 9 * 60, weekday = 2) // Tuesday 09:00
+        val task = repo.newTask(MedTaskKind.BLOOD_TEST, "2026-11-10").copy(remindDaysBefore = 0, remindAtMin = 9 * 60)
+        repo.saveTask(task)
+        c.recompute()
+        goTo(10, 9)
+        c.fireNow(AlarmChannel.MED_DOSE)
+        c.fireNow(AlarmChannel.MED_TASK)
+        val t = nm.getNotification(MedAlarmPlanner.taskTag(task.id), MedAlarmPlanner.TASK_ID)!!
+        assertThat(target(t)).isEqualTo("TOOLS_TASKS")
+        assertThat(target(dose()!!)).isEqualTo("AREA")
+        assertThat(app.kalil.diagnostics.InternalIntents.trusted(ctx, shadowOf(dose()!!.contentIntent).savedIntent))
+            .isTrue()
+    }
+
     @Test
     fun `F92_E5 SC-MA5 a zone change between the evening notice and the dose - one dose at 18_00 local`() =
         runTest {

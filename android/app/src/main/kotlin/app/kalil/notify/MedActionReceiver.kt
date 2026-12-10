@@ -326,6 +326,9 @@ class MedActions(
     /** 013 A-27 (P13): medication notifications show the plain glyph — no bubble face — main and public alike. */
     private fun builder(text: String) = NotificationCompat.Builder(context, ModuleState.CHANNEL)
         .setSmallIcon(R.drawable.ic_stat_plain)
+        .setContentIntent( // 016 FR-MA03 (A-25): the answer opens the area too
+            app.kalil.ui.navigation.MedLinks.pending(context, app.kalil.ui.navigation.MedTarget.AREA),
+        )
         .setContentTitle(isolate(text))
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(

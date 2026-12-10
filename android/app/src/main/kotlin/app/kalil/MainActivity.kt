@@ -54,6 +54,12 @@ class MainActivity : AppCompatActivity() {
     /** G18: Today's chosen day resets after a long time in the background, whatever screen was open. */
     @Inject lateinit var selectedDay: app.kalil.ui.today.SelectedDay
 
+    /** 016 FR-MA03: a module notification opens the medication area (counter, target). */
+    private val openMed = androidx.compose.runtime.mutableStateOf(0 to app.kalil.ui.navigation.MedTarget.AREA)
+
+    /** 016 FR-MA03: a stale intent with the module off lands on Today (as 1.9.6). */
+    @Inject lateinit var medModule: app.kalil.med.ModuleState
+
     /** E-07: a weekly summary / target notification opens Progress, where the week is. */
     private val openProgress = androidx.compose.runtime.mutableIntStateOf(0)
 
@@ -84,6 +90,13 @@ class MainActivity : AppCompatActivity() {
             settingsSection.value = (settingsSection.value.first + 1) to section
             return
         }
+        // 016 FR-MA03, A-11: Kalil's own module intents (and a 1.9.6 MEDICATION reminder) open the area.
+        app.kalil.ui.navigation.MedLinks.targetOf(this, intent)?.let { target ->
+            lifecycleScope.launch {
+                if (medModule.isOn()) openMed.value = (openMed.value.first + 1) to target
+            }
+            return
+        }
         when (intent?.action) {
             // 003 T351: whatever was shared goes to the review screen; it says plainly if it isn't a Claude meal.
             android.content.Intent.ACTION_SEND -> {
@@ -95,13 +108,9 @@ class MainActivity : AppCompatActivity() {
             app.kalil.ui.navigation.SettingsLinks.ACTION_OPEN_SETTINGS -> {
                 val name = intent.getStringExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_SECTION)
                 val section = app.kalil.ui.navigation.SettingsSection.entries.firstOrNull { it.name == name }
+                // 016 A-11: Kalil's own MEDICATION link (with its summary flag) is handled by MedLinks above;
+                // what reaches here is untrusted and only opens the section, never the summary (010 FR-L52).
                 settingsSection.value = (settingsSection.value.first + 1) to section
-                // 010 FR-L52 (A-21): the summary flag only from Kalil's own reminder; opening the section stays open.
-                if (intent.getBooleanExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, false) &&
-                    app.kalil.diagnostics.InternalIntents.trusted(this, intent)
-                ) {
-                    app.kalil.ui.med.MedSummaryRequest.pending.value = true
-                }
             }
             app.kalil.widget.ACTION_LOG_WEIGHT -> weight.intValue += 1 // Today opens the weight dialog (widgets)
             ACTION_OPEN_PROGRESS -> openProgress.intValue += 1
@@ -244,6 +253,7 @@ class MainActivity : AppCompatActivity() {
                                 onboardingResume = s.onboarding,
                                 openFeedRequest = openFeed.intValue,
                                 openProgressRequest = openProgress.intValue,
+                                openMedRequest = openMed.value,
                                 snapRequest = snap.value,
                                 snapNowRequest = snapNow.intValue,
                                 closeDayRequest = closeDay.value,

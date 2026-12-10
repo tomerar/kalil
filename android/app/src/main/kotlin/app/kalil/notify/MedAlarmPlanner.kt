@@ -3,10 +3,8 @@ package app.kalil.notify
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import app.kalil.MainActivity
 import app.kalil.R
 import app.kalil.core.med.DueDose
 import app.kalil.core.med.MedForm
@@ -40,6 +38,8 @@ import app.kalil.med.plan
 import app.kalil.med.schedules
 import app.kalil.med.suggestSite
 import app.kalil.ui.components.isolate
+import app.kalil.ui.navigation.MedLinks
+import app.kalil.ui.navigation.MedTarget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.LocalDate
@@ -261,7 +261,7 @@ class MedAlarmPlanner
             ).joinToString("\n")
             coordinator.post(NotificationKind.MEDICATION_EVE, eveId(m.notifSlot)) { _ ->
                 base(QUIET_CHANNEL, title, text, silent = true, due = r.due)
-                    .setContentIntent(openToday())
+                    .setContentIntent(open(MedTarget.AREA))
                     .setTimeoutAfter((r.due.at - clock.nowMillis()).coerceAtLeast(MINUTE))
                     .build()
             }
@@ -297,7 +297,7 @@ class MedAlarmPlanner
             NotificationManagerCompat.from(context).cancel(eveId(m.notifSlot)) // A-25: the dose replaces the eve
             coordinator.post(NotificationKind.MEDICATION, doseId(m.notifSlot), ringsInQuiet = !follow) { silent ->
                 val b = base(ModuleState.CHANNEL, title, lines.joinToString("\n"), silent, r.due)
-                    .setContentIntent(openToday())
+                    .setContentIntent(open(MedTarget.AREA))
                 r.until?.let { b.setTimeoutAfter((it - now).coerceAtLeast(MINUTE)) }
                 b.addAction(
                     0,
@@ -360,7 +360,7 @@ class MedAlarmPlanner
                 context.getString(R.string.medx_task_on, name, dateWords(LocalDate.parse(day), locale()))
             }
             val b = base(ModuleState.CHANNEL, context.getString(R.string.med_task_notif_title), text, silent, null)
-                .setContentIntent(openToday())
+                .setContentIntent(open(MedTarget.TOOLS_TASKS))
             b.addAction(0, context.getString(R.string.med_action_done), MedActionReceiver.taskDone(context, t.id))
             b.addAction(
                 0,
@@ -368,7 +368,7 @@ class MedAlarmPlanner
                 MedActionReceiver.taskTomorrow(context, t.id),
             )
             // FR-RX46 (NC-6 (a)): the day before a follow-up or a dietitian visit, „הכן סיכום“ opens the summary.
-            if (prepare) b.addAction(0, context.getString(R.string.med_task_prepare), openSummary())
+            if (prepare) b.addAction(0, context.getString(R.string.med_task_prepare), open(MedTarget.TOOLS_SUMMARY))
             return b.build()
         }
 
@@ -402,28 +402,8 @@ class MedAlarmPlanner
             return b
         }
 
-        private fun openToday(): PendingIntent = PendingIntent.getActivity(
-            context,
-            REQUEST_OPEN,
-            Intent(context, MainActivity::class.java).addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
-            ),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-
-        private fun openSummary(): PendingIntent = PendingIntent.getActivity(
-            context,
-            REQUEST_SUMMARY,
-            app.kalil.diagnostics.InternalIntents.stamp(
-                context,
-                app.kalil.ui.navigation.SettingsLinks.intent(
-                    context,
-                    app.kalil.ui.navigation.SettingsSection.MEDICATION,
-                )
-                    .putExtra(app.kalil.ui.navigation.SettingsLinks.EXTRA_MED_SUMMARY, true),
-            ),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        /** 016 FR-MA03 (A-12): every module notification opens the area (or its Tools place), never Today. */
+        private fun open(target: MedTarget): PendingIntent = MedLinks.pending(context, target)
 
         /** Module off (or deleted): no module notification stays on screen. */
         fun cancelAll() {
@@ -462,8 +442,6 @@ class MedAlarmPlanner
             const val EVE_BASE = 8120
             const val TASK_ID = 8150
             private const val TASK_TAG = "med-task:"
-            const val REQUEST_OPEN = 8300
-            const val REQUEST_SUMMARY = 8301
 
             fun doseId(slot: Int) = DOSE_BASE + slot
 

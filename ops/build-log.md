@@ -4250,3 +4250,16 @@ the plugin portal (machine only, not in the repo).
   „Recorded …“), B2 (the follow-up's words and buttons), A-4 (no 01:00 follow-up is armed, A-10), F47_R2 / R1 / R4
   (the Later snooze is gone → Later only cancels, never takes another dose away, never moves the follow-up), F54_M1
   (no snooze: Taken at 03:40 answers that night's due; the notification times out at the 04:00 day start).
+- **T729 Every notification opens the area** (FR-MA03, MA04, A-11, A-12, plan §5.4): `MedLinks` (ui/navigation) is
+  the module's one way in: an `InternalIntents`-stamped explicit `app.kalil.OPEN_MED` with a `MedTarget` (AREA ·
+  TOOLS_SUMMARY · TOOLS_TASKS), request codes 8300 + ordinal, so a task notification never changes where a dose one
+  leads (A-12). Dose, follow-up, evening notice and „נרשם“ → AREA; the task → TOOLS_TASKS; „הכן סיכום“ → TOOLS_SUMMARY.
+  `MainActivity` reads it first (untrusted → nothing; module off → stays where it is) and `KalilApp.openMed` builds
+  Today › More › MedDest, so Back goes to More, then Today (SC-MA4). A 1.9.6 trusted `SettingsLinks` MEDICATION intent
+  already sitting in the shade opens the area too (A-11; with its summary flag → the summary). Until T734a's
+  MedToolsDest exists the two Tools targets open the 1.9.6 MEDICATION section on top of the area. The old summary
+  branch in `MainActivity.handle` is gone (MedLinks owns it; an untrusted settings intent still only opens the section).
+  Tests: F92NotificationTapTest (4, Hilt + MainActivity: SC-MA4 back stack, A-11 old intent, untrusted, module off),
+  F92NotificationsTest F92_G3 (targets + trusted), NotificationIdsTest (8300/8301/8302). On purpose in
+  F47DoseReminderTest F52_D2: „Prepare a summary“ is checked through `MedLinks.EXTRA_MED_TARGET` = TOOLS_SUMMARY
+  instead of `SettingsLinks.EXTRA_MED_SUMMARY` (A-12).
