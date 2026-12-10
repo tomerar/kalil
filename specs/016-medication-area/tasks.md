@@ -14,7 +14,7 @@ Builders never wait (CLAUDE.md):
 - it is logged in `ops/questions.md` ("assumed, to confirm");
 - it is asked once, at the end.
 
-The open points are spec §8 Assumed #1–#6. **The exception is data loss, security or medication safety:** take the safer option, then continue.
+The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 bind** (the architect's pre-build Goldfish review); your STEP 0 continues from A-23. **The exception is data loss, security or medication safety:** take the safer option, then continue.
 
 ## Rules
 - **Schema 7 + backup 5 through the kalil-migration skill:**
@@ -49,7 +49,8 @@ The open points are spec §8 Assumed #1–#6. **The exception is data loss, secu
   - **Goldfish:** an EGM review (fresh context) of spec, plan, gaps, screen-map, ux-flows, copy, tasks, qa-flows and the screens. Accepted findings go to spec › Amendments (binding); the review goes to `docs/reviews/`.
   - **Re-check** every file:line in gaps.md, plan.md and code-facts.md against `main`, and mark each "re-checked T720".
   - **Labels:** re-open the Mounjaro and Wegovy US Prescribing Information §12.3 and the Medication Guides. Confirm the half-life, bioavailability and Tmax in spec FR-MA71, and the red flags in copy §H. Write `docs/medication-method.md`: the model, constants, sources with URL and date, and "what it is not" (like `docs/nutrition-method.md`). **If a label number differs, take the label's number and log it.**
-  - **Assumptions:** log spec §8 Assumed #1–#6 in `ops/questions.md`.
+  - **Assumptions:** log spec §8 Assumed #1–#8 in `ops/questions.md`.
+  - **Amendments:** check A-1…A-22 against the code too (`docs/reviews/2026-12-10_016-goldfish-review.md` lists what it verified).
   - **Baseline:** record the Macrobenchmark for opening the Weight area (plan §9).
 
 ## Phase 1 — data
@@ -88,33 +89,55 @@ The open points are spec §8 Assumed #1–#6. **The exception is data loss, secu
 - [ ] **T729 Every notification opens the area** (FR-MA03, MA04, plan §5.4)
   - `ACTION_OPEN_MED` + target.
   - `KalilApp` builds the back stack Today › More › area (› Tools).
-  - `SettingsSection.MEDICATION` routes to `MedDest`; Settings keeps only the switch.
+  - `SettingsSection.MEDICATION` routes to `MedDest` (with A-11's summary case). The Settings place stays until T734d.
+  - Request codes per target (A-12); `setLocalOnly` (A-20).
   - UI test SC-MA4.
 
 ## Phase 4 — the area (kalil-screen)
-- [ ] **T730 Colour, hero, ring, rows, pill, change bar** (FR-MA02, MA10…MA14, MA20…MA35, MA110…MA113)
-  - `AreaRoles.med` (light/dark, contrast measured and logged), the More tile, `MedAreaScreen`, `MedHero`, `WeekRing` (centre test), `MedRows`, the bottom pill.
-  - The area change bar (G-9).
-  - The confirm morph (FR-MA45).
-  - Goldens per plan §8 (hero, tile).
-- [ ] **T731 Mark sheet and site grid** (FR-MA40…MA47)
-  - Chips, pickers, `SiteGrid` (arms on/off), the target subtitle, early/late/skip.
+- [ ] **T730a Area colour and the More tile** (FR-MA02, MA110, A-19, A-21)
+  - `AreaRoles.med`, light and dark. Measure contrast and the hue distance to Movement, then log both.
+  - The More tile: live state, no name, the 64 dp ring.
+  - Goldens.
+- [ ] **T730b Hero, ring, rows, pill** (FR-MA10…MA13, MA20…MA35, A-3, A-4, A-16)
+  - `MedAreaScreen`, `MedHero`, `WeekRing` (centre test, local stagger), `MedRows`, the bottom pill.
+  - The `AreaHeader` menu slot.
+  - Goldens for every state at 100 %, 150 % and 200 %.
+- [ ] **T730c The confirm moment and the change bar** (FR-MA14, MA45, A-1, A-8)
+  - The morph, the area change bar (G-9).
+  - `MedPart` MEDICATION/HUNGER/SUPPLY and the DOSE summary fields, so `ChangeSentence` renders the bar lines.
+  - MED groups only inside the area (A-1); SC-MA1's "mark, then Today" case.
+- [ ] **T731 Mark sheet and site grid** (FR-MA40…MA47, A-15, A-17)
+  - Chips, pickers (A-17's floor), `SiteGrid` (arms on/off), the target subtitle, early/late/skip.
+  - Text by form (A-15).
   - The supply line + „קניתי עט“ (FR-MA63…MA66).
   - Goldens.
-- [ ] **T732 Charts** (FR-MA70…MA80, plan §6)
-  - `KalilChart` `bands` + `marks` (byte-identical without them).
-  - `LevelChart`, the tabs, both How sheets, the per-period lines, the hint row.
+- [ ] **T732 Charts** (FR-MA70…MA80, plan §6, A-13, A-16)
+  - `KalilChart` `bands`, `marks`, `customFrom`, `readout` (byte-identical without them).
+  - `LevelChart`, the tabs, both How sheets (with the A-13 line), the per-period lines, the hint row.
   - TalkBack summaries + tables.
   - The SC-MA6 grep test.
-- [ ] **T733 Feel, hard day, knowledge; Today cleanup** (FR-MA81…MA93, MA01)
-  - `FeelSheet` (hunger, body, the revealed help, red flags with `ACTION_DIAL`), `LearnSheet`.
+- [ ] **T733 Feel, hard day, knowledge; leaving Today and Water** (FR-MA81…MA93, MA01, A-2, A-7)
+  - `FeelSheet`: hunger; body; the revealed help, including the fluids line and the first-meal hint; the full 1.8 red-flag card with both tiers (A-7) and `ACTION_DIAL` in he only.
+  - `LearnSheet` (cards by ingredient and form, A-15).
   - Move `ProteinGapChips` and `LowIntakeText` into the area.
-  - Remove the Today card, hero extras and close-day line (plan §4.4).
-  - SC-MA1 tests and goldens (Today with the module on = off).
-- [ ] **T734 Tools and the form** (FR-MA94…MA97, MA100…MA106)
-  - `MedToolsDest` with the 8 rows: History (with late answers and corrections, the schedule-change lines), Sites, Symptoms table, Hunger table, Tasks (edit/delete), Summary, My medications (end with confirmation, supply fix, reorder), Reminders.
-  - The 3-step form, ingredient prefill, the mg field, counters, the backfill question.
-  - Remove `MedicationScreen`, `MedicationPlace` leftovers, `week4Offer`, the WalkingBar use, and unused strings (grep and lint first; list them).
+  - Remove the Today card, the hero extras, the close-day line and the fluids line on Today and Water (plan §4.4, A-2).
+  - The global What's new: no medication line; the area's one-time line (A-2).
+  - SC-MA1 tests and goldens (Today and Water with the module on = off).
+- [ ] **T734a Tools + History, Sites, Symptoms, Hunger** (FR-MA94, MA95, G-20)
+  - `MedToolsDest`.
+  - History with late answers, corrections and the schedule-change lines; the symptom table; the hunger table.
+- [ ] **T734b Tasks, Summary, My medications, Reminders** (FR-MA94, MA96, MA97, A-6, A-21)
+  - Tasks with edit and delete; the summary (also from a stale 1.9.6 intent, A-11).
+  - My medications: end with confirmation, supply fix, reorder; reverts through `reactivatedSlots` (A-6).
+  - Reminders: shows the times, with „שנה“ → the form.
+- [ ] **T734c The form** (FR-MA100…MA106, A-5, A-17)
+  - 3 steps for a new medication.
+  - Ingredient prefill, the mg field, counters (typed one character at a time).
+  - The backfill question.
+  - The schedule-change rule and line (A-5).
+- [ ] **T734d Removals** (plan §4.4)
+  - Remove the Settings place (keep the switch), `MedicationScreen`, `MedicationPlace` leftovers, `week4Offer`, the WalkingBar use, `MedCard` if unused, and unused strings.
+  - Grep and lint first; list every deletion and its replacement test.
 
 ## Phase 5 — close
 - [ ] **T735 Copy and nothing lost**
@@ -122,7 +145,7 @@ The open points are spec §8 Assumed #1–#6. **The exception is data loss, secu
   - `MedCopyTest` (banned words).
   - [screen-map.md](./screen-map.md) Test column filled: every row has a test or a manual case (SC-MA2).
 - [ ] **T736 QA gate and release 1.9.7**
-  - **kalil-qa:** F91–F97 in seven shapes, plus F46–F53 re-run (the 1.8 module flows stay green or are replaced, and listed).
+  - **kalil-qa:** F91–F97 in seven shapes, plus F46–F56 re-run (the 1.8 module flows stay green or are replaced, and listed).
   - Add `specs/016-medication-area/qa-flows.md` to `qa_coverage.py` `FLOWS`.
   - **Macrobenchmark** `MedAreaOpen` (plan §9).
   - **Reviews:** a fresh review, ponytail, Design critique + accessibility review on the after screenshots, and EGM drift.

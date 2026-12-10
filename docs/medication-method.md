@@ -26,6 +26,7 @@ It is one compartment with first-order absorption, the standard textbook shape f
 - Unmarked or skipped doses add nothing.
 - It is sampled every 3 hours over the last 28 days, up to now. It never goes into the future.
 - The time of peak for one dose is ln(ka/ke) / (ka − ke).
+- **The amounts add up.** Each injection has not cleared when the next arrives, so with weekly doses the peak settles at about 1 / (1 − e^(−ke·168)) times a single dose's peak: about 1.6× for tirzepatide and about 2× for semaglutide. That is why the estimate can read above the dose he types. It is expected, and it says nothing about dosing (016 A-13).
 - ka is chosen so the peak falls inside the label's stated range. ka is the one constant that is fitted rather than quoted.
 
 ## 3. Constants

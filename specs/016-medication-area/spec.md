@@ -470,7 +470,7 @@ The chart card has a two-tab segmented control: „רמה משוערת“ and �
 - **SC-MA2 — Nothing lost.** Every 1.9.6 medication function has a place and a tap count in [screen-map.md](./screen-map.md), and a test or manual case proves each one.
 - **SC-MA3 — The weekly job is fast.**
   - Marking on the dose day from the area: 1 tap (pill), plus 1 tap to open the area from the notification.
-  - With another site and time: ≤ 3.
+  - With another site: 3; another time and site: 4 (A-18).
   - From the notification: 1 tap („נלקח“).
 - **SC-MA4 — Every notification lands in the area**, with More behind it (UI test: tap → area; back → More; back → Today).
 - **SC-MA5 — The reminder table** (plan §5) is covered by `:core` and Robolectric tests, all green. It includes the early mark, the late mark, the 22:00 cap, quiet hours, an off range, a DST week, a time-zone change, „אחר כך“, answering from the area while a notification is showing, and two medications.
@@ -513,6 +513,8 @@ Rows in `docs/risks.md` (added 2026-12-10; T736 updates them to as built):
 4. The hunger line compares with his first 7 answered days, not with the module's start date (FR-MA83).
 5. The More tile shows the week ring only for a weekly hero (FR-MA02).
 6. Several curve-eligible medications: the chart shows the first by `sortOrder`, with a chip to switch (plan §6).
+7. Module notifications stay off a paired watch (`setLocalOnly`, A-20). The alternative is to bridge the public version only.
+8. No medication line in the global What's new; a one-time line in the area instead (A-2).
 
 ## 9. Clarifications (owner, 2026-12-10)
 The full record is in [owner-answers.md](./owner-answers.md).
@@ -560,4 +562,115 @@ The full record is in [owner-answers.md](./owner-answers.md).
   - protein-first and low-intake move from Today into the area.
 
 ## Amendments
-(Filled by T720 STEP 0. Binding.)
+**Binding; they win over every section above.** A-1…A-22 come from the architect's pre-build Goldfish review (`docs/reviews/2026-12-10_016-goldfish-review.md`, G0-01…G0-22, all accepted on 2026-12-10). The builder's own T720 STEP 0 continues from A-23.
+
+- **A-1 (G0-01, privacy):** MED change groups show in the change bar only while `MedDest`, `MedToolsDest` or one of their sheets is on screen. Everywhere else `ChangeGroups.bar` and `barCount` skip `Area.MED` as if the module were off. „שינויים“ opened from any other place excludes MED; only the area's 🕒 lists them. A MED sentence never carries a name outside the area. SC-MA1 adds: mark in the area, go back to Today → no change bar and no medication text in Today's tree. FR-MA122's sentence "Journal labels for MED stay masked (`ChangeWriter.kt:328`)" is void: names in the journal are device-only, and `deleteAll` purges them (`deleteMedGroups`).
+- **A-2 (G0-02):** More module content leaves the rest of the app.
+  - **The fluids line** (`ModuleEntry.FLUIDS_LINE`, `LocalFluidsLine`) leaves Today's water sheet (`TodayScreen.kt:466-470`, `WaterCard.kt`) and the Water area (`AreaScreens.kt:185-199`). It shows only in the feel sheet (FR-MA85).
+  - **The first-meal protein hint** (`med_protein_first`, `TodayHero.kt:131-139`) moves into „קשה לי היום“ as the line above the protein-gap chips, with the same rule.
+  - **The global What's new** (`WhatsNew.kt:116-120`) carries no medication line. The area shows a one-time line on its first 1.9.7 open: „האזור התחדש: מה שחשוב השבוע למעלה, השאר בכלים.“, dismissible. This is assumed #8.
+  - screen-map rows 38 (the fluids line) and 39 (the first-meal hint). SC-MA1 adds the water sheet and the Water area with a vomiting symptom logged today.
+- **A-3 (G0-03, the hero):**
+  - **The order** is LATE > DUE > EVE > EARLY > TAKEN > SKIPPED > BETWEEN.
+  - **EARLY(n)** = n TAKEN, takenAt < the start of DUE(n), now < the end of dueDate(n)'s logical day.
+  - **TAKEN(n)** = n TAKEN, takenAt ≥ the start of DUE(n), takenAt in today's logical day.
+  - **A due "can ask"** when it is open, not in an off range, and now < eveAt(next(it)). An older open due is UNMARKED: History only, never a hero and never a mark target.
+  - **BETWEEN's n and the FR-MA40 early target** = the first open due with due(n) > now.
+  - **k** = the days since the previous **scheduled** due's date + 1, clamped to 1…7. It is schedule-based, not mark-based, and is not shown before the first scheduled due on or after `startDay`.
+  - **Only as-needed medications:** the hero is the as-needed row in hero size („רשום מנה“ + the last time).
+  - **All ended:** FR-MA35 with the line „הטיפולים הסתיימו“ and „הוסף תרופה“.
+  - **Tests:** an early mark Wed 21:00 → EARLY through Thursday; a three-week-old unmarked due is never the target.
+- **A-4 (G0-04, night doses):**
+  - **dueDate(n)** = the due's calendar date (`DueDose.date`).
+  - **eveAt(n)** = dueDate(n) − 1 day at eveMin, in the zone (DST-safe like `calendarAt`). If that is ≥ due(n) − 60 min, eveAt = due(n) − 60 min.
+  - **DUE(n)** starts at min(the start of the logical day containing due(n), due(n) − 60 min), never before eveAt(n).
+  - **The DUE/EVE kicker** names dueDate's weekday. When due(n) is before 04:00 local, „היום“/„מחר“ read „הלילה“ (keys `medx_due_kick_night` „הלילה, {time}“ / "Tonight, {time}").
+  - **F91 G1** states dayStartHour = 4 and DUE from Thu 04:00. **New F91 E5:** weekly Thursday 01:30 with dayStartHour 4 → EVE Wed 20:00–00:30, DUE from 00:30, kicker „הלילה“.
+- **A-5 (G0-05, a schedule change after a mark):** a weekday, time or schedule change starts the new plan at the first due strictly after both the latest answered due (TAKEN or SKIPPED) and now. A new-plan due on or before the latest answered due's date + 6 days is not created. Before saving, the form shows „המנה של השבוע כבר סומנה. היום החדש מתחיל מ{day} {date}.“ **New F91 E6:** an early mark on Tuesday, then the weekday → Wednesday: no DUE and no DOSE this week; the first new due is next Wednesday. F55 E1 stays green.
+- **A-6 (G0-06, journal reverts):** a journal revert of a `medication` row goes through `MedicationRepository.reactivatedSlots` (the A-20 rules: lowest free slot; with 5 active it is refused with „כבר יש 5 תרופות פעילות“). A revert of a `schedule`, `weekday` or `timeMin` change is refused once any dose row of that medication was written after it, with the change bar's "changed since" sentence. Tests cover the three cases.
+- **A-7 (G0-07, safety):** the „מתי לפנות לעזרה“ card keeps **every** 1.8 `med_help_*` item and both tiers („מיד — חירום“, „בהקדם — לרופא“), including:
+  - the conditional low-sugar line;
+  - „כל תסמין שמדאיג אותך“;
+  - the fast heartbeat in the allergy line;
+  - the footer and the sources.
+  
+  Copy §H may reword an item, never remove one. The `med_help_*` keys are reused. Spec §6's "Low-blood-sugar content" line is void (the conditional 1.8 line stays). A test checks every 1.8 `med_help_*` key is reachable from ⋮ „מתי לפנות לעזרה“.
+- **A-8 (G0-08, journal plumbing):**
+  - `MEDICATION` and `MED_HUNGER` join `JournalTables.ALL` **and** `MED`.
+  - `deleteMedGroups` covers all five tables.
+  - Add `MedPart.MEDICATION`, `HUNGER` and `SUPPLY`, plus summary fields `takenAt` and `site` for DOSE, so `ChangeSentence` renders the copy §C/§F/§H bar lines (the `medx_bar_*` texts are its templates).
+  - The area's one undo path is the journal revert (the bar, 🕒). `MedUndo.Rows` stays only for the notification fallback. T723's undo tests assert the journal revert.
+- **A-9 (G0-09, data touch points):**
+  - `med_hunger` joins `MedTables.ALL` (and so `BackupScheduler.TABLES`), `BackupData.forScope(REPO)` (`medHunger = emptyList()`), `liveModuleRows`, `records()`, `sorted()`, `readAll()` and the restore `tables` list (`module = true`).
+  - `BACKUP_SCHEMA` becomes 7.
+  - `deleteAll` tombstones `med_hunger` rows with `value = 0` and nulls `doseMg`, `ingredient`, `supplyPerPack`, `supplyCount`, `supplySetAt` and `med_dose.doseMg`.
+  - `F46PrivacyTest` asserts each. A REPO maxStamp test: a hunger save makes no repo snapshot due.
+- **A-10 (G0-10):** no follow-up when its local time is ≥ 22:00 **or** < the quiet-hours end (07:00 when quiet hours are off). Tests: due 23:00 and due 00:30 → no FOLLOW, with quiet hours on and off.
+- **A-11 (G0-11, reminder mechanics):**
+  - Add `AlarmChannel.MED_EVE(NotificationKind.MEDICATION_EVE, ttl 120)` to `MedAlarmPlanner.channels`. It is not in `RESTING_DROPS`, `TRAVEL_DROPS` or the intensity scaling (as D-82).
+  - **Upgrade and restore:** clear every `AlarmChannel.MED_DOSE` snooze from the alarm ledger. `inputs()` stops passing a MED_DOSE snooze, and `fireDose` ignores `snoozeExtra`. Then cancel the notification ids and re-plan.
+  - `ModuleState`'s dose observer cancels any posted DOSE, FOLLOW or EVE notification whose due now has a row, whatever wrote it (FR-MA57).
+  - `ACTION_OPEN_SETTINGS` with `MEDICATION` + a trusted `EXTRA_MED_SUMMARY` → `openArea(TOOLS_SUMMARY)`.
+  - F92 R1 seeds the ledger snooze, not an id.
+- **A-12 (G0-12):** one PendingIntent request code per target: 8300 the area, 8301 Tools › summary, 8302 Tools › tasks. `NotificationIdsTest` asserts they are distinct, and that a task notification leaves the dose notification's target unchanged.
+- **A-13 (G0-13, accumulation):**
+  - The level How sheet adds „למה המספר יכול להיות גדול מהמנה: כל זריקה עוד לא התפרקה כשמגיעה הבאה, אז הכמויות מצטברות. זה צפוי, ולא אומר כלום על מינון.“ / "Why it can be above your dose: each injection hasn't cleared when the next arrives, so amounts add up. That's expected and says nothing about dosing."
+  - `docs/medication-method.md` §2 documents the accumulation factor.
+  - `DoseLevel` goldens include 8 weekly doses (steady state).
+  - The readout never sits in the same row as the dose text.
+- **A-14 (G0-14, copy vs banned words):**
+  - en "after a missed dose" → "if a dose was not taken" (all three places).
+  - he HowSheet: „ומה לעשות אם מנה לא נלקחה“.
+  - „חובה“ is matched as a whole word not preceded by „לא “.
+  - The en red-flag line ends "get help right away · call your local emergency number". The dial chip shows only in the he locale.
+- **A-15 (G0-15, text by form, not by schedule):**
+  - **INJECTION:** „הזריקה“, „סימון הזריקה“, the site grid, „עט“; a daily injection says „הגיע הזמן לזריקה“.
+  - **PILL:** „הכדור“, „כדורים“, „חבילה“.
+  - **OTHER:** „המנה“, „מנות“, no site. Add `medx_*_dose` variants.
+  - **FR-MA31:** the row sheet has the site grid for an INJECTION.
+  - **FR-MA92:** the site card only for an INJECTION.
+  - **Cards 3–4 and „זה בדרך כלל עובר“** show only when the ingredient is tirzepatide or semaglutide.
+- **A-16 (G0-16, real signatures):**
+  - `DoseMark` gains `takenAt: Long?`, `doseMg: Double?` and `site`, with defaults.
+  - `answerDue` returns `DoseWrite.AlreadyMarked`.
+  - `DoseSchedule.calendarAt` and `FirstDose.WEEK_BACK_DAYS` become `internal` or public.
+  - `AreaHeader` gains `menu: (@Composable () -> Unit)?`.
+  - `KalilChart` gains `customFrom: LocalDate?` (null = the range chips) and `readout: (@Composable () -> Unit)?` (null = the topic readout). The 015 goldens stay byte-identical.
+  - `Ingredient` lives only in `MedEnums.kt`.
+- **A-17 (G0-17, the amount at the mark):**
+  - A mark snapshots the `DoseChanges` entry in effect on the due's date (`fromDay ≤ dueDate`), not the current values. FR-MA106's "from the next mark" means marks for dues on or after the change day.
+  - The picker's earliest time is the later of (target due − 6 days) and (the previous due's `takenAt`, or its due when unanswered) + 1 min.
+- **A-18 (G0-18, QA):**
+  - Re-run F46–F56.
+  - Add F91 E5, F91 E6 and F92 E5 (a zone change Israel → London between EVE and DOSE: one DOSE at 10:00 London time, no double post).
+  - Plan §3.1 uses `ZoneRules` transitions, not literal dates (Israel spring 2026 = 27.3).
+  - SC-MA3: "another site: 3 taps; another time and site: 4".
+  - Plan §8 notifications = Robolectric content assertions, not screenshots.
+  - F95 B1 is about hunger only (symptom chips save on tap, as 1.8).
+  - The notification tests are named `F92ActionsTest` and `F92TapTest`.
+  - Macrobenchmark cases are [D] on the owner's phone.
+- **A-19 (G0-19, berry vs Movement):** T730a measures contrast **and** the distance to the other five areas: the container hue must be ≥ 20° from Movement's, checked on the More tile row in light and dark. If it fails, the berry container moves toward violet (e.g. light `#F1DDF0`, dark `#33193A`), logged in design-system §T. The accent stays `#A23670`.
+- **A-20 (G0-20, a watch):** module notifications use `setLocalOnly(true)`, so a paired watch gets none. This is assumed #7; the alternative is to bridge the public version only.
+- **A-21 (G0-21, small fixes):**
+  - **References and thresholds:**
+    - FR-MA02's states come from FR-MA20 and FR-MA30 (not FR-MA22).
+    - FR-MA53 = the DOSE notification is cancelled and replaced by the ANSWER notification (as built), not updated in place.
+    - FR-MA90's line sits at position 5 of FR-MA11.
+    - The ring stacks under the text at ≥ 150 % font (FR-MA112 aligned).
+  - **New copy keys:**
+    - `medx_tile_eve` „מחר · {time}“; `medx_tile_daily_skipped` „היום לא נלקח“; EARLY and TAKEN tiles use „נלקח ✓“.
+    - The ⋮ items reuse the 1.8 keys where they exist, otherwise `medx_menu_*`.
+    - The level TalkBack summary `medx_level_a11y`.
+    - The backfill „כן“ / „לא“.
+    - Tools › Reminders labels.
+    - The hint dismiss „הבנתי“.
+    - The History schedule line `medx_hist_schedule` „מ-{date}: {day} {time}“.
+  - **The hunger line (FR-MA83):** the base is the first Sun–Sat week with ≥ 3 answers. It shows from the second such week, when this week has ≥ 3.
+  - **The ring stagger** uses a local 40 ms × index (0–6), not `staggerDelay` (capped at 6).
+  - **Commit names:** gaps and code-facts both mean `main` @ 1b2624e (the same 1.9.6 code).
+  - **Tools › Reminders** shows the times with „שנה“ → the form (P11: the time lives in the form only).
+- **A-22 (G0-22, task size and order):**
+  - T730 splits into T730a (`AreaRoles.med` + the tile), T730b (hero + ring + rows + pill) and T730c (the morph + the bar sentences of A-8).
+  - T734 splits into T734a (Tools + History/Sites/Symptoms/Hunger), T734b (Tasks/Summary/My medications/Reminders), T734c (the form) and T734d (the removals, last).
+  - „Settings keeps only the switch“ moves from T729 to T734d.
+  - The What's new change of A-2 goes into T733.

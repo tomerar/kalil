@@ -45,3 +45,6 @@ The builder fills the **Test** column at T735. Every row needs either a test nam
 | 35 | Module off / delete all (Settings › Advanced) | Kept in Settings + area ⋮ | — | Kept | |
 | 36 | Off ranges (`offRangesJson`: the stretches the module was off, written by `setEnabled` :253-263) | Unchanged and automatic: no due inside a range asks, rings or counts as „לא סומן“ | — | Kept | |
 | 37 | Schedule timeline (recorded, never shown) | Shown in History (G-20) | — | Added | |
+| 38 | Fluids line in Today's water sheet and the Water area (`TodayScreen.kt:466-470`, `AreaScreens.kt:185-199`, `ModuleEntry.FLUIDS_LINE`) | Feel sheet › „קשה לי היום“ (A-2) | T 1 → A 2 | Changed (P19) | |
+| 39 | First-meal protein hint on the Today hero (`med_protein_first`, `TodayHero.kt:131-139`) | Feel sheet › „קשה לי היום“, above the protein-gap chips (A-2) | T 0 → A 2 | Changed (P19) | |
+| 40 | The medication line in the global What's new (`WhatsNew.kt:116-120`) | A one-time line in the area on the first 1.9.7 open (A-2) | — | Changed (P19) | |

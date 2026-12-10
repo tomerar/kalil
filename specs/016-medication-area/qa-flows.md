@@ -6,10 +6,10 @@ The format follows `android/scripts/qa_coverage.py`:
 
 A case is covered when a test name contains its id, e.g. `F91_G1`.
 
-The 1.8 module flows F46–F53 are re-run. A case whose place moved is re-pointed to its new test (listed in the T736 report).
+The 1.8 and 010 module flows F46–F56 are re-run (spec A-18). A case whose place moved is re-pointed to its new test (listed in the T736 report).
 
 ## F91 — the week and the hero (FR-MA20…MA35, SC-MA3)
-- **G1** [A] Weekly Thursday 10:00: at Wed 19:59 BETWEEN, Wed 20:00 EVE, Thu 00:00 (day start) DUE, Thu 14:00 LATE, Wed 20:00 the next state, and the old dose in History as „לא סומן“.
+- **G1** [A] Weekly Thursday 10:00, dayStartHour 4: at Wed 19:59 BETWEEN, Wed 20:00 EVE, Thu 04:00 (day start) DUE, Thu 14:00 LATE, Wed 20:00 the next state, and the old dose in History as „לא סומן“.
 - **G2** [A] DUE → one tap on „סימנתי שלקחתי“ → TAKEN with the suggested site; the change bar; undo → DUE again with the exact rows.
 - **G3** [A] The ring centre block lies inside the inner radius at 118 dp and 64 dp, in he/en at 100 % and 200 %; empty segments draw no pixels (owner fault 2).
 - **B1** [A] A mark in the future is refused by the picker; `answerDue` on an answered target returns AlreadyAnswered and writes nothing.
@@ -18,6 +18,9 @@ The 1.8 module flows F46–F53 are re-run. A case whose place moved is re-pointe
 - **E2** [A] A late mark on Saturday for Thursday keeps `takenAt` on Saturday; k = 1 on Saturday; the weekday stays Thursday.
 - **E3** [A] The DST weeks (spring and autumn) and dayStartHour = 4: every boundary holds.
 - **E4** [A] A due inside an off range: no state, no reminder, not „לא סומן“.
+- **E5** [A] Weekly Thursday 01:30 with dayStartHour 4 → EVE Wed 20:00–00:30, DUE from 00:30, kicker „הלילה, 01:30“ (A-4).
+- **E6** [A] An early mark on Tuesday, then the weekday changes to Wednesday → no DUE and no DOSE this week; the first new due is next Wednesday (A-5).
+- **E7** [A] A three-week-old unmarked due is never the hero or the mark target; an early mark Wed 21:00 shows EARLY through Thursday (A-3).
 - **I1** [A] The process dies mid-mark (after the write, before the UI) → on reopen the hero shows TAKEN and the bar is gone, with nothing doubled.
 - **R1** [A] „לא לקחתי“ → SKIPPED until the next evening; undo from 🕒 „שינויים“ restores the open dose.
 - **U1** [D] A first-time user, given only the phone, marks this week's dose from More in ≤ 2 taps and says what the ring means.
@@ -25,15 +28,17 @@ The 1.8 module flows F46–F53 are re-run. A case whose place moved is re-pointe
 ## F92 — reminders and notifications (FR-MA50…MA60, SC-MA4, SC-MA5)
 - **G1** [A] The plan table (`MedReminderPlanTest`): EVE at 20:00 the day before; DOSE at due; FOLLOW at +2 h.
 - **G2** [A] „נלקח“ from the notification → TAKEN with the site; the answer notification „נרשם 10:03 · ירך ימין“ with „בטל“; FOLLOW cancelled.
-- **G3** [A] A tap on any module notification → the area; back → More; back → Today (`F92_G3` UI test).
+- **G3** [A] A tap on any module notification → the area; back → More; back → Today. A stale 1.9.6 summary intent opens Tools › summary (A-11); the targets never overwrite each other (A-12).
 - **B1** [A] Notifications off at the system level → the area line „ההתראות כבויות…“ and Tools › Reminders link; nothing crashes.
 - **M1** [A] „אחר כך“ → nothing written; FOLLOW still comes at +2 h with „נלקח“ · „לא לקחתי“ only.
 - **E1** [A] A dose at 20:30 → no FOLLOW (22:30 ≥ 22:00), and the dose text ends with „זו התזכורת היחידה היום.“
 - **E2** [A] Quiet hours 22–09 with a 06:00 dose → DOSE rings, no FOLLOW; quiet hours 22–07 → FOLLOW at 08:00.
 - **E3** [A] The EVE notice inside quiet hours posts silently on `medication_quiet` (Assumed #1).
 - **E4** [A] The task notification shows the date in words in he and en (G-12) and opens Tools › tasks.
+- **E5** [A] A zone change Israel → London between EVE and DOSE → one DOSE at 10:00 London time, no double post (SC-MA5).
+- **E6** [A] Due 23:00 and due 00:30 → no FOLLOW, with quiet hours on and off (A-10).
 - **I1** [A] Marking in the area while the DOSE notification shows → the notification is cancelled and the FOLLOW is not posted.
-- **R1** [A] The upgrade from 1.9.6 with a pending 30-minute „אחר כך“ alarm → after the first start no old alarm fires; the new plan is in place (§5.5).
+- **R1** [A] The upgrade from 1.9.6 with a ledger snooze from „אחר כך“ (`AlarmChannel.MED_DOSE`) → after the first start no snooze fires; the new plan is in place (A-11).
 - **R2** [A] Undo from the answer notification → the dose is open again and a FOLLOW still ahead is re-planned.
 - **U1** [D] On the phone, a real Thursday: the evening notice, the dose notification, „נלקח“, and the lock screen shows „תזכורת מקליל“ only.
 
@@ -64,8 +69,8 @@ The 1.8 module flows F46–F53 are re-run. A case whose place moved is re-pointe
 ## F95 — feel, hunger, hard day, knowledge (FR-MA81…MA93)
 - **G1** [A] Hunger 4 saved → one `med_hunger` row for today; the row subtitle „היום: רעב 4 · נרשם“; again → replaced (journaled).
 - **G2** [A] „קשה לי היום“ reveals the symptom chips, today's protein and water, the protein-gap chips when the 1.8 rule holds, „מה עוזר“, „זה בדרך כלל עובר“ and the red flags.
-- **G3** [A] „חייג 101“ starts `ACTION_DIAL`, never `ACTION_CALL`.
-- **B1** [A] Close the sheet without „שמור“ → nothing written; no notification ever asks about hunger.
+- **G3** [A] „חייג 101“ starts `ACTION_DIAL`, never `ACTION_CALL`, and shows in the he locale only. Every 1.8 `med_help_*` key is reachable from ⋮ „מתי לפנות לעזרה“ (A-7).
+- **B1** [A] Close the sheet without „שמור“ → no hunger written (symptom chips save on tap, as 1.8); no notification ever asks about hunger.
 - **M1** [A] The hunger line shows only with ≥ 3 answers this week and ≥ 3 in the first 7 answered days.
 - **E1** [A] `LearnPick`: DUE → the site card; a dose change within 28 days → nausea; the protein gap → protein; otherwise the week's card.
 - **E2** [A] `MedCopyTest`: no banned word in he or en module strings.
@@ -91,8 +96,9 @@ The 1.8 module flows F46–F53 are re-run. A case whose place moved is re-pointe
 - **G3** [A] The REPO scope has no medication, `medHunger` or supply data (F46 privacy extended).
 - **B1** [A] A v5 backup with an unknown `ingredient` value restores with null (EnumTolerance).
 - **M1** [A] A restore over existing module data follows the `carriesModule` Replace rule, including `medHunger`.
-- **E1** [A] Today, Food, Progress, the close-day sheet, widgets and the Weekly Story with the module on and a dose DUE are byte-identical to module off (goldens + compose-tree search).
+- **E1** [A] Today, Food, Progress, the close-day sheet, Today's water sheet, the Water area, widgets and the Weekly Story with the module on, a dose DUE and vomiting logged today are byte-identical to module off (goldens + compose-tree search). After a mark in the area, Today has no change bar and „שינויים“ from Today lists no MED group (A-1, A-2).
 - **E2** [A] The More tile shows no name or dose in any state.
-- **I1** [A] Crash logs and diagnostics mask medication names (1.8 masking) for the new tables too.
+- **I1** [A] Crash logs and diagnostics mask medication names (1.8 masking) for the new tables too; `deleteAll` scrubs mg, ingredient, supply and hunger (A-9).
+- **I2** [A] A journal revert of „סיום“ with the slot taken → a new slot; with 5 active → refused; a weekday revert after a mark → refused (A-6).
 - **R1** [A] Every [screen-map.md](./screen-map.md) row has a passing test or a manual case.
 - **U1** [D] The owner's phone check: one real week (SC-MA9).
