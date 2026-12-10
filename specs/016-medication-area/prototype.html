@@ -410,17 +410,18 @@ function heroModel(){
   default:return{st,kick:'המנה של חמישי 10.12',big:'עוד לא סומנה',m:1,ln:'מה שהיה, נרשום כמו שהיה.',ext:`<div class="instr"><b>ההוראות שכתבת</b>אם שכחתי: אפשר להזריק עד 4 ימים אחרי המועד. אם עבר יותר, לדלג ולחזור ליום הקבוע.<br><button class="b lnk" id="leaf">פתח את העלון<svg class="i"><use href="#ext"/></svg></button></div><div class="sec"><button class="b tb" id="notTaken">לא לקחתי</button></div>`,ctr:'<b>?</b>',fill:7,pp:['לקחתי…',false]};
   }
 }
+function bindHero(){const ot=$('#other');if(ot)ot.onclick=()=>markSheet();const nt=$('#notTaken');if(nt)nt.onclick=()=>markNot();const lf=$('#leaf');if(lf)lf.onclick=()=>toast('פותח את העלון ששמרת (קובץ או קישור)')}
 function renderHero(animate){
   const m=heroModel(),h=$('#hero');
   const html=`<div class="tx"><div class="kick">${m.kick}</div><div class="big${m.m?' m':''}">${m.big}</div><div class="ln">${m.ln}</div></div><div class="ring" aria-hidden="true">${ringSVG(animate?0:m.fill,-1,false)}<div class="ctr">${m.ctr}</div></div><div class="ext">${m.ext||''}</div>`;
   h.setAttribute('aria-label',m.kick+'. '+m.big);
   if(!animate){h.innerHTML=html}else{
     const old=h.querySelector('.tx'),oldx=h.querySelector('.ext');if(oldx)anim(oldx,'efFast',p=>({opacity:1-p}));
-    const swap=()=>{h.innerHTML=html;const tx=h.querySelector('.tx'),ct=h.querySelector('.ctr'),ex=h.querySelector('.ext');[tx,ex].forEach((el,i)=>{anim(el,'spDef',p=>({transform:`translateY(${lerp(14,0,p)}px)`}),{delay:i*40});anim(el,'efDef',p=>({opacity:p}),{fade:1,delay:i*40})});anim(ct,'efDef',p=>({opacity:p,transform:`scale(${lerp(.7,1,p)})`}));fillRing(h,0,m.fill);log('גיבור מחליף מצב','spatial default + effects');};
+    const swap=()=>{h.innerHTML=html;bindHero();const tx=h.querySelector('.tx'),ct=h.querySelector('.ctr'),ex=h.querySelector('.ext');[tx,ex].forEach((el,i)=>{anim(el,'spDef',p=>({transform:`translateY(${lerp(14,0,p)}px)`}),{delay:i*40});anim(el,'efDef',p=>({opacity:p}),{fade:1,delay:i*40})});anim(ct,'efDef',p=>({opacity:p,transform:`scale(${lerp(.7,1,p)})`}));fillRing(h,0,m.fill);log('גיבור מחליף מצב','spatial default + effects');};
     if(old)anim(old,'efFast',p=>({opacity:1-p})).then(swap);else swap();
   }
   const b=$('#pp');$('#ppLbl').textContent=m.pp[0];b.classList.toggle('ton',m.pp[1]);b.dataset.st=m.st;
-  const ot=$('#other');if(ot)ot.onclick=()=>markSheet();const nt=$('#notTaken');if(nt)nt.onclick=()=>markNot();const lf=$('#leaf');if(lf)lf.onclick=()=>toast('פותח את העלון ששמרת (קובץ או קישור)');
+  bindHero();
   renderTile();renderRules();renderSup();
 }
 function renderTile(){

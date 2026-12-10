@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medication area screens</title>
+<meta name="claude:search" content="A board of every screen of a redesigned medication area in a Hebrew weight-loss app, shown as phone screenshots in rows with a short explanation under each. Rows go from how you enter, through the week, marking a dose, charts, hard days, tools and notifications, to dark mode. Click a screen to see it large.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE calm product review board
+   IDEA a design wall: printed phone screens pinned in rows, each with a hand note
+   PICTURE the screens themselves, large, in story order
+   COLOUR Kalil cream and deep green, berry for numbers
+   TYPE Rubik
+   LAYOUT rows of phones that wrap; a phone shows one or two per row */
+:root{color-scheme:light dark;--bg:light-dark(#F1EBDD,#0B1714);--ink:light-dark(#15211C,#ECE7DB);--mut:light-dark(#56625C,#A6B0AB);--card:light-dark(#FBF8F1,#141C19);--line:light-dark(#E2DACA,#26302C);--acc:light-dark(#A23670,#F29BC9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header,section{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding-top:32px;padding-bottom:8px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+header p{margin:0 0 6px;color:var(--mut);max-width:70ch}
+header a{color:var(--acc);font-weight:600}
+h2{font-size:24px;margin:36px 0 4px;font-weight:800;display:flex;gap:12px;align-items:baseline}
+h2 span{color:var(--acc)}
+.lead{margin:0 0 16px;color:var(--mut)}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:10px}
+figure button{border:0;padding:0;background:none;cursor:zoom-in;border-radius:18px}
+figure button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+figure img{width:100%;height:auto;display:block;border-radius:18px}
+figcaption{font-size:14px;color:var(--mut)}
+figcaption b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+figcaption i{font-style:normal;color:var(--acc);font-weight:700;margin-inline-end:6px}
+footer{max-width:1240px;margin:40px auto;padding:0 max(4vw,16px);color:var(--mut);font-size:14px}
+dialog{border:0;padding:0;background:transparent;max-width:min(92vw,460px)}
+dialog::backdrop{background:rgba(10,20,16,.72)}
+dialog img{width:100%;height:auto;display:block;border-radius:28px}
+dialog p{color:#fff;margin:10px 4px 0;font-size:15px}
+dialog form{text-align:center;margin-top:10px}
+dialog form button{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#fff;color:#15211C;font:600 15px Rubik,sans-serif;cursor:pointer}
+@media(max-width:600px){.row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}figure{padding:8px;border-radius:18px}figcaption{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+<h1>כל המסכים של אזור התרופות</h1>
+<p>כאן רואים את כל המסכים אחד ליד השני, לפי הסדר שבו פוגשים אותם: איך נכנסים, איך האזור נראה בכל רגע בשבוע, סימון, גרפים, ימים קשים, כלים והתראות. לחיצה על מסך מגדילה אותו.</p>
+<p>נתוני דוגמה: מונג׳רו 2.5 מ״ג, חמישי 10:00. רוצה ללחוץ בעצמך? <a href="https://claude.ai/artifact/D2beUfqR8oFQt94W2Vnc1E">האב-טיפוס החי</a>.</p>
+</header>
+<main id="m"></main>
+<footer>016, טיוטה לאישור. נבנה מתוך האב-טיפוס החי, כך שכל מסך כאן הוא מצב אמיתי שלו.</footer>
+<dialog id="dlg" aria-label="מסך מוגדל"><img id="dImg" alt=""><p id="dTx"></p><form method="dialog"><button>סגור</button></form></dialog>
+<script>
+{
+const S=[
+['איך נכנסים','התרופה פרטית: היא לא מופיעה במסך הראשי.',[
+ ['01-home','המסך הראשי','בלי שום דבר על תרופה. מי שמסתכל לך בטלפון לא רואה.'],
+ ['02-more','„עוד“','כאן נמצא אזור התרופות. הכרטיס מראה רק מה הבא. לחיצה פותחת את האזור (או לחיצה על התראה).']]],
+['האזור לאורך השבוע','כרטיס אחד למעלה משתנה לפי היום. כפתור אחד למטה.',[
+ ['03-eve','ערב לפני','„מחר, 10:00“ והמקום המוצע. הכפתור: „כבר לקחתי“, למי שהקדים.'],
+ ['04-due','יום הזריקה','הכפתור היחיד במסך: „סימנתי שלקחתי“. לחיצה אחת. „שעה או מקום אחר“ למי שצריך.'],
+ ['06-taken','מיד אחרי הסימון','✓, השעה, המקום והזריקה הבאה. פס „בטל“ למטה, לטעויות.'],
+ ['07-mid','יום 3 מתוך 7','ימים בלי זריקה: רק מצב. הטבעת מראה איפה אתה בשבוע.'],
+ ['11-unmarked','למחרת, לא סומן','בלי „החמצת“ ובלי אדום. ההוראות שכתבת מוצגות במלואן, עם „פתח את העלון“.']]],
+['סימון זריקה','שני פרטים בלבד: מתי ואיפה.',[
+ ['05-mark-sheet','סימון ביום הזריקה','מתי (עכשיו, במועד, אחר) ואיפה, על מפת גוף. המקום המוצע מקווקו, של שבוע שעבר בהיר.'],
+ ['12-unmarked-sheet','סימון מאוחר','שואל מתי זה היה באמת. נרשם כמו שהיה.']]],
+['לראות שזה עובד','גרף אחד עם שתי לשוניות. „בזמן“, אף פעם לא „בגלל“.',[
+ ['08-mid-rows','רמה משוערת + השורות','מתחת לגרף שלוש שורות בלבד: איך אתה מרגיש, ידע, כלים. שורת העט כשהוא נגמר.'],
+ ['09-weight','משקל לפי מינון','מגמת המשקל, עם הרקע של תקופת המינון. מאז שהתחלת.'],
+ ['10-how','„איך חישבתי“','מה נכנס לחישוב, המודל, המקור מהעלון, ומה זה לא אומר. בלי סף „נמוך“.']]],
+['ימים קשים וידע','עזרה מופיעה רק כשאתה אומר שקשה.',[
+ ['13-feel','„איך אתה מרגיש?“','רעב 0–10 וקו אחד לגוף. אפשר לדלג.'],
+ ['14-hard-day','„קשה לי היום“','התופעות (מה שהיה בשבבים של 1.8), וחלבון ומים של היום.'],
+ ['15-hard-day-2','מה עוזר, ומתי לפנות','טיפים עם מקור, ו„מתי לפנות לרופא“ לפי העלון.'],
+ ['16-learn','ידע קצר','7 כרטיסים, כל אחד עם מקור. מחליקים הצידה.']]],
+['כלים','כל מה שלא צריך כל יום, מאחורי דלת אחת.',[
+ ['17-tools','„כלים“','היסטוריה, מקומות, סיכום לרופא, משימות, התרופה שלי, תזכורות. „סיום טיפול“ בקטן למטה.']]],
+['התראות','לחיצה על התראה פותחת את האזור. „חזור“ מוביל ל„עוד“.',[
+ ['18-notif-eve','ערב לפני, 20:00','שקטה, בערוץ נפרד. אם נשארה מנה אחת בעט, זה כתוב כאן.'],
+ ['19-notif-due','בזמן הזריקה','שלושה כפתורים: נלקח · אחר כך · לא לקחתי.'],
+ ['20-notif-done','אחרי „נלקח“','ההתראה מתחלפת ל„נרשם · בטל“, בלי צלצול נוסף.'],
+ ['21-notif-private','מסך נעילה פרטי','בלי שם התרופה: „תזכורת מקליל“.']]],
+['עוד מצבים','',[
+ ['22-pill','זריקה + כדור יומי + עט','הכדור הוא שורה עם סימון בלחיצה. שורת העט כשנשארו 2 מנות או פחות.'],
+ ['23-dark-due','כהה, יום הזריקה','אותו מסך בערכה הכהה.'],
+ ['24-dark-mid','כהה, אמצע השבוע','']]]];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let n=0;
+document.getElementById('m').innerHTML=S.map((sec,si)=>`<section><h2><span>${si+1}</span>${esc(sec[0])}</h2>${sec[1]?`<p class="lead">${esc(sec[1])}</p>`:''}<div class="row">${sec[2].map(f=>{n++;return`<figure><button data-f="${f[0]}" data-t="${esc(f[1]+(f[2]?': '+f[2]:''))}" aria-label="הגדל: ${esc(f[1])}"><img src="screens/${f[0]}.jpg" alt="${esc(f[1])}" loading="lazy" width="390" height="844"></button><figcaption><b><i>${n}</i>${esc(f[1])}</b>${esc(f[2])}</figcaption></figure>`}).join('')}</div></section>`).join('');
+const d=document.getElementById('dlg');
+document.getElementById('m').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;document.getElementById('dImg').src='screens/'+b.dataset.f+'.jpg';document.getElementById('dTx').textContent=b.dataset.t;try{d.showModal()}catch(_){d.setAttribute('open','')}});
+d.addEventListener('click',e=>{if(e.target===d)d.close()});
+}
+</script>
+</body>
+</html>
