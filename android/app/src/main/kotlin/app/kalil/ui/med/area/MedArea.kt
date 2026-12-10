@@ -1,0 +1,196 @@
+package app.kalil.ui.med.area
+
+import app.kalil.core.logicalday.LogicalDay
+import app.kalil.core.med.DoseChange
+import app.kalil.core.med.DoseIds
+import app.kalil.core.med.DoseStatus
+import app.kalil.core.med.HeroKind
+import app.kalil.core.med.HeroState
+import app.kalil.core.med.InjectionSite
+import app.kalil.core.med.MedForm
+import app.kalil.core.med.MedSchedule
+import app.kalil.core.med.MedWeek
+import app.kalil.core.med.OffRange
+import app.kalil.data.entity.MedDoseEntity
+import app.kalil.data.entity.MedicationEntity
+import app.kalil.med.doseOn
+import app.kalil.med.hero
+import app.kalil.med.heroOf
+import app.kalil.med.plan
+import app.kalil.med.schedules
+import app.kalil.med.suggestSite
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * 016 FR-MA20…MA35: the hero — [med] in [state] on today's plan ([schedule], A-23), the amount in effect today
+ * ([dose], the subtitle), the suggested site (injections only, FR-MA33), the previous mark's site, and for a daily
+ * medication its last 7 days, oldest first (R-02: newest on the right).
+ */
+data class MedHeroUi(
+    val med: MedicationEntity,
+    val state: HeroState,
+    val schedule: MedSchedule,
+    val dose: DoseChange,
+    val suggested: InjectionSite? = null,
+    val lastSite: InjectionSite? = null,
+    val dots: List<DoseStatus?> = emptyList(),
+)
+
+/** FR-MA31…MA34: another medication under the hero; [lastAt] the last time an as-needed one was logged. */
+data class MedRowUi(
+    val med: MedicationEntity,
+    val state: HeroState,
+    val schedule: MedSchedule,
+    val lastAt: Long? = null,
+    val suggested: InjectionSite? = null,
+) {
+    /** FR-MA34: the circle shows for a daily row, and for a weekly one only in DUE or LATE. */
+    val markable: Boolean
+        get() = state.dose != null &&
+            (
+                state.kind in setOf(HeroKind.DUE, HeroKind.LATE) ||
+                    (schedule == MedSchedule.DAILY && state.kind !in setOf(HeroKind.TAKEN, HeroKind.SKIPPED))
+            )
+}
+
+/** The area page, read-only (FR-MA11): null [hero] with no [asNeeded] = the FR-MA35 empty state. */
+data class MedAreaUi(
+    val loaded: Boolean = false,
+    val on: Boolean = false,
+    val introSeen: Boolean = true,
+    val hero: MedHeroUi? = null,
+    /** A-3: only as-needed medications → the first is the hero, in hero size. */
+    val asNeeded: MedRowUi? = null,
+    val rows: List<MedRowUi> = emptyList(),
+    /** A-3: every medication has ended → FR-MA35 with „הטיפולים הסתיימו“. */
+    val allEnded: Boolean = false,
+    val medications: List<MedicationEntity> = emptyList(),
+    val zone: ZoneId = ZoneId.systemDefault(),
+    val now: Long = 0,
+    val dayStartHour: Int = LogicalDay.DEFAULT_DAY_START_HOUR,
+)
+
+/** 016 T730b: the page from the module's rows (A-32: all live dose rows, small data). */
+object MedArea {
+    private const val DOTS = 7
+
+    @Suppress("LongParameterList")
+    fun build(
+        meds: List<MedicationEntity>,
+        doses: List<MedDoseEntity>,
+        off: List<OffRange>,
+        now: Long,
+        zone: ZoneId,
+        dsh: Int,
+    ): MedAreaUi {
+        val today = LogicalDay.of(now, zone, dsh)
+        val active = meds.filter { m -> m.endedDay?.let { !LocalDate.parse(it).isBefore(today) } ?: true }
+        val found = heroOf(meds, doses, off, now, zone, dsh)?.takeIf { it.second.kind != HeroKind.NONE }
+        val hero = found?.let { (med, state) -> heroUi(med, state, doses, today, now, zone, dsh) }
+        // An ended scheduled medication stays while its last dose can still ask (A-23); an as-needed one while active.
+        val rows = meds.filter { it.id != found?.first?.id }
+            .map { rowUi(it, doses, off, now, zone, dsh) }
+            .filter { if (it.schedule == MedSchedule.NONE) it.med in active else it.state.kind != HeroKind.NONE }
+            .sortedBy { it.med.sortOrder }
+        val asNeeded = rows.firstOrNull { it.schedule == MedSchedule.NONE }.takeIf { hero == null }
+        return MedAreaUi(
+            loaded = true,
+            on = true,
+            hero = hero,
+            asNeeded = asNeeded,
+            rows = rows.filter { it !== asNeeded },
+            allEnded = hero == null && asNeeded == null && meds.isNotEmpty() && active.isEmpty(),
+            medications = meds,
+            zone = zone,
+            now = now,
+            dayStartHour = dsh,
+        )
+    }
+
+    @Suppress("LongParameterList")
+    private fun heroUi(
+        med: MedicationEntity,
+        state: HeroState,
+        doses: List<MedDoseEntity>,
+        today: LocalDate,
+        now: Long,
+        zone: ZoneId,
+        dsh: Int,
+    ): MedHeroUi {
+        val schedule = MedWeek.kindOn(med.plan(), med.schedules(), LogicalDay.of(now, zone, dsh))
+        val own = doses.filter { it.medicationId == med.id && it.deletedAt == null }
+        val injection = med.form == MedForm.INJECTION
+        return MedHeroUi(
+            med = med,
+            state = state,
+            schedule = schedule,
+            dose = med.doseOn(today),
+            suggested = suggestSite(med, own).takeIf { injection }?.site,
+            lastSite = state.last?.site.takeIf { injection },
+            dots = if (schedule == MedSchedule.DAILY) dots(med.id, own, today) else emptyList(),
+        )
+    }
+
+    @Suppress("LongParameterList")
+    private fun rowUi(
+        med: MedicationEntity,
+        doses: List<MedDoseEntity>,
+        off: List<OffRange>,
+        now: Long,
+        zone: ZoneId,
+        dsh: Int,
+    ): MedRowUi {
+        val own = doses.filter { it.medicationId == med.id && it.deletedAt == null }
+        val schedule = if (med.schedule == MedSchedule.NONE) {
+            MedSchedule.NONE
+        } else {
+            MedWeek.kindOn(med.plan(), med.schedules(), LogicalDay.of(now, zone, dsh))
+        }
+        val state = if (schedule == MedSchedule.NONE) HeroState(HeroKind.NONE) else med.hero(doses, off, now, zone, dsh)
+        return MedRowUi(
+            med = med,
+            state = state,
+            schedule = schedule,
+            lastAt = own.mapNotNull { it.takenAt }.maxOrNull(),
+            suggested = suggestSite(med, own).takeIf { med.form == MedForm.INJECTION }?.site,
+        )
+    }
+
+    /** FR-MA30: one status per logical day for the last 7 days ending today, oldest first; null = not marked. */
+    fun dots(medicationId: String, doses: List<MedDoseEntity>, today: LocalDate): List<DoseStatus?> {
+        val byId = doses.associateBy { it.id }
+        return (DOTS - 1 downTo 0).map { back ->
+            byId[DoseIds.scheduled(medicationId, today.minusDays(back.toLong()))]?.status
+        }
+    }
+}
+
+/** FR-MA13: the bottom pill's one action. */
+enum class MedPill {
+    /** DUE: „סימנתי שלקחתי“ — one tap marks now (FR-MA43). */
+    MARK_NOW,
+
+    /** LATE, and DUE after a late previous mark (A-26): „לקחתי…“ opens the mark sheet. */
+    SHEET_LATE,
+
+    /** EVE: „כבר לקחתי“ opens the mark sheet (an early mark). */
+    SHEET_EVE,
+
+    /** Every other state: „איך אתה מרגיש?“, tonal. */
+    FEEL,
+
+    /** FR-MA35: no medication (or all ended) — „הוסף תרופה“. */
+    ADD,
+}
+
+/** FR-MA13 / A-26: the pill for the page. */
+fun MedAreaUi.pill(): MedPill {
+    val hero = hero ?: return if (asNeeded != null) MedPill.FEEL else MedPill.ADD
+    return when (hero.state.kind) {
+        HeroKind.DUE -> if (hero.state.previousLate != null) MedPill.SHEET_LATE else MedPill.MARK_NOW
+        HeroKind.LATE -> MedPill.SHEET_LATE
+        HeroKind.EVE -> MedPill.SHEET_EVE
+        else -> MedPill.FEEL
+    }
+}

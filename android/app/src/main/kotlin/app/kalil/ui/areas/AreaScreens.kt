@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,7 +66,6 @@ import app.kalil.ui.food.DayHeader
 import app.kalil.ui.movement.MovementViewModel
 import app.kalil.ui.movement.WorkoutDialog
 import app.kalil.ui.movement.WorkoutsCard
-import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.progress.ProgressViewModel
 import app.kalil.ui.progress.WeighInEditor
 import app.kalil.ui.progress.WeighInsViewModel
@@ -100,12 +98,14 @@ fun AreaScaffold(
     subtitle: String? = null,
     background: Color = MaterialTheme.colorScheme.background,
     action: AreaAction? = null,
+    /** 016 A-16: the header's ⋮ (after 🕒); null = none. */
+    menu: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val onFrame = FrameAreaAction(action)
     Scaffold(
         containerColor = background,
-        topBar = { AreaHeader(title, subtitle, bubble, onBack, onOpenChanges) },
+        topBar = { AreaHeader(title, subtitle, bubble, onBack, onOpenChanges, menu) },
         bottomBar = {
             if (action != null && !onFrame) {
                 AreaActionPill(
@@ -134,6 +134,7 @@ private fun AreaHeader(
     bubble: BubbleKind?,
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
+    menu: (@Composable () -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
@@ -161,6 +162,7 @@ private fun AreaHeader(
         IconButton(onClick = onOpenChanges) {
             Icon(Icons.Rounded.History, stringResource(R.string.changes_title))
         }
+        menu?.invoke()
         bubble?.let { KalilBubble(it, BubbleSize.HEADER, Modifier.saveHop()) }
     }
 }
@@ -733,8 +735,8 @@ internal const val STEPS_HERO_TAG = "steps_hero"
 internal const val WALK_SUGGEST_TAG = "walk_suggest"
 
 /**
- * P13 / D-80: „התרופה שלי“ — the 009 medication place, only while the module is on. With it off this destination
- * shows nothing and leaves at once (no entry anywhere: a stale deep link lands back where it came from).
+ * P13 / D-80, 016 T730b: „טיפול תרופתי“ — the medication area, only while the module is on. With it off this
+ * destination shows nothing and leaves at once (no entry anywhere: a stale deep link lands back where it came from).
  */
 @Composable
 fun MedAreaRoute(
@@ -746,24 +748,7 @@ fun MedAreaRoute(
     val on = module?.let { ModuleGate.visible(ModuleEntry.HUB_PLACE, it) }
     LaunchedEffect(on) { if (on == false) onBack() }
     if (on != true) return
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
-        // 014 T683 (FR-V50): More's „התרופה שלי“ tile grows into the place.
-        item {
-            androidx.compose.foundation.layout.Box(
-                Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.AREA_MED, area = true),
-            ) {
-                app.kalil.ui.med.MedicationPlace(
-                    about = false,
-                    onAboutDone = {},
-                    onSkip = onBack,
-                    onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
-                    week4 = app.kalil.ui.med.week4Offer(),
-                )
-            }
-        }
-    }
+    app.kalil.ui.med.area.MedAreaHost(onBack, onOpenChanges)
 }
 
 /** P13: whether the medication module is on (null = not read yet, so nothing flashes or leaves early). */

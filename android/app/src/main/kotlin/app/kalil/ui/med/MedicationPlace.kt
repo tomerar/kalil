@@ -335,7 +335,7 @@ fun MedicationMenu(
 }
 
 @Composable
-private fun DeleteDialog(step: Int, onNext: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit) {
+internal fun DeleteDialog(step: Int, onNext: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.med_delete_title)) },

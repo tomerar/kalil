@@ -98,7 +98,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - `AreaRoles.med`, light and dark. Measure contrast and the hue distance to Movement, then log both.
   - The More tile: live state, no name, the 64 dp ring.
   - Goldens.
-- [ ] **T730b Hero, ring, rows, pill** (FR-MA10…MA13, MA20…MA35, A-3, A-4, A-16)
+- [x] **T730b Hero, ring, rows, pill** (FR-MA10…MA13, MA20…MA35, A-3, A-4, A-16)
   - `MedAreaScreen`, `MedHero`, `WeekRing` (centre test, local stagger), `MedRows`, the bottom pill.
   - The `AreaHeader` menu slot.
   - Goldens for every state at 100 %, 150 % and 200 %.

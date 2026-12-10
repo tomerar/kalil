@@ -4285,3 +4285,26 @@ the plugin portal (machine only, not in the repo).
   Goldens: med_tile_due / taken / between / daily × 8 (new). On purpose: `more_*` ×8 re-recorded (the berry tile);
   T612MoreTest and T678MoreTest read „טיפול תרופתי“ instead of „התרופה שלי“, T610AreasHiltTest and
   F92NotificationTapTest "Medication" instead of "My medication" (the renamed area, copy §A).
+- **T730b Hero, ring, rows, pill** (FR-MA10…MA13, MA20…MA35, A-3, A-4, A-16, A-21, A-26): MedDest now opens the new
+  area (`MedAreaHost`). Order (FR-MA11): the notifications-off row (timed medications and MED_DOSE not allowed), one
+  hero, the rows of the other medications, then the three rows „איך אתה מרגיש היום?“ · „ידע קצר“ · „כלים“, and one
+  bottom pill (`MedArea.pill`: DUE „סימנתי שלקחתי“ marks now with the suggested site; LATE / EVE open the sheet; else
+  „איך אתה מרגיש?“, tonal; nothing yet → „הוסף תרופה“). The header names the hero medication in one line (FR-MA10) and
+  carries the new `AreaHeader` menu slot after 🕒 (A-16): add, edit, extra, about, help, turn off, delete (two steps,
+  the 1.9.6 `DeleteDialog`). `MedHero` speaks every state (LATE, DUE, EVE, EARLY, TAKEN, SKIPPED, BETWEEN; the night
+  wording before the day start, A-24; the previous late mark, A-26; his own instructions in LATE, „עוד“ after 3
+  lines): words on the start side, the 118 dp `WeekRing` on the end side with one centred block in dp-sized text
+  (never meets the stroke at 200 %, measured), stacked at ≥ 150 %. The daily hero shows 7 dots, newest on the right
+  (R-02), no ring; an as-needed medication alone gets a plain hero with „רשום מנה“. A row: name, the tile line, a 48 dp
+  circle that marks the open dose now (`answerDue`, journaled). Empty: „עוד אין תרופה כאן“ + only „ידע קצר“; all ended:
+  „הטיפולים הסתיימו“ (A-3). `MedAreaViewModel` re-reads at the soonest `nextChangeAt`; writes go through the repository
+  (`answerDue`, ChangeWriter); a second mark of the same dose shows „כבר סומן“ only. Bridge until T731/T733/T734: the
+  sheet, feel, learn, tools and log entries open the 1.9.6 medication place inside the area frame („כלים“), the form
+  is the 1.9.6 form, „מה זה“ the 1.9.6 intro — nothing of 1.9.6 is lost on the way (screen-map). `AreaAction` gains
+  `tonal` (the feel pill on the container colour). No bubble on the page (FR-MA05).
+  Tests: T730bMedAreaTest (17: every state's words and buttons, the pill per state, daily dots, two medications, empty,
+  all ended, NONE, the order, A-26, no bubble, the ring centre inside the stroke at 200 % Hebrew), T730bMedAreaWritesTest
+  (3 FlowTests: one tap marks DUE with the suggested site, a row's circle marks, LATE → „לא לקחתי“ is SKIPPED and never
+  asks why, each one journal group). Goldens: med_area_{between,eve,due,late,taken,early,skipped,daily,two,empty} × (he light 100/150/200,
+  en dark 100), new. On purpose: `FastingAreaScreen` names its `onClick` argument (the new `tonal` parameter),
+  `DeleteDialog` is internal (reused by the menu). `:app` 3187 tests (1 skipped), 0 failed; ktlint, detekt, lint green.

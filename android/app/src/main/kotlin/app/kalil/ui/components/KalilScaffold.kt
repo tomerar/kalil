@@ -90,7 +90,13 @@ class FabSlots {
  * the measured stack (pill + bar + inset); alone (a test, a preview) the area draws it itself.
  */
 @Stable
-class AreaAction(val label: String, val roles: app.kalil.ui.theme.AreaRoles, val onClick: () -> Unit)
+class AreaAction(
+    val label: String,
+    val roles: app.kalil.ui.theme.AreaRoles,
+    /** 016 FR-MA13: a quieter pill (the area's container) when the page's main job is done. */
+    val tonal: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 /** The frame's area-action slot: the area on screen owns it (the last one composed, released on leave). */
 @Stable
@@ -131,8 +137,8 @@ fun AreaActionPill(action: AreaAction, modifier: Modifier = Modifier) {
         onClick = action.onClick,
         shape = CircleShape,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = action.roles.button,
-            contentColor = action.roles.onButton,
+            containerColor = if (action.tonal) action.roles.container else action.roles.button,
+            contentColor = if (action.tonal) action.roles.onContainer else action.roles.onButton,
         ),
         modifier = modifier.fillMaxWidth().heightIn(min = AREA_PILL),
     ) { Text(action.label, style = MaterialTheme.typography.titleMedium) }

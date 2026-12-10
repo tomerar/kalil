@@ -1,0 +1,268 @@
+package app.kalil.ui.med.area
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kalil.R
+import app.kalil.core.med.MedSchedule
+import app.kalil.core.notify.AlarmChannel
+import app.kalil.ui.areas.AreaScaffold
+import app.kalil.ui.med.CareCardSheet
+import app.kalil.ui.med.DeleteDialog
+import app.kalil.ui.med.MedIntro
+import app.kalil.ui.med.MedicationForm
+import app.kalil.ui.med.MedicationPlace
+import app.kalil.ui.med.MedicationViewModel
+import app.kalil.ui.med.leafletOf
+import app.kalil.ui.med.withScheme
+import kotlinx.coroutines.launch
+
+/** What the area shows on top of the page. TOOLS is the 1.9.6 place until T734a builds `MedToolsDest`. */
+private enum class MedMode { AREA, TOOLS, FORM, ABOUT }
+
+/**
+ * 016 T730b: the medication area — the intro once (FR-MA04), then [MedAreaScreen]. Until the later tasks land, the
+ * sheet, feel and Tools entries open the 1.9.6 place (every 1.9.6 item stays reachable; T731/T733/T734 replace them,
+ * T734d removes this bridge). The add and edit entries open the form (T734c rebuilds it).
+ */
+@Composable
+fun MedAreaHost(
+    onBack: () -> Unit,
+    onOpenChanges: () -> Unit,
+    viewModel: MedAreaViewModel = hiltViewModel(),
+    legacy: MedicationViewModel = hiltViewModel(),
+) {
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val place by legacy.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val uri = LocalUriHandler.current
+    var mode by rememberSaveable { mutableStateOf(MedMode.AREA) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var help by rememberSaveable { mutableStateOf(false) }
+    val notificationsOff = notificationsOff(ui)
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
+    MarkLines(viewModel, snackbar)
+    if (help) CareCardSheet(leafletOf(ui.medications)) { help = false }
+    if (!ui.loaded) return
+    if (!ui.introSeen) {
+        AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
+            item { MedIntro(onOk = viewModel::introSeen) }
+        }
+        return
+    }
+    when (mode) {
+        MedMode.TOOLS -> {
+            BackHandler { mode = MedMode.AREA }
+            AreaScaffold(R.string.medx_tools, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
+                item {
+                    MedicationPlace(
+                        about = false,
+                        onAboutDone = {},
+                        onSkip = { mode = MedMode.AREA },
+                        onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
+                        viewModel = legacy,
+                    )
+                }
+            }
+        }
+        MedMode.FORM -> {
+            val id = editing
+            BackHandler { mode = MedMode.AREA }
+            AreaScaffold(R.string.area_med, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
+                item {
+                    MedicationForm(
+                        initial = ui.medications.firstOrNull { it.id == id },
+                        today = place.today,
+                        quiet = place.quiet,
+                        onSave = { draft -> legacy.save(draft, id) { mode = MedMode.AREA } },
+                        onCancel = { mode = MedMode.AREA },
+                    )
+                }
+            }
+        }
+        MedMode.ABOUT -> {
+            BackHandler { mode = MedMode.AREA }
+            AreaScaffold(R.string.area_med, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
+                item { MedIntro(onOk = { mode = MedMode.AREA }) }
+            }
+        }
+        MedMode.AREA -> {
+            val toTools = { mode = MedMode.TOOLS }
+            val add = {
+                editing = null
+                mode = MedMode.FORM
+            }
+            MedAreaScreen(
+                ui,
+                MedAreaActions(
+                    onBack = onBack,
+                    onOpenChanges = onOpenChanges,
+                    hero = MedHeroActions(
+                        onSheet = toTools,
+                        onSkip = viewModel::skipHero,
+                        onLeaflet = { url -> withScheme(url)?.let { runCatching { uri.openUri(it) } } },
+                    ),
+                    onMarkNow = viewModel::markHeroNow,
+                    onSheet = toTools,
+                    onFeel = toTools,
+                    onLearn = toTools,
+                    onTools = toTools,
+                    onAdd = add,
+                    onRowMark = viewModel::markRowNow,
+                    onRow = { toTools() },
+                    onLog = { toTools() },
+                    onFixNotifications = {
+                        app.kalil.ui.handoff.SystemIntents.launch(
+                            context,
+                            app.kalil.ui.handoff.SystemIntents.channel(context, app.kalil.med.ModuleState.CHANNEL),
+                        )
+                    },
+                ),
+                notificationsOff = notificationsOff,
+                snackbar = snackbar,
+                menu = {
+                    MedAreaMenu(
+                        heroName = ui.hero?.med?.name,
+                        onAdd = add,
+                        onEdit = {
+                            editing = ui.hero?.med?.id
+                            mode = MedMode.FORM
+                        },
+                        onExtra = toTools,
+                        onAbout = { mode = MedMode.ABOUT },
+                        onHelp = { help = true },
+                        onOff = { legacy.turnOff { onBack() } },
+                        onDelete = { legacy.deleteAll(onBack) },
+                    )
+                },
+            )
+        }
+    }
+}
+
+/**
+ * FR-MA14: a write's line is the P14 change bar (the journal group, with „בטל“; T730c gives it the area's own
+ * sentences). Only „already marked“ — nothing written — needs a line of its own.
+ */
+@Composable
+private fun MarkLines(viewModel: MedAreaViewModel, snackbar: SnackbarHostState) {
+    val already = stringResource(R.string.med_already_marked)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { e -> if (e == MedAreaEvent.AlreadyMarked) snackbar.showSnackbar(already) }
+    }
+}
+
+/** FR-MA11 1: a timed medication while the phone blocks the dose channel (read again on resume). */
+@Composable
+private fun notificationsOff(ui: MedAreaUi): Boolean {
+    val context = LocalContext.current
+    var off by remember { mutableStateOf(false) }
+    val timed = ui.medications.any { it.endedDay == null && it.schedule != MedSchedule.NONE && it.timeMin != null }
+    androidx.lifecycle.compose.LifecycleResumeEffect(timed) {
+        off = timed && !app.kalil.notify.NotifyAccess.allowed(context, AlarmChannel.MED_DOSE)
+        onPauseOrDispose {}
+    }
+    return off
+}
+
+/**
+ * FR-MA12: ⋮ — „הוסף תרופה“, „ערוך את {name}“, „מנה נוספת“ (+ the 1.8 line), „על הליווי“, „מתי לפנות לעזרה“,
+ * „כבה את הליווי“ (D-78: hides everything, keeps the data) and „מחק את כל נתוני התרופות“ (the two-step delete).
+ */
+@Composable
+@Suppress("LongParameterList") // one callback per menu item (FR-MA12)
+fun MedAreaMenu(
+    heroName: String?,
+    onAdd: () -> Unit,
+    onEdit: () -> Unit,
+    onExtra: () -> Unit,
+    onAbout: () -> Unit,
+    onHelp: () -> Unit,
+    onOff: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag(MED_MENU_TAG)) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.med_menu))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            val item: @Composable (String, String, () -> Unit) -> Unit = { text, tag, onClick ->
+                DropdownMenuItem(
+                    text = { Text(text) },
+                    onClick = {
+                        open = false
+                        onClick()
+                    },
+                    modifier = Modifier.testTag(tag),
+                )
+            }
+            item(stringResource(R.string.med_add), "med_menu_add", onAdd)
+            heroName?.let {
+                item(stringResource(R.string.med_edit_cd, app.kalil.ui.components.isolate(it)), "med_menu_edit", onEdit)
+            }
+            DropdownMenuItem(
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        Text(stringResource(R.string.medx_menu_extra))
+                        Text(
+                            stringResource(R.string.med_extra_line),
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                },
+                onClick = {
+                    open = false
+                    onExtra()
+                },
+                modifier = Modifier.testTag("med_menu_extra"),
+            )
+            item(stringResource(R.string.med_menu_about), "med_menu_about", onAbout)
+            item(stringResource(R.string.med_help), "med_menu_help", onHelp)
+            item(stringResource(R.string.medx_menu_off), "med_menu_off", onOff)
+            item(stringResource(R.string.medx_menu_delete), "med_menu_delete") { step = 1 }
+        }
+    }
+    if (step > 0) {
+        DeleteDialog(
+            step = step,
+            onNext = { step = 2 },
+            onConfirm = {
+                step = 0
+                onDelete()
+            },
+            onCancel = { step = 0 },
+        )
+    }
+}
+
+const val MED_MENU_TAG = "med_menu"
