@@ -415,6 +415,9 @@ fun KalilApp(
     val saveMoment = androidx.compose.runtime.remember { app.kalil.ui.components.SaveMomentController() }
     androidx.compose.runtime.LaunchedEffect(changeBar, saveMoment) { changeBar.moments.collect(saveMoment::fire) }
     val inAdd = destination?.hasRoute(AddFoodDest::class) == true
+    // 016 A-1: medication changes reach the bar only inside the medication area.
+    val inMedArea = destination?.hasRoute(app.kalil.ui.navigation.MedDest::class) == true
+    androidx.compose.runtime.SideEffect { changeBar.medAreaShown(inMedArea) }
     androidx.compose.runtime.LaunchedEffect(inAdd) { saveMoment.holdForAdd(inAdd) }
     app.kalil.ui.components.KalilScaffold(
         bubbleClock = bubbleClock,
@@ -434,7 +437,10 @@ fun KalilApp(
             {
                 app.kalil.ui.changes.ChangeBarHost(
                     changeBar,
-                    onOpenChanges = { openChanges(null, null) },
+                    // 016 A-1: in the medication area the bar's „שינויים“ lists the area's changes (its 🕒).
+                    onOpenChanges = {
+                        openChanges(if (inMedArea) app.kalil.core.journal.Area.MED else null, null)
+                    },
                     onOpenRow = openChangedRow,
                     floating = app.kalil.ui.components.LocalChangeBarFloats.current,
                 )

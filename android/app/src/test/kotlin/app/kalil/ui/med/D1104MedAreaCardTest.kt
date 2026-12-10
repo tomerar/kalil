@@ -102,6 +102,11 @@ class D1104MedAreaCardTest {
             ).fetchSemanticsNodes().isNotEmpty()
         }
         assertThat(anyTagStartsWith("med_undo_")).isFalse() // never two Undo surfaces for one change
+        // 016 A-1 (on purpose): Today's bar no longer carries a medication change; the same group's „בטל“ is the
+        // area's bar (the frame shows MED groups only inside MedDest).
+        compose.waitForIdle()
+        assertThat(shown(app.kalil.ui.changes.CHANGE_BAR_TAG)).isFalse()
+        rig.bar.medAreaShown(true)
         until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) && rig.barOnNewest() } // B41: the dose's own bar
         rig.bar.act()
         until { rows().isEmpty() }

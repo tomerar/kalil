@@ -1,6 +1,7 @@
 package app.kalil.ui.med.area
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -107,7 +108,7 @@ fun MedHero(
         modifier = modifier.fillMaxWidth().testTag(MED_HERO_TAG),
     ) {
         Column(Modifier.padding(20.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val text: @Composable (Modifier) -> Unit = { m -> HeroText(words, m) }
+            val text: @Composable (Modifier) -> Unit = { m -> HeroText(words, kind, m) }
             if (weekly && !stacked) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -129,9 +130,35 @@ fun MedHero(
 }
 
 @Composable
-private fun HeroText(words: HeroWords, modifier: Modifier) {
+private fun HeroText(words: HeroWords, kind: HeroKind, modifier: Modifier) {
+    val reduced = app.kalil.ui.theme.rememberReduceMotion()
+    val shift = with(LocalDensity.current) { SWAP_SHIFT.roundToPx() }
+    androidx.compose.animation.AnimatedContent(
+        targetState = kind to words,
+        contentKey = { it.first },
+        transitionSpec = {
+            if (reduced) {
+                androidx.compose.animation.fadeIn(app.kalil.ui.theme.KalilMotion.Tween.fade()) togetherWith
+                    androidx.compose.animation.fadeOut(app.kalil.ui.theme.KalilMotion.Tween.fade())
+            } else {
+                (
+                    androidx.compose.animation.slideInVertically(app.kalil.ui.theme.KalilMotion.Spatial.default()) {
+                        shift
+                    } + androidx.compose.animation.fadeIn()
+                ) togetherWith (
+                    androidx.compose.animation.slideOutVertically { -shift } + androidx.compose.animation.fadeOut()
+                )
+            }
+        },
+        label = "medHeroWords",
+        modifier = modifier,
+    ) { (_, shown) -> HeroWordsColumn(shown) }
+}
+
+@Composable
+private fun HeroWordsColumn(words: HeroWords) {
     val roles = KalilTheme.area.med
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         words.kicker?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = roles.onContainer) }
         Text(
             words.big,
@@ -459,6 +486,9 @@ const val MED_HERO_TAG = "med_hero"
 const val MED_RING_TAG = "med_ring"
 const val MED_RING_CENTRE_TAG = "med_ring_centre"
 const val MED_DOTS_TAG = "med_daily_dots"
+
+/** FR-MA45: how far the new hero words rise in. */
+private val SWAP_SHIFT = 14.dp
 const val MED_INSTRUCTIONS_TAG = "med_instructions"
 const val MED_HERO_BUTTON_TAG = "med_hero_button"
 private const val INSTRUCTION_LINES = 4

@@ -34,7 +34,7 @@ data class ChangesUi(
     val afterRestore: Boolean,
 )
 
-private data class Filters(val day: String?, val deletedOnly: Boolean, val area: Area?)
+private data class Filters(val day: String?, val deletedOnly: Boolean, val area: Area?, val medShown: Boolean = false)
 
 /**
  * 011 T606 (FR-H43, H44, ux §7, C1): today's changes and any day's within 30 days. „בטל“ on a row reverts its group
@@ -59,7 +59,9 @@ class ChangesViewModel
             today,
             filters,
             combine(blocked, restoredRecently) { b, r -> b to r },
-        ) { groups, medOn, now, f, (b, restored) ->
+        ) { groups, moduleOn, now, f, (b, restored) ->
+            // 016 A-1: MED groups only when the sheet was opened from the medication area's 🕒.
+            val medOn = moduleOn && f.medShown
             now?.let {
                 val day = f.day ?: now
                 val metas = groups.map { it.meta }
@@ -98,7 +100,7 @@ class ChangesViewModel
 
         /** 🕒 in an area opens the sheet pre-filtered to it (null = every area). */
         fun area(area: Area?) {
-            filters.value = filters.value.copy(area = area)
+            filters.value = filters.value.copy(area = area, medShown = area == Area.MED)
         }
 
         private val taps = TapGuard()

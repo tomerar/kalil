@@ -69,7 +69,13 @@ fun MedAreaHost(
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    MarkLines(viewModel, snackbar)
+    // FR-MA45: a mark from the DUE pill plays the confirm moment once it is written (never for „already marked“).
+    var pillPending by remember { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf(false) }
+    MarkLines(viewModel, snackbar) { written ->
+        if (pillPending && written) confirming = true
+        pillPending = false
+    }
     if (help) CareCardSheet(leafletOf(ui.medications)) { help = false }
     if (!ui.loaded) return
     if (!ui.introSeen) {
@@ -130,7 +136,10 @@ fun MedAreaHost(
                         onSkip = viewModel::skipHero,
                         onLeaflet = { url -> withScheme(url)?.let { runCatching { uri.openUri(it) } } },
                     ),
-                    onMarkNow = viewModel::markHeroNow,
+                    onMarkNow = {
+                        pillPending = true
+                        viewModel.markHeroNow()
+                    },
                     onSheet = toTools,
                     onFeel = toTools,
                     onLearn = toTools,
@@ -148,6 +157,8 @@ fun MedAreaHost(
                 ),
                 notificationsOff = notificationsOff,
                 snackbar = snackbar,
+                confirming = confirming,
+                onConfirmed = { confirming = false },
                 menu = {
                     MedAreaMenu(
                         heroName = ui.hero?.med?.name,
@@ -169,14 +180,18 @@ fun MedAreaHost(
 }
 
 /**
- * FR-MA14: a write's line is the P14 change bar (the journal group, with „בטל“; T730c gives it the area's own
- * sentences). Only „already marked“ — nothing written — needs a line of its own.
+ * FR-MA14: a write's line is the P14 change bar (the journal group, with „בטל“, in the area's own sentences). Only
+ * „already marked“ — nothing written — needs a line of its own. [onAnswer] hears whether each mark was written.
  */
 @Composable
-private fun MarkLines(viewModel: MedAreaViewModel, snackbar: SnackbarHostState) {
+private fun MarkLines(viewModel: MedAreaViewModel, snackbar: SnackbarHostState, onAnswer: (Boolean) -> Unit) {
     val already = stringResource(R.string.med_already_marked)
+    val answer by androidx.compose.runtime.rememberUpdatedState(onAnswer)
     LaunchedEffect(viewModel) {
-        viewModel.events.collect { e -> if (e == MedAreaEvent.AlreadyMarked) snackbar.showSnackbar(already) }
+        viewModel.events.collect { e ->
+            answer(e != MedAreaEvent.AlreadyMarked)
+            if (e == MedAreaEvent.AlreadyMarked) snackbar.showSnackbar(already)
+        }
     }
 }
 

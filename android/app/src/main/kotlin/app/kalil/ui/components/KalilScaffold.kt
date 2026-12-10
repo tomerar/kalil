@@ -95,6 +95,10 @@ class AreaAction(
     val roles: app.kalil.ui.theme.AreaRoles,
     /** 016 FR-MA13: a quieter pill (the area's container) when the page's main job is done. */
     val tonal: Boolean = false,
+    /** 016 FR-MA45: the write landed — the pill morphs to a circle and draws a ✓ (one CONFIRM haptic). */
+    val confirmed: Boolean = false,
+    /** Non-null makes the pill a confirm pill; called when the ✓ is drawn. */
+    val onConfirmed: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
@@ -133,6 +137,20 @@ fun FrameAreaAction(action: AreaAction?): Boolean {
 /** The 60 dp pill (FR-V23): the area's button role, full width with the 16 dp gutters. */
 @Composable
 fun AreaActionPill(action: AreaAction, modifier: Modifier = Modifier) {
+    action.onConfirmed?.let { done ->
+        ConfirmMorphButton(
+            text = action.label,
+            confirmed = action.confirmed,
+            onClick = action.onClick,
+            onFinished = done,
+            modifier = modifier,
+            height = AREA_PILL,
+            colors = action.roles.button to action.roles.onButton,
+            morphSpec = app.kalil.ui.theme.KalilMotion.Spatial.fast(),
+            textStyle = MaterialTheme.typography.titleMedium,
+        )
+        return
+    }
     androidx.compose.material3.Button(
         onClick = action.onClick,
         shape = CircleShape,

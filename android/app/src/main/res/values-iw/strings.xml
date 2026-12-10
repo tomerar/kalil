@@ -2620,6 +2620,17 @@
     <string name="medx_bar_taken">נרשם %1$s · %2$s</string>
     <string name="medx_bar_taken_nosite">נרשם %1$s</string>
     <string name="medx_bar_skipped">נרשם: לא נלקח</string>
+    <string name="medx_bar_feel">נשמר: רעב %1$s</string>
+    <plurals name="medx_bar_bought">
+        <item quantity="one">נוספה מנה אחת · עכשיו %2$d</item>
+        <item quantity="two">נוספו %1$d מנות · עכשיו %2$d</item>
+        <item quantity="other">נוספו %1$d מנות · עכשיו %2$d</item>
+    </plurals>
+    <plurals name="medx_supply_fix">
+        <item quantity="one">יש לי עכשיו מנה אחת</item>
+        <item quantity="two">יש לי עכשיו %d מנות</item>
+        <item quantity="other">יש לי עכשיו %d מנות</item>
+    </plurals>
     <string name="medx_feel_title">איך אתה מרגיש היום?</string>
     <string name="medx_feel_row_sub">רעב, ימים קשים, מה עוזר</string>
     <string name="medx_learn_title">ידע קצר</string>

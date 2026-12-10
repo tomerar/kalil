@@ -93,11 +93,20 @@ fun MedAreaScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     menu: (@Composable () -> Unit)? = null,
     extras: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
+    /** FR-MA45: the DUE pill's mark landed — it stays on screen, morphs and draws its ✓, then [onConfirmed]. */
+    confirming: Boolean = false,
+    onConfirmed: () -> Unit = {},
 ) {
     val roles = KalilTheme.area.med
-    val pill = ui.pill()
+    val pill = if (confirming) MedPill.MARK_NOW else ui.pill()
     val action = when (pill) {
-        MedPill.MARK_NOW -> AreaAction(stringResource(R.string.medx_pp_due), roles, onClick = actions.onMarkNow)
+        MedPill.MARK_NOW -> AreaAction(
+            stringResource(R.string.medx_pp_due),
+            roles,
+            confirmed = confirming,
+            onConfirmed = onConfirmed,
+            onClick = actions.onMarkNow,
+        )
         MedPill.SHEET_LATE -> AreaAction(stringResource(R.string.medx_pp_late), roles, onClick = actions.onSheet)
         MedPill.SHEET_EVE -> AreaAction(stringResource(R.string.medx_pp_eve), roles, onClick = actions.onSheet)
         MedPill.FEEL -> AreaAction(stringResource(R.string.medx_pp_feel), roles, tonal = true, onClick = actions.onFeel)

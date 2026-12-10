@@ -51,12 +51,17 @@ class ChangeBarViewModel
         private val today = MutableStateFlow<String?>(null)
         private val blocked = MutableStateFlow<Pair<String, List<RowKey>>?>(null)
 
-        val state: StateFlow<BarUi?> = combine(journal.groups(), journal.medOn, today, blocked) {
+        /** 016 A-1: the medication area (or one of its sheets) is on screen — only then MED groups show. */
+        private val inMedArea = MutableStateFlow(false)
+
+        val state: StateFlow<BarUi?> = combine(journal.groups(), journal.medOn, inMedArea, today, blocked) {
             groups,
-            medOn,
+            moduleOn,
+            inArea,
             _,
             b,
             ->
+            val medOn = moduleOn && inArea
             // F1-10: the clock's day, not the one read at the last resume — Kalil may stay open across 04:00.
             val day = clock.today()
             val metas = groups.map { it.meta }
@@ -102,6 +107,11 @@ class ChangeBarViewModel
                             ?.let { emit(it) }
                     }
             }
+        }
+
+        /** 016 A-1: the frame says whether the medication area is on screen (outside it, MED is as if off). */
+        fun medAreaShown(shown: Boolean) {
+            inMedArea.value = shown
         }
 
         /** A new logical day hides the bar (ux §6.3); called when the app comes back to the foreground. */

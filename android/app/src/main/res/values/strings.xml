@@ -2562,6 +2562,15 @@
     <string name="medx_bar_taken">Recorded %1$s · %2$s</string>
     <string name="medx_bar_taken_nosite">Recorded %1$s</string>
     <string name="medx_bar_skipped">Recorded: not taken</string>
+    <string name="medx_bar_feel">Saved: hunger %1$s</string>
+    <plurals name="medx_bar_bought">
+        <item quantity="one">Added 1 dose · now %2$d</item>
+        <item quantity="other">Added %1$d doses · now %2$d</item>
+    </plurals>
+    <plurals name="medx_supply_fix">
+        <item quantity="one">I have 1 dose now</item>
+        <item quantity="other">I have %d doses now</item>
+    </plurals>
     <string name="medx_feel_title">How are you feeling today?</string>
     <string name="medx_feel_row_sub">Hunger, hard days, what helps</string>
     <string name="medx_learn_title">Short reads</string>

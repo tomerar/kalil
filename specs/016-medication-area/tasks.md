@@ -102,7 +102,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - `MedAreaScreen`, `MedHero`, `WeekRing` (centre test, local stagger), `MedRows`, the bottom pill.
   - The `AreaHeader` menu slot.
   - Goldens for every state at 100 %, 150 % and 200 %.
-- [ ] **T730c The confirm moment and the change bar** (FR-MA14, MA45, A-1, A-8)
+- [x] **T730c The confirm moment and the change bar** (FR-MA14, MA45, A-1, A-8)
   - The morph, the area change bar (G-9).
   - `MedPart` MEDICATION/HUNGER/SUPPLY and the DOSE summary fields, so `ChangeSentence` renders the bar lines.
   - MED groups only inside the area (A-1); SC-MA1's "mark, then Today" case.

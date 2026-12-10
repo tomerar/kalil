@@ -112,6 +112,11 @@ class F47DoseCardTest {
         assertThat(shown("med_undo_$id")).isFalse()
         // 011 T605 / D11-04: the change bar says it (the medication's name only, D-80); its „בטל“ undoes it: no row,
         // the card is due again (F47 R1).
+        // 016 A-1 (on purpose): Today's bar no longer carries a medication change; the same group's „בטל“ is the
+        // area's bar (the frame shows MED groups only inside MedDest).
+        compose.waitForIdle()
+        assertThat(shown(app.kalil.ui.changes.CHANGE_BAR_TAG)).isFalse()
+        rig.bar.medAreaShown(true)
         until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) && rig.barOnNewest() } // B41: the dose's own bar
         rig.bar.act()
         until { rows().isEmpty() }

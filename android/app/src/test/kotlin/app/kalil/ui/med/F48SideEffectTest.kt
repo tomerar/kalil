@@ -94,7 +94,10 @@ class F48SideEffectTest {
         assertThat(rows().single().symptom).isEqualTo(Symptom.CONSTIPATION)
         assertThat(rows().single().severity).isEqualTo(Severity.MODERATE)
         assertThat(rig.taps).isEqualTo(3)
-        // 011 T605: the change bar offers its Undo (no snackbar).
+        // 016 A-1 (on purpose): not on Today's bar any more — the area's bar offers its Undo (no snackbar).
+        compose.waitForIdle()
+        assertThat(shown(app.kalil.ui.changes.CHANGE_BAR_TAG)).isFalse()
+        rig.bar.medAreaShown(true)
         until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
         assertThat(shown("care_card")).isFalse() // not a red flag
     }
@@ -110,9 +113,10 @@ class F48SideEffectTest {
         compose.onNodeWithTag("care_ok").performClick()
         until { !shown("care_card") }
         rig.taps = 0
+        rig.bar.medAreaShown(true) // 016 A-1 (on purpose): the bar that carries a MED change is the area's
         logFromToday(Symptom.STOMACH_PAIN, Severity.SEVERE)
         until {
-            rows().size == 1 && shown(app.kalil.ui.changes.CHANGE_BAR_TAG)
+            rows().size == 1 && shown(app.kalil.ui.changes.CHANGE_BAR_TAG) && rig.barOnNewest()
         }
         compose.waitForIdle()
         assertThat(shown("care_card")).isFalse()
@@ -155,6 +159,7 @@ class F48SideEffectTest {
     @Test
     fun `F48_R1 Undo of a logged symptom from the snackbar - no row`() {
         show()
+        rig.bar.medAreaShown(true) // 016 A-1 (on purpose): the Undo is the area's bar
         logFromToday(Symptom.NAUSEA, Severity.MILD)
         until { rows().size == 1 }
         until { compose.onAllNodes(hasText("Undo")).fetchSemanticsNodes().isNotEmpty() }

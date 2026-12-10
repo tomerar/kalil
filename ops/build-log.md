@@ -4308,3 +4308,24 @@ the plugin portal (machine only, not in the repo).
   asks why, each one journal group). Goldens: med_area_{between,eve,due,late,taken,early,skipped,daily,two,empty} × (he light 100/150/200,
   en dark 100), new. On purpose: `FastingAreaScreen` names its `onClick` argument (the new `tonal` parameter),
   `DeleteDialog` is internal (reused by the menu). `:app` 3187 tests (1 skipped), 0 failed; ktlint, detekt, lint green.
+- **T730c The confirm moment and the change bar** (FR-MA14, MA45, A-1, A-8): the DUE pill „סימנתי שלקחתי“ is a confirm
+  pill — once `answerDue` has written (never for „כבר סומן“), the pill stays on screen although the hero is TAKEN, morphs
+  to a circle (spatial fast spring), draws its ✓ (160 ms), plays one CONFIRM haptic and hands back; then the page's
+  pill is the next job. `ConfirmMorphButton` gains colours, the morph spec and a text style, and snaps back to a pill
+  when `confirmed` turns false (the add flow passes nothing: its goldens are byte-identical). The hero's words swap
+  14 dp up with a fade (spatial default), fades only with reduce motion; the ring refills (T730a). A-1: the frame tells
+  the bar whether `MedDest` is on screen (`ChangeBarViewModel.medAreaShown`); outside it MED groups are as if the module
+  were off (no bar, no count). The bar's „שינויים“ inside the area opens the MED list; „שינויים“ from anywhere else lists
+  no MED group — only the area's 🕒 does (`ChangesViewModel.area(MED)`). A-8 sentences (`ChangeSentence`): a new mark
+  „נרשם 10:03 · ירך ימין“ / „נרשם 10:03“ / „נרשם: לא נלקח“; hunger „נשמר: רעב 4“; supply „נוספו 4 מנות · עכשיו 5“
+  (plural; „נוספה מנה אחת“) or a correction „יש לי עכשיו 5 מנות“; a medication's add „נוסף: <name>“; an edit keeps the
+  1.9.6 „עודכן: <name>“. Never a dose value (D-80). New strings `medx_bar_feel`, plurals `medx_bar_bought`,
+  `medx_supply_fix`.
+  Tests: T730cMedBarTest (2: the bar only in the area, then gone; the sheet lists MED only from the area's 🕒),
+  T730cMedSentenceTest (3, en + he), T730cMarkThenTodayTest (Hilt + MainActivity, SC-MA1: a MED change of today — bar
+  in the area, none on More or Today, no medication text on Today), T730cConfirmTest (the held pill, „Saved“, then the
+  next job; writes nothing). On purpose: F47DoseCardTest F47_G1, D1104MedAreaCardTest "a tablet", F48SideEffectTest
+  (G2, B2, R1) — the 1.9.6 Today card's change no longer shows on Today's bar (A-1); each now asserts that, then undoes
+  the same group from the area's bar (`medAreaShown(true)`). T733 removes that card. Goldens med_area_{due,two,daily} ×4
+  re-recorded (the DUE pill's label is drawn by the confirm pill: a sub-pixel move). `:app` 3194 tests (1 skipped),
+  0 failed; ktlint, detekt, lint green.
