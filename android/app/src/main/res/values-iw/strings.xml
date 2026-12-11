@@ -2540,6 +2540,9 @@
     <string name="medx_bar_taken_nosite">נרשם %1$s</string>
     <string name="medx_bar_skipped">נרשם: לא נלקח</string>
     <string name="medx_bar_mark_undone">הסימון בוטל</string>
+    <string name="medx_bar_entry_deleted">הרישום נמחק</string>
+    <string name="medx_bar_entry_back">הרישום הוחזר</string>
+    <string name="medx_extra_week_line">המנה של השבוע כבר נרשמה: %1$s %2$s</string>
     <string name="medx_revert_too_many">כבר יש 5 תרופות פעילות</string>
     <string name="medx_bar_feel">נשמר: רעב %1$s</string>
     <plurals name="medx_bar_bought">
@@ -2624,6 +2627,7 @@
     <string name="medx_hist_taken">נלקח</string>
     <string name="medx_hist_change_site">שנה שעה או מקום</string>
     <string name="medx_hist_change_time">שנה שעה</string>
+    <string name="medx_hist_remove">מחק את הרישום</string>
     <string name="medx_hist_skipped">לא נלקח</string>
     <string name="medx_hist_unmarked">לא סומן</string>
     <string name="medx_hist_extra">נוספת</string>

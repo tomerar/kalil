@@ -2485,6 +2485,9 @@
     <string name="medx_bar_taken_nosite">Recorded %1$s</string>
     <string name="medx_bar_skipped">Recorded: not taken</string>
     <string name="medx_bar_mark_undone">Mark removed</string>
+    <string name="medx_bar_entry_deleted">Entry deleted</string>
+    <string name="medx_bar_entry_back">Entry back</string>
+    <string name="medx_extra_week_line">This week\'s dose is already recorded: %1$s %2$s</string>
     <string name="medx_revert_too_many">You already have 5 active medications</string>
     <string name="medx_bar_feel">Saved: hunger %1$s</string>
     <plurals name="medx_bar_bought">
@@ -2567,6 +2570,7 @@
     <string name="medx_hist_taken">Taken</string>
     <string name="medx_hist_change_site">Change time or site</string>
     <string name="medx_hist_change_time">Change time</string>
+    <string name="medx_hist_remove">Delete this entry</string>
     <string name="medx_hist_skipped">Not taken</string>
     <string name="medx_hist_unmarked">Not marked</string>
     <string name="medx_hist_extra">Extra</string>

@@ -407,6 +407,10 @@ private fun HistoryPage(
                 viewModel.answer(med, line, DoseStatus.SKIPPED, null, null)
                 editing = null
             },
+            onRemove = {
+                line.mark?.let { viewModel.removeExtra(it.id) }
+                editing = null
+            },
             onDismiss = { editing = null },
         )
     }
@@ -524,6 +528,7 @@ private fun HistoryEditSheet(
     zone: ZoneId,
     onTaken: () -> Unit,
     onSkipped: () -> Unit,
+    onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     KalilSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(MED_HIST_EDIT_TAG)) {
@@ -559,6 +564,13 @@ private fun HistoryEditSheet(
                     onClick = onSkipped,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(MED_HIST_SKIPPED_TAG),
                 ) { Text(stringResource(R.string.medx_hist_skipped)) }
+            }
+            // 1.9.8 T738 (BUG-211): an extra dose logged by mistake can go (undo in the bar).
+            if (line.kind == HistoryLineKind.EXTRA && line.mark != null) {
+                OutlinedButton(
+                    onClick = onRemove,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(MED_HIST_REMOVE_TAG),
+                ) { Text(stringResource(R.string.medx_hist_remove)) }
             }
         }
     }
@@ -806,3 +818,6 @@ private const val DISABLED_ALPHA = 0.38f
 
 /** 1.9.8 BUG-209: [MedToolsDest.target] that opens Tools on History (the hero's „האחרונה“ chip). */
 const val MED_TOOLS_HISTORY = "HISTORY"
+
+/** 1.9.8 T738: „מחק את הרישום“ on an extra dose in the History edit sheet. */
+const val MED_HIST_REMOVE_TAG = "med_hist_remove"

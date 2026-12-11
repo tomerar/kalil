@@ -87,7 +87,10 @@ gate (`clean`, `--rerun-tasks`); a chat file only.
 1.9.8-beta.122 (code 10908122), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,551,552 bytes, +18,200 vs 1.9.7-beta.121);
 sha256 ad19d9fc…f768def0; schema 7 / backup format 5; built on `016-medication-area` c58fb870 before the merge; a chat
 file only.
-**Next run number: 123.**
+**v1.9.8 run 123 (2026-12-11):** one dose, one entry (016 T738, BUG-211/212), `app.kalil.beta` 1.9.8-beta.123 (code
+10908123), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,553,444 bytes, +1,892 vs 1.9.8-beta.122); sha256
+3c3cafed…8ca2ef1b; schema 7 / backup format 5; built on `016-medication-area` b2e1ff88 before the merge; a chat file only.
+**Next run number: 124.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

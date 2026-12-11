@@ -706,3 +706,9 @@ From the builder's fresh-context Goldfish pass (`docs/reviews/2026-12-10_016-bui
   the site it records („נלקח · בטן ימין“). (3) A History correction of a taken dose opens on its own time and site
   (never the due time or the rotation's next site), and its button says „שנה שעה או מקום“ („שנה שעה“ for a pill).
   (4) The hero's site chip opens Tools › History. (5) Undoing a mark says „הסימון בוטל“. BUG-207…BUG-210.
+- **A-39 (owner's History, 2026-12-11, 1.9.8 T738; two Thursday entries „נלקח“ 10:00 and „נוספת“ 12:57):** (1) History
+  deletes an extra entry: its edit sheet adds „מחק את הרישום“ (only for an unscheduled „נוספת“ entry; a scheduled dose
+  is still answered or re-timed, never deleted). The delete is a tombstone through the change journal, the bar says
+  „הרישום נמחק“ and Undo says „הרישום הוחזר“. (2) The extra-dose sheet of a weekly medication whose dose was marked taken
+  in the last six days says „המנה של השבוע כבר נרשמה: <day> <time>“ before „סיום“ — the fact only, never refused and
+  never advice (D-80). BUG-211, BUG-212.

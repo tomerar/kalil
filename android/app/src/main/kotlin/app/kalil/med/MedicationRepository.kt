@@ -990,6 +990,23 @@ class MedicationRepository
             id to undoOf(sideEffects = mapOf(id to old))
         }
 
+        /**
+         * 1.9.8 T738 (BUG-211): an extra dose („נוספת“) removed from History — a tombstone, journaled, the bar's Undo
+         * brings it back. Only an unscheduled log: a scheduled answer is corrected to „לא נלקח“ instead.
+         */
+        suspend fun removeExtraDose(id: String): MedUndo =
+            changes.record(ChangeHint(area = Area.MED)) {
+                db.withTransaction {
+                    val old = db.medDoseDao().get(id)
+                        ?.takeIf { it.deletedAt == null && DoseIds.dueDate(it.id, it.medicationId) == null }
+                        ?: return@withTransaction undoOf()
+                    db.medDoseDao().upsert(
+                        old.copy(updatedAt = stamps.stamp(old.updatedAt), deletedAt = clock.nowMillis()),
+                    )
+                    undoOf(doses = mapOf(id to old))
+                }
+            }
+
         /** 016 T734a (FR-MA94 row 3): a day's symptom removed in Tools — kept as a tombstone, journaled, undoable. */
         suspend fun removeSymptom(id: String): MedUndo =
             changes.record(ChangeHint(area = Area.MED)) {

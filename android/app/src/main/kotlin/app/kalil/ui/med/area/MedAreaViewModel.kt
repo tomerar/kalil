@@ -6,6 +6,7 @@ import app.kalil.core.med.DoseStatus
 import app.kalil.core.med.HeroKind
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedForm
+import app.kalil.core.med.MedSchedule
 import app.kalil.data.repo.DayClock
 import app.kalil.med.DoseWrite
 import app.kalil.med.MedicationRepository
@@ -168,8 +169,16 @@ class MedAreaViewModel
             val med = u.medications.firstOrNull { it.id == medicationId && it.endedDay == null } ?: return null
             val now = clock.nowMillis()
             val today = java.time.Instant.ofEpochMilli(now).atZone(clock.zone()).toLocalDate()
-            val suggested = u.hero?.takeIf { it.med.id == medicationId }?.suggested
-                ?: u.rows.firstOrNull { it.med.id == medicationId }?.suggested
+            val hero = u.hero?.takeIf { it.med.id == medicationId }
+            val row = u.rows.firstOrNull { it.med.id == medicationId }
+            val suggested = hero?.suggested ?: row?.suggested
+            val state = hero?.state ?: row?.state
+            // 1.9.8 T738 (BUG-212): a weekly dose already marked in the last six days — said, never refused.
+            val weekTakenAt = listOfNotNull(state?.mark, state?.last)
+                .filter { it.status == DoseStatus.TAKEN }
+                .mapNotNull { it.takenAt }
+                .maxOrNull()
+                ?.takeIf { (hero?.schedule ?: row?.schedule) == MedSchedule.WEEKLY && now - it < WEEK_LINE_MS }
             return MarkSheetUi(
                 med = med,
                 target = app.kalil.core.med.DueDose(med.id, today, now + 1),
@@ -177,6 +186,7 @@ class MedAreaViewModel
                 floor = now - EXTRA_BACK_MS,
                 suggested = suggested.takeIf { med.form == MedForm.INJECTION },
                 extra = true,
+                weekTakenAt = weekTakenAt,
             )
         }
 
@@ -240,5 +250,6 @@ class MedAreaViewModel
             const val MIN_WAIT_MS = 1_000L
             const val MAX_WAIT_MS = 3_600_000L
             const val EXTRA_BACK_MS = 24 * 3_600_000L
+            const val WEEK_LINE_MS = 6 * 24 * 3_600_000L
         }
     }

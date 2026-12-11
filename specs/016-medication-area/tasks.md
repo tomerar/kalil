@@ -164,3 +164,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - An injection's „סימנתי שלקחתי“ opens the mark sheet; the notification's „נלקח“ names its site.
   - The hero's site chip opens Tools › History; an undone mark says „הסימון בוטל“.
   - `T737SiteFixesTest` (red first), goldens, local beta 1.9.8 (run 122).
+- [x] **T738 One dose, one entry** (A-39; BUG-211, BUG-212)
+  - History deletes an extra („נוספת“) entry: „מחק את הרישום“, journaled; „הרישום נמחק“ / Undo „הרישום הוחזר“.
+  - The extra-dose sheet says „המנה של השבוע כבר נרשמה: …“ when this week's dose is already marked.
+  - `T738ExtraEntryTest` (red first), local beta 1.9.8 (run 123).

@@ -2,6 +2,21 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-212 An extra dose could be logged in a week whose dose was already recorded, with nothing said — S2 — status: verified (1.9.8)
+Flow: F91 (the area's „רשום מנה נוספת“)  ·  Build: 1.9.6/1.9.7 (owner's History, 2026-12-11: two Thursday 10.12 entries)
+Steps: mark this week's weekly dose, then open „רשום מנה נוספת“ and press „סיום“.
+Expected: the sheet says this week's dose is already recorded.        Actual: a second TAKEN entry with no word.
+Fix: the extra sheet of a weekly medication with a TAKEN mark in the last six days says „המנה של השבוע כבר נרשמה: <day>
+<time>“ — the fact only (D-80), the log is still his. Evidence: T738ExtraEntryTest › BUG-212 (red first).
+
+### BUG-211 An extra („נוספת“) dose entry could not be deleted from History — S2 — status: verified (1.9.8)
+Flow: F93 (History)  ·  Build: 1.9.7-beta.121 / 1.9.8-beta.122 (owner: "יש מלא באגים למה זה פעמים ככה")
+Steps: log an extra dose by mistake, open Tools › History, tap the „נוספת“ line.
+Expected: a way to delete that entry.        Actual: only „שנה שעה“ — the duplicate stays in History, the level and the
+supply count. Also: a deleted or restored dose would have said „הוסר:“ / „הוחזר:“ with an empty name.
+Fix: „מחק את הרישום“ for an extra entry only (tombstone, journaled); the bar says „הרישום נמחק“, Undo „הרישום הוחזר“;
+`removeExtraDose` refuses a scheduled dose. Evidence: T738ExtraEntryTest › BUG-211 ×2 (red first).
+
 ### BUG-210 Undoing a mark said „הוסר שוב:“ with nothing after it — S3 — status: verified (1.9.8)
 Flow: F91 / F60 (the change bar)  ·  Build: 1.9.7-beta.121 (owner's screenshot, 2026-12-11)
 Steps: mark this week's dose in the area, then „בטל“ in the change bar.
