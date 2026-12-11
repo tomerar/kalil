@@ -2425,3 +2425,10 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 45. **The notification's „נלקח“ (A-38).** (a) As built: one tap, the button names the site („נלקח · בטן ימין“); to use
     another site, tap the notification and mark in the area. (b) No „נלקח“ button on an injection's notification —
     always mark in the area. — status: **confirmed (a)** by the owner 2026-12-11.
+
+## v1.10.0 (2026-12-11)
+46. **What's new in 1.10.0.** Since 1.9.6 no release changed `whats_new_version` (#23 (a)), so More › About Kalil ›
+    What's new still lists 1.9.5's three lines under the title "What's new in Kalil 1.10.0". (a) Keep as is for 1.10.0;
+    a small follow-up can write 1.10.0 notes. (b) Write three 1.10.0 lines now (a dialog once after the update). —
+    status: assumed (a), to confirm.
+
