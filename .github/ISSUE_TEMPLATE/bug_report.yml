@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Kalil version
-      description: Settings › About (for example 1.8.0-beta.112)
+      description: More › About Kalil (for example 1.10.0)
     validations:
       required: true
   - type: input
@@ -47,4 +47,4 @@ body:
     id: extra
     attributes:
       label: Screenshots or crash report
-      description: A crash report is saved in Download/Kalil. Check it before attaching.
+      description: After a crash, share it from More › About Kalil › Share crash report (a copy is also in your backup folder's logs/). Check it before attaching.
