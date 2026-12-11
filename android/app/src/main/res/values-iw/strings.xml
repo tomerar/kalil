@@ -1829,6 +1829,7 @@
     <!-- 009 reminders (T563) -->
     <string name="med_notif_public">תזכורת מקליל</string>
     <string name="med_action_taken">נלקח</string>
+    <string name="medx_action_taken_site">נלקח · %1$s</string>
     <string name="med_answer_taken">נרשם · %1$s</string>
     <string name="med_already_marked">כבר סומן ב-%1$s</string>
     <string name="med_task_notif_title">משימה רפואית</string>
@@ -2538,6 +2539,7 @@
     <string name="medx_bar_taken">נרשם %1$s · %2$s</string>
     <string name="medx_bar_taken_nosite">נרשם %1$s</string>
     <string name="medx_bar_skipped">נרשם: לא נלקח</string>
+    <string name="medx_bar_mark_undone">הסימון בוטל</string>
     <string name="medx_revert_too_many">כבר יש 5 תרופות פעילות</string>
     <string name="medx_bar_feel">נשמר: רעב %1$s</string>
     <plurals name="medx_bar_bought">
@@ -2620,6 +2622,8 @@
     <string name="medx_t_reminders">תזכורות</string>
     <string name="medx_t_reminders_sub">ערב לפני · בזמן · תזכורת חוזרת אחת</string>
     <string name="medx_hist_taken">נלקח</string>
+    <string name="medx_hist_change_site">שנה שעה או מקום</string>
+    <string name="medx_hist_change_time">שנה שעה</string>
     <string name="medx_hist_skipped">לא נלקח</string>
     <string name="medx_hist_unmarked">לא סומן</string>
     <string name="medx_hist_extra">נוספת</string>

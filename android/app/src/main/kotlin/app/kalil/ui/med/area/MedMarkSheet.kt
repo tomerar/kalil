@@ -89,6 +89,12 @@ data class MarkSheetUi(
     val lastSite: InjectionSite? = null,
     /** 016 T734d: an unscheduled dose („מנה נוספת“, an as-needed „רשום מנה“) — written by `logExtra`, no due. */
     val extra: Boolean = false,
+    /**
+     * 1.9.8 BUG-207: a History correction of a dose already taken opens on its own time and site, so „סיום“ without a
+     * touch changes nothing (never the due time or the rotation's next site instead).
+     */
+    val keepAt: Long? = null,
+    val keepSite: InjectionSite? = null,
 )
 
 /**
@@ -121,13 +127,15 @@ internal fun MarkSheetContent(
     val roles = KalilTheme.area.med
     val f = HeroFormat(LocalConfiguration.current.locales[0], zone)
     val chips = MarkTime.chips(sheet.late, sheet.target, now)
-    var chip by rememberSaveable(sheet.target.id) { mutableStateOf(MarkTime.preselected(sheet.late)) }
-    var picked by rememberSaveable(sheet.target.id) { mutableStateOf<Long?>(null) }
+    var chip by rememberSaveable(sheet.target.id) {
+        mutableStateOf(keptChip(sheet) ?: MarkTime.preselected(sheet.late))
+    }
+    var picked by rememberSaveable(sheet.target.id) { mutableStateOf(sheet.keepAt) }
     var picking by rememberSaveable { mutableStateOf<WhenChip?>(null) }
     val injection = sheet.med.form == MedForm.INJECTION
     val enabled = sheet.med.enabledSites()
     var site by rememberSaveable(sheet.target.id) {
-        mutableStateOf(sheet.suggested?.takeIf { injection && it in enabled })
+        mutableStateOf((sheet.keepSite ?: sheet.suggested)?.takeIf { injection && it in enabled })
     }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
@@ -312,6 +320,11 @@ internal fun markDates(first: LocalDate, today: LocalDate): SelectableDates = ob
     }
 
     override fun isSelectableYear(year: Int): Boolean = year in first.year..today.year
+}
+
+/** BUG-207: the chip that holds a kept time — „שעה אחרת“ (late chips: the day too); null = no kept time. */
+private fun keptChip(sheet: MarkSheetUi): WhenChip? = sheet.keepAt?.let {
+    if (sheet.late) WhenChip.OTHER_DAY else WhenChip.OTHER
 }
 
 /**

@@ -2417,3 +2417,11 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 - Asked on their own and confirmed (a): #10 a dose right after a late mark shows „הקודמת נרשמה …“ and his
   instructions, the pill opens the sheet; #12 semaglutide 168 h (the label); #41 the visit summary's „%“ stays as in
   1.8 in 1.9.7, fixed with the next summary change.
+
+## 2026-12-11 — v1.9.8 fix pass (T737): assumed, to confirm (medication safety → the safer option)
+44. **„סימנתי שלקחתי“ on an injection (A-38, BUG-208).** (a) As built: it opens the mark sheet with the suggested site
+    selected, „סיום“ saves — 2 taps, and the site is always seen. (b) Back to one tap with the suggested site, and the
+    bar's „נרשם … · בטן שמאל“ is the only check. — status: assumed (a), to confirm.
+45. **The notification's „נלקח“ (A-38).** (a) As built: one tap, the button names the site („נלקח · בטן ימין“); to use
+    another site, tap the notification and mark in the area. (b) No „נלקח“ button on an injection's notification —
+    always mark in the area. — status: assumed (a), to confirm.

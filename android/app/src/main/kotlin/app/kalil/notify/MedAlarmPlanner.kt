@@ -313,9 +313,11 @@ class MedAlarmPlanner
                 val b = base(ModuleState.CHANNEL, title, lines.joinToString("\n"), silent, r.due)
                     .setContentIntent(open(MedTarget.AREA))
                 r.until?.let { b.setTimeoutAfter((it - now).coerceAtLeast(MINUTE)) }
+                // 1.9.8 BUG-208: „נלקח“ records the suggested site, so its button says which one.
                 b.addAction(
                     0,
-                    context.getString(R.string.med_action_taken),
+                    site?.let { context.getString(R.string.medx_action_taken_site, context.getString(siteName(it))) }
+                        ?: context.getString(R.string.med_action_taken),
                     MedActionReceiver.taken(context, m, r.due, site),
                 )
                 if (!follow) {

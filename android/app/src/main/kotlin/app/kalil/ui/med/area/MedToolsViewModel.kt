@@ -91,6 +91,7 @@ data class MedToolsUi(
      */
     fun sheetFor(med: MedicationEntity, line: HistoryLine): MarkSheetUi {
         val target = line.due ?: app.kalil.core.med.DueDose(med.id, line.day, line.at)
+        val kept = line.mark?.takeIf { it.status == DoseStatus.TAKEN && it.takenAt != null }
         val lastSite = doses.filter { it.medicationId == med.id && it.site != null && it.id != line.mark?.id }
             .maxByOrNull { it.takenAt ?: 0L }?.site
         return MarkSheetUi(
@@ -102,8 +103,12 @@ data class MedToolsUi(
                 doses.filter { it.medicationId == med.id && it.id != line.mark?.id }
                     .mapNotNull { it.takenAt }.filter { it < target.at }.maxOrNull(),
             ),
-            suggested = suggestSite(med, doses)?.site.takeIf { med.form == MedForm.INJECTION },
+            // BUG-207: a dose already taken keeps its own time and site; „מוצע“ (the rotation's next) is not offered
+            // for a correction — it describes the next dose, not this one.
+            suggested = suggestSite(med, doses)?.site.takeIf { med.form == MedForm.INJECTION && kept == null },
             lastSite = lastSite,
+            keepAt = kept?.takenAt,
+            keepSite = kept?.site.takeIf { med.form == MedForm.INJECTION },
         )
     }
 }

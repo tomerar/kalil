@@ -2,6 +2,37 @@
 
 Template: docs/qa-strategy.md §5. Newest first.
 
+### BUG-210 Undoing a mark said „הוסר שוב:“ with nothing after it — S3 — status: verified (1.9.8)
+Flow: F91 / F60 (the change bar)  ·  Build: 1.9.7-beta.121 (owner's screenshot, 2026-12-11)
+Steps: mark this week's dose in the area, then „בטל“ in the change bar.
+Expected: a whole sentence.        Actual: „הוסר שוב:“ and an empty name (a dose has no name in the bar, D-80).
+Fix: an undone dose says „הסימון בוטל“ / "Mark removed"; any undo with an empty subject says „בוצע שינוי“.
+Evidence: T737SiteFixesTest › BUG-210 (red first).
+
+### BUG-209 No visible way to fix a dose's site or see the doses over time from the area — S2 — status: verified (1.9.8)
+Flow: F93, F96  ·  Build: 1.9.7-beta.121 (owner, 2026-12-11: "אין אפשרות לערוך ולראות את התרופות לאורך זמן")
+Steps: in the area, look for the doses of past weeks and a way to correct a site.
+Expected: one obvious way.        Actual: History lives in ⋮ › כלים; the header's clock is „שינויים“; a taken dose's
+History button said „נלקח“, which did not read as "change".
+Fix: the hero's site chip („האחרונה: …“ / „מקום מוצע: …“) opens Tools › History; a taken dose's button says „שנה שעה
+או מקום“ („שנה שעה“ for a pill). Evidence: T737SiteFixesTest › BUG-209, BUG-207 BUG-209.
+
+### BUG-208 One tap saved the suggested injection site without showing it — S1 (medication) — status: verified (1.9.8)
+Flow: F91, F92  ·  Build: 1.9.7-beta.121 (owner, 2026-12-11: "סימנתי בטן ימין והוא רושם שמאל")
+Steps: DUE → „סימנתי שלקחתי“ (or the notification's „נלקח“) after injecting a site other than the suggested one.
+Expected: the site he used.        Actual: the rotation's suggested site (FR-MA43 as specced), never shown at the tap.
+Fix (A-38): an injection's pill and row circle open the mark sheet with the suggested site selected (Done = 2nd tap);
+the notification's button names the site („נלקח · בטן ימין“). Pills keep one tap.
+Evidence: T737SiteFixesTest › BUG-208 ×2 (red first); F47/F92 action labels (changed on purpose).
+
+### BUG-207 A History correction rewrote a dose's site and time — S1 (data) — status: verified (1.9.8)
+Flow: F96 (History)  ·  Build: 1.9.7-beta.121 (found while tracing the owner's report)
+Steps: Tools › History › a taken dose (belly right, 18:40) › „נלקח“ › „סיום“ without touching anything.
+Expected: nothing changes.        Actual: the site became the rotation's next suggestion and the time the due time.
+Cause: `sheetFor` built the sheet like a new mark (preselected DUE_DAY + the suggested site).
+Fix: `MarkSheetUi.keepAt` / `keepSite`: a correction opens on its own time („יום ושעה אחרים“ filled) and site; no
+„מוצע“ tag. Evidence: T737SiteFixesTest › BUG-207 ×2 (red first).
+
 ### BUG-206 A weigh-in dot at the bottom left of the weight YEAR chart — S3 — status: verified (1.9.6)
 Flow: F81 (weight chart, YEAR)  ·  Build: 1.9.4–1.9.5 (seen 2026-12-09 on the T714 pair goldens)
 Steps: Progress › Weight › Year (or any weight plot whose range has no weigh-in, or a pair QUARTER / YEAR).

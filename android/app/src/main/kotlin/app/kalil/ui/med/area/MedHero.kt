@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +71,8 @@ class MedHeroActions(
     val onSkip: () -> Unit = {},
     /** FR-MA21: „פתח את העלון“ (his own link). */
     val onLeaflet: (String) -> Unit = {},
+    /** 1.9.8 BUG-209: the site chip („האחרונה: …“, „מקום: …“) opens Tools › History, where a dose is corrected. */
+    val onHistory: () -> Unit = {},
 )
 
 /** One hero's words (FR-MA20 table, FR-MA30). */
@@ -123,7 +126,7 @@ fun MedHero(
                 if (weekly) HeroRing(hero)
             }
             if (hero.schedule == MedSchedule.DAILY) DailyDots(hero.dots)
-            words.chip?.let { SiteChip(it) }
+            words.chip?.let { SiteChip(it, actions.onHistory) }
             if (instructions) Instructions(hero.med.instructions, hero.med.leafletUrl, actions.onLeaflet)
             HeroButton(hero, actions)
         }
@@ -262,11 +265,23 @@ private fun DailyDots(dots: List<DoseStatus?>) {
 }
 
 @Composable
-private fun SiteChip(text: String) {
+private fun SiteChip(text: String, onHistory: () -> Unit) {
     val roles = KalilTheme.area.med
-    Surface(color = roles.track, contentColor = roles.onContainer, shape = CircleShape) {
+    val action = stringResource(R.string.medx_t_history)
+    Surface(
+        onClick = onHistory,
+        color = roles.track,
+        contentColor = roles.onContainer,
+        shape = CircleShape,
+        modifier = Modifier.testTag(MED_HERO_SITE_CHIP_TAG).semantics {
+            onClick(label = action) {
+                onHistory()
+                true
+            }
+        },
+    ) {
         Row(
-            Modifier.heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -504,3 +519,6 @@ private const val LINE = 1.15f
 private const val TODAY_SCALE = 1.6f
 private val RING_LARGE = 30.dp
 private val DOT = 14.dp
+
+/** 1.9.8 BUG-209: the hero's site chip — a tap opens Tools › History. */
+const val MED_HERO_SITE_CHIP_TAG = "med_hero_site_chip"

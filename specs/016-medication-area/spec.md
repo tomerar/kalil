@@ -699,3 +699,10 @@ From the builder's fresh-context Goldfish pass (`docs/reviews/2026-12-10_016-bui
   - an as-needed medication's supply line shows at ≤ 2 left;
   - the evening notice's supply line is computed when it fires.
 - **A-37 (labels):** the label re-read (2026-12-10) gives semaglutide's half-life as "approximately 1 week": `DoseLevel` uses **168 h**, not 165 h (FR-MA71's table; `docs/medication-method.md` §3). Tirzepatide stays 120 h (Mounjaro "approximately 5 days"; Zepbound says 5–6 days, noted). F, Tmax ranges and steady state match.
+- **A-38 (owner's phone check, 2026-12-11, 1.9.8 T737; medication safety → the safer option):** the site saved is
+  always one he saw. (1) In DUE, for an **injection**, „סימנתי שלקחתי“ (and a row's circle) opens the mark sheet with
+  the suggested site selected; „סיום“ saves (2 taps; another site stays 3). A pill or other form still marks in one tap.
+  Amends FR-MA43 and SC-MA3 ("marking … 1 tap" becomes 2 for an injection). (2) The dose notification's „נלקח“ names
+  the site it records („נלקח · בטן ימין“). (3) A History correction of a taken dose opens on its own time and site
+  (never the due time or the rotation's next site), and its button says „שנה שעה או מקום“ („שנה שעה“ for a pill).
+  (4) The hero's site chip opens Tools › History. (5) Undoing a mark says „הסימון בוטל“. BUG-207…BUG-210.
