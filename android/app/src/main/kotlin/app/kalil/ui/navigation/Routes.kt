@@ -2,11 +2,11 @@ package app.kalil.ui.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Restaurant
@@ -188,8 +188,9 @@ enum class TopLevelDestination(
     PROGRESS(
         ProgressRoute,
         R.string.nav_progress,
-        Icons.AutoMirrored.Rounded.ShowChart,
-        Icons.AutoMirrored.Outlined.ShowChart,
+        // 1.9.8 T739: bars, not a line — a mirrored line read as falling in Hebrew; charts keep today on the right.
+        Icons.Rounded.BarChart,
+        Icons.Outlined.BarChart,
     ),
 
     // 011 T612 (D-87): More replaces the Claude tab; Claude's unread mark shows on More.

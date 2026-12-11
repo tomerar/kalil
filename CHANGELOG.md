@@ -16,8 +16,11 @@ backup format 5).
 - An extra („נוספת“) dose entry logged by mistake can be deleted from History („מחק את הרישום“, with Undo); a
   scheduled dose is never deleted this way (BUG-211).
 - Logging an extra dose in a week whose dose is already marked says when it was recorded, before „סיום“ (BUG-212).
+### Changed
+- The main bar shows an icon above every tab's name again (Today, Food, Progress, More); Progress has a bar-chart icon.
 - מקום ההזרקה תמיד שלך: תיקון בהיסטוריה שומר את המקום והשעה, „סימנתי שלקחתי“ בזריקה מראה את המקום לפני השמירה,
   וההתראה אומרת איזה מקום תרשום. רישום „נוספת“ שנרשם בטעות נמחק מההיסטוריה, ומנה נוספת בשבוע שכבר נרשם בו אומרת זאת.
+  בסרגל הראשי חזרו האייקונים מעל שמות הלשוניות.
 
 ## [1.9.7] — 2026-12-11 — the medication area, from zero
 One weekly job on top; Kalil counts and reminds, the leaflet decides (P19, 016, D-119…D-127, T720–T736). Optional

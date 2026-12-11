@@ -90,7 +90,10 @@ file only.
 **v1.9.8 run 123 (2026-12-11):** one dose, one entry (016 T738, BUG-211/212), `app.kalil.beta` 1.9.8-beta.123 (code
 10908123), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,553,444 bytes, +1,892 vs 1.9.8-beta.122); sha256
 3c3cafed…8ca2ef1b; schema 7 / backup format 5; built on `016-medication-area` b2e1ff88 before the merge; a chat file only.
-**Next run number: 124.**
+**v1.9.8 run 124 (2026-12-11):** icons in the main bar (016 T739, A-40), `app.kalil.beta` 1.9.8-beta.124 (code
+10908124), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,553,444 bytes); sha256 f042c61f…8b818805; schema 7 / backup
+format 5; built on `016-medication-area` 39925011 before the merge; a chat file only.
+**Next run number: 125.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

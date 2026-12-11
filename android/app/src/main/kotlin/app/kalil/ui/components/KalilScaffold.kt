@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -359,13 +360,34 @@ private fun RowScope.NavItem(
                 if (badge) contentDescription = unreadCd
             },
     ) {
+        val icon = top.selectedIcon.takeIf { selected } ?: top.icon
+        if (!large) {
+            // 1.9.8 T739 (owner 2026-12-11, A-40 amends FR-V10): every tab shows its icon above its name, as in 1.9.3.
+            Column(
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .padding(horizontal = if (selected) 16.dp else 8.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Badged(badge) { Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) }
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    ),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false, // BUG-133: a name never wraps letter by letter
+                )
+            }
+            return@Surface
+        }
         Row(
             Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = if (selected) 14.dp else 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val icon = top.selectedIcon.takeIf { selected } ?: top.icon
-            if (large) Badged(badge) { Icon(icon, contentDescription = null) }
+            Badged(badge) { Icon(icon, contentDescription = null) }
             if (!iconOnly) {
                 val text: @Composable () -> Unit = {
                     Text(
@@ -378,7 +400,7 @@ private fun RowScope.NavItem(
                         softWrap = false, // BUG-133: a name never wraps letter by letter
                     )
                 }
-                if (large) text() else Badged(badge, text)
+                text()
             }
         }
     }
