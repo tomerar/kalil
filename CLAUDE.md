@@ -312,3 +312,5 @@ Android project lives in `android/`.
   deletes an extra entry („מחק את הרישום“, journaled, „הרישום נמחק“ / Undo „הרישום הוחזר“; a scheduled dose never), the
   extra-dose sheet says „המנה של השבוע כבר נרשמה: …“ (the fact only, D-80). No schema/backup change. Local beta
   1.9.8-beta.123; next run number 124.
+- 2026-12-11: 1.9.8 T739 (A-40, amends 014 FR-V10, owner): the main bar shows an icon above every tab's name again;
+  Progress = bars. Local beta 1.9.8-beta.124; next run number 125.
