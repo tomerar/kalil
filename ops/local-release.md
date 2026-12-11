@@ -83,7 +83,11 @@ vs 1.9.5-beta.119); sha256 55cdcc07…895ee8e2; schema 6 / backup format 4; buil
 10907121), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,533,352 bytes, +363,500 vs 1.9.6-beta.120); sha256
 ae744570…3320c52d; schema 7 / backup format 5; built on `016-medication-area` 13b6903 before the merge, after a fresh
 gate (`clean`, `--rerun-tasks`); a chat file only.
-**Next run number: 122.**
+**v1.9.8 (2026-12-11):** the injection site (016 T737, BUG-207…210), beta 1.9.8 run **122**, `app.kalil.beta`
+1.9.8-beta.122 (code 10908122), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,551,552 bytes, +18,200 vs 1.9.7-beta.121);
+sha256 ad19d9fc…f768def0; schema 7 / backup format 5; built on `016-medication-area` c58fb870 before the merge; a chat
+file only.
+**Next run number: 123.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

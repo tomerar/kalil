@@ -4654,3 +4654,6 @@ the plugin portal (machine only, not in the repo).
 - Gate: ktlint, detekt (one complexity finding fixed by extracting `removedAgain`), `:core` 1261, `:app` 3326 (1 skipped),
   verifyRoborazzi, lint, assembleDebug, `:benchmark` compile — green. No schema/backup change (schema 7, format 5).
 - Questions #44, #45 (assumed (a), the safer option, to confirm).
+- Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=122 :app:assembleRelease` → `app.kalil.beta` 1.9.8-beta.122 (10908122),
+  fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 ad19d9fc…f768def0. A chat file; not published (D-92).
+  Next run number 123.
