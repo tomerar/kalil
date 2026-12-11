@@ -132,6 +132,40 @@ class ChartsBenchmark {
 }
 
 /**
+ * 016 T736 (plan §9): open the medication area from More, beside opening the Weight area the same way — the area's
+ * frames should be no slower than Weight's on the same phone. Needs the medication module on and one medication in the
+ * benchmark build (an owner step, `ops/manual-tests.md` › "QA pass 1.9.7"); with it off, the tile is not there and the
+ * run measures nothing. Labels are found in English or Hebrew.
+ */
+@RunWith(AndroidJUnit4::class)
+class MedAreaOpen {
+    @get:Rule val rule = MacrobenchmarkRule()
+
+    @Test
+    fun openMedArea() = openFromMore("Medication", "טיפול תרופתי")
+
+    @Test
+    fun openWeightArea() = openFromMore("Weight", "משקל")
+
+    private fun openFromMore(en: String, he: String) = rule.measureRepeated(
+        packageName = PACKAGE,
+        metrics = listOf(FrameTimingMetric()),
+        iterations = ITERATIONS,
+        compilationMode = CompilationMode.Partial(),
+        setupBlock = {
+            startActivityAndWait()
+            (device.findObject(By.text("More")) ?: device.findObject(By.text("עוד")))?.click()
+            device.wait(Until.hasObject(By.text(en)), WAIT_MS) || device.wait(Until.hasObject(By.text(he)), WAIT_MS)
+        },
+    ) {
+        (device.findObject(By.text(en)) ?: device.findObject(By.text(he)))?.click()
+        device.waitForIdle()
+        device.pressBack()
+        device.waitForIdle()
+    }
+}
+
+/**
  * Generates the Baseline Profile for Today and the capture path (owner action on a device:
  * `./gradlew :benchmark:connectedBenchmarkAndroidTest -P android.testInstrumentationRunnerArguments.class=
  * app.kalil.benchmark.BaselineProfileGenerator`, then copy the result to app/src/main/baseline-prof.txt).

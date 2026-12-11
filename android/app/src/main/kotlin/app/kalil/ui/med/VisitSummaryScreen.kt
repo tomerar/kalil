@@ -212,83 +212,88 @@ fun VisitSummaryScreen(
     onShareText: () -> Unit = {},
     onSharePdf: () -> Unit = {},
 ) {
-    Column(
-        Modifier.padding(horizontal = 16.dp).testTag("sum_screen"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            stringResource(R.string.sum_screen_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // D9-05: „מאז הסיכום הקודם“ only once one was shared; before that it is the same range as „מאז ההתחלה“.
-            SummaryRange.entries.filter { it != SummaryRange.SINCE_LAST || ui.hasLast }.forEach { r ->
-                val chosen = ui.range == r ||
-                    (r == SummaryRange.SINCE_START && ui.range == SummaryRange.SINCE_LAST && !ui.hasLast)
-                FilterChip(
-                    selected = chosen,
-                    onClick = { onRange(r) },
-                    label = { Text(stringResource(rangeName(r))) },
-                    leadingIcon = app.kalil.ui.today.chosenMark(chosen),
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("sum_range_${r.name}"),
-                )
+    app.kalil.ui.med.MedColors {
+        Column(
+            Modifier.padding(horizontal = 16.dp).testTag("sum_screen"),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.sum_screen_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // D9-05: „מאז הסיכום הקודם“ only once one was shared; before that it is the same range as „מאז ההתחלה“.
+                SummaryRange.entries.filter { it != SummaryRange.SINCE_LAST || ui.hasLast }.forEach { r ->
+                    val chosen = ui.range == r ||
+                        (r == SummaryRange.SINCE_START && ui.range == SummaryRange.SINCE_LAST && !ui.hasLast)
+                    FilterChip(
+                        selected = chosen,
+                        onClick = { onRange(r) },
+                        label = { Text(stringResource(rangeName(r))) },
+                        leadingIcon = chosenMark(chosen),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("sum_range_${r.name}"),
+                    )
+                }
             }
+            Text(stringResource(R.string.sum_language), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SummaryLanguage.entries.forEach { l ->
+                    FilterChip(
+                        selected = ui.language == l,
+                        onClick = { onLanguage(l) },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (l ==
+                                        SummaryLanguage.HE
+                                    ) {
+                                        R.string.sum_lang_he
+                                    } else {
+                                        R.string.sum_lang_en
+                                    },
+                                ),
+                            )
+                        },
+                        leadingIcon = chosenMark(ui.language == l),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("sum_lang_${l.name}"),
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = ui.name,
+                onValueChange = onName,
+                label = { Text(stringResource(R.string.sum_name_hint)) },
+                singleLine = true,
+                textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+                modifier = Modifier.fillMaxWidth().testTag("sum_name"),
+            )
+            OutlinedTextField(
+                value = ui.questions,
+                onValueChange = onQuestions,
+                label = { Text(stringResource(R.string.sum_questions_hint)) },
+                minLines = 2,
+                textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+                modifier = Modifier.fillMaxWidth().testTag("sum_questions"),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onSharePdf, modifier = Modifier.heightIn(min = 48.dp).testTag("sum_share_pdf")) {
+                    Text(stringResource(R.string.sum_share_pdf))
+                }
+                OutlinedButton(
+                    onClick = onShareText,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("sum_share_text"),
+                ) {
+                    Text(stringResource(R.string.sum_share_text))
+                }
+            }
+            Text(
+                stringResource(R.string.sum_private_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SummaryPage(ui)
         }
-        Text(stringResource(R.string.sum_language), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SummaryLanguage.entries.forEach { l ->
-                FilterChip(
-                    selected = ui.language == l,
-                    onClick = { onLanguage(l) },
-                    label = {
-                        Text(
-                            stringResource(
-                                if (l ==
-                                    SummaryLanguage.HE
-                                ) {
-                                    R.string.sum_lang_he
-                                } else {
-                                    R.string.sum_lang_en
-                                },
-                            ),
-                        )
-                    },
-                    leadingIcon = app.kalil.ui.today.chosenMark(ui.language == l),
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("sum_lang_${l.name}"),
-                )
-            }
-        }
-        OutlinedTextField(
-            value = ui.name,
-            onValueChange = onName,
-            label = { Text(stringResource(R.string.sum_name_hint)) },
-            singleLine = true,
-            textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-            modifier = Modifier.fillMaxWidth().testTag("sum_name"),
-        )
-        OutlinedTextField(
-            value = ui.questions,
-            onValueChange = onQuestions,
-            label = { Text(stringResource(R.string.sum_questions_hint)) },
-            minLines = 2,
-            textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-            modifier = Modifier.fillMaxWidth().testTag("sum_questions"),
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSharePdf, modifier = Modifier.heightIn(min = 48.dp).testTag("sum_share_pdf")) {
-                Text(stringResource(R.string.sum_share_pdf))
-            }
-            OutlinedButton(onClick = onShareText, modifier = Modifier.heightIn(min = 48.dp).testTag("sum_share_text")) {
-                Text(stringResource(R.string.sum_share_text))
-            }
-        }
-        Text(
-            stringResource(R.string.sum_private_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        SummaryPage(ui)
     }
 }
 

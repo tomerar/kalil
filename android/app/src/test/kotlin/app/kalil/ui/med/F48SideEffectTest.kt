@@ -1,13 +1,15 @@
 package app.kalil.ui.med
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -32,8 +34,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 009 T569 (FR-RX25, RX30…RX34; A-11; P10 budgets): side effects from Today's card, the care card and the fluids line.
- * TestDb: Saturday 2026-11-07 13:00 Bangkok. Invented names only.
+ * 009 T569 (FR-RX25, RX30…RX34; P10 budgets), moved by 016 T733 (FR-MA84, MA85, MA88; A-2, A-7): side effects from
+ * the area's feel sheet („קשה לי היום“), the help card and the fluids line. 1.9.6 logged them from Today's card; Today
+ * shows none of it now (T733TodayWithoutMedTest). TestDb: Saturday 2026-11-07 13:00 Bangkok. Invented names only.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -52,11 +55,11 @@ class F48SideEffectTest {
 
     private fun until(check: () -> Boolean) = compose.eventually { runCatching(check).getOrDefault(false) }
 
-    private fun shown(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    private fun shown(tag: String) = compose.onAllNodes(hasTestTag(tag), true).fetchSemanticsNodes().isNotEmpty()
 
     private fun rows(): List<MedSideEffectEntity> = runBlocking { rig.med.sideEffectsSince("2026-01-01") }
 
-    /** The module on with a weekly injection on Thursdays: Saturday shows the collapsed door (A-11). */
+    /** The module on with a weekly injection on Thursdays; the area, its rows in view. */
     private fun show() {
         runBlocking {
             rig.med.setEnabled(true)
@@ -64,103 +67,161 @@ class F48SideEffectTest {
                 MedDraft("Example injection", MedForm.INJECTION, MedSchedule.WEEKLY, 4, 18 * 60, "x"),
             )
         }
-        rig.withMed = true
-        compose.setContent { rig.Today() }
-        until { rig.screenLoaded() } // B41: tap once the screen is in
+        compose.setContent { rig.MedArea() }
         until {
             runCatching {
                 compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
-                    .performScrollToNode(hasTestTag("med_feel"))
+                    .performScrollToNode(hasTestTag(app.kalil.ui.med.area.MED_FEEL_TAG))
             }.isSuccess
         }
     }
 
-    private fun logFromToday(symptom: Symptom, severity: Severity) = with(rig) {
-        // 011 T611: the med card sits under the area cards — bring it into view before the tap.
-        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasTestTag("med_feel"))
-        compose.onNodeWithTag("med_feel").tap()
-        until { shown("se_chip_${symptom.name}") }
+    /** „איך אתה מרגיש היום?“ › „קשה לי היום“ (the first time) › the chip › its severity. */
+    private fun logFromArea(symptom: Symptom, severity: Severity) = with(rig) {
+        if (!shown(app.kalil.ui.med.area.MED_FEEL_SHEET_TAG)) {
+            compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                .performScrollToNode(hasTestTag(app.kalil.ui.med.area.MED_FEEL_TAG))
+            compose.onNodeWithTag(app.kalil.ui.med.area.MED_FEEL_TAG).tap()
+            until { shown(app.kalil.ui.med.area.MED_BODY_HARD_TAG) }
+        }
+        if (!shown("se_chip_${symptom.name}")) {
+            compose.onNodeWithTag(app.kalil.ui.med.area.MED_BODY_HARD_TAG).tap()
+            until { shown("se_chip_${symptom.name}") }
+        }
+        compose.onNodeWithTag("se_chip_${symptom.name}").performScrollTo()
         compose.onNodeWithTag("se_chip_${symptom.name}").tap()
         until { shown("se_sev_${severity.name}") }
+        compose.onNodeWithTag("se_sev_${severity.name}").performScrollTo()
         compose.onNodeWithTag("se_sev_${severity.name}").tap()
     }
 
     @Test
-    fun `F48_G2 A-11 a non-dose day - the door is there, a side effect in 3 taps from Today`() {
+    fun `F48_G2 FR-MA85 a side effect in 4 taps from the area - row, hard day, chip, severity`() {
         show()
-        assertThat(shown("med_card")).isTrue() // 011 D11-04: the one area card, with A-11's door under it
-        logFromToday(Symptom.CONSTIPATION, Severity.MODERATE)
+        rig.taps = 0
+        logFromArea(Symptom.CONSTIPATION, Severity.MODERATE)
         until { rows().size == 1 }
         assertThat(rows().single().symptom).isEqualTo(Symptom.CONSTIPATION)
         assertThat(rows().single().severity).isEqualTo(Severity.MODERATE)
-        assertThat(rig.taps).isEqualTo(3)
-        // 011 T605: the change bar offers its Undo (no snackbar).
+        assertThat(rows().single().id).isEqualTo("se-2026-11-07-CONSTIPATION") // the 1.8 id, unchanged
+        assertThat(rig.taps).isEqualTo(4)
+        // 016 A-1: the area's bar offers its Undo (no snackbar).
         until { shown(app.kalil.ui.changes.CHANGE_BAR_TAG) }
-        assertThat(shown("care_card")).isFalse() // not a red flag
+        assertThat(shown(app.kalil.ui.med.area.MED_HELP_SHEET_TAG)).isFalse()
     }
 
     @Test
-    fun `F48_B2 severe stomach pain opens the care card once, emergency block first - not again the same day`() {
+    fun `F48_B2 severe stomach pain opens the help card once, emergency block first - not again the same day`() {
         show()
-        logFromToday(Symptom.STOMACH_PAIN, Severity.SEVERE)
-        until { shown("care_card") }
-        val now = compose.onNodeWithTag("care_now").fetchSemanticsNode().boundsInRoot.top
-        val soon = compose.onNodeWithTag("care_soon").fetchSemanticsNode().boundsInRoot.top
+        logFromArea(Symptom.STOMACH_PAIN, Severity.SEVERE)
+        until { shown(app.kalil.ui.med.area.MED_HELP_SHEET_TAG) }
+        val sheet = hasAnyAncestorTag(app.kalil.ui.med.area.MED_HELP_SHEET_TAG)
+        val now = compose.onNode(hasTestTag("care_now") and sheet).fetchSemanticsNode().boundsInRoot.top
+        val soon = compose.onNode(hasTestTag("care_soon") and sheet).fetchSemanticsNode().boundsInRoot.top
         assertThat(now).isLessThan(soon)
+        compose.onNodeWithTag("care_ok").performScrollTo()
         compose.onNodeWithTag("care_ok").performClick()
-        until { !shown("care_card") }
-        rig.taps = 0
-        logFromToday(Symptom.STOMACH_PAIN, Severity.SEVERE)
-        until {
-            rows().size == 1 && shown(app.kalil.ui.changes.CHANGE_BAR_TAG)
-        }
+        until { !shown(app.kalil.ui.med.area.MED_HELP_SHEET_TAG) }
+        logFromArea(Symptom.STOMACH_PAIN, Severity.SEVERE)
+        until { rows().size == 1 && shown(app.kalil.ui.changes.CHANGE_BAR_TAG) && rig.barOnNewest() }
         compose.waitForIdle()
-        assertThat(shown("care_card")).isFalse()
+        assertThat(shown(app.kalil.ui.med.area.MED_HELP_SHEET_TAG)).isFalse()
     }
 
     @Test
-    fun `F48_E1 diarrhea on two days running opens the card once on the second day`() {
+    fun `F48_E1 diarrhea on two days running opens the help card once on the second day`() {
         runBlocking { rig.med.logSymptom(Symptom.DIARRHEA, Severity.MILD, day = "2026-11-06") }
         show()
-        logFromToday(Symptom.DIARRHEA, Severity.MILD)
-        until { shown("care_card") }
+        logFromArea(Symptom.DIARRHEA, Severity.MILD)
+        until { shown(app.kalil.ui.med.area.MED_HELP_SHEET_TAG) }
+        compose.onNodeWithTag("care_ok").performScrollTo()
         compose.onNodeWithTag("care_ok").performClick()
-        until { !shown("care_card") }
+        until { !shown(app.kalil.ui.med.area.MED_HELP_SHEET_TAG) }
     }
 
     @Test
-    fun `A-11 the care card is 2 taps from Today - the card opens the Medication area, then its help`() {
-        // 011 D11-04: the card's ⋮ is gone; „מתי לפנות לעזרה“ is the Medication area's (med_help), one tap in.
+    fun `FR-MA88 A-7 the hard-day help ends with the full help card - both tiers, the sources`() {
         show()
-        assertThat(shown("med_card_menu")).isFalse()
-        with(rig) { compose.onNode(hasTestTag("med_card_open"), true).tap() }
-        assertThat(rig.medOpened).isEqualTo(1)
-        assertThat(rig.taps).isEqualTo(1)
-        // Tap 2, the area's „מתי לפנות לעזרה“ → the care card: F47MedicationScreenTest (med_help).
+        with(rig) {
+            compose.onNodeWithTag(app.kalil.ui.med.area.MED_FEEL_TAG).tap()
+            until { shown(app.kalil.ui.med.area.MED_BODY_HARD_TAG) }
+            compose.onNodeWithTag(app.kalil.ui.med.area.MED_BODY_HARD_TAG).tap()
+        }
+        until { shown("care_card") }
+        listOf("care_now", "care_soon").forEach { assertThat(shown(it)).isTrue() }
+        compose.onNode(hasText("Sources:", substring = true), true).assertExists()
+        // A-14: the dial chip is Hebrew-only; this rig is English.
+        assertThat(shown(app.kalil.ui.med.area.MED_DIAL_TAG)).isFalse()
     }
 
     @Test
-    fun `F48_M2 vomiting - the fluids line on the card for that day only, the fluid goal unchanged`() {
+    fun `F48_M2 F95_I1 A-2 vomiting - the fluids line in the feel sheet for that day only, the fluid goal unchanged`() {
         show()
-        val goal = rig.vm.state.value.waterGoalMl
-        assertThat(shown("med_fluids")).isFalse()
-        logFromToday(Symptom.VOMITING, Severity.MILD)
-        until { shown("med_fluids") }
-        assertThat(rig.vm.state.value.waterGoalMl).isEqualTo(goal)
+        val goal = runBlocking { rig.t.db.profileDao().get()?.waterGoalMl }
+        assertThat(shown(app.kalil.ui.med.area.MED_FLUIDS_TAG)).isFalse()
+        logFromArea(Symptom.VOMITING, Severity.MILD)
+        until { shown(app.kalil.ui.med.area.MED_FLUIDS_TAG) }
+        assertThat(runBlocking { rig.t.db.profileDao().get()?.waterGoalMl }).isEqualTo(goal)
         rig.t.advance(day)
-        rig.medVm.refresh()
-        until { !shown("med_fluids") }
+        rig.feelVm.refresh()
+        until { !shown(app.kalil.ui.med.area.MED_FLUIDS_TAG) }
     }
 
     @Test
-    fun `F48_R1 Undo of a logged symptom from the snackbar - no row`() {
+    fun `F48_M1 nausea mild then severe the same day - one row, the higher severity`() {
         show()
-        logFromToday(Symptom.NAUSEA, Severity.MILD)
+        logFromArea(Symptom.NAUSEA, Severity.MILD)
+        until { rows().singleOrNull()?.severity == Severity.MILD }
+        logFromArea(Symptom.NAUSEA, Severity.SEVERE)
+        until { rows().singleOrNull()?.severity == Severity.SEVERE }
+        assertThat(rows().single().id).isEqualTo("se-2026-11-07-NAUSEA")
+    }
+
+    @Test
+    fun `F95_R1 a symptom saved in the feel sheet is the same row in Tools - Symptoms, editable there`() {
+        var tools by androidx.compose.runtime.mutableStateOf(false)
+        runBlocking {
+            rig.med.setEnabled(true)
+            rig.med.saveMedication(
+                MedDraft("Example injection", MedForm.INJECTION, MedSchedule.WEEKLY, 4, 18 * 60, "x"),
+            )
+        }
+        compose.setContent { if (tools) rig.MedTools() else rig.MedArea() }
+        until {
+            runCatching {
+                compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                    .performScrollToNode(hasTestTag(app.kalil.ui.med.area.MED_FEEL_TAG))
+            }.isSuccess
+        }
+        logFromArea(Symptom.NAUSEA, Severity.MODERATE)
+        until { rows().singleOrNull()?.id == "se-2026-11-07-NAUSEA" }
+        compose.dismissOpenSheet()
+        tools = true
+        until { rig.toolsVm.ui.value.loaded }
+        compose.onNodeWithTag(app.kalil.ui.med.area.toolsRowTag(app.kalil.ui.med.area.ToolsRow.SYMPTOMS)).performClick()
+        val day = app.kalil.ui.med.area.symptomDayTag(java.time.LocalDate.of(2026, 11, 7))
+        until { shown(day) }
+        compose.onNodeWithTag(day).performClick()
+        until { shown(app.kalil.ui.med.area.symptomRemoveTag("se-2026-11-07-NAUSEA")) }
+        rig.toolsVm.setSeverity(rows().single(), Severity.MILD)
+        until { rows().singleOrNull()?.severity == Severity.MILD }
+        assertThat(rows().single().id).isEqualTo("se-2026-11-07-NAUSEA")
+    }
+
+    @Test
+    fun `F48_R1 A-8 Undo of a logged symptom from the area's change bar - no row`() {
+        show()
+        val before = rig.bar.state.value?.group?.groupId
+        logFromArea(Symptom.NAUSEA, Severity.MILD)
         until { rows().size == 1 }
-        until { compose.onAllNodes(hasText("Undo")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasText("Undo")).performClick()
+        // Full-run race: Undo only once the bar shows this write's own group.
+        until { rig.bar.state.value?.group?.groupId.let { it != null && it != before } }
+        compose.waitForIdle()
+        compose.onNode(hasText("Undo"), true).performClick()
         until { rows().isEmpty() }
     }
+
+    private fun hasAnyAncestorTag(tag: String) = androidx.compose.ui.test.hasAnyAncestor(hasTestTag(tag))
 }
 
 /** The chips and the dots on their own: Other's words, rotation, TalkBack's text. */
@@ -195,28 +256,12 @@ class F48SideEffectChipsTest {
     }
 
     @Test
-    fun `F48_U1 a chip logged today shows its severity, each dot row is read as text`() {
+    fun `F48_U1 a chip logged today shows its severity`() {
+        // 016 T734d: the dot strip left with the 1.8 screen — the dated table is Tools › Symptoms (T734aMedToolsTest).
         val today = java.time.LocalDate.of(2026, 11, 7)
         val row = MedSideEffectEntity("se", 0, 0, null, today.toString(), 0, Symptom.NAUSEA, Severity.MODERATE)
-        compose.setContent {
-            KalilTheme {
-                androidx.compose.foundation.layout.Column {
-                    SideEffectChips(listOf(row), { _, _, _ -> })
-                    SymptomDots(
-                        app.kalil.core.med.SideEffects.recent(
-                            listOf(
-                                app.kalil.core.med.SymptomLog(today, Symptom.NAUSEA, Severity.MODERATE),
-                                app.kalil.core.med.SymptomLog(today.minusDays(2), Symptom.NAUSEA, Severity.MILD),
-                            ),
-                            today,
-                        ),
-                        today,
-                    )
-                }
-            }
-        }
+        compose.setContent { KalilTheme { SideEffectChips(listOf(row), { _, _, _ -> }) } }
         compose.onNode(hasText("Nausea · Moderate")).assertExists()
-        compose.onNode(hasContentDescription("Nausea: 2 days in the last 4 weeks, strongest Moderate")).assertExists()
     }
 
     @Test

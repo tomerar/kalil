@@ -1,0 +1,50 @@
+# Screen map: every 1.9.6 medication item → its 1.9.7 place (016, SC-MA2)
+
+The 1.9.6 places are listed from `main` @ 1b2624e (`MedicationScreen.kt:99-160`, `MedicationPlace.kt`, `TodayScreen.kt`, `MedAlarmPlanner.kt`).
+
+**Taps** are counted from the area (A), from More (M = A + 1), or from Today (T). "Kept" = same behaviour; "Changed" = see the FR.
+
+The builder fills the **Test** column at T735. Every row needs either a test name (`F9x_…`) or a manual case.
+
+| # | 1.9.6 item (place) | 1.9.7 place | Taps 1.9.6 → 1.9.7 | Status | Test |
+|---|---|---|---|---|---|
+| 1 | Today medication card: due line + „נלקח“ (`MedicationCard`) | The area hero + bottom pill; the notification | T 1 → M 2 (area 1) | Changed (FR-MA01, MA43) | `T730bMedAreaWritesTest` „F91 FR-MA43 the DUE pill marks now …“; `T733TodayWithoutMedTest` „SC-MA1 FR-MA01 Today with the module on …“ |
+| 2 | Today card „מתי?“ when-sheet (`DoseSheet`, `takenChoices`) | The mark sheet (FR-MA41) | T 2 → A 2 | Changed | `T731MarkSheetTest` „FR-MA41 DUE after the time - On …“; `T731MarkWritesTest` „F91 FR-MA41 a late mark on the …“ |
+| 3 | Today card site chips (`SiteChips`) | The site grid (FR-MA42) | T 2 → A 2 | Changed | `T731MarkSheetTest` „F91 G2 SC-MA3 DUE - another site …“; `T731MarkSheetTest` „FR-MA42 arms off - no arm row …“ |
+| 4 | Today hero protein-gap chips (`ProteinGapChips`) | Feel sheet › „קשה לי היום“ (FR-MA86, MA89) | T 0 → A 2 | Changed (owner 2026-12-10) | `F49ProteinLowIntakeTest` „F49_G1 15-30 protein behind - the missing …“ |
+| 5 | Close-day low-intake line (`LowIntakeHeader`) | The area line under the hero (FR-MA90) | T 0 → A 0 | Changed (owner 2026-12-10) | `F49ProteinLowIntakeTest` „F49_G2 FR-MA90 21-00 under the threshold on …“; `T733TodayWithoutMedTest` „SC-MA1 FR-MA90 a low finished day - …“ |
+| 6 | RemindersOffCard | The area line „ההתראות כבויות…“ + Tools › „תזכורות“ | A 0 → A 0 | Kept (restyled) | `F56MedChannelTest` „F56_B2 FR-L32 the medication channel turned off …“; `T734bMedToolsPagesTest` „FR-MA94 row 8 reminders - dose and …“ |
+| 7 | Week-4 summary offer card (`week4Offer`) | Removed from the area; the summary is in Tools (FR-MA96) | A 0 → A 2 | Changed (owner round 5) | `F52Week4CardTest` „F52_G2 FR-MA96 no week-4 offer card is …“ |
+| 8 | „התרופות שלי“ list + rows (`MedicationRow`) | The hero + rows (FR-MA34); full list in Tools › „התרופות שלי“ | A 0 → A 0 / 2 | Changed | `T730bMedAreaTest` „FR-MA34 two medications - the weekly DUE …“; `T734bMedToolsPagesTest` „FR-MA94 row 7 order - move the …“ |
+| 9 | Row „ערוך“ | ⋮ „ערוך את {name}“; Tools › „התרופות שלי“ | A 1 → A 2 | Kept (moved) | `T734cMedFormTest` „FR-MA100 the edit is one page, prefilled, …“; `T735MenuEntriesTest` row 9 |
+| 10 | Row ⋮ „רשום מנה נוספת – רק אם הרופא הורה כך“ (`logExtra`) | ⋮ „מנה נוספת“ (FR-MA46) | A 2 → A 2 | Kept | `T734dExtraDoseTest` „FR-MA12 FR-MA46 the menu's extra dose - …“ |
+| 11 | Row „סיום טיפול“ (no confirmation) | Tools › „התרופות שלי“ › end, with a confirmation and undo (FR-MA97) | A 1 → A 4 | Changed (safer) | `T734bMedToolsPagesTest` „FR-MA97 ending asks once, keeps the records, …“ |
+| 12 | „הוסף תרופה“ button | ⋮ „הוסף תרופה“; the empty hero; Tools › „התרופות שלי“ | A 1 → A 2 | Kept (moved) | `T730bMedAreaTest` „FR-MA35 empty - no medication yet, only …“; `T735MenuEntriesTest` row 12 |
+| 13 | „פתח סיכום לביקור“ button | Tools › „סיכום לביקור אצל הרופא“ | A 1 → A 2 | Kept (moved) | `T734bMedToolsPagesTest` „FR-MA94 row 6 and FR-MA96 - the …“; `F52VisitSummaryTest` „F52_G1 budget 2 - Summary, then Share …“ |
+| 14 | „איך אתה מרגיש?“ title + „מתי לפנות לעזרה“ | The feel row + ⋮ „מתי לפנות לעזרה“ + the end of the hard-day help (FR-MA88) | A 1 → A 2 | Kept (moved) | `F48SideEffectTest` „FR-MA88 A-7 the hard-day help ends with …“; `T733FeelSheetTest` „A-7 FR-MA88 every 1_8 help line is …“ |
+| 15 | 13 side-effect chips + severity (`SideEffectChips`) | Feel sheet › „קשה לי היום“ › „מה מרגיש?“ (FR-MA85) | A 1 → A 3 | Kept (moved; owner round 5) | `F48SideEffectTest` „F48_G2 FR-MA85 a side effect in 4 …“ |
+| 16 | Fluids line after vomiting/diarrhoea | Same place, same rule (FR-MA85) | — | Kept | `F48SideEffectTest` „F48_M2 F95_I1 A-2 vomiting - the fluids line …“ |
+| 17 | Symptom dot strip (`SymptomDots`) | Tools › „תסמינים“, a dated table (FR-MA94) | A 0 → A 2 | Changed (owner round 5) | `T734aMedToolsTest` „FR-MA94 symptoms - one dated line a …“ |
+| 18 | Medical tasks (`MedTasksSection`) | Tools › „משימות רפואיות“, now with edit and delete | A 0 → A 2 | Changed | `T734bMedToolsPagesTest` „FR-MA94 row 5 tasks - add, tap …“ |
+| 19 | „מנות שנרשמו“ (12) + edit (`DoseHistory`, `editDose`) | Tools › „היסטוריית מנות“ (all), with edit and late answers (FR-MA95) | A 1 → A 3 | Changed | `T734aMedToolsTest` „FR-MA94 History - by week newest first, …“; `T734aMedToolsTest` „FR-MA95 a taken dose corrected to not …“ |
+| 20 | „רשום מנה שלקחתי“ (only with empty history) | The hero / pill (FR-MA43); History answer | A 1 → A 1 | Changed | `T730bMedAreaWritesTest` „F91 FR-MA43 the DUE pill marks now …“; `T734aMedToolsTest` „FR-MA95 an unmarked dose answered from History …“ |
+| 21 | „אזורים אחרונים“ (8) (`LastSites`) | Tools › „מקומות הזרקה“ (+ the hero chip „האחרונה“) | A 0 → A 0 / 2 | Changed | `T734aMedToolsTest` „FR-MA94 sites - next in the rotation, …“; `T730bMedAreaTest` „F91 G2 DUE - today, the time, …“ |
+| 22 | Sites on/off (in the form) | Tools › „מקומות הזרקה“ | A 3 → A 2 | Kept (moved) | `T734aMedToolsTest` „FR-MA94 sites - next in the rotation, …“ |
+| 23 | Walking bar (`WalkingBar`, `WALKING_IN_MODULE`) | Removed from the module; Movement area and Today's movement sheet keep it (`WorkoutsCard.kt:87`, `DetailSheets.kt:67`) | — | Removed here (G-18) | `F50WalkingBarTest` „F50_M2 NC-2 a - the bar is …“; `T735MenuEntriesTest` row 23 G-18 |
+| 24 | „הסתיימו“ list | Tools › „התרופות שלי“ › „הסתיימו“ | A 0 → A 2 | Kept (moved) | `T734bMedToolsPagesTest` „FR-MA97 ending asks once, keeps the records, …“ |
+| 25 | Footer (about / privacy line) | ⋮ „על הליווי“ | A 0 → A 2 | Kept (moved) | `T735MenuEntriesTest` „row 25 D16-03 - the menu's …“ |
+| 26 | Settings place ⋮: about, when to get help, off, delete | The area ⋮ (FR-MA12); the switch also stays in Settings › Advanced | S 2 → A 2 | Kept (moved) | `F46ModuleSwitchTest` „F46_R3 the hub row opens the area …“; `F46ModuleSwitchTest` „F46_B2 delete from the area's menu takes …“; `T735MenuEntriesTest` help |
+| 27 | Settings place undo (snackbar) | The area change bar (FR-MA14) | — | Kept (moved) | `F46ModuleSwitchTest` „F46_R3 the hub row opens the area …“; `T730cMedBarTest` „A-1 SC-MA1 the bar shows a MED …“ |
+| 28 | Intro (first on) + first-dose flow (`FirstDose`) | The same, then the 3-step form (FR-MA100) | — | Kept + changed form | `F46ModuleSwitchTest` „F46_G1 turn on - 3 taps (hub, …“; `F53FirstDoseTest` „F53_G1 a new weekly medication saved after …“ |
+| 29 | Add/edit form (one screen) | 3 steps for new; one page for edit (FR-MA100) | — | Changed | `T734cMedFormTest` „FR-MA100 FR-MA101 a new medication - three …“; `T734cMedFormTest` „FR-MA100 the edit is one page, prefilled, …“ |
+| 30 | Dose notification: „נלקח“, „אחר כך“ ×3 / 30 min, follow-up „לא עכשיו“ | „נלקח“ · „אחר כך“ · „לא לקחתי“; one follow-up (FR-MA52…MA56) | — | Changed (owner round 2/3) | `F92NotificationsTest` „F92_G2 the dose - title, shot line, …“; `F92NotificationsTest` „F92_M1 Later writes nothing, the follow-up still …“; manual: SC-MA9 phone week |
+| 31 | Answer notification with undo | The same, plus „נרשם: לא נלקח“ | — | Kept + added | `F92NotificationsTest` „F92 FR-MA54 Didn't take it - SKIPPED, …“; `F92NotificationsTest` „F92_R2 Undo from the answer - the …“; manual: SC-MA9 phone week |
+| 32 | Task notification: done / tomorrow / undo; „הכן סיכום“ | The same actions; date in words; the tap opens Tools (FR-MA59) | — | Kept + fixed | `F92NotificationsTest` „F92_E4 G-12 the task date in words, …“; `F92NotificationTapTest` „F92_G3 T734a a task reminder - Tools …“; manual: SC-MA9 phone week |
+| 33 | More tile „התרופה שלי“ (neutral) | „טיפול תרופתי“ with live state, berry (FR-MA02) | M 1 → M 1 | Changed | `T730aMedTileTest` „F91 FR-MA02 a weekly DUE reads today …“; `T730aMedTileTest` „FR-MA02 the tile - title, line and …“ |
+| 34 | Visit summary text/PDF (`VisitSummaryScreen`) | Tools › summary, unchanged | A 1 → A 2 | Kept | `F52VisitSummaryTest` „F52_G1 budget 2 - Summary, then Share …“; `T734bMedToolsPagesTest` „FR-MA94 row 6 - a TOOLS_SUMMARY target …“ |
+| 35 | Module off / delete all (Settings › Advanced) | Kept in Settings + area ⋮ | — | Kept | `F46ModuleSwitchTest` „F46_G1 turn on - 3 taps (hub, …“; `F46ModuleSwitchTest` „F46_B2 delete from the area's menu takes …“ |
+| 36 | Off ranges (`offRangesJson`: the stretches the module was off, written by `setEnabled` :253-263) | Unchanged and automatic: no due inside a range asks, rings or counts as „לא סומן“ | — | Kept | `MedWeekTest` „F91_E4 a due inside an off range …“; `MedReminderPlanTest` „an off range - nothing for a …“ |
+| 37 | Schedule timeline (recorded, never shown) | Shown in History (G-20) | — | Added | `T734aMedToolsTest` „G-20 a weekday change shows in History …“ |
+| 38 | Fluids line in Today's water sheet and the Water area (`TodayScreen.kt:466-470`, `AreaScreens.kt:185-199`, `ModuleEntry.FLUIDS_LINE`) | Feel sheet › „קשה לי היום“ (A-2) | T 1 → A 2 | Changed (P19) | `T733TodayWithoutMedTest` „SC-MA1 A-2 the Water area with vomiting …“; `F48SideEffectTest` „F48_M2 F95_I1 A-2 vomiting - the fluids line …“ |
+| 39 | First-meal protein hint on the Today hero (`med_protein_first`, `TodayHero.kt:131-139`) | Feel sheet › „קשה לי היום“, above the protein-gap chips (A-2) | T 0 → A 2 | Changed (P19) | `F49ProteinLowIntakeTest` „F49_E2 A-2 first-meal hint in the hard-day …“ |
+| 40 | The medication line in the global What's new (`WhatsNew.kt:116-120`) | A one-time line in the area on the first 1.9.7 open (A-2) | — | Changed (P19) | `T733FeelSheetTest` „A-2 the area's one-time line - shown …“; `T733TodayWithoutMedTest` „A-2 the global What's new carries no …“ |

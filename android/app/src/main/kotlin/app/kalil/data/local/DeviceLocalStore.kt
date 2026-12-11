@@ -210,9 +210,20 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         set { p -> p[CARE_CARD_SHOWN] = next.joinToString(",") }
     }
 
+    /** 016 T732 (plan §2.1): the one-time „הוסף חומר פעיל ומינון במ״ג“ row was dismissed on this install. */
+    suspend fun levelHintHidden(): Boolean = get(LEVEL_HINT_HIDDEN) == "1"
+
+    suspend fun hideLevelHint() = set { it[LEVEL_HINT_HIDDEN] = "1" }
+
+    /** 016 T733 (A-2): the area's one-time „האזור התחדש“ line was seen (or the intro was seen in 1.9.7 itself). */
+    suspend fun medAreaNewSeen(): Boolean = get(MED_AREA_NEW_SEEN) == "1"
+
+    suspend fun markMedAreaNewSeen() = set { it[MED_AREA_NEW_SEEN] = "1" }
+
     /** „מחק את נתוני הליווי“ (FR-RX06): the triggers name symptoms and days, so they go too. */
     suspend fun clearCareCardShown() = set {
         it.remove(CARE_CARD_SHOWN)
+        it.remove(LEVEL_HINT_HIDDEN)
         it.remove(LOW_INTAKE_REPEATED)
         it.remove(SUMMARY_WEEK4) // a beta-only key: the week-4 „once“ lives in med_settings now (D9-05)
     }
@@ -549,6 +560,8 @@ class DeviceLocalStore(private val dir: File, private val legacy: LegacySource =
         const val GITHUB_RESTORED = "gitHubRestoredModuleOffer"
         const val MED_TASK_SNOOZES = "medTaskSnoozes"
         const val CARE_CARD_SHOWN = "careCardShown"
+        const val LEVEL_HINT_HIDDEN = "medLevelHintHidden"
+        const val MED_AREA_NEW_SEEN = "medAreaNewSeen"
         const val CARE_CARD_KEEP = 60
         const val LOW_INTAKE_REPEATED = "lowIntakeRepeated"
         const val WATCH_LINK_HIDDEN = "watchLinkHidden"

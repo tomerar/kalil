@@ -67,7 +67,7 @@ class T610WaterAreaTest {
                     val state by vm.state.collectAsStateWithLifecycle()
                     TodayScreen(state, {}, onOpenWater = { place = Place.WATER }, onAddWater = vm::addWater)
                 }
-                Place.WATER -> WaterAreaRoute(onBack = {}, onOpenChanges = onChanges, viewModel = vm, medVm = rig.medVm)
+                Place.WATER -> WaterAreaRoute(onBack = {}, onOpenChanges = onChanges, viewModel = vm)
             }
         }
     }
@@ -134,7 +134,7 @@ class T610WaterAreaTest {
         place = Place.WATER
         compose.setContent {
             KalilTheme {
-                WaterAreaRoute(onBack = {}, onOpenChanges = {}, viewModel = rig.vm, medVm = rig.medVm)
+                WaterAreaRoute(onBack = {}, onOpenChanges = {}, viewModel = rig.vm)
                 app.kalil.ui.daylock.DayLockDialogHost(lock)
             }
         }

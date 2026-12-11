@@ -149,8 +149,41 @@ internal val V6_TABLES: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_change_journal_madeDay_at` ON `change_journal` (`madeDay`, `at`)",
 )
 
+/**
+ * 6 → 7 (016 T721, FR-MA120, plan §2.1): additive only — seven nullable/defaulted `medication` columns, one nullable
+ * `med_dose` column and the `med_hunger` table + index, exactly as 7.json creates them. No data rewrite: every v6 row
+ * and value is untouched; `ingredient` is never filled by parsing (D-80). Schema 6 stays frozen (`FROZEN_V6_SHA256`).
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        V7_COLUMNS.forEach { (table, column) -> db.execSQL("ALTER TABLE `$table` ADD COLUMN $column") }
+        V7_TABLES.forEach { db.execSQL(it) }
+    }
+}
+
+/** The v7 columns (016 plan §2.1), as `table to "column definition"`, in entity order. */
+internal val V7_COLUMNS: List<Pair<String, String>> = listOf(
+    "medication" to "`ingredient` TEXT",
+    "medication" to "`doseMg` REAL",
+    "medication" to "`eveOn` INTEGER NOT NULL DEFAULT 1",
+    "medication" to "`eveMin` INTEGER NOT NULL DEFAULT 1200",
+    "medication" to "`supplyPerPack` INTEGER",
+    "medication" to "`supplyCount` INTEGER",
+    "medication" to "`supplySetAt` INTEGER",
+    "med_dose" to "`doseMg` REAL",
+)
+
+/** The v7 table and index (016 plan §2.1), exactly as 7.json creates them. */
+internal val V7_TABLES: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `med_hunger` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+        "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `logicalDay` TEXT NOT NULL, `value` INTEGER NOT NULL, " +
+        "PRIMARY KEY(`id`))",
+    "CREATE INDEX IF NOT EXISTS `index_med_hunger_logicalDay` ON `med_hunger` (`logicalDay`)",
+)
+
 /** All schema migrations, in order. Add MIGRATION_N_N+1 here with a MigrationTest (kalil-migration). */
-val ALL_MIGRATIONS: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+val ALL_MIGRATIONS: List<Migration> =
+    listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
 object KalilDatabaseFactory {
     /**

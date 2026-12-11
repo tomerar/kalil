@@ -105,7 +105,7 @@ class TodayRound3FixesTest {
         Where.HOME -> TodayWired()
         Where.FOOD -> FoodWired()
         Where.WATER -> KalilTheme {
-            app.kalil.ui.areas.WaterAreaRoute(onBack = {}, onOpenChanges = {}, viewModel = rig.vm, medVm = rig.medVm)
+            app.kalil.ui.areas.WaterAreaRoute(onBack = {}, onOpenChanges = {}, viewModel = rig.vm)
         }
     }
 

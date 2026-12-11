@@ -9,6 +9,11 @@ import java.time.ZoneId
  * visit summary counts each past due by the plan of its day — never a Thursday dose as "unmarked Monday + extra".
  */
 object ScheduleTimeline {
+    /** A-5: a weekly change never puts the next due closer than this to the latest answered one. */
+    const val MIN_GAP_DAYS = 6L
+    private const val LOOK_DAYS = 21L
+    private const val DAY_MILLIS = 86_400_000L
+
     private fun ScheduleChange.same(p: MedPlan) = schedule == p.schedule && weekday == p.weekday && timeMin == p.timeMin
 
     private fun MedPlan.from(day: LocalDate) = ScheduleChange(day, schedule, weekday, timeMin)
@@ -30,6 +35,48 @@ object ScheduleTimeline {
         if (existing.isEmpty() && !old.startDay.isBefore(from)) return existing
         val base = existing.ifEmpty { listOf(old.from(old.startDay)) }
         return base.filterNot { it.fromDay == from } + new.from(from)
+    }
+
+    /**
+     * 016 A-5 / A-23: the day a changed plan starts — computed once, at save time. The first due of [new] whose instant
+     * is after [now] and whose date is at least [MIN_GAP_DAYS] after the latest answered due's date (weekly; daily: the
+     * day after it). Null when [new] has no dues (NONE) within [LOOK_DAYS].
+     */
+    fun startOf(new: MedPlan, latestAnswered: LocalDate?, now: Long, zone: ZoneId, dayStartHour: Int): LocalDate? {
+        val gap = if (new.schedule == MedSchedule.WEEKLY) MIN_GAP_DAYS else 1L
+        val earliest = latestAnswered?.plusDays(gap)
+        val open = new.copy(
+            startDay = minOf(new.startDay, java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate().minusDays(1)),
+        )
+        return DoseSchedule.dues(open, now + 1, now + LOOK_DAYS * DAY_MILLIS, zone, dayStartHour)
+            .firstOrNull { earliest == null || !it.date.isBefore(earliest) }?.date
+    }
+
+    /**
+     * 016 A-23: the rows after a plan change that starts on [from] (from [startOf]). The old plan stays in force until
+     * [gapFrom] — the later of today and the day after the latest answered due, so an answered due keeps its plan
+     * (F55 E1) — and from there to [from] nothing is due (a NONE row): a changed day never leaves an old-day dose
+     * ringing in between. Rows from [gapFrom] on are replaced.
+     */
+    fun change(
+        existing: List<ScheduleChange>,
+        old: MedPlan,
+        new: MedPlan,
+        gapFrom: LocalDate,
+        from: LocalDate,
+    ): List<ScheduleChange> {
+        if (new.from(from).same(old) && existing.isEmpty()) return existing
+        val base = existing.ifEmpty { listOf(old.from(old.startDay)) }.filter { it.fromDay.isBefore(gapFrom) }
+            .ifEmpty { listOf(old.from(minOf(old.startDay, gapFrom.minusDays(1)))) }
+        val gap = if (gapFrom.isBefore(
+                from,
+            )
+        ) {
+            listOf(ScheduleChange(gapFrom, MedSchedule.NONE, null, null))
+        } else {
+            emptyList()
+        }
+        return base + gap + new.from(from)
     }
 
     /** Every due with `from <= at < to`, each date by the plan in force on it ([schedules] empty = [plan] always). */

@@ -193,6 +193,15 @@ exported to the data repo** (backup scope REPO, FR-RX52). Enums are stored by na
 | `med_task` | `kind` TEXT (`BLOOD_TEST`·`DIETITIAN`·`FOLLOW_UP`·`RENEWAL`·`OTHER`), `title` TEXT?, `dueDay` TEXT?, `remindDaysBefore` INTEGER?, `remindAtMin` INTEGER?, `repeatMonths` INTEGER?, `doneAt` INTEGER?, `note` TEXT? | Index `dueDay`. |
 | `step_day` (+ column) | `walkMinutes` INTEGER? | Brisk walking minutes (≥ 100 steps/min, max'ed with logged WALK/RUN minutes; NC-2 (a), a general feature); null = not computed. |
 
+## Schema v7 (016, v1.9.7 — FR-MA120, D-120, D-126)
+Additive only (`MIGRATION_6_7`: `V7_COLUMNS` + `V7_TABLES`, SQL equal to `7.json`); no data rewrite, nothing parsed.
+
+| Table | New columns | Notes |
+|---|---|---|
+| `medication` | `ingredient` TEXT? (`TIRZEPATIDE`·`SEMAGLUTIDE`; null = other / not sure), `doseMg` REAL?, `eveOn` INTEGER NOT NULL DEFAULT 1, `eveMin` INTEGER NOT NULL DEFAULT 1200, `supplyPerPack` INTEGER?, `supplyCount` INTEGER?, `supplySetAt` INTEGER? | `ingredient` and `doseMg` exist only for the estimate chart (D-120); doses left are derived (`Supply.left`), never a running number. |
+| `med_dose` | `doseMg` REAL? | The mg in effect for the due's date when marked (A-17). |
+| `med_hunger` (new) | `logicalDay` TEXT, `value` INTEGER (0–10) | Index `logicalDay`; id `hunger-<yyyy-MM-dd>`, one per day (D-126). Module data: `MedTables.ALL`, never in the data repo. |
+
 ## Migrations
 - **1 → 2** (002 T231/T234, `MIGRATION_1_2`): CREATE `life_mode` and `weekly_story` (+ indexes).
   No v1 table or row is touched; `MigrationTest.v1_to_v2_everyRowSurvives…` proves it.
@@ -204,6 +213,11 @@ exported to the data repo** (backup scope REPO, FR-RX52). Enums are stored by na
 - **4 → 5** (009 T561a, `MIGRATION_4_5`): the v5 tables and indexes above + `step_day.walkMinutes`. No row is
   rewritten; the module tables start empty (the module is off). `MigrationTest › F46_R2` proves it on real-shaped v4
   rows; schema 4 stays frozen (`FROZEN_V4_SHA256`).
+- **5 → 6** (011 T602, `MIGRATION_5_6`): the device-only `change_journal`. Schema 5 frozen (`FROZEN_V5_SHA256`).
+- **6 → 7** (016 T721, `MIGRATION_6_7`): the v7 columns and `med_hunger` above. No row is rewritten; existing
+  medications get `eveOn = 1`, `eveMin = 1200` and nulls. `MigrationTest › F97_G1` proves it on module data (2
+  medications, 10 doses, a symptom, a task); schema 6 stays frozen (`FROZEN_V6_SHA256`), 7 frozen at
+  `FROZEN_V7_SHA256`.
 - **Freeze rule (D-58):** there is no "one migration per release" rule. Once any build with schema N leaves
   the branch (alpha, beta or a chat APK), schema N is frozen; a column found missing later is an N → N+1
   migration, never an edit to N (a changed released schema = Room identity mismatch = data unreachable).

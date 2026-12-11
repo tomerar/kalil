@@ -3,6 +3,33 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.7] — 2026-12-11 — the medication area, from zero
+One weekly job on top; Kalil counts and reminds, the leaflet decides (P19, 016, D-119…D-127, T720–T736). Optional
+and off by default, as before. Schema 7 (additive) and backup format 5; every 1.8 dose, note and task is kept.
+Medication stays on the phone and in Kalil's own backups — never on home, in the data repo or for Claude.
+### Added
+- **The medication area** from More (a berry tile with this week's state): the week hero answers "this week"
+  (late, due, the evening before, taken, early, skipped, between) with one action, and a ring counting the days since
+  the last dose (T730a–T730c).
+- **The mark sheet:** one tap marks the nearest open dose; another time or another injection site in two more taps;
+  the sheet names the dose it answers before „סיום“ (T731).
+- **Reminders:** a quiet evening-before notice and the dose notification with „נלקח · אחר כך · לא לקחתי“, one
+  follow-up (+2 h, never after 22:00), a private lock-screen text (T728).
+- **An estimated level** from the leaflet's half-life and his own marks, with „איך חישבתי“, and **weight by dose**
+  periods on the weight chart — estimates, never advice (D-120, T726, T732).
+- **How are you feeling:** hunger 0–10, symptoms, a hard-day card with what helps and when to get help (T733).
+- **Tools:** History, Sites, Symptoms, Hunger, Tasks, Visit summary, My medications, Reminders; a supply count; the
+  medication form (T734a–T734d).
+### Changed
+- The 1.8 medication screens moved into the area; nothing was lost (every item has its place, `screen-map.md`, T735).
+- The change list opens a medication change in its area (R-3).
+### Fixed
+- Review fixes before release: an Android 14-only date call in the schedule (it could crash on Android 10–13), the
+  "added doses" count after buying a pack, a late follow-up after 22:00, reminders left showing after a medication
+  ended (`docs/reviews/2026-12-11_016-reviews.md`).
+- אזור הטיפול התרופתי נבנה מחדש: מה שחשוב השבוע למעלה, סימון בהקשה אחת, תזכורות שקטות, רמה משוערת ומשקל לפי מינון,
+  איך אתה מרגיש, וכל השאר בכלים — בלי לאבד דבר מ־1.9.6, ובלי שום תרופה בבית.
+
 ## [1.9.6] — 2026-12-09 — charts you can read, analysis you can trust
 Every number shows how it was made (P18, 015, D-111…D-118, T700–T716). No schema or backup change (schema 6, backup
 format 4, `ALGORITHM_VERSION` 1). No calories burned from the watch, ever.

@@ -9,8 +9,6 @@ import java.time.ZoneId
  * due time today (daily) or after this week's due day (weekly). It is about *when*, never about the dose (D-80).
  */
 object FirstDose {
-    /** A weekly question looks back over today and the 6 days before (the same weekday a week ago is not asked). */
-    private const val WEEK_BACK_DAYS = 6L
     private const val MINUTE_MILLIS = 60_000L
     private const val MINUTES_PER_HOUR = 60
 
@@ -26,22 +24,10 @@ object FirstDose {
         if (plan.schedule == MedSchedule.NONE || plan.timeMin == null) return null
         val today = LogicalDay.of(now, zone, dayStartHour)
         if (plan.startDay.isAfter(today)) return null
-        val firstDay = if (plan.schedule == MedSchedule.DAILY) today else today.minusDays(WEEK_BACK_DAYS)
+        val firstDay = if (plan.schedule == MedSchedule.DAILY) today else today.minusDays(MarkTime.WEEK_BACK_DAYS)
         val from = LogicalDay.bounds(firstDay, zone, dayStartHour).first
         val open = plan.copy(startDay = minOf(plan.startDay, LogicalDay.of(from, zone, dayStartHour)))
         return DoseSchedule.previous(open, now, zone, dayStartHour)?.takeIf { it.at >= from && it.at <= now }
-    }
-
-    /**
-     * „רשום מנה שלקחתי“ (FR-L42): the latest due in the last week (the start day doesn't hide it), for a history
-     * that is still empty; null for NONE or a start day ahead.
-     */
-    fun latest(plan: MedPlan, now: Long, zone: ZoneId, dayStartHour: Int): DueDose? {
-        if (plan.schedule == MedSchedule.NONE || plan.timeMin == null) return null
-        val today = LogicalDay.of(now, zone, dayStartHour)
-        if (plan.startDay.isAfter(today)) return null
-        val open = plan.copy(startDay = minOf(plan.startDay, today.minusDays(WEEK_BACK_DAYS + 1)))
-        return DoseSchedule.previous(open, now, zone, dayStartHour)
     }
 
     /**

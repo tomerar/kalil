@@ -165,7 +165,8 @@ class T627SleepPrivacyTest {
     fun `F68_R2 SCW3_backup a format-4 backup carries no sleep field or value`() = runTest {
         readShowDismiss()
         val json = BackupService(ctx, t.db, t.clock, t.dayClock, settings, local) { error("no folder") }.exportJson()
-        assertThat(json).contains("\"formatVersion\":4")
+        // on purpose (016 T722): the current format (5 since 1.9.7).
+        assertThat(json).contains("\"formatVersion\":${app.kalil.backup.FormatConverters.CURRENT}")
         assertNoSleep("backup", json)
     }
 

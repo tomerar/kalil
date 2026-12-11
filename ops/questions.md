@@ -2271,3 +2271,143 @@ The spec's Assumed #1–#6 (spec › Clarifications), built as written; asked in
     the trend and outliers are clipped with a mark. — status: owner answered (a) 2026-12-09.
 14. **Partial-day bars at 45 % (DS-7).** About 1.7:1 in light; opacity is their only channel, and the readout and
     TalkBack say "partial". (a) As built. (b) Add an outline to partial bars. — status: owner answered (a) 2026-12-09.
+
+## 2026-12-10 — v1.9.7 (016): assumed, to confirm (builder; recommended option taken)
+Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked in ONE round at the end of the build.
+
+1. **The evening notice in quiet hours (Assumed #1, FR-MA51).** (a) It posts silently on the quiet channel (no sound,
+   no heads-up). (b) It is dropped inside quiet hours. — status: assumed (a), to confirm.
+2. **The follow-up's 22:00 cap (Assumed #2, FR-MA56, A-10).** (a) A fixed 22:00 local time (and never before the
+   quiet-hours end). (b) The quiet-hours start instead of 22:00. — status: assumed (a), to confirm.
+3. **The daily-pill supply line (Assumed #3).** (a) The area line at 14 days left, no notification. (b) At 7 days. —
+   status: assumed (a), to confirm.
+4. **The hunger comparison (Assumed #4, A-21).** (a) Against his first Sun–Sat week with ≥ 3 answers. (b) Against the
+   module's first week. — status: assumed (a), to confirm.
+5. **The More tile ring (Assumed #5).** (a) The small week ring only for a weekly hero. (b) Also 7 dots for a daily
+   one. — status: assumed (a), to confirm.
+6. **Several curve-eligible medications (Assumed #6).** (a) The first by order, with a chip to switch. (b) Only the
+   hero medication. — status: assumed (a), to confirm.
+7. **A paired watch (Assumed #7, A-20).** (a) Module notifications stay on the phone (`setLocalOnly`). (b) The watch
+   gets the public version „תזכורת מקליל“ only. — status: assumed (a), to confirm.
+8. **What's new (Assumed #8, A-2).** (a) No medication line in the global What's new; a one-time line in the area.
+   (b) A line in What's new for module users. — status: assumed (a), to confirm.
+9. **A weekday change after a mark (A-5, A-23).** (a) The new day starts automatically at the first new-plan due
+   after the latest mark + 6 days, stated in the form before saving. (b) The form offers the two next dates to pick
+   from. — status: assumed (a) (fewer taps; the architect's A-5), to confirm.
+10. **A dose right after a late mark (A-26, medication safety → the safer option).** (a) The DUE hero and the dose
+    notification show „הקודמת נרשמה {day} {time}“ and his instructions, and the pill opens the sheet instead of a
+    one-tap mark. (b) As the spec before STEP 0 (one tap, no line). — status: assumed (a), to confirm.
+11. **Stale notifications (A-25, safety → the safer option).** (a) A dose notification disappears when the dose can
+    no longer be marked, and its buttons write nothing after that (they open the area). (b) It stays until swiped.
+    — status: assumed (a), to confirm.
+12. **Semaglutide's half-life (A-37).** The labels say "about 1 week"; the spec had 165 h. (a) 168 h (the label's
+    number). (b) 165 h. — status: assumed (a) (label wins, T720 rule), to confirm.
+13. **The emergency number in English (copy §H, A-14).** (a) English says "call your local emergency number"; the
+    „חייג 101“ chip only in Hebrew. (b) 101 in both. — status: assumed (a), to confirm.
+14. **„נלקח“ on a notification that outlived its dose (A-25, T728; safety → the safer option).** Android does not let
+    a notification button open an app screen any more (no "trampolines"), so: (a) nothing is written and a short
+    notice says „לא נרשם · אפשר לסמן באזור התרופות“, its tap opens the area. (b) The old dose is written anyway. —
+    status: assumed (a), to confirm.
+15. **The task date in words (FR-MA59, G-12; T728).** Java's Hebrew month name has no „ב“ („16 דצמבר“). (a) The
+    pattern adds it: „יום ד׳, 16 בדצמבר“ as the copy. (b) Leave Java's form. — status: assumed (a) (the copy), to
+    confirm.
+16. **The supply line for a medication that is neither a pen nor a pill (A-15, T731).** The copy has pen and pill
+    lines only. (a) „OTHER“ uses the pill / pack words („נשארו N“, „קניתי חבילה“). (b) A third set („נשארו N מנות“).
+    — status: assumed (a), to confirm.
+17. **Several counted medications (FR-MA63, T731).** (a) One line per medication that is due, the name first when
+    more than one medication is active. (b) Only the hero medication's line. — status: assumed (a), to confirm.
+18. **The chart's medication chips (spec Assumed #6, T732).** (a) A chip for every active scheduled medication that has
+    something to show, the curve-eligible ones first (a daily pill gets its weight-by-dose view too). (b) Chips only
+    between curve-eligible medications. — status: assumed (a), to confirm.
+19. **The level hint (plan §2.1, T732).** (a) It shows for a weekly injection with no listed ingredient **or** no mg
+    in today's dose (both are needed for a curve), once, until „הבנתי“ (kept on this phone only, cleared with the
+    module's data). (b) Only when the ingredient is missing. — status: assumed (a), to confirm.
+20. **The level axis (FR-MA72, T732).** „0 to the next whole mg above the peak, 3 ticks“: (a) the top is rounded up to
+    an even number so the middle tick is whole (peak 2.7 → 0 · 2 · 4, as screen 07). (b) The top is the next whole mg
+    (2.7 → 0 · 1.5 · 3). — status: assumed (a), to confirm.
+21. **The weight-by-dose labels (FR-MA77, T732).** (a) Up to 8 weeks the time axis has a date every 7 days and „היום“
+    at the right (as screen 09); longer spans use Progress's 3-month / year labels. (b) Always the 3-month labels.
+    — status: assumed (a), to confirm.
+22. **A red-flag symptom from the feel sheet (1.8 FR-RX34, T733; safety → the safer option).** The hard-day help already
+    ends with the full help card. (a) As in 1.8, a severe stomach pain (or two days of diarrhoea / vomiting) still opens
+    the help card by itself, once per trigger, over the feel sheet. (b) No self-opening: the card at the end of the help
+    is enough. — status: assumed (a), to confirm.
+23. **Today's protein and water in the hard-day help (FR-MA86, T733).** (a) Each number shows only when it has a goal
+    (a protein target, a water goal), as one line „חלבון היום 46 / 120 ג׳“ with a bar in Progress's data colour. (b)
+    Always show both, „46 ג׳“ alone without a goal. — status: assumed (a), to confirm.
+24. **„האזור התחדש“ (A-2, assumed #8, T733).** (a) It shows once to anyone who had seen the 1.8 intro before 1.9.7,
+    until „הבנתי“ (kept on this phone only); someone who sees the intro in 1.9.7 never gets it. (b) Show it to everyone
+    once. — status: assumed (a), to confirm.
+25. **The hunger slider before he touches it (FR-MA82, T733).** (a) The thumb rests in the middle, the track stays grey
+    and the value reads „—“ (TalkBack: „לא נבחר“); „שמור“ then saves nothing. (b) No thumb until the first touch (not
+    possible with the stock slider without a custom control). — status: assumed (a), to confirm.
+26. **Tools' own lines that copy §J does not give (FR-MA94, T734a).** (a) As built: History groups by „שבוע 1.11“ with
+    one line per dose „יום חמישי 15.10 · 18:04 · בטן ימין · 2.5 mg · נלקח“ (states „נלקח“, „לא נלקח“, „לא סומן“, „עוד
+    פתוח“, „נוספת“) and a schedule change as „מ-2.11: כל יום חמישי ב-18:00“; Sites „הבא בסבב: …“, „8 הפעמים
+    האחרונות“, „המקומות שבהם אתה מזריק“, „מקום אחד לפחות נשאר פעיל.“; Symptoms one line a day „שבת 7.11 · בחילה (קל)“ (the
+    1.8 strength words; T735 fixes the agreement to „(קלה)“);
+    Hunger one line a week „שבוע 1.11 · 4 בממוצע · 6 תשובות“. (b) Other words — tell me which. — status: assumed (a),
+    to confirm.
+27. **Hunger in Tools (FR-MA94 row 4, T734a).** (a) A plain list of weekly averages, newest first (no chart; the area's
+    hunger line keeps the comparison). (b) A small weekly chart. — status: assumed (a), to confirm.
+28. **A symptom on a past day (FR-MA94 row 3, T734a).** (a) Tapping a day in Symptoms opens that day: change the
+    strength, remove (journaled, undo in the bar), or add one for that day; a past day never opens the help card by
+    itself. (b) Past days are read only. — status: assumed (a), to confirm.
+29. **„התרופות שלי“ (FR-MA94 row 7, T734b).** (a) As built: one card per active medication — name, form · schedule,
+    the dose as prescribed, the instructions, the dose count line — with „ערוך“, „ספירת מנות“ and „סיום טיפול“, and ↑ ↓
+    to change the order (when there are two or more); „הוסף תרופה“ under them; then „הסתיימו“ with each ended one and
+    its date. Ending asks „לסיים את {name}? הרשומות נשמרות.“ and the change bar can undo it. (b) A different layout —
+    tell me which. — status: assumed (a), to confirm.
+30. **„תזכורות“ (FR-MA94 row 8, T734b).** (a) Per medication with a set time: „תזכורת בשעת המנה“ (switch), „בשעה
+    18:00“ with „שנה“ (opens the form — the time is the schedule, A-5), and for a weekly one „הודעה בערב שלפני“ (switch)
+    with its time (a tap picks it); then the follow-up rule in one line. A medication without a set time says „אין שעה
+    קבועה — אין תזכורת.“; a daily one has no evening notice (FR-MA51). (b) Change the dose time right here, without
+    the form. — status: assumed (a), to confirm.
+31. **Changing a medical task (FR-MA94 row 5, gaps G-13, T734b).** (a) Tap the task: its editor opens filled in
+    („שינוי · {kind}“), „שמור“ keeps the same task, „מחק“ deletes it at once and the change bar can undo it. (b) Ask
+    „למחוק?“ before deleting. — status: assumed (a), to confirm.
+32. **The 3-step form (FR-MA100, T734c).** (a) As built: „שלב 1 מתוך 3“ — name (with the suggestions), form, active
+    ingredient; „שלב 2“ — schedule, day, time, start day, „תזכורת בשעת המנה“, „תזכורת בערב שלפני“ with its time; „שלב 3“
+    — the dose as prescribed, the mg number (only for an injection with tirzepatide or semaglutide), your instructions,
+    the leaflet link, and „ספירת מנות (אם תרצה)“ folded. „המשך“ / „חזרה“ between steps; the edit is one page. Injection
+    sites are set in Tools › „מקומות הזרקה“ (no longer in the form). (b) A different split — tell me which. — status:
+    assumed (a), to confirm.
+33. **A new pen in the form (FR-MA63, T734c).** (a) „כמה מנות בעט / בחבילה?“ typed and „כמה נשארו עכשיו?“ left empty on a
+    new medication = a full pen (left = the number per pen). (b) Leave the count empty until he types how many are left.
+    — status: assumed (a), to confirm.
+34. **The mg number when it no longer applies (FR-MA104, T734c).** (a) The mg field shows only for an injection with a
+    listed ingredient; switching to a pill or to „אחר / לא יודע“ saves no mg (the dose text stays; a change of amount
+    starts from the next mark, FR-MA106). (b) Keep the mg hidden but saved. — status: assumed (a), to confirm.
+35. **After the intro (FR-MA04, T734c).** (a) „הבנתי“ on the intro opens the form when he has no medication yet; „ביטול“
+    on the form lands in the area's empty state. (b) Always land in the area first. — status: assumed (a), to confirm.
+36. **A dose note from 1.8 (screen-map row 19, T734d).** 1.8 let him add a note to a dose („אחרי ארוחת בוקר“); 016's
+    History edit is „נלקח“ / „לא נלקח“ and the time (FR-MA95). (a) As built: an existing note stays in the data and
+    shows read only at the end of its History line; no new notes. (b) Let him add or change the note from the History
+    edit sheet. — status: assumed (a), to confirm.
+37. **„כבה את הליווי“ from the area's ⋮ (FR-MA12, T734d).** (a) As built: the module turns off at once and the area
+    shows „הליווי הוסתר — הנתונים נשמרו“ with „בטל“ (the 1.8 Undo, P9); without Undo the area closes when the message ends.
+    (b) Close the area at once and show the message on the screen he lands on. — status: assumed (a), to confirm.
+38. **„בטל“ when a sixth medication would come back (A-6, review R-3, T736).** A change that brings back a medication
+    while 5 are active is refused (nothing is written). (a) As built: the bar and „שינויים“ say „כבר יש 5 תרופות
+    פעילות“, and the row opens the medication area. (b) The general „נערך אחרי זה“ line. — status: assumed (a), to
+    confirm.
+39. **„קניתי עט“ / „יש לי עכשיו“ in the bar (review R-2, T736).** (a) As built: „קניתי עט“ says what the pen added to
+    what was left („נוספו 4 מנות · עכשיו 5“); a typed count is a correction and says „יש לי עכשיו 3 מנות“, never „נוספו“.
+    (b) Both say „נוספו“. — status: assumed (a), to confirm.
+40. **An early mark's line in the mark sheet (A-26, drift D16-01, T736).** (a) As built: a mark two or more days before
+    its due (and the dose reminder on) says before „סיום“: „התזכורת של חמישי 10.12 לא תצלצל.“ — the fact only. (b) No
+    line (the hero's EARLY state already says it after the mark). — status: assumed (a), to confirm.
+41. **The visit summary's signed numbers (design review DS-11, from 1.8).** The weight line reads „(-4.8 ק״ג, -5.1%)“:
+    the sign stays with its number, but in Hebrew the „%“ sits outside the left-to-right run, so some renderers show it
+    on the other side. (a) Keep as is in 1.9.7 (the summary is 1.8 text, unchanged by 016, and goes to a doctor as
+    text/PDF), fix with the next summary change. (b) Fix now (the % inside the run; changes the summary text). —
+    status: assumed (a), to confirm.
+42. **Small design notes kept as built (design review DS-7, DS-8, DS-12…DS-15, T736).** (a) Kept: the hero's subtitle
+    may wrap between its two parts at 200 %; a help line's bullet can end a line; „שנה“ on the reminder row (as in the
+    rest of Kalil); „ג׳“ in tight numbers and „גרם“ in sentences; the hunger slider shows its thumb in the middle until
+    touched, with „—“ as its value and „לא נבחר“ for TalkBack (FR-MA82: nothing is saved until touched); the dark hero's second pill is the
+    outlined style used everywhere. (b) Tell me which to change. — status: assumed (a), to confirm.
+43. **Review items deferred as refactors (ponytail PT-01, PT-05, PT-07, PT-08, PT-11, PT-12, T736).** (a) Kept: the
+    1.8 dose-state code stays as the tested definition of the F47/F54 cases (T584NightDoseTest, MedModelTest), and
+    `editDose` stays for the 1.8 note tests and #36 (b); the rest are refactors with no behaviour change, left for a
+    quiet release. (b) Remove them now. — status: assumed (a), to confirm.

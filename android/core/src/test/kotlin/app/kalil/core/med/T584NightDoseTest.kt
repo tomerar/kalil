@@ -131,14 +131,4 @@ class T584NightDoseTest {
         assertThat(DoseSchedule.state(plan, emptyList(), at(wednesday, 22, z = ny), ny, 3))
             .isInstanceOf(DoseState.Due::class.java)
     }
-
-    @Test
-    fun `F54_G1 FR-L40 the medication card shows the night dose and its answered line`() {
-        val plan = weekly(DayOfWeek.THURSDAY.value, 90)
-        val card = MedCard.of(listOf(plan), emptyList(), at(wednesday, 23), il, 4)
-        assertThat(card.lines.single()).isInstanceOf(MedCardLine.Due::class.java)
-        val marks = listOf(mark(plan, thursday).copy(answeredOn = wednesday))
-        val answered = MedCard.of(listOf(plan), marks, at(thursday, 1, 45), il, 4)
-        assertThat(answered.lines.single()).isInstanceOf(MedCardLine.Answered::class.java)
-    }
 }

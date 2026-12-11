@@ -25,7 +25,7 @@ import app.kalil.data.settings.PortableSettings
 import kotlinx.serialization.Serializable
 
 /**
- * `data` of the backup envelope, formatVersion 4 (contracts/backup-format.md). Every record is
+ * `data` of the backup envelope, formatVersion 5 (contracts/backup-format.md). Every record is
  * the table row in camelCase including tombstones. Every field has a default so older/partial
  * files still decode; the last five arrays were added as optional in v1 (ops/questions.md P0-04).
  */
@@ -68,6 +68,8 @@ data class BackupData(
     val medDoses: List<app.kalil.data.entity.MedDoseEntity> = emptyList(),
     val medSideEffects: List<app.kalil.data.entity.MedSideEffectEntity> = emptyList(),
     val medTasks: List<app.kalil.data.entity.MedTaskEntity> = emptyList(),
+    /** 016 (format 5, schema 7, D-126): hunger answers — module data, never in a REPO snapshot (A-9). */
+    val medHunger: List<app.kalil.data.entity.MedHungerEntity> = emptyList(),
 ) {
     /** 009 FR-RX52, A-6: the same data without the module — what the data repo may ever see. */
     fun forScope(scope: BackupScope): BackupData = when (scope) {
@@ -78,13 +80,19 @@ data class BackupData(
             medDoses = emptyList(),
             medSideEffects = emptyList(),
             medTasks = emptyList(),
+            medHunger = emptyList(),
         )
     }
 
     /** Live module rows (A-1: a phone with only module data still keeps a safety copy before a Replace). */
     val liveModuleRows: Int
         get() = listOfNotNull(medSettings).count { it.deletedAt == null } +
-            listOf(medications, medDoses, medSideEffects, medTasks).sumOf { l -> l.count { it.deletedAt == null } }
+            listOf(medications, medDoses, medSideEffects, medTasks, medHunger).sumOf { l ->
+                l.count {
+                    it.deletedAt ==
+                        null
+                }
+            }
 
     val recordCount: Int get() = records().sumOf { it.size }
 
@@ -120,6 +128,7 @@ data class BackupData(
             medDoses,
             medSideEffects,
             medTasks,
+            medHunger,
         )
 
     /** Same content with every list sorted by id — for comparisons and stable output. */
@@ -149,16 +158,18 @@ data class BackupData(
         medDoses = medDoses.sortedBy { it.id },
         medSideEffects = medSideEffects.sortedBy { it.id },
         medTasks = medTasks.sortedBy { it.id },
+        medHunger = medHunger.sortedBy { it.id },
     )
 
     companion object {
         /** The JSON keys of the module (FR-RX52): a REPO file never has them. */
-        val MODULE_KEYS = listOf("medSettings", "medications", "medDoses", "medSideEffects", "medTasks")
+        val MODULE_KEYS = listOf("medSettings", "medications", "medDoses", "medSideEffects", "medTasks", "medHunger")
     }
 }
 
 /**
  * 009 FR-RX52 (D-79): FULL = every table (folder, manual export, safety copies, Auto Backup); REPO = the data repo
- * snapshot, without the medication module — its five keys are absent and the envelope says `"scope":"repo"`.
+ * snapshot, without the medication module — its six keys (016: + `medHunger`) are absent and the envelope says
+ * `"scope":"repo"`.
  */
 enum class BackupScope { FULL, REPO }

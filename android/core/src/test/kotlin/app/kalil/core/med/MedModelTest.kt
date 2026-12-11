@@ -263,8 +263,10 @@ class MedModelTest {
             assertThat(ModuleGate.visible(e, enabled = true)).isTrue()
         }
         assertThat(ModuleEntry.entries.map { it.name }).containsNoDuplicates()
+        // 016 T734d: TODAY_CARD (no Today card, T733TodayWithoutMedTest) and WALKING_IN_MODULE (the walking bar left
+        // the module, screen-map) are gone with their surfaces.
+        assertThat(ModuleEntry.entries.map { it.name }).containsNoneOf("TODAY_CARD", "WALKING_IN_MODULE")
         assertThat(ModuleEntry.entries.map { it.name }).containsAtLeast(
-            "TODAY_CARD",
             "HUB_PLACE",
             "NOTIFICATIONS",
             "SUMMARY_OFFER",
@@ -272,7 +274,6 @@ class MedModelTest {
             "PROTEIN_FIRST",
             "LOW_INTAKE_LINE",
             "FLUIDS_LINE",
-            "WALKING_IN_MODULE",
         )
     }
 }

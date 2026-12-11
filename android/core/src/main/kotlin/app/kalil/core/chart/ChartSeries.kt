@@ -199,7 +199,14 @@ object ChartSeries {
         trend: Map<LocalDate, Double>,
         today: LocalDate,
         range: ChartRange,
-    ): List<ChartPoint> = days(range, today).map { day ->
+    ): List<ChartPoint> = weightOn(days(range, today), weighIns, trend, today)
+
+    private fun weightOn(
+        days: List<LocalDate>,
+        weighIns: Map<LocalDate, Double>,
+        trend: Map<LocalDate, Double>,
+        today: LocalDate,
+    ): List<ChartPoint> = days.map { day ->
         val w = weighIns[day]
         ChartPoint(
             start = day,
@@ -215,6 +222,17 @@ object ChartSeries {
             totalDays = 1,
             trend = trend[day],
         )
+    }
+
+    /** 016 FR-MA77: [weight]'s points for the days [from]..[today] (the medication's own span, not a range). */
+    fun weightSpan(
+        weighIns: Map<LocalDate, Double>,
+        trend: Map<LocalDate, Double>,
+        from: LocalDate,
+        today: LocalDate,
+    ): List<ChartPoint> {
+        val days = (0..ChronoUnit.DAYS.between(from, today)).map { from.plusDays(it) }
+        return weightOn(days, weighIns, trend, today)
     }
 
     /**

@@ -117,7 +117,8 @@ class F46BackupFormat4Test {
             assertThat(s.export()).isEqualTo(first) // byte-stable
             s.restore(s.parse(first), RestoreMode.MERGE)
             assertThat(s.snapshot()).isEqualTo(original)
-            assertThat(Json.parseToJsonElement(first).jsonObject.getValue("formatVersion")).isEqualTo(JsonPrimitive(4))
+            // on purpose (016 T722): v5
+            assertThat(Json.parseToJsonElement(first).jsonObject.getValue("formatVersion")).isEqualTo(JsonPrimitive(5))
         }
 
     @Test
@@ -253,11 +254,12 @@ class F46BackupFormat4Test {
 
     @Test
     fun `F46_R2 1_7's guard refuses a format-4 file - this app refuses CURRENT + 1`() = runTest {
-        assertThat(FormatConverters.CURRENT).isEqualTo(4)
+        // on purpose (016 T722): 1.9.7 writes format 5 (FR-MA121); "CURRENT + 1" is now 6.
+        assertThat(FormatConverters.CURRENT).isEqualTo(5)
         assertThat(FormatConverters.CURRENT > V1_7_FORMAT).isTrue() // what 1.7's checkFormat computes
         val next = rewrite(serializer(source).export()) { it }.replace(
-            "\"formatVersion\":4",
             "\"formatVersion\":5",
+            "\"formatVersion\":6",
         )
         val e = runCatching { serializer(target).parse(next) }.exceptionOrNull() as BackupException
         assertThat(e.reason).isEqualTo(BackupException.Reason.NEWER_FORMAT)

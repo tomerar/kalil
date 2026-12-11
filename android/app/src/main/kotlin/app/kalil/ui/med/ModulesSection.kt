@@ -27,11 +27,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** 009 T562 (FR-RX02, RX04): the module switch and its Undo. [on] is null until the stored state is read. */
+/**
+ * 009 T562 (FR-RX02, RX04): the module switch and its Undo; 016 T734d: also the area's ⋮ off and delete (the 1.9.6
+ * place's view model is gone). [on] is null until the stored state is read.
+ */
 @HiltViewModel
 class ModulesViewModel
     @Inject
-    constructor(private val module: ModuleState) : ViewModel() {
+    constructor(
+        private val module: ModuleState,
+        private val device: app.kalil.med.MedDeviceEffects,
+    ) : ViewModel() {
         val on: StateFlow<Boolean?> = module.enabled.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** [done] gets the Undo token once the write committed (the snackbar shows it on off). */
@@ -41,11 +47,19 @@ class ModulesViewModel
         fun undo(token: MedUndo, keptEnded: () -> Unit = {}) = viewModelScope.launch {
             if (!module.undo(token)) keptEnded()
         }
+
+        /** The area's ⋮ › „מחק את נתוני הליווי“ after both confirms (FR-RX06, A-8); [done] once it is gone. */
+        fun deleteAll(done: () -> Unit) = viewModelScope.launch {
+            module.deleteAll {
+                device.clearCareCardShown()
+                done()
+            }
+        }
     }
 
 /**
  * Settings › מתקדם › „מודולים נוספים“ (FR-RX02): one row per optional module — today one. Turning it on opens the
- * module's place (its first-time intro); turning it off hides it with an Undo snackbar ([onHidden]).
+ * medication area (its intro, then the form, 016 FR-MA04); turning it off hides it with an Undo snackbar ([onHidden]).
  */
 @Composable
 fun ModulesSection(

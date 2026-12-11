@@ -23,7 +23,10 @@ data class AreaRoles(
     val onButton: Color,
 )
 
-/** The five areas. The same values in every theme: only the brand roles change per theme (FR-V01). */
+/**
+ * The five areas and medication. The same values in every theme: only the brand roles change per theme (FR-V01).
+ * 016 FR-MA110 (D-124): [med] = berry, its own table (light button = the accent; dark track and ink are berry).
+ */
 @Immutable
 data class KalilAreaColors(
     val food: AreaRoles,
@@ -31,6 +34,7 @@ data class KalilAreaColors(
     val weight: AreaRoles,
     val movement: AreaRoles,
     val fasting: AreaRoles,
+    val med: AreaRoles,
 )
 
 private val LightTrack = Color(0xFFEEE8DA)
@@ -69,6 +73,16 @@ val KalilAreaColorsLight = KalilAreaColors(
     weight = light(0xFF1E7A5A, 0xFFD3EEE2, 0xFF0F3B30, 0xFF1A6E51),
     movement = light(0xFFD9475A, 0xFFFBDDE1, 0xFF8A1F2B, 0xFFB8323F),
     fasting = light(0xFF4C5FD5, 0xFFE0E3FA, 0xFF2A3590, 0xFF4354C4),
+    // A-19 (T730a): the container moved from #F7DCE8 (18.7° from Movement's) to #F7DCEC (27.6°); design-system §T.
+    med = AreaRoles(
+        accent = Color(0xFFA23670),
+        container = Color(0xFFF7DCEC),
+        onContainer = Color(0xFF5E1A40),
+        track = Color(0xFFEEC3D7),
+        text = Color(0xFF8A1E58),
+        button = Color(0xFFA23670),
+        onButton = Color.White,
+    ),
 )
 
 val KalilAreaColorsDark = KalilAreaColors(
@@ -77,6 +91,15 @@ val KalilAreaColorsDark = KalilAreaColors(
     weight = dark(0xFF6FD3A6, 0xFF133A2E, 0xFFCDEFDF),
     movement = dark(0xFFF07C88, 0xFF3E1A20, 0xFFFBD3D8),
     fasting = dark(0xFF8C9BFF, 0xFF1F2550, 0xFFD5DAFC),
+    med = AreaRoles(
+        accent = Color(0xFFF29BC9),
+        container = Color(0xFF3A1A2D),
+        onContainer = Color(0xFFFFD9EC),
+        track = Color(0xFF5A2645),
+        text = Color(0xFFF29BC9),
+        button = Color(0xFFF29BC9),
+        onButton = Color(0xFF3A0E26),
+    ),
 )
 
 val LocalKalilAreaColors = staticCompositionLocalOf { KalilAreaColorsLight }

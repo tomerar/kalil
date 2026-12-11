@@ -90,7 +90,17 @@ class FabSlots {
  * the measured stack (pill + bar + inset); alone (a test, a preview) the area draws it itself.
  */
 @Stable
-class AreaAction(val label: String, val roles: app.kalil.ui.theme.AreaRoles, val onClick: () -> Unit)
+class AreaAction(
+    val label: String,
+    val roles: app.kalil.ui.theme.AreaRoles,
+    /** 016 FR-MA13: a quieter pill (the area's container) when the page's main job is done. */
+    val tonal: Boolean = false,
+    /** 016 FR-MA45: the write landed — the pill morphs to a circle and draws a ✓ (one CONFIRM haptic). */
+    val confirmed: Boolean = false,
+    /** Non-null makes the pill a confirm pill; called when the ✓ is drawn. */
+    val onConfirmed: (() -> Unit)? = null,
+    val onClick: () -> Unit,
+)
 
 /** The frame's area-action slot: the area on screen owns it (the last one composed, released on leave). */
 @Stable
@@ -127,12 +137,26 @@ fun FrameAreaAction(action: AreaAction?): Boolean {
 /** The 60 dp pill (FR-V23): the area's button role, full width with the 16 dp gutters. */
 @Composable
 fun AreaActionPill(action: AreaAction, modifier: Modifier = Modifier) {
+    action.onConfirmed?.let { done ->
+        ConfirmMorphButton(
+            text = action.label,
+            confirmed = action.confirmed,
+            onClick = action.onClick,
+            onFinished = done,
+            modifier = modifier,
+            height = AREA_PILL,
+            colors = action.roles.button to action.roles.onButton,
+            morphSpec = app.kalil.ui.theme.KalilMotion.Spatial.fast(),
+            textStyle = MaterialTheme.typography.titleMedium,
+        )
+        return
+    }
     androidx.compose.material3.Button(
         onClick = action.onClick,
         shape = CircleShape,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = action.roles.button,
-            contentColor = action.roles.onButton,
+            containerColor = if (action.tonal) action.roles.container else action.roles.button,
+            contentColor = if (action.tonal) action.roles.onContainer else action.roles.onButton,
         ),
         modifier = modifier.fillMaxWidth().heightIn(min = AREA_PILL),
     ) { Text(action.label, style = MaterialTheme.typography.titleMedium) }

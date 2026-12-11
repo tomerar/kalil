@@ -11,6 +11,7 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
 | 2 | ≥ 1.4.0 (schema 3) | 1→2 converter only fills defaults for the new fields. |
 | 3 | ≥ 1.7.0 (schema 4) | 008 FR-E44: `dayStatuses[]` carry `state` and `skippedSlots`; `foodEntries[].source` may be `ESTIMATE`; `reminderConfigs[].type` may be `CLOSE_DAY`. The 2→3 converter only fills `state: null`, `skippedSlots: ""` (a value the record has always wins). Fixture `backup-v3.json`. 1.6's guard refuses format 3 (it would drop the new fields and map `CLOSE_DAY` to its first enum). |
 | 4 | ≥ 1.8.0 (schema 5) | 009 FR-RX50: the optional medication module — `medSettings` (object or null), `medications`, `medDoses`, `medSideEffects`, `medTasks` (arrays) — and `stepDays[].walkMinutes`. The 3→4 converter only fills the five keys empty and `walkMinutes: null` (a value the file has always wins). Fixture `backup-v4.json` (invented names only). 1.7's guard refuses format 4 (it would drop the module). |
+| 5 | ≥ 1.9.7 (schema 7, `schemaVersion` 7) | 016 FR-MA121: `medications[]` + `ingredient` (`TIRZEPATIDE`·`SEMAGLUTIDE`·null), `doseMg`, `eveOn`, `eveMin`, `supplyPerPack`, `supplyCount`, `supplySetAt`; `medDoses[]` + `doseMg`; the module key `medHunger` (array, ids `hunger-<day>`). The 4→5 converter fills `eveOn: true`, `eveMin: 1200`, nulls and `medHunger: []` (a value the file has always wins). Fixture `backup-v5.json` (invented values). 1.9.6's guard refuses format 5. |
 
 - An app refuses to restore **or overwrite** a file whose `formatVersion` (or `schemaVersion`) is newer than
   it supports ("update Kalil"). 1.3's existing guard therefore refuses 1.4 files, so an older app can never
@@ -123,17 +124,17 @@ field — only add (optional) fields or bump `formatVersion` with a converter.
   `skippedSlots` is dropped when read.
 
 - **Scope (v4, 009 FR-RX52, D-79):** a file is FULL (folder, manual export, safety copies) or REPO (the data repo's
-  `snapshot/latest.json`). A REPO file has **none** of the module's five keys inside `data` (removed before the
+  `snapshot/latest.json`). A REPO file has **none** of the module's keys inside `data` (five in v4; six since v5 with `medHunger`, 016 A-9) (removed before the
   checksum, so it verifies) and the envelope says `"scope": "repo"`; its `writeSeq` is the newest non-module stamp
   (A-6). FULL files have no `scope` key (absent = full).
 - **Replace and the module (A-1):** a file *carries the module* when `formatVersion ≥ 4`, its scope is not `repo` and
-  `data.medSettings` is an object (read from the raw file, before conversion). A Replace clears and writes the five
-  module tables **only** when the file carries the module; otherwise (a ≤ v3 file, a REPO snapshot, a FULL file from a
+  `data.medSettings` is an object (read from the raw file, before conversion). A Replace clears and writes the module tables (six since v5: + `med_hunger`) **only** when the file carries the module; otherwise (a ≤ v3 file, a REPO snapshot, a FULL file from a
   phone that never turned the module on) they stay exactly as they are. Merge is unchanged (absent rows are no-ops;
   `med_settings` is last-writer-wins). Live module rows count as data for the safety copy before a Replace.
 - **Module enums (v4):** an unknown `symptom` restores as `OTHER` with the original name in the row's `note`; `form` →
   `OTHER`; `schedule` → `NONE` (no reminder rather than a wrong one); task `kind` → `OTHER`; `severity` → `MODERATE`;
-  an unknown dose `status` or `site` → `null` (never `TAKEN`).
+  an unknown dose `status` or `site` → `null` (never `TAKEN`). v5: an unknown `ingredient` → `null` (no curve rather
+  than a wrong model, D-120).
 
 Each record = the table columns from `data-model.md`, camelCase, including tombstones
 (`deletedAt`) so deletes propagate on merge. `foodItems[].unit` (data-model.md, schema v3 row `food_item.unit`) is a

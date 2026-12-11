@@ -32,7 +32,8 @@ class BackupRoundTripTest {
 
         val envelope = Json.parseToJsonElement(text).jsonObject
         assertThat(envelope["app"]!!.jsonPrimitive.content).isEqualTo("kalil")
-        assertThat(envelope["formatVersion"]!!.jsonPrimitive.content).isEqualTo("4") // G1: v4 since 1.8.0 (009)
+        // G1: v5 since 1.9.7 (016); on purpose (T722): was v4
+        assertThat(envelope["formatVersion"]!!.jsonPrimitive.content).isEqualTo("5")
         assertThat(envelope["checksum"]!!.jsonPrimitive.content).hasLength(64)
 
         val restored = serializer(target).run { restore(parse(text), RestoreMode.REPLACE) }

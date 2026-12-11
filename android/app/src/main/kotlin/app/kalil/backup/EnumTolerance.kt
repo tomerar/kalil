@@ -25,6 +25,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * 009 (plan §1): `Symptom` → OTHER with the original name kept in the row's note; `MedForm` → OTHER; `MedSchedule` →
  * NONE (no reminder rather than a wrong one); `MedTaskKind` → OTHER; `Severity` → MODERATE; an unknown
  * `InjectionSite` or `DoseStatus` → null (never TAKEN — a wrong "taken" is unsafe).
+ *
+ * 016 (FR-MA121): an unknown `Ingredient` → null (no curve rather than a wrong model, D-120).
  */
 @OptIn(ExperimentalSerializationApi::class)
 object EnumTolerance {
@@ -56,7 +58,7 @@ object EnumTolerance {
     private const val NOTE_FIELD = "note"
 
     /** Nullable enums whose unknown value restores as `null` (A-10), never a default name. */
-    private val TO_NULL = setOf("DayStateKind", "InjectionSite", "DoseStatus")
+    private val TO_NULL = setOf("DayStateKind", "InjectionSite", "DoseStatus", "Ingredient")
 
     /** Enums whose unknown value drops the whole row (FR-E44): there is no safe default for it. */
     private val DROP_ROW = setOf("ReminderType")

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 016 T735: a symptom whose name is grammatically feminine takes the feminine severity word
+         (Hebrew „בחילה (קלה)“). English has no gender: all false. -->
+    <bool name="med_sym_f_NAUSEA">false</bool>
+    <bool name="med_sym_f_CONSTIPATION">false</bool>
+    <bool name="med_sym_f_DIARRHEA">false</bool>
+    <bool name="med_sym_f_VOMITING">false</bool>
+    <bool name="med_sym_f_LOW_APPETITE">false</bool>
+    <bool name="med_sym_f_HEARTBURN">false</bool>
+    <bool name="med_sym_f_FATIGUE">false</bool>
+    <bool name="med_sym_f_BLOATING">false</bool>
+    <bool name="med_sym_f_HEADACHE">false</bool>
+    <bool name="med_sym_f_DIZZINESS">false</bool>
+    <bool name="med_sym_f_STOMACH_PAIN">false</bool>
+    <bool name="med_sym_f_INJECTION_SITE">false</bool>
+    <bool name="med_sym_f_OTHER">false</bool>
+</resources>

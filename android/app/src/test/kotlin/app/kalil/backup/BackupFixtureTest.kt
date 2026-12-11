@@ -90,6 +90,7 @@ class BackupFixtureTest {
         BackupSeed.seed(t.db)
         BackupSeed.seedV3(t.db) // v3 (1.7.0): estimates, a pending photo, day states, skips, CLOSE_DAY
         BackupSeed.seedV4(t.db) // v4 (1.8.0, 009): the medication module (invented names) + walking minutes
+        BackupSeed.seedV5(t.db) // v5 (1.9.7, 016): ingredient, mg, evening, supply, hunger
         val target = File("src/test/resources/fixtures/backup-v${FormatConverters.CURRENT}.json")
         check(!target.exists()) { "Fixtures are frozen; never overwrite ${target.name}" }
         val pretty = kotlinx.serialization.json.Json { prettyPrint = true }
@@ -102,7 +103,7 @@ class BackupFixtureTest {
         val writer = BackupSerializer(
             t.db,
             t.clock,
-            appVersion = "1.8.0",
+            appVersion = "1.9.7",
             deviceId = "fixture-device",
             portableSettings = { v2 },
             appId = "app.kalil.beta",

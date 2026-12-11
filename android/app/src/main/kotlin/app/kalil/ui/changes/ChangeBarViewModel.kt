@@ -33,7 +33,12 @@ data class BarUi(
     val count: Int,
     /** „<name> נערך אחרי זה“: the rows changed since, when Undo could not run (nothing was written). */
     val changedSince: List<RowKey>? = null,
+    /** 016 A-6 (review R-3): why Undo was refused beyond "changed since" — said instead of it. */
+    val refusal: app.kalil.data.journal.RevertRefusal? = null,
 )
+
+/** An Undo that could not run: the rows changed since and, for a medication rule (A-6), the reason. */
+data class Blocked(val rows: List<RowKey>, val reason: app.kalil.data.journal.RevertRefusal? = null)
 
 /**
  * 011 T605 (FR-H42, H46, ux §6.3): the change bar's state machine, read from the journal — so it has no timeout, a
@@ -49,14 +54,19 @@ class ChangeBarViewModel
     ) : ViewModel() {
         /** Re-reads the bar when the day may have moved on; the day itself is read from the clock on each update. */
         private val today = MutableStateFlow<String?>(null)
-        private val blocked = MutableStateFlow<Pair<String, List<RowKey>>?>(null)
+        private val blocked = MutableStateFlow<Pair<String, Blocked>?>(null)
 
-        val state: StateFlow<BarUi?> = combine(journal.groups(), journal.medOn, today, blocked) {
+        /** 016 A-1: the medication area (or one of its sheets) is on screen — only then MED groups show. */
+        private val inMedArea = MutableStateFlow(false)
+
+        val state: StateFlow<BarUi?> = combine(journal.groups(), journal.medOn, inMedArea, today, blocked) {
             groups,
-            medOn,
+            moduleOn,
+            inArea,
             _,
             b,
             ->
+            val medOn = moduleOn && inArea
             // F1-10: the clock's day, not the one read at the last resume — Kalil may stay open across 04:00.
             val day = clock.today()
             val metas = groups.map { it.meta }
@@ -68,7 +78,8 @@ class ChangeBarViewModel
                     summary = sentenceOf(groups.first { it.meta.groupId == g.groupId }.summary, g, action, metas),
                     action = action,
                     count = ChangeGroups.barCount(metas, day, medOn),
-                    changedSince = b?.takeIf { it.first == g.groupId }?.second,
+                    changedSince = b?.takeIf { it.first == g.groupId }?.second?.rows,
+                    refusal = b?.takeIf { it.first == g.groupId }?.second?.reason,
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -102,6 +113,11 @@ class ChangeBarViewModel
                             ?.let { emit(it) }
                     }
             }
+        }
+
+        /** 016 A-1: the frame says whether the medication area is on screen (outside it, MED is as if off). */
+        fun medAreaShown(shown: Boolean) {
+            inMedArea.value = shown
         }
 
         /** A new logical day hides the bar (ux §6.3); called when the app comes back to the foreground. */
@@ -148,7 +164,7 @@ class ChangeBarViewModel
                         return@launch
                     }
                     val result = journal.revert(g.groupId)
-                    blocked.value = (result as? RevertResult.Changed)?.let { g.groupId to it.rows }
+                    blocked.value = (result as? RevertResult.Changed)?.let { g.groupId to Blocked(it.rows, it.reason) }
                 } finally {
                     taps.end()
                 }

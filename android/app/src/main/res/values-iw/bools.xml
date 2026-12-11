@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 016 T735: feminine symptom names (בחילה, עצירות, הקאה, צרבת, עייפות, נפיחות, סחרחורת). -->
+    <bool name="med_sym_f_NAUSEA">true</bool>
+    <bool name="med_sym_f_CONSTIPATION">true</bool>
+    <bool name="med_sym_f_VOMITING">true</bool>
+    <bool name="med_sym_f_HEARTBURN">true</bool>
+    <bool name="med_sym_f_FATIGUE">true</bool>
+    <bool name="med_sym_f_BLOATING">true</bool>
+    <bool name="med_sym_f_DIZZINESS">true</bool>
+</resources>

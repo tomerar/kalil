@@ -176,9 +176,11 @@ class ScreenMapLedgerTest {
                     "T667AreaTileTest#A-17 a cut-off kitchen has no fast to start or end - its tile has no action",
                     "T667AreaTileTest#A-17 eating - the fasting tile says until when and starts the fast in one tap",
                 ),
+            // 016 FR-MA01 (D-119) supersedes T44: Today carries no medication; the area opens from More's tile in one tap.
             "T44" to
                 listOf(
-                    "D1104MedAreaCardTest#the week-4 summary offer is not on home - the card opens the medication area",
+                    "T733TodayWithoutMedTest#F46_E2 F97_E1 SC-MA1 FR-MA01 Today with the module on is pixel for pixel Today with it off",
+                    "T730aMedTileTest#FR-MA02 the tile - title, line and ring in one TalkBack sentence, one tap opens the area",
                 ),
             "T45" to
                 listOf(

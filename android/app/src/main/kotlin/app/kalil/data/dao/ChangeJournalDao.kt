@@ -64,10 +64,10 @@ interface ChangeJournalDao {
     @Query("DELETE FROM change_journal")
     suspend fun clearAll()
 
-    /** A-6: the medication module's rows go (its data delete or a module-only restore). */
+    /** A-6: the medication module's rows go (its data delete or a module-only restore); 016 A-8: all five tables. */
     @Query(
         "DELETE FROM change_journal WHERE groupId IN (SELECT groupId FROM change_journal WHERE area = 'MED' " +
-            "OR tableName IN ('med_dose', 'med_side_effect', 'med_task'))",
+            "OR tableName IN ('med_dose', 'med_side_effect', 'med_task', 'medication', 'med_hunger'))",
     )
     suspend fun deleteMedGroups()
 

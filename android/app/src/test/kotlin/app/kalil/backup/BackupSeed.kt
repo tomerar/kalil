@@ -406,4 +406,33 @@ object BackupSeed {
         )
         db.stepDayDao().upsert(StepDayEntity("s-v4", T, T + 22, null, "2026-11-09", 9000, walkMinutes = 34))
     }
+
+    /**
+     * v5 (1.9.7, 016): the schema-7 module fields — an ingredient, mg on the medication and on one dose, the evening
+     * notice moved, a supply count, and hunger answers (one tombstoned). Invented values only.
+     */
+    suspend fun seedV5(db: KalilDatabase) {
+        db.medicationDao().get("med1")?.let {
+            db.medicationDao().upsert(
+                it.copy(
+                    updatedAt = T + 30,
+                    ingredient = app.kalil.core.med.Ingredient.TIRZEPATIDE,
+                    doseMg = 2.5,
+                    eveMin = 19 * 60 + 30,
+                    supplyPerPack = 4,
+                    supplyCount = 3,
+                    supplySetAt = T + 1,
+                ),
+            )
+        }
+        db.medDoseDao().get("dose-med1-2026-11-05")?.let {
+            db.medDoseDao().upsert(it.copy(updatedAt = T + 31, doseMg = 2.5))
+        }
+        db.medHungerDao().upsertAll(
+            listOf(
+                app.kalil.data.entity.MedHungerEntity("hunger-2026-11-08", T, T + 32, null, "2026-11-08", 6),
+                app.kalil.data.entity.MedHungerEntity("hunger-2026-11-09", T, T + 33, T + 33, "2026-11-09", 0),
+            ),
+        )
+    }
 }

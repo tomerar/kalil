@@ -3,6 +3,7 @@ package app.kalil.data.dao
 import androidx.room.Dao
 import androidx.room.Query
 import app.kalil.data.entity.MedDoseEntity
+import app.kalil.data.entity.MedHungerEntity
 import app.kalil.data.entity.MedSettingsEntity
 import app.kalil.data.entity.MedSideEffectEntity
 import app.kalil.data.entity.MedTaskEntity
@@ -95,5 +96,24 @@ interface MedTaskDao : BaseDao<MedTaskEntity> {
     suspend fun get(id: String): MedTaskEntity?
 
     @Query("DELETE FROM med_task")
+    suspend fun clear()
+}
+
+/** 016 (schema 7): hunger answers, one per logical day (FR-MA82). */
+@Dao
+interface MedHungerDao : BaseDao<MedHungerEntity> {
+    @Query("SELECT * FROM med_hunger")
+    suspend fun all(): List<MedHungerEntity>
+
+    @Query("SELECT * FROM med_hunger WHERE deletedAt IS NULL ORDER BY logicalDay")
+    suspend fun live(): List<MedHungerEntity>
+
+    @Query("SELECT * FROM med_hunger WHERE deletedAt IS NULL ORDER BY logicalDay")
+    fun observeLive(): Flow<List<MedHungerEntity>>
+
+    @Query("SELECT * FROM med_hunger WHERE id = :id")
+    suspend fun get(id: String): MedHungerEntity?
+
+    @Query("DELETE FROM med_hunger")
     suspend fun clear()
 }

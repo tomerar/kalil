@@ -118,13 +118,60 @@ object ChangeSentence {
         app.kalil.core.journal.MedPart.TASK -> res.getString(
             if (s.kind == Kind.ADD) R.string.change_med_task_added else R.string.change_med_task,
         )
-        app.kalil.core.journal.MedPart.DOSE -> if (s.kind == Kind.ADD) {
-            null // „נרשם: <name>“ (change_med_taken)
-        } else {
-            names(res, s)?.let { res.getString(R.string.change_med_dose, it) }
+        app.kalil.core.journal.MedPart.DOSE -> when {
+            s.kind == Kind.ADD -> marked(res, s) // else „נרשם: <name>“ (change_med_taken)
+            else -> names(res, s)?.let { res.getString(R.string.change_med_dose, it) }
         }
-        null -> null
+        // 016 A-8 (copy §H): „נשמר: רעב 4“.
+        app.kalil.core.journal.MedPart.HUNGER -> s.medValue?.let {
+            res.getString(R.string.medx_bar_feel, isolate("$it"))
+        }
+        // 016 A-8 (copy §F): „נוספו 4 מנות · עכשיו 5“; a correction „יש לי עכשיו 5 מנות“.
+        app.kalil.core.journal.MedPart.SUPPLY -> supply(res, s)
+        // A medication's add / edit / end: the general sentence with its name.
+        app.kalil.core.journal.MedPart.MEDICATION, null -> null
     }
+
+    /** 016 A-8 (copy §C): a new mark — „נרשם 10:03 · ירך ימין“, „נרשם: לא נלקח“. */
+    private fun marked(res: Resources, s: ChangeSummary): String? = when (s.medStatus) {
+        "TAKEN" -> s.takenAt?.let { at ->
+            val time = isolate(
+                java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
+                    .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+            )
+            val site = s.site?.let { name -> app.kalil.core.med.InjectionSite.entries.firstOrNull { it.name == name } }
+            site?.let {
+                res.getString(
+                    R.string.medx_bar_taken,
+                    time,
+                    res.getString(app.kalil.notify.MedAlarmPlanner.siteName(it)),
+                )
+            }
+                ?: res.getString(R.string.medx_bar_taken_nosite, time)
+        }
+        "SKIPPED" -> res.getString(R.string.medx_bar_skipped)
+        else -> null
+    }
+
+    private fun supply(res: Resources, s: ChangeSummary): String? {
+        val now = s.medNow ?: return null
+        val added = s.medValue
+        return if (added != null && added > 0) {
+            res.getQuantityString(R.plurals.medx_bar_bought, added, added, now)
+        } else {
+            res.getQuantityString(R.plurals.medx_supply_fix, now, now)
+        }
+    }
+
+    /**
+     * An Undo that could not run (nothing was written): „<name> נערך אחרי זה“, or for a medication rule its reason
+     * (016 A-6, review R-3: „כבר יש 5 תרופות פעילות“).
+     */
+    fun refused(res: Resources, summary: ChangeSummary?, reason: app.kalil.data.journal.RevertRefusal?): String =
+        when (reason) {
+            app.kalil.data.journal.RevertRefusal.TOO_MANY_ACTIVE -> res.getString(R.string.medx_revert_too_many)
+            null -> res.getString(R.string.change_changed_since, subjectOf(res, summary))
+        }
 
     /** What the change was about — its names, else its amount (for „<name> נערך אחרי זה“). */
     fun subjectOf(res: Resources, summary: ChangeSummary?): String = summary
@@ -133,8 +180,9 @@ object ChangeSentence {
         ?: res.getString(R.string.change_generic)
 
     private fun added(res: Resources, s: ChangeSummary, subject: String, amount: String): String = when {
-        s.area == Area.MED -> names(res, s)?.let { res.getString(R.string.change_med_taken, it) }
-            ?: res.getString(R.string.change_generic)
+        s.area == Area.MED && s.medPart != app.kalil.core.journal.MedPart.MEDICATION ->
+            names(res, s)?.let { res.getString(R.string.change_med_taken, it) }
+                ?: res.getString(R.string.change_generic)
         s.area == Area.FOOD && s.count > 1 && s.slot != null -> res.getQuantityString(
             R.plurals.change_added_many,
             s.count,

@@ -76,7 +76,7 @@ class TodayT419FixesTest {
         var area by remember { mutableStateOf(false) }
         KalilTheme {
             if (area) {
-                app.kalil.ui.areas.WaterAreaRoute(onBack = { area = false }, onOpenChanges = {}, vm, rig.medVm)
+                app.kalil.ui.areas.WaterAreaRoute(onBack = { area = false }, onOpenChanges = {}, viewModel = vm)
             } else {
                 Box {
                     TodayScreen(

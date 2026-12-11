@@ -327,7 +327,11 @@ fun FastingAreaScreen(
     var confirmEnd by rememberSaveable { mutableStateOf(false) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
     val action = when (FastControls.button(ui.state)) {
-        FastControls.Button.START -> AreaAction(stringResource(R.string.fast_start_now), roles, actions.onStart)
+        FastControls.Button.START -> AreaAction(
+            stringResource(R.string.fast_start_now),
+            roles,
+            onClick = actions.onStart,
+        )
         FastControls.Button.END -> AreaAction(stringResource(R.string.live_end_fast), roles) { confirmEnd = true }
         null -> null
     }

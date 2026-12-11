@@ -23,14 +23,26 @@ class NotificationIdsTest {
     }
 
     @Test
-    fun `dose, answer and task ids never overlap - a task's notification is its own tag (R3)`() {
+    fun `dose, answer, evening and task ids never overlap - a task's notification is its own tag (R3)`() {
         val dose = (0 until MedicationRepository.MAX_ACTIVE).map { MedAlarmPlanner.doseId(it) }
         val answer = (0 until MedicationRepository.MAX_ACTIVE).map { MedAlarmPlanner.answerId(it) }
         assertThat(dose.intersect(answer.toSet())).isEmpty()
         assertThat(MedAlarmPlanner.TASK_ID).isNotIn(dose + answer)
         assertThat(MedAlarmPlanner.TASK_ID).isIn(8150..8189)
         assertThat((dose + answer).all { it in 8100..8114 }).isTrue()
+        // 016 FR-MA60: the evening notice has its own range; dose ids are unchanged (8100–8104).
+        val eve = (0 until MedicationRepository.MAX_ACTIVE).map { MedAlarmPlanner.eveId(it) }
+        assertThat(eve.intersect((dose + answer).toSet())).isEmpty()
+        assertThat(eve.all { it in 8120..8124 }).isTrue()
+        assertThat(dose).containsExactly(8100, 8101, 8102, 8103, 8104).inOrder()
+        assertThat(MedAlarmPlanner.TASK_ID).isNotIn(eve)
         val tags = (0 until 500).map { MedAlarmPlanner.taskTag("task-$it") }
         assertThat(tags).containsNoDuplicates()
+    }
+
+    @Test
+    fun `A-12 one request code per target - 8300 the area, 8301 the summary, 8302 the tasks`() {
+        val codes = app.kalil.ui.navigation.MedTarget.entries.map { app.kalil.ui.navigation.MedLinks.requestCode(it) }
+        assertThat(codes).containsExactly(8300, 8301, 8302).inOrder()
     }
 }

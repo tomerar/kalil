@@ -4173,3 +4173,462 @@ Branch `014-pro-redesign` (from `main` after the 1.9.3 merge). Plan: `specs/014-
   1.9.6" + owner check, CLAUDE.md, roadmap, questions #12–#14. Commits: 9253a65e, 1a855ad7, abbefe2c, then the release
   commit. version 1.9.6.
   Beta 1.9.6-beta.120 (main 927a0955, sha256 55cdcc07…895ee8e2) sent as a chat file; next run number 121.
+
+## v1.9.7 (016)
+The medication area from zero (P19, D-119…D-127). Branch `016-medication-area` from main 1b2624e, the architect docs
+merged (0cfebc3, clean). Builder environment: Android SDK in `/opt/android-sdk` (platforms 37.0/37.1, build-tools
+37.0.0/36.0.0); Maven Central answered 429 here, so a local Gradle init script tries Google, its Central mirror, then
+the plugin portal (machine only, not in the repo).
+- **T720 STEP 0** (38fe316): Goldfish G1-01…G1-14 → A-23…A-36, the label check → A-37 (semaglutide 168 h);
+  `docs/reviews/2026-12-10_016-builder-goldfish.md`; `docs/medication-method.md` constants checked with sources;
+  questions #1–#13 assumed. The Macrobenchmark baseline needs the phone ([D]).
+- **T721 Schema 7** (f088206): `MIGRATION_6_7` additive (medication + 7 columns, med_dose.doseMg, CREATE med_hunger);
+  `FROZEN_V7_SHA256` f80c7935…31c5430; F97 G1 v6 → v7 with every row and value; schema 6 kept frozen
+  (`F90 E2 schema 6 frozen in 1_9_6`). On purpose: Q12UpgradeFrom190Test compares with the current version's JSON.
+- **T722 Backup 5** (5173413): `medHunger` (module, REPO-empty), `v4ToV5` defaults, `Ingredient` tolerant to null,
+  fixture `backup-v5.json`; F97BackupFormat5Test (7). On purpose: F46 R1/R2, BackupRoundTripTest, T602, T647, T627
+  (format 5, schema 7).
+- **T723 Repository and journal**: `:core` — `DoseChange` carries mg + ingredient (old rows byte-identical),
+  `DoseChanges.inEffect` (A-17), `ScheduleTimeline.startOf` / `change` (A-5, A-23: a plan change starts once, at save,
+  a week after the latest answered due, nothing due between); journal `MEDICATION`, `MED_HUNGER`, `MedPart` MEDICATION /
+  HUNGER / SUPPLY with the dose's status, time, site, hunger value and supply in the summary (A-8). Red → green, honest
+  note: the `:core` helpers were written together with T723DoseTimelineTest (8), not strictly test-first; from T724 on
+  each `:core` file is red first. `:app` — `saveMedication` / `endMedication` journaled; `answerDue` (A-16, A-17 floor,
+  snapshots the amount in effect on the due's date), `correctDose` (A-28), `setSupply`, `boughtPack` (max(left, 0) +
+  per pack), `supplyLeft` (derived), `backfillMg` + `pastWithoutMg` (FR-MA105), `saveHunger`; `INSTRUCTIONS_MAX` 1000 and
+  the cuts are a logged last guard (`guardHits`, FR-MA103); `deleteAll` scrubs mg, ingredient, supply and hunger (A-9);
+  `MedRevertGuard` in every journal revert (A-6: lowest free slot, 5 active → refused `TOO_MANY_ACTIVE`, a plan change
+  with a later dose → changed since; a creation counts as a plan change). Tests: T723RepositoryJournalTest (11, each
+  reverts its own group, A-8), F46PrivacyTest „016 A-9 …“. On purpose: T586ScheduleChangeRepoTest F55_E1 and F55_M1
+  (A-5/A-23: the new day starts a week after the dose, a NONE row between; F55_M1 renamed „…the new a week after the
+  dose“), F46ModuleStateTest MODULE_KEYS 6 (A-9). Bar sentences for the new parts: T730c.
+  Persona fixtures regenerated on purpose (`-Pkalil.writeFixtures=true`): format 5, schema 7 (they still said format 4,
+  schema 5). Phase-1 gate (ktlint, detekt, lint, `:core:test`, `:app:testDebugUnitTest`, assembleDebug): 3123 tests,
+  2 failed — PersonaFixturesTest (the stale fixtures, fixed) and T692WalkWritesNothingAppTest (the `life_mode` row of
+  the seed was closed by the app-start job while the walk ran: a start-up race in the test, not 016; passes alone,
+  watched in T736).
+- **T724–T727 `:core`, red → green**: the tests were written first, over stubs that answer NONE / 0 / empty; red =
+  `:core:test --tests 'app.kalil.core.med.*'` 147 run, 48 failed (MedWeekTest 19 of 20, DoseLevelTest 8, T726MedCountsTest
+  8, MedReminderPlanTest 11, MedicationMethodTest 2); green = all 49 new pass, `:core` 1237.
+  - **T724 `MedWeek`** (FR-MA20…MA34, MA40): the hero states in rank order from the schedule timeline (A-23), DUE start
+    min(day start, due − 60 min) never before eveAt (A-24), LATE until eveAt(next) weekly / the next DUE start daily
+    (A-27), k from the previous scheduled due (A-3), `previousLate` (A-26), `canMark` (A-25), `nextChangeAt` (A-31),
+    History rows (`ASKING` / `UNMARKED`, never „החמצת“), `rank`. `DoseMark` carries the time, mg, site and text (A-16);
+    `DoseSchedule.calendarAt` is internal for the evening instant. MedWeekTest (20) incl. F91 G1, E1–E5, E7, R1, M1,
+    DST (Asia/Jerusalem's own rules).
+  - **T725 `DoseLevel`** (FR-MA70…MA73, D-120): one compartment, first-order absorption; tirzepatide 120 h / F 0.80 /
+    ka 0.10 h⁻¹, semaglutide 168 h / F 0.89 / ka 0.05 h⁻¹ (A-37); a 3-hourly series ending now; only weekly injections of
+    the two ingredients with a typed mg, counting marks of the current ingredient (A-30). Golden 4 × 2.5 mg table from an
+    independent Python computation (±0.01 mg); A-13 steady state ≈ 1.6× (±0.08). `MedicationMethodTest` reads the
+    constants table in `docs/medication-method.md` (Gradle passes the path, the file is a test input).
+  - **T726 `Supply`, `MedHunger`, `DosePeriods`, `LearnPick`** (FR-MA63…MA65, MA77…MA79, MA83, MA92; A-15, A-21, A-36):
+    the derived count (never below 0), the 14-day line, the evening supply line; hunger weeks (Sun–Sat, half-up) with
+    A-21's base week; dose periods by mg (else text) — „בזמן“ only for ≥ 14 days with 2 trend points; the one card.
+  - **T727 `MedReminderPlan`** (FR-MA50…MA57, A-10, A-25): per reminding medication the next 3 open dues: EVE (weekly,
+    on, ahead), DOSE, FOLLOW (+2 h; never ≥ 22:00, before the morning edge — the quiet end when quiet hours wrap
+    midnight, else 07:00 — inside quiet hours or an off range); `until` = when the dose stops asking; `onlyOne`.
+    MedReminderPlanTest (11) incl. plan §5.6's quiet-hours cases, A-10 23:00 / 00:30, two medications, DST.
+- **T728 Planner, channel, actions** (FR-MA50…MA60, A-10, A-11, A-20, A-24…A-26): `MedAlarmPlanner` plans from
+  `:core` `MedReminderPlan` (no logic of its own): four channels — MED_DOSE, MED_FOLLOW_UP, MED_EVE (new,
+  `NotificationKind.MEDICATION_EVE`, the gate posts it silent always), MED_TASK — appended last in both enums. Fire
+  re-reads the plan as it stood a minute before the armed time and re-checks now: answered or past its asking time →
+  nothing (A-25). The evening notice on `medication_quiet` (IMPORTANCE_LOW, created and deleted with the module):
+  „מחר / הלילה: {name} {dose} · {time}“, the site, the supply line computed at fire, no buttons, times out at the due.
+  The dose: „{name} {dose} · {time}“, the weekly shot or pill line, A-26's previous-late fact, „זו התזכורת היחידה
+  היום.“, his instructions; „נלקח · אחר כך · לא לקחתי“; clears the evening notice; times out at eveAt(next) / the next
+  DUE start. The follow-up replaces it (same id): „{name} · עוד לא סומן היום“, „נלקח · לא לקחתי“. „אחר כך“ only
+  cancels (the 30-minute snooze path is gone; `LATER_MIN`, `MAX_LATER` removed); „לא לקחתי“ = `ACTION_SKIP` → SKIPPED
+  with „נרשם: לא נלקח · בטל“; the 1.9.6 „לא עכשיו“ intent still only cancels. Every module notification
+  `setLocalOnly` (A-20) and carries its due id, so `ModuleState`'s dose observer clears it when a mark lands anywhere
+  (A-11, FR-MA57). Upgrade (§5.5): once (`LedgerState.medPlan` = 1) the 1.9.6 MED_DOSE snoozes leave the ledger and the
+  dose / evening / answer ids are cancelled, then the plan re-arms. Task date in words (G-12; Hebrew adds „ב“, #15).
+  Six 1.9.6 strings that nothing reads any more removed (`med_notif_title`, `med_notif_follow_up`, `med_action_later`,
+  `med_action_not_now`, `med_answer_taken_site`, `med_task_on`). Tests: F92NotificationsTest (16: G1, G2, M1, the skip,
+  R2, E1, E3 ×2, E4, E5, E6, I1, R1, A-24, A-25, A-26, the channels on/off), NotificationIdsTest (eve range),
+  NotificationGateTest / MedReminderRulesTest (the new kind). The channel test lives in F92 (not F56MedChannelTest: the
+  quiet channel is not a Settings screen case). On purpose in F47DoseReminderTest: G1 (title, three actions,
+  „Recorded …“), B2 (the follow-up's words and buttons), A-4 (no 01:00 follow-up is armed, A-10), F47_R2 / R1 / R4
+  (the Later snooze is gone → Later only cancels, never takes another dose away, never moves the follow-up), F54_M1
+  (no snooze: Taken at 03:40 answers that night's due; the notification times out at the 04:00 day start).
+- **T729 Every notification opens the area** (FR-MA03, MA04, A-11, A-12, plan §5.4): `MedLinks` (ui/navigation) is
+  the module's one way in: an `InternalIntents`-stamped explicit `app.kalil.OPEN_MED` with a `MedTarget` (AREA ·
+  TOOLS_SUMMARY · TOOLS_TASKS), request codes 8300 + ordinal, so a task notification never changes where a dose one
+  leads (A-12). Dose, follow-up, evening notice and „נרשם“ → AREA; the task → TOOLS_TASKS; „הכן סיכום“ → TOOLS_SUMMARY.
+  `MainActivity` reads it first (untrusted → nothing; module off → stays where it is) and `KalilApp.openMed` builds
+  Today › More › MedDest, so Back goes to More, then Today (SC-MA4). A 1.9.6 trusted `SettingsLinks` MEDICATION intent
+  already sitting in the shade opens the area too (A-11; with its summary flag → the summary). Until T734a's
+  MedToolsDest exists the two Tools targets open the 1.9.6 MEDICATION section on top of the area. The old summary
+  branch in `MainActivity.handle` is gone (MedLinks owns it; an untrusted settings intent still only opens the section).
+  Tests: F92NotificationTapTest (4, Hilt + MainActivity: SC-MA4 back stack, A-11 old intent, untrusted, module off),
+  F92NotificationsTest F92_G3 (targets + trusted), NotificationIdsTest (8300/8301/8302). On purpose in
+  F47DoseReminderTest F52_D2: „Prepare a summary“ is checked through `MedLinks.EXTRA_MED_TARGET` = TOOLS_SUMMARY
+  instead of `SettingsLinks.EXTRA_MED_SUMMARY` (A-12).
+- **T730a Area colour and the More tile** (FR-MA02, MA23, MA110, A-19, A-21, A-31): `AreaRoles.med` (berry) joins
+  `KalilAreaColors`, the same in every theme, its own table (light button = the accent; dark track and ink berry).
+  Measured (WCAG): light text/container 6.81, onContainer 9.66, onButton/button 6.37, accent/track 4.07,
+  accent/container 4.97, text/white 8.72; dark text/container 7.55, onContainer 12.0, onButton/button 8.11,
+  accent/track 5.73 — and every pair passes on all 30 schemes' surfaces (ThemeQualityTest SC-V2 now includes med).
+  A-19 hue distance (HSL) of the container: light `#F7DCE8` was 18.7° from Movement's → fails → moved toward violet to
+  `#F7DCEC` (27.6°; food 65.6°, water 114.4°, weight 171.1°, fasting 91.4°), contrast unchanged; dark `#3A1A2D` 25.6°,
+  kept. The accent stays `#A23670`. Logged in design-system §T. `:core` `MedTile` (test-first: red 7/8 → green 8/8):
+  the short line (TODAY / TOMORROW / ON_DAY compare calendar dates, so a 01:30 dose in EVE after midnight says „היום“,
+  A-24; TAKEN for TAKEN and EARLY; LATE; SKIPPED week / today) and the ring fill (DUE, LATE full; SKIPPED and no mark
+  empty; else day k), the ring only for a weekly hero (assumed #5). `heroOf` (app, FR-MA34: the scheduled medication
+  whose state ranks first; ended ones stay in for A-23's 6 days). `MedTileViewModel` re-reads at `nextChangeAt`, on
+  any change and on More's resume (A-31). `WeekRing` (7 segments, from the top, clockwise LTR / mirrored RTL, a local
+  40 ms × index stagger, a tween (no overshoot), snap with reduce motion, an empty segment draws only its track; 64 dp
+  on the tile, 118 dp default for T730b). `MedMoreTile`: the full-width berry row after the other tiles (its 1.9.6
+  place, screen-map row 33), „טיפול תרופתי“, the line, the ring; ring under the words at ≥ 150 % font; one TalkBack
+  sentence; never a name or dose. `area_med` → „טיפול תרופתי“ / "Medication" (copy §A). Strings `medx_tile_*` (7).
+  Tests: MedTileTest (8), T730aMedTileTest (6: off, DUE → LATE at the boundary on a fake clock, taken + no name or
+  dose on screen, daily no ring, the TalkBack sentence and tap, no state yet), ThemeQualityTest (+2: the table, A-19).
+  Goldens: med_tile_due / taken / between / daily × 8 (new). On purpose: `more_*` ×8 re-recorded (the berry tile);
+  T612MoreTest and T678MoreTest read „טיפול תרופתי“ instead of „התרופה שלי“, T610AreasHiltTest and
+  F92NotificationTapTest "Medication" instead of "My medication" (the renamed area, copy §A).
+- **T730b Hero, ring, rows, pill** (FR-MA10…MA13, MA20…MA35, A-3, A-4, A-16, A-21, A-26): MedDest now opens the new
+  area (`MedAreaHost`). Order (FR-MA11): the notifications-off row (timed medications and MED_DOSE not allowed), one
+  hero, the rows of the other medications, then the three rows „איך אתה מרגיש היום?“ · „ידע קצר“ · „כלים“, and one
+  bottom pill (`MedArea.pill`: DUE „סימנתי שלקחתי“ marks now with the suggested site; LATE / EVE open the sheet; else
+  „איך אתה מרגיש?“, tonal; nothing yet → „הוסף תרופה“). The header names the hero medication in one line (FR-MA10) and
+  carries the new `AreaHeader` menu slot after 🕒 (A-16): add, edit, extra, about, help, turn off, delete (two steps,
+  the 1.9.6 `DeleteDialog`). `MedHero` speaks every state (LATE, DUE, EVE, EARLY, TAKEN, SKIPPED, BETWEEN; the night
+  wording before the day start, A-24; the previous late mark, A-26; his own instructions in LATE, „עוד“ after 4
+  lines, FR-MA21; drift D16-08): words on the start side, the 118 dp `WeekRing` on the end side with one centred block in dp-sized text
+  (never meets the stroke at 200 %, measured), stacked at ≥ 150 %. The daily hero shows 7 dots, newest on the right
+  (R-02), no ring; an as-needed medication alone gets a plain hero with „רשום מנה“. A row: name, the tile line, a 48 dp
+  circle that marks the open dose now (`answerDue`, journaled). Empty: „עוד אין תרופה כאן“ + only „ידע קצר“; all ended:
+  „הטיפולים הסתיימו“ (A-3). `MedAreaViewModel` re-reads at the soonest `nextChangeAt`; writes go through the repository
+  (`answerDue`, ChangeWriter); a second mark of the same dose shows „כבר סומן“ only. Bridge until T731/T733/T734: the
+  sheet, feel, learn, tools and log entries open the 1.9.6 medication place inside the area frame („כלים“), the form
+  is the 1.9.6 form, „מה זה“ the 1.9.6 intro — nothing of 1.9.6 is lost on the way (screen-map). `AreaAction` gains
+  `tonal` (the feel pill on the container colour). No bubble on the page (FR-MA05).
+  Tests: T730bMedAreaTest (17: every state's words and buttons, the pill per state, daily dots, two medications, empty,
+  all ended, NONE, the order, A-26, no bubble, the ring centre inside the stroke at 200 % Hebrew), T730bMedAreaWritesTest
+  (3 FlowTests: one tap marks DUE with the suggested site, a row's circle marks, LATE → „לא לקחתי“ is SKIPPED and never
+  asks why, each one journal group). Goldens: med_area_{between,eve,due,late,taken,early,skipped,daily,two,empty} × (he light 100/150/200,
+  en dark 100), new. On purpose: `FastingAreaScreen` names its `onClick` argument (the new `tonal` parameter),
+  `DeleteDialog` is internal (reused by the menu). `:app` 3187 tests (1 skipped), 0 failed; ktlint, detekt, lint green.
+- **T730c The confirm moment and the change bar** (FR-MA14, MA45, A-1, A-8): the DUE pill „סימנתי שלקחתי“ is a confirm
+  pill — once `answerDue` has written (never for „כבר סומן“), the pill stays on screen although the hero is TAKEN, morphs
+  to a circle (spatial fast spring), draws its ✓ (160 ms), plays one CONFIRM haptic and hands back; then the page's
+  pill is the next job. `ConfirmMorphButton` gains colours, the morph spec and a text style, and snaps back to a pill
+  when `confirmed` turns false (the add flow passes nothing: its goldens are byte-identical). The hero's words swap
+  14 dp up with a fade (spatial default), fades only with reduce motion; the ring refills (T730a). A-1: the frame tells
+  the bar whether `MedDest` is on screen (`ChangeBarViewModel.medAreaShown`); outside it MED groups are as if the module
+  were off (no bar, no count). The bar's „שינויים“ inside the area opens the MED list; „שינויים“ from anywhere else lists
+  no MED group — only the area's 🕒 does (`ChangesViewModel.area(MED)`). A-8 sentences (`ChangeSentence`): a new mark
+  „נרשם 10:03 · ירך ימין“ / „נרשם 10:03“ / „נרשם: לא נלקח“; hunger „נשמר: רעב 4“; supply „נוספו 4 מנות · עכשיו 5“
+  (plural; „נוספה מנה אחת“) or a correction „יש לי עכשיו 5 מנות“; a medication's add „נוסף: <name>“; an edit keeps the
+  1.9.6 „עודכן: <name>“. Never a dose value (D-80). New strings `medx_bar_feel`, plurals `medx_bar_bought`,
+  `medx_supply_fix`.
+  Tests: T730cMedBarTest (2: the bar only in the area, then gone; the sheet lists MED only from the area's 🕒),
+  T730cMedSentenceTest (3, en + he), T730cMarkThenTodayTest (Hilt + MainActivity, SC-MA1: a MED change of today — bar
+  in the area, none on More or Today, no medication text on Today), T730cConfirmTest (the held pill, „Saved“, then the
+  next job; writes nothing). On purpose: F47DoseCardTest F47_G1, D1104MedAreaCardTest "a tablet", F48SideEffectTest
+  (G2, B2, R1) — the 1.9.6 Today card's change no longer shows on Today's bar (A-1); each now asserts that, then undoes
+  the same group from the area's bar (`medAreaShown(true)`). T733 removes that card. Goldens med_area_{due,two,daily} ×4
+  re-recorded (the DUE pill's label is drawn by the confirm pill: a sub-pixel move). `:app` 3194 tests (1 skipped),
+  0 failed; ktlint, detekt, lint green.
+- **T731 Mark sheet and site grid** (FR-MA40…MA47, MA63…MA66, A-15, A-17): `:core` `MarkTime` (test-first, red 7/7 →
+  green 7/7): the „מתי“ chips (DUE / EARLY: „עכשיו“, „במועד“ only once the due has passed, „שעה אחרת“; LATE: „ביום
+  המועד“ preselected, „היום, עכשיו“, „יום ושעה אחרים“), each chip's instant, the A-17 floor (the later of the due − 6
+  days and a minute after the previous due's `takenAt`, or that due when never taken) and the clamp (never the future;
+  now wins over a later floor). `MedMarkSheet` (`KalilSheet`): the title by form (A-15: „סימון הזריקה“ / „הכדור“ /
+  „המנה“), the subtitle „זה יירשם למנה של {day} {date}“ always (FR-MA40; + „בחר מתי זה היה באמת.“ in LATE), the chips,
+  a time picker (today) or a date picker (floor day … today) then a time, and for an injection `SiteGrid`: rows „בטן“,
+  „ירך“ (+ „זרוע“ only when arms are on; else „זרוע כבויה, כמו בעלון. אפשר להפעיל בכלים.“), columns „ימין“ then
+  „שמאל“ (the right column first in RTL), 60 dp buttons, „מוצע“ in the accent and preselected, „בשבוע שעבר“ on the
+  previous mark's site, the selected one with the container fill, an accent border and a ✓; TalkBack „ירך ימין,
+  מוצע“ (radio, selected). „סיום“ writes through `answerDue` (journaled, the area's bar). The sheet opens from the hero's
+  „שעה או מקום אחר“ / „לקחתי מוקדם“, the LATE and EVE pills, and a row tap (FR-MA31, the row's own target); the DUE
+  pill stays one tap (FR-MA43). SC-MA3: another site = 3 taps (open, site, „סיום“). The supply line (FR-MA63…MA66):
+  derived with `Supply.left`, shown when `Supply.showLine` (a weekly pen at ≤ 2), „נשארו 2 מנות בעט“ / „נשארה מנה אחת
+  בעט“ / „העט נגמר“ (A-36: counts only; pills: „נשארו N כדורים“ / „החבילה נגמרה“), „קניתי עט“ / „קניתי חבילה“ → `boughtPack`
+  (journaled; the bar says „נוספו 4 מנות · עכשיו 5“). Counting only — no link, no "order" (FR-MA66). Assumed #16, #17.
+  Tests: MarkTimeTest (7), T731MarkSheetTest (9: DUE before/after the time, LATE, an early mark from BETWEEN, a pill, arms
+  off + 60 dp + TalkBack, a row's sheet, the supply line + „קניתי עט“, when the line shows), T731MarkWritesTest (3
+  FlowTests: a late mark keeps the due's time and the chosen site; an early mark answers the next open due and the
+  schedule stays; „קניתי עט“ = left + a pen, journaled). Goldens: med_mark_{due,late,arms_off,pill} and
+  med_area_supply × 4, new. :core 1252, :app 3211 (1 skipped, 0 failed).
+- **T732 Charts** (FR-MA70…MA80, plan §6, A-13, A-16, SC-MA6): `:core` `MedChart` (test-first, red 8/9 → green 9/9;
+  the A-13 steady-state case passed from the start, it checks the T725 model): the tab the card opens on (weight when
+  there is no curve, when a dose is LATE or DUE — FR-MA73 — or with fewer than 2 marks with mg), the weight span (the
+  start day or 28 days, whichever is longer), the level axis (0 to the next whole mg above the peak, even, 3 ticks;
+  assumed #20), the 12:00 table, the hint rule; `ChartSeries.weightSpan` (the 30-day range's points for any span,
+  shared code with `weight`). `KalilChart` gains `bands`, `marks`, `customFrom` (no range chips, no zoom) and `readout`
+  (shown while no day is selected); the overlays live in `ChartOverlays.kt` (`DoseBandDecoration` under the layers at
+  the medication container 45 % with „בזמן 2.5 מ״ג“ at the top start; `DoseTickDecoration` ▲ 6 dp on the base) with
+  the shared `SelectListener`, `canvasX/Y` (moved, not changed); without them the plot is the 1.9.6 one —
+  `verifyRoborazziDebug` over every screenshot test passes unchanged. `LevelChart` (Vico line every 3 h over 28 days,
+  today on the right, axis right in „מ״ג“, 12 % fill, ▲ per counted mark, a ring on now, the 015 scrub with one tick a
+  day; TalkBack „רמה משוערת לפי מודל, עכשיו … מיליגרם. הערכה, לא מדידה.“ + previous / next day + „פתח את הטבלה“).
+  `MedChartCard`: chips when several medications (assumed #18), the tabs only when the level exists, the readouts
+  (A-13: never beside a dose text), „מאז שהתחלת“ through `signedRun` (the minus on the left in Hebrew, never coloured),
+  „צריך עוד כמה שקילות…“ under 2 trend days, one line per period ≥ 14 days, newest first; both „איך חישבתי“ sheets
+  (A-13 accumulation, A-14 wording, A-30 „נספר מאז“, the label source; weight → About › „קו המגמה“), the table sheet,
+  the one-time hint row (assumed #19, `DeviceLocalStore` flag, cleared with „מחק את נתוני הליווי“). The area reads his
+  weigh-ins and trend (as Progress; never stored). A-36 fix: `medx_supply_1/_0` count only („נשארה מנה אחת בעט“,
+  „העט נגמר“) — T731 had added a second half; med_area_supply ×4 goldens re-recorded for it.
+  Tests: MedChartTest (9), T732MedChartTest (11: F94 G1, G2/G3, B1 ×2, E1, FR-MA73, FR-MA11 hidden, How sheet,
+  TalkBack table/steps, chips, a gain with a plus), T732NeverAdviceTest (3: SC-MA6 grep — only MedCharts / MedChartCard
+  / LevelChart read `DoseLevel`, no line/band/colour scale on the level, one accent; band and ▲ mapping; a band keeps
+  the line's colour). Goldens med_chart_{level,weight}, med_how_level, med_level_hint ×3, med_chart_weight_only, new.
+  Changed on purpose: T730bMedAreaWritesTest / T731MarkWritesTest build the view model with its two new inputs (the
+  weight repository and the device flags); no assertion changed. `CopyLintTest` F47_U1 (FR-RX71, 1.8 "no mg in any
+  string"): D-120 amends D-80, so the four 016 level keys (`medx_need_mg`, `medx_unit_mg`, `medx_mg_value`,
+  `medx_how_level_in`) may name mg; every other string keeps the rule, and the banned phrases still apply to all.
+  The How sheet's whole numbers come from `:core` (`PkParams.peakHours`, `bioavailabilityPercent`, +1 MedChartTest
+  case written after them) — no rounding in `ui` (BUG-102 RR3 stays as it is).
+  Counts: :core 1262, :app 3230 (1 skipped, 0 failed: the full run had the two above red, both re-run green).
+- **T733 Feel, hard day, knowledge; leaving Today and Water** (FR-MA81…MA93, MA01, A-2, A-7, SC-MA1): the area's
+  „איך אתה מרגיש היום?“ row opens `MedFeelSheet` (KalilSheet): hunger 0–10 (stock slider, steps 9; unset = the thumb in
+  the middle on one even grey track, „—“, TalkBack „לא נבחר“, „שמור“ saves nothing — assumed #25), one row a day
+  (`hunger-<day>`, replaced, journaled: „נשמר: רעב 4“, the row then says „היום: רעב 4 · נשמר“), the week line
+  (`MedHunger.weekLine`, 3 answers, whole numbers); „והגוף?“ ok / hard (never stored); „קשה לי היום“ reveals the help
+  in order (40 ms apart, none with reduce motion): the 1.8 symptom chips (ids `se-<day>-<SYMPTOM>`, the 1.8 auto-open
+  of the help kept — assumed #22), the fluids line, today's protein and water (only with a goal — assumed #23), the
+  first-meal line, the protein chips, „מה עוזר להרבה אנשים“, „זה בדרך כלל עובר“ (GLP-1 only, A-15) and the full 1.8
+  help card with both tiers (A-7) and „חייג 101“ (`ACTION_DIAL`, Hebrew only). The bar's help opens `MedHelpSheet`.
+  `MedLearnSheet`: a pager of the seven §I cards by ingredient and form (A-15), opening on `LearnPick.pick` — the row's
+  subtitle names that card. New: `MedFeelSource` (today's intake for the sheet, no writes), `MedFeelViewModel`,
+  `MedCareLines.kt` (`ProteinGapChips`, `LowIntakeText` moved from `ui/today`, unchanged), the low-intake line under
+  the area's hero (FR-MA90), the area's one-time „האזור התחדש“ line (A-2, device flag `medAreaNewSeen`; only for whoever
+  saw the 1.8 intro — assumed #24). Removed (plan §4.4, A-2): Today's medication card, the hero's protein line and
+  chips, the close-day low-intake header and bubble, the fluids line on Today's water card and in the Water area —
+  `MedicationCard.kt`, `MedProtein.kt`, `LocalMedHero`, `LocalFluidsLine`, `MedCardViewModel`'s care part.
+  `chosenMark` moved to `ui/med/SideEffects.kt` (internal, unchanged).
+  Tests: T733TodayWithoutMedTest (6: SC-MA1 Today with the module on = off pixel for pixel and the same NextAction;
+  Water with vomiting — no line, goal unchanged; a low finished day — nothing on Today or close-day, the area has it;
+  a source grep over ui/today, food, progress, story, widget and the area screens; What's new has no medication line;
+  F46_B1 on → off), T733FeelSheetTest (11), F48SideEffectTest and F49ProteinLowIntakeTest rewritten onto the area
+  (the same cases, the same assertions on the data), goldens med_feel, med_feel_hard, med_learn, med_help (×3 each);
+  med_area_* re-recorded (the learn row's subtitle is now the card's title). `TodayRig.watchFeel()`: a collector on the
+  main looper so a test can read `feelVm.ui.value` without the area on screen (`runBlocking` there deadlocks
+  `stateIn` — seen once as a hung run, fixed before the gate).
+  Changed on purpose (the card is gone from Today, FR-MA01): deleted F47DoseCardTest and D1104MedAreaCardTest
+  (replaced by T730b/T731 area tests — DUE pill, site sheet, late mark, skip — T723 AlreadyMarked and
+  T733TodayWithoutMedTest), goldens med_card_* ×8 and today_med_* ×8 (replaced by med_area_* and med_feel_*);
+  MedScreenshotTest without `med_card`; TodayStatesScreenshotTest without `today_med`; T666RingClusterTest without
+  "FR-V20 the medication protein line…" (→ T733FeelSheetTest / F49 first-meal and chips); T672TodayTest without the
+  `medCard` slot; T645BubblePlacementTest without rows 10/11 (Today with the card) and F77_E2 now on the area's
+  low-intake line; the WaterAreaRoute calls in T610/T414/TodayT419/TodayRound3 drop `medVm`; T730bMedAreaTest names
+  its arguments (a new `feel` parameter).
+  Gate fixes: lint's NewApi caught `LocalDate.EPOCH` (API 34, min 29) in two UI defaults — a crash on older phones —
+  now `NO_DAY`; the feel data asks `ModuleGate.visible` for each line it took over from Today (PROTEIN_FIRST,
+  PROTEIN_CHIPS, LOW_INTAKE_LINE, FLUIDS_LINE; D9-01's "every entry asks the gate" rule); „כל 3–4 שעות“ isolated
+  (BUG-127's bidi rule). `ScreenMapLedgerTest` row T44 (014's Today card → the area) changed on purpose: 016 FR-MA01
+  supersedes it, so it now names T733TodayWithoutMedTest (SC-MA1) and T730aMedTileTest (the tile opens the area in one
+  tap) instead of the deleted D1104MedAreaCardTest.
+  Counts: :core 1262, :app 3232 (1 skipped; the full run had the three gate fixes above red, each re-run green).
+
+### T734a Tools + History, Sites, Symptoms, Hunger (FR-MA94, MA95, G-20) — 2026-12-10
+- `:core` test-first: `T734MedToolsTest` (5) red as a compile failure (no `MedHistory`), then green — `MedHistory.weeks`
+  (Sun–Sat weeks newest first, lines newest first; TAKEN shows when he took it, the rest their due time; extras by
+  their logical day; schedule changes in the week they start, G-20) and `SymptomDays.of` (the last 28 days, one day a
+  line, the chips' order). The new row type is `SymptomEntry` (1.8's `VisitSummary.SymptomRow` keeps its name).
+- Repository: `setSitesOff` (journaled; all-off or no change refused) and `removeSymptom` (tombstone, journaled, undo).
+- `MedToolsDest` („כלים“) on top of the area (A-1: the area's change bar shows Tools' writes); the area's „כלים“ row
+  and the TOOLS_TASKS / TOOLS_SUMMARY notification targets open it (Back → the area → More). Eight rows in the spec's
+  order, each one TalkBack sentence; History (by week, edit a line: „נלקח“ → the mark sheet, „לא נלקח“; FR-MA95 one
+  row per due, the schedule never moves), Sites (next in the rotation, the last 8 with their days, one switch row per
+  site in the area's berry, the last one on stays on), Symptoms (a day opens its editor: strength, „הסר“, add for that
+  day; today goes through the 1.8 write so the help card still opens), Hunger (weekly averages). Rows 5–8 open the 1.9.6
+  place until T734b.
+- Tests: T734aMedToolsTest (10), F92 "a task reminder - Tools over the area, back to the area, back to More",
+  goldens med_tools, med_tools_history, med_tools_sites, med_tools_symptoms, med_tools_hunger (×3 each, reviewed).
+- Fixed while testing: a site row was not itself a switch (only the small Switch was) → the whole 48 dp row is one
+  `toggleable` switch; two test expectations were wrong — the fixture now marks 15.10 taken at its due time (the
+  default stamps "now"), and a mark's bar sentence names its time and day, not the medication (copy §C).
+- Noted for T735: „בחילה (קל)“ — the 1.8 strength words do not agree with the symptom's gender. In tests the bar's time
+  reads the JVM's zone, not the rig's (the phone's zone is both, so no product change).
+- No tests changed on purpose. Assumptions #26–#28 (Tools' own lines, hunger as a list, past-day symptoms editable).
+- Flaky harness root-caused (the full run): T730bMedAreaWritesTest's `reset()` cancelled only its collector, while
+  the view model's `stateIn(WhileSubscribed)` kept the Room upstream alive on viewModelScope — an emission could then
+  dispatch to Main during `resetMain()` ("Dispatchers.Main is used concurrently with setting it", 2 of 3248). The
+  view models' scopes are now cancelled and joined first; the same latent race fixed in T731MarkWritesTest and
+  T730aMedTileTest. No assertion changed.
+- Counts: :core 1267, :app 3248 (1 skipped; the 2 harness failures above, re-run green after the fix).
+
+### T734b Tasks, Summary, My medications, Reminders (FR-MA94 rows 5–8, MA96, MA97, A-6, A-21) — 2026-12-10
+- Tools' rows 5–8 are its own pages now (the 1.9.6 place no longer opens from Tools): „משימות רפואיות“ (the 1.8
+  section; a tap opens the task filled in — „שמור“ keeps the same row, „מחק“ is a journaled tombstone, gaps G-13),
+  „סיכום לביקור אצל הרופא“ (the 1.8 summary, unchanged; a TOOLS_SUMMARY target, the row, and a „הכן סיכום“ request
+  while Tools is open all land there, FR-MA96/A-11), „התרופות שלי“ (edit → the form, ↑ ↓ order, „ספירת מנות“ start /
+  correct / stop, „סיום טיפול“ asks once — FR-MA97 — then „הסתיימו“), „תזכורות“ (dose reminder and, weekly, the
+  evening notice with its time; „שנה“ opens the form; the follow-up rule; the area's notifications-off line).
+- Repository (all journaled): `setReminders`, `moveMedication` (renumbers so equal old sort orders still swap),
+  `deleteTask` (tombstone). A-6's revert rules were already in T723 (`reactivatedSlots`, `MedRevertGuard`).
+- The add / edit form is a slot: the 1.9.6 form and its save with the first-dose question until T734c.
+- Tests: T734bMedToolsPagesTest (9: tasks add/edit/delete + undo; summary from the row, a target and a request while
+  open; end asks once, Ended, undo; order + undo, the top cannot move up; the dose count typed one character at a time,
+  letters dropped, stop counting; reminders switches, the follow-up line, „שנה“ → the form and back to Reminders; a
+  daily pill has no evening notice, no set time says so; the repository writes nothing at either end / unchanged /
+  for a missing task), goldens med_tools_meds and med_tools_reminders (×3, reviewed: berry switches and text actions).
+- Changed on purpose: T734aMedToolsTest's rows check — „משימות רפואיות“ opens the tasks page, not the 1.9.6 stand-in
+  label (replaced by T734bMedToolsPagesTest); F92 G3 — a task reminder lands on the tasks page (then Back → the list →
+  the area → More, the same walk out); `TodayRig.MedTools` takes summary / form stand-ins and a target instead of
+  `legacyPlace`.
+- Assumptions #29–#31.
+- Counts: :core 1267, :app 3259 (1 skipped), 0 failed; ktlint, detekt, lint and the Roborazzi verify of MedTools/MedArea green.
+
+### T734c The form (FR-MA100…MA106, A-5, A-17, A-29) — 2026-12-10
+- `:core` `MedFormRules` test-first (T734cMedFormRulesTest 5): red 4/5 on a stub (the 80 % counter, the mg number with
+  a dot or a comma > 0 and < 1,000, the typing shape, the name → ingredient for the listed names only, ׳ and ' alike),
+  then green 5/5.
+- `MedFormPage` + `MedFormViewModel` + `MedFormRoute` / `MedFormDialogs` (ui/med/area): a new medication = 3 steps
+  („שלב 1 מתוך 3“ what · when · dose and instructions, „המשך“ / „חזרה“, Back steps back); the edit = one page. FR-MA101
+  defaults (injection, weekly, today's weekday, 09:00, dose reminder on, evening on at 20:00). The ingredient is
+  prefilled from the name until he picks one (FR-MA102). The mg field only for an injection with a listed ingredient,
+  digits and one separator (FR-MA104). Limits (name 60, dose 40, instructions 1,000) show a counter from 80 % and stop
+  at the limit with „הגעת למקסימום“ in the error colour; nothing is cut in the UI (`LimitedField`; the supply digits
+  too) and `guardHits` stays 0 (FR-MA103). Supply folded in step 3 (FR-MA63). The A-5 line before saving
+  („המנה של השבוע כבר סומנה. היום החדש מתחיל מ…“) from `MedicationRepository.planStartPreview` (read only; the same
+  `ScheduleTimeline.startOf` the save uses). After the save: the 1.8 first-dose question for a new one (FR-L42) and the
+  FR-MA105 backfill question after the first mg (`backfillMg`, one journaled change, undo in the bar). A-17 / A-29 /
+  FR-MA106 were already in the repository (T723); the form only passes the values.
+- The dialogs are hosted by the destination (they outlive the page): Tools' `form` slot + `formDialogs`, the area's
+  FORM mode; one view model per destination (`MED_FORM_VM_KEY`). FR-MA04: „הבנתי“ on the intro opens the form when
+  there is no medication yet. Sites left the form (Tools › Sites, screen-map row 22). P17: berry chips, buttons,
+  „שינוי תאריך“ and the evening time; the leaflet label without „לא חובה“ (copy §L).
+- Bug found while testing: the edit prefilled the mg through `isolate()` (invisible marks in the field would not
+  parse) — fixed (`mgPlain` for the field, `mgText` in sentences) and covered by the FR-MA105 „No“ test's reopen.
+- Tests: T734cMedFormTest (8: the 3 steps with the defaults and the first-dose question; his ingredient pick wins,
+  mg only for a listed injection, letters / a second separator not taken, 0 and 1,000 not saved; limits typed one
+  character at a time (name 60, dose 40, instructions 1,000) and guardHits unchanged; the edit on one page keeps the
+  id; FR-MA105 yes + Undo; „No“ and no second question; the A-5 line (Friday no, Sunday „15.11“, back no); the dose
+  count folded, a new pen full), goldens med_form_new and med_form_edit (×3, reviewed).
+- Changed on purpose: CopyLintTest F47_U1's D-120 mg keys gain `medx_dose_mg` (copy §K, FR-MA104's own field; the
+  backfill question takes its amount through `medx_mg_value`, already allowed). copy.md §K en `medx_instructions`
+  „…if you forget a dose“ (the en copy had „missed“, on the §L banned list; the Hebrew already says „כששוכחים“).
+- Harness race fixed (full run only, 2 of 3269): an Undo clicked while the bar still showed the previous change
+  undid that one (T734bMedToolsPagesTest tasks; T734cMedFormTest FR-MA105). `undo(before)` now waits for the bar to
+  show the write's own group; the same applied to the end and order undos. No assertion changed.
+- The 1.9.6 `MedicationForm` stays for the 1.9.6 place until T734d.
+- Assumptions #32–#35.
+- Counts: :core 1272, :app 3269 (1 skipped), 0 failed; ktlint, detekt, lint green.
+
+### T734d Removals (plan §4.4) — 2026-12-11
+- Grep first: every 1.9.6 medication screen piece with no caller left after T730–T734c went; each deletion with the
+  test that now covers it:
+  - `MedicationScreen.kt`, `MedicationPlace.kt`, `MedicationViewModel.kt`, `MedCardViewModel.kt`, `MedicationForm.kt`
+    (the 1.9.6 place and the 1.8 Today card) → the area (T730b/T731 tests), Tools (T734a/T734b), the form (T734c).
+    What the rest of the app still uses moved to `ui/med/MedShared.kt` (the intro, the footer, the delete and
+    first-dose dialogs, the schedule line, `StartDay`, `withScheme`); the dialogs take the berry roles (P17).
+  - The Settings place (`SettingsPlace.MEDICATION`, its menu, about, ended list, delete): the hub row, the switch
+    turned on and an old `SettingsSection.MEDICATION` link open the area (`onOpenMedication` → `MedDest`, FR-MA04);
+    off and delete live in the area's ⋮ (FR-MA12). The switch stays in Settings › מתקדם.
+  - `week4Offer` (FR-MA96, screen-map row 7): `F52Week4CardTest` now proves no offer card is drawn anywhere and the
+    summary stays in Tools; `summaryOffers` stays in the data.
+  - `ModuleEntry.TODAY_CARD` / `WALKING_IN_MODULE` (the walking bar left the module; it stays in Movement):
+    `MedModelTest` asserts both are gone.
+  - `:core` `MedCard` (+ `MedCardTest`, T584's card case): the night dose's state is `MedWeekTest` F91_E5 (A-24).
+  - `SymptomDots`, `CareCardSheet`, `SideEffectSheet`, `symptomSaved` and `:core` `SideEffects.recent` (+
+    `SymptomDotsTest`): the dated table is Tools › Symptoms (T734aMedToolsTest, screen-map row 17); the help card is
+    `MedHelpSheet` (T733FeelSheetTest).
+  - Goldens `med_form_*` (1.8 form), `med_screen_*`, `med_reminders_off_*` → `med_form_new` / `med_form_edit`, the
+    area goldens (T730b, the notifications-off row FR-MA11).
+- New in the area (the 1.9.6 place's last jobs): an as-needed row's „רשום מנה“ and ⋮ › „מנה נוספת“ open the mark
+  sheet for a dose with no due (`extraSheet` / `logExtra`; title „מנה נוספת“ + „רק אם הרופא הורה כך“ for a scheduled
+  one; journaled, Undo in the bar; never answers a due, FR-MA46). ⋮ › „כבה את הליווי“ keeps the 1.8 Undo (P9) in
+  the area; delete closes the area once the data is gone (`ModuleState.deleteAll(deleted)`), not after the alarms.
+- Nothing lost (SC-MA2): a 1.8 dose note stays readable at the end of its History line (`DoseMark.note`); editing it
+  is question #36.
+- Tests changed on purpose (each with its replacement):
+  - `F47MedicationScreenTest` (deleted): D9-07 → T734aMedToolsTest FR-MA95 (time) + „SC-MA2 D9-07 a 1_8 dose note
+    stays readable“; F46_G1 / T567 → T734cMedFormTest FR-MA100 (3 steps, „Fill in a name…“); F47_M3 / F47_E3 / F47_M1
+    → T734cMedFormTest (same ids: dose-text timeline + Undo, a sixth refused, the quiet-hours line); F48_G1 →
+    F48SideEffectTest F48_G1 + T734a symptoms; F48_G3 → T733FeelSheetTest FR-MA88; F47_U1 → T734dExtraDoseTest
+    F47_U1.
+  - `F46ModuleSwitchTest`: G1 now lands in the area's intro, then the form; R3 opens the area from the hub row and
+    turns off from its ⋮ with Undo; a new R3 case for the old link; B2 deletes from the area's ⋮ and leaves it.
+  - `F52Week4CardTest`: three 1.8 card cases → two FR-MA96 checks (above).
+  - `F48SideEffectTest` F48_U1: the dot-row half removed with `SymptomDots` (the chip half stays).
+  - `MedScreenshotTest`: the 1.8 form / screen / reminders-off shots removed; the intro shot keeps only the intro.
+  - `T645BubblePlacementTest` row 18/30/31: the deleted screens leave the composition; the intro stays (no bubble).
+  - `MedModelTest`, `F49ProteinLowIntakeTest`: the two removed `ModuleEntry` values.
+  - The 1.8 flow tests that opened the Settings place now open the 016 home of the same job, same checks:
+    `F51MedTasksTest` → Tools › tasks (the 1.8 „Saved …“ / „next on“ snackbars → the save is one journaled change,
+    Undo = a revert of that group, FR-MA14); `F52VisitSummaryTest` → Tools › summary row (still tap 1) and a
+    pending request; `F56MedChannelTest` → the area's notifications-off row (FR-MA11); `F46FirstTimeTest` → the
+    switch opens the area's intro, „הבנתי“ then the form (FR-MA04); `F53FirstDoseTest` → the empty area's „הוסף
+    תרופה“, the 3-step form, the first-dose question (G1, B1, and A-11 for a Thursday med added Saturday; the 1.8
+    „רשום מנה שלקחתי“ button is gone, screen-map row 20) and an as-needed row's „רשום מנה“ (E2, now by default).
+  - `:core` `FirstDose.latest` (the 1.8 „רשום מנה שלקחתי“ button's only reader) removed with its T585 case.
+  - Full-run harness races fixed, no assertion changed: F48SideEffectTest F48_R1 and T734b row 5 wait for the bar's
+    own group / the row's text before clicking.
+  - Golden `med_intro` (only the intro now) and `med_summary` (no week-4 line) re-recorded, reviewed.
+- New: `T734dExtraDoseTest` (as-needed „רשום מנה“ + Undo; ⋮ extra with the doctor line, the due stays open; an ended
+  one has no sheet; F47_U1 TalkBack names).
+- Assumptions #36–#37.
+- Unused strings (lint UnusedResources, none referenced by a test): 81 1.8 `med_*` keys and two bare `medx_*`
+  formats, he + en. `CopyLintTest` D9-06 now checks the names on `medx_pp_feel` / `medx_feel_title` (the 1.8
+  `med_feel` / `med_feel_title` left with the screen; same words).
+- Lint caught `LocalDate.ofInstant` (API 34; min 29) in the new `extraSheet` — fixed before it shipped.
+- Gate (before the string cleanup): :core 1260, :app 3265 (1 skipped), 0 failed; ktlint, detekt green; lint green
+  after the cleanup.
+- For T736's design review: the visit summary page (Tools › summary, the 1.8 `VisitSummaryScreen`) still draws its
+  chips and the PDF button in the default mint, not the area's berry roles (P17).
+
+### T735 Copy and nothing lost (2026-12-11)
+- copy.md against strings.xml, he + en (182 rows): every key exists except two on purpose — `medx_undo` is the app's
+  one `action_undo` („בטל“) and `medx_hero_a11y_between` is said in parts (the ring's day + the hero's lines, T730a).
+  Words that differ from copy.md follow the Amendments/spec that came later: `medx_instr_none` (A-14 "if a dose was
+  not taken"), `medx_early_line` (spec FR-MA „בקליל היום הקבוע עדיין“), `medx_supply_1/_0` (A-36: the count only).
+- New `MedCopyTest` (6): copy §L banned words over every medication string (`med_*`, `medx_*`, `change_med_*`,
+  `area_med`, `sum_h_medications`), he + en, plus „שכחת“ (copy.md's voice rule); „לא חובה“ allowed; the help card
+  (`med_help_*` / `medx_help_*`) is the one exception; a self-check that the scan catches a word; A-14 wording;
+  every copy.md key in both languages; the feminine symptom set. Result: no banned word anywhere (red first: the
+  scan's self-check).
+- Hebrew agreement: a feminine symptom name takes a feminine severity word („בחילה (קלה)“, „כאב ראש (קל)“) — in
+  the Tools symptom lines, the day editor's chips and the feel sheet's chips/buttons. `bools.xml` `med_sym_f_*`
+  (values: all false; values-iw: בחילה, עצירות, הקאה, צרבת, עייפות, נפיחות, סחרחורת) + `med_sev_f_*`; English
+  unchanged. The visit summary keeps „הכי חזק: …“ (the level, not the symptom; goldens unchanged).
+  New `T735SymptomWordsTest` (he + en). Goldens `med_tools_symptoms_light_he_{100,200}pct` re-recorded, reviewed.
+- Nothing lost (SC-MA2): `screen-map.md` Test column filled for all 40 rows; rows 30–32 also on the phone week
+  (SC-MA9). New `T735MenuEntriesTest` (5): ⋮ add → an empty form (row 12), ⋮ edit → the form with his medication
+  (row 9), ⋮ about → the intro and back (row 25), ⋮ help → the help sheet (row 26), and a scan that the area never
+  draws `WalkingBar` (row 23, G-18).
+- Changed on purpose: `T734aMedToolsTest` symptoms — a full-run race (Undo clicked the strength change's bar): it now
+  waits for the removal's own journal group before Undo; no assertion changed.
+
+- Gate (run with the first T736 edits in the tree): ktlint (one multiline condition in `MedCopyTest`, fixed), detekt,
+  :core 1260, :app 3278 (1 skipped), lint, assembleDebug, `:benchmark` compile green. The one failure was
+  `ScreenMapLedgerTest` citing a test T736 renamed (not in this commit; fixed with T736).
+
+### T736 QA gate, reviews and release 1.9.7 (2026-12-11)
+- **Reviews** (`docs/reviews/2026-12-11_016-reviews.md`): fresh R-1…R-7 all fixed (R-1 High: `LocalDate.ofInstant`
+  is API 34 → a crash on 29–33; new `:core` `AndroidApiGuardTest`); EGM drift D16-01…D16-05 fixed in code,
+  D16-06…08 docs; ponytail PT-02/03/04/06/09/10 fixed, PT-01/05/07/08/11/12 kept (#43); design/a11y DS-1…6, DS-10,
+  DS-16 fixed, DS-9 docs, DS-7/8/11/12/13/14/15 kept (#41, #42).
+- **Red → green** (each fix undone, the test red, restored): R-7 `SummaryOfTest`; R-2 `T736ToolsCasesTest` F96_G3
+  (after a taken dose the bar's added count was wrong; now "Added 4 doses · now 5"); R-4 `F92NotificationsTest` at 22:10 (22:45 sits
+  in quiet hours and stayed green without the fix, so the case moved to 22:10).
+- **QA F91–F97 in seven shapes** + F46–F56 re-run: `qa_coverage.py` FLOWS has 016; coverage 1227/1228 (the one
+  missing case is F90 E1, the 1.9.6 Macrobenchmark on the phone, #9 of 1.9.6). New: `MedAreaCasesTest` (F91 B1/I1/R1,
+  F94 I1/R1), `F91RingTest` (ring centre inside the stroke at 100/200 %, en/he; an empty ring has no accent pixels),
+  `F93MarkSheetCasesTest` (G1/B1/M1/E1/I1 + the D16-01 early note), `T736ToolsCasesTest` (F92_B1, F96_G2/G3/B1/I1,
+  R-2, R-6, D16-04), `MedScreenMapLedgerTest` (F97_R1: all 40 screen-map rows cite a test that exists, or manual),
+  and cases added to F92Notifications (F47_B1, F47_I2, R-4, R-5, F96_E1/E2, D16-05), F48 (M1, F95_R1), F49 (F95_G2),
+  T733Feel (F95_B1), T730a (F97_E2), Charts screenshot F94_E2 (the weight chart without bands = its 1.9.6 golden).
+- **Macrobenchmark** `MedAreaOpen` (compiles; runs on the phone, `ops/manual-tests.md` "QA pass 1.9.7").
+- **Tests changed on purpose — renames only, assertions unchanged** (a QA id added, or shortened to 120 columns):
+  F46ModuleState G1, F46Privacy ×2, F92 A-11, T723 ×4, F48_M2, T730a FR-MA02, T733TodayWithoutMed ×2 (+
+  `ScreenMapLedgerTest` row), T731 ×3, T732 weight by dose, T733Feel ×4, T734c FR-MA105, T734d FR-MA12,
+  T726 MedHunger + LearnPick. `T735MenuEntriesTest` row 25 renamed and now also asserts the About footer (D16-03).
+  `MedCopyTest` lists one word per line (ktlint), the same words. `MedToolsScreenshotTest.list()` is taller (DS-16).
+- **Goldens** re-recorded, reviewed as montages: 48, all `med_*` (area daily/late, care, chart weight, feel hard,
+  form edit/new, help, level hint, summary, tasks, tools, tools reminders). No other golden changed.
+- **Gate:** ktlint, detekt, `:core` 1261, `:app` 3320 (1 skipped), verifyRoborazzi, lint, assembleDebug, `:benchmark`
+  compile green. One full-run failure: `BUG191WalkRotationAppTest` timed out waiting 10 s for the walk's first step
+  under full-run load; it passes alone and 3 × `--rerun` (not changed; same class was green in the T735 full run).
+- Docs: design-system §T as built, risks R87–R90 as built, roadmap, `ops/manual-tests.md` "QA pass 1.9.7" (SC-MA9),
+  questions #38–#43; no schema change since T721 (schema 7, `FROZEN_V7_SHA256`, backup format 5).
+
+### Release 1.9.7 (local beta, 2026-12-11)
+- Fresh gate on `016-medication-area` 13b6903 (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks`): ktlint, detekt, lint, `:core` 1261 green; `:app:testDebugUnitTest` hit the 30-min task timeout
+  with lint running beside it (no test failed, no results written) → re-run on its own by `:app:verifyRoborazziDebug`:
+  `:app` 3320, 0 failed, 1 skipped, Roborazzi verified; assembleDebug, `:benchmark` compile, `buildSrc` tests green.
+- Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=121 :app:assembleRelease` → `app.kalil.beta` 1.9.7-beta.121 (10907121),
+  fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 ae744570…3320c52d. Sent as a chat file; not published
+  (D-92). Next run number 122. The public 1.9.7 only through Actions › release, by the owner, after the SC-MA9 week.

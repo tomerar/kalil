@@ -26,6 +26,10 @@ object JournalTables {
     const val MED_DOSE = "med_dose"
     const val MED_SIDE_EFFECT = "med_side_effect"
     const val MED_TASK = "med_task"
+
+    /** 016 A-8 (FR-MA122): the medication rows and the hunger answers are journaled too. */
+    const val MEDICATION = "medication"
+    const val MED_HUNGER = "med_hunger"
     const val MEAL_WINDOW = "meal_window"
 
     /** Every table a change group may touch (the recorder's list); `meal_window` only in a meal-move answer (A-24). */
@@ -44,9 +48,11 @@ object JournalTables {
         MED_SIDE_EFFECT,
         MED_TASK,
         MEAL_WINDOW,
+        MEDICATION,
+        MED_HUNGER,
     )
 
-    val MED = setOf(MED_DOSE, MED_SIDE_EFFECT, MED_TASK)
+    val MED = setOf(MED_DOSE, MED_SIDE_EFFECT, MED_TASK, MEDICATION, MED_HUNGER)
 
     /**
      * A revert never brings a row back to life while another live row holds its key (011 review R4, R9): a weigh-in

@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.kalil.core.med.DoseStatus
+import app.kalil.core.med.Ingredient
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
@@ -22,7 +23,7 @@ import kotlinx.serialization.Serializable
 
 /** The module's table names — the one list a scope filter or a privacy test reads. */
 object MedTables {
-    val ALL = listOf("med_settings", "medication", "med_dose", "med_side_effect", "med_task")
+    val ALL = listOf("med_settings", "medication", "med_dose", "med_side_effect", "med_task", "med_hunger")
 }
 
 /**
@@ -77,7 +78,23 @@ data class MedicationEntity(
     val reminderOn: Boolean,
     val notifSlot: Int,
     val sortOrder: Int,
-) : Versioned
+    /** 016 FR-MA102 (schema 7): the active ingredient he chose; null = other / not sure. Never parsed from text. */
+    val ingredient: Ingredient? = null,
+    /** 016 FR-MA104: the current amount in mg he typed, for the estimate chart only (D-120); null = not given. */
+    val doseMg: Double? = null,
+    /** 016 FR-MA51: the evening-before notice (weekly only) and its clock minute (default 20:00). */
+    @ColumnInfo(defaultValue = "1") val eveOn: Boolean = true,
+    @ColumnInfo(defaultValue = "1200") val eveMin: Int = DEFAULT_EVE_MIN,
+    /** 016 FR-MA63: doses per pen / pack; null = not counting. */
+    val supplyPerPack: Int? = null,
+    /** 016 FR-MA63: the count he set at [supplySetAt]; doses left are derived (Supply.left), never a running number. */
+    val supplyCount: Int? = null,
+    val supplySetAt: Long? = null,
+) : Versioned {
+    companion object {
+        const val DEFAULT_EVE_MIN = 20 * 60
+    }
+}
 
 /**
  * A dose answer or log (FR-RX13). A scheduled answer's id is `dose-<medicationId>-<dueLocalDate>` (A-2, one row per due
@@ -99,7 +116,28 @@ data class MedDoseEntity(
     val doseText: String,
     val site: InjectionSite? = null,
     val note: String? = null,
+    /** 016 FR-MA104/A-17 (schema 7): the mg in effect for the due's date when marked; null = none given. */
+    val doseMg: Double? = null,
 ) : Versioned
+
+/**
+ * 016 FR-MA82 (D-126, schema 7): how hungry he was on one logical day, 0–10, optional. Id `hunger-<yyyy-MM-dd>`: one
+ * value per day, answering again replaces it (journaled). Module data: never in the data repo (D-79).
+ */
+@Serializable
+@Entity(tableName = "med_hunger", indices = [Index("logicalDay")])
+data class MedHungerEntity(
+    @PrimaryKey override val id: String,
+    override val createdAt: Long,
+    override val updatedAt: Long,
+    override val deletedAt: Long? = null,
+    val logicalDay: String,
+    val value: Int,
+) : Versioned {
+    companion object {
+        fun idOf(day: String) = "hunger-$day"
+    }
+}
 
 /** One symptom on one day (FR-RX31): id `se-<day>-<SYMPTOM>`, OTHER a UUID. Never tied to a medication. */
 @Serializable

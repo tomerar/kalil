@@ -124,21 +124,6 @@ internal fun HeroSection(
                     HeroContent(hero, ringCard, state, onOpenTarget, fast, onPending, calmBubble)
                 }
             }
-            // 009 FR-RX20/RX21: inside the card under the rings, outside their click (each chip its own TalkBack stop).
-            LocalMedHero.current?.let { h ->
-                val inset = Modifier.padding(horizontal = 16.dp)
-                if (h.firstMeal) {
-                    Text(
-                        stringResource(
-                            R.string.med_protein_first,
-                            ltr("${formatNumber(state.proteinG)} / ${formatNumber(state.proteinTargetG)}"),
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = inset.padding(top = 8.dp),
-                    )
-                }
-                h.gap?.let { ProteinGapChips(it, h.onChip, inset.padding(top = 8.dp)) }
-            }
             if (ringCard) HeroFoodPart(state, food, framed = false)
         }
         if (!ringCard) {

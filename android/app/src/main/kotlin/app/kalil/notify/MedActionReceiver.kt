@@ -7,11 +7,12 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.kalil.R
+import app.kalil.core.med.DoseIds
 import app.kalil.core.med.DoseStatus
 import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MedTasks
-import app.kalil.core.notify.AlarmChannel
+import app.kalil.core.med.MedWeek
 import app.kalil.data.KalilDatabase
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.data.local.DeviceLocalStore
@@ -20,6 +21,9 @@ import app.kalil.med.DoseWrite
 import app.kalil.med.MedUndo
 import app.kalil.med.MedicationRepository
 import app.kalil.med.ModuleState
+import app.kalil.med.mark
+import app.kalil.med.plan
+import app.kalil.med.schedules
 import app.kalil.ui.components.isolate
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -38,9 +42,11 @@ private val medScope = CoroutineScope(
 )
 
 /**
- * 009 T563 (FR-RX13…RX15, RX61…RX63): the module notification buttons — „נלקח“ (the dose row with the suggested site,
- * then „נרשם · בטל“ for 10 min), „אחר כך“ (30 min, ≤ 3), „לא עכשיו“, a task's „בוצע“ / „מחר“, and the Undo by row id.
- * Every write goes through [MedicationRepository] (one writer); a second „נלקח“ for the same due is refused (R52).
+ * 009 T563 + 016 T728 (FR-MA53…MA57, A-25): the module notification buttons — „נלקח“ (the dose row with the suggested
+ * site, then „נרשם · בטל“), „לא לקחתי“ (SKIPPED, then „נרשם: לא נלקח · בטל“), „אחר כך“ (cancels only: the follow-up
+ * is the one second ring), a task's „בוצע“ / „מחר“, and the Undo through the journal. A 1.9.6 „לא עכשיו“ still only
+ * cancels. Every write goes through [MedicationRepository] (one writer); a second answer for the same due is refused
+ * (R52), and a due that can't be marked any more is never written (A-25).
  */
 @AndroidEntryPoint
 class MedActionReceiver : BroadcastReceiver() {
@@ -67,6 +73,7 @@ class MedActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_TAKEN = "app.kalil.MED_TAKEN"
         const val ACTION_LATER = "app.kalil.MED_LATER"
+        const val ACTION_SKIP = "app.kalil.MED_SKIP"
         const val ACTION_DISMISS = "app.kalil.MED_DISMISS"
         const val ACTION_UNDO = "app.kalil.MED_UNDO"
         const val ACTION_TASK_DONE = "app.kalil.MED_TASK_DONE"
@@ -77,7 +84,7 @@ class MedActionReceiver : BroadcastReceiver() {
         const val EXTRA_DUE_DATE = "dueDate"
         const val EXTRA_DUE_AT = "dueAt"
         const val EXTRA_SITE = "site"
-        const val EXTRA_LATERS = "laters"
+
         const val EXTRA_ID = "rowId"
         const val EXTRA_NEXT = "nextTaskId"
 
@@ -89,6 +96,7 @@ class MedActionReceiver : BroadcastReceiver() {
         private const val SLOT_STRIDE = 10
         private const val TASK_REQUEST_BASE = 8250
         private const val UNDO_ACTION = 3
+        private const val SKIP_ACTION = 4
 
         private fun broadcast(context: Context, code: Int, intent: Intent): PendingIntent = PendingIntent.getBroadcast(
             context,
@@ -115,17 +123,18 @@ class MedActionReceiver : BroadcastReceiver() {
                 .putExtra(EXTRA_SITE, site?.name),
         )
 
-        fun later(context: Context, m: MedicationEntity, laters: Int) = broadcast(
+        fun later(context: Context, m: MedicationEntity) = broadcast(
             context,
             doseCode(m.notifSlot, 1),
-            Intent(ACTION_LATER).putExtra(EXTRA_MED, m.id).putExtra(EXTRA_SLOT, m.notifSlot)
-                .putExtra(EXTRA_LATERS, laters),
+            Intent(ACTION_LATER).putExtra(EXTRA_MED, m.id).putExtra(EXTRA_SLOT, m.notifSlot),
         )
 
-        fun dismiss(context: Context, m: MedicationEntity) = broadcast(
+        /** FR-MA54: „לא לקחתי“ — SKIPPED for [due]. */
+        fun skip(context: Context, m: MedicationEntity, due: DueDose) = broadcast(
             context,
-            doseCode(m.notifSlot, 2),
-            Intent(ACTION_DISMISS).putExtra(EXTRA_SLOT, m.notifSlot),
+            doseCode(m.notifSlot, SKIP_ACTION),
+            Intent(ACTION_SKIP).putExtra(EXTRA_MED, m.id).putExtra(EXTRA_SLOT, m.notifSlot)
+                .putExtra(EXTRA_DUE_DATE, due.date.toString()).putExtra(EXTRA_DUE_AT, due.at),
         )
 
         fun undo(context: Context, slot: Int, rowId: String, group: String? = null) = broadcast(
@@ -164,9 +173,10 @@ class MedActions(
         val slot = intent.getIntExtra(MedActionReceiver.EXTRA_SLOT, -1)
         val id = intent.getStringExtra(MedActionReceiver.EXTRA_ID)
         when (intent.action) {
-            MedActionReceiver.ACTION_TAKEN -> taken(intent, slot)
-            MedActionReceiver.ACTION_LATER -> later(intent, slot)
-            MedActionReceiver.ACTION_DISMISS -> nm.cancel(MedAlarmPlanner.doseId(slot))
+            MedActionReceiver.ACTION_TAKEN -> answer(intent, slot, DoseStatus.TAKEN)
+            MedActionReceiver.ACTION_SKIP -> answer(intent, slot, DoseStatus.SKIPPED)
+            // FR-MA55: „אחר כך“ writes nothing and cancels; the follow-up stays planned. A 1.9.6 „לא עכשיו“ the same.
+            MedActionReceiver.ACTION_LATER, MedActionReceiver.ACTION_DISMISS -> nm.cancel(MedAlarmPlanner.doseId(slot))
             MedActionReceiver.ACTION_UNDO -> id?.let { undoDose(it, slot, intent.group()) }
             MedActionReceiver.ACTION_TASK_DONE -> id?.let { taskDone(it) }
             MedActionReceiver.ACTION_TASK_TOMORROW -> id?.let { taskTomorrow(it) }
@@ -174,13 +184,6 @@ class MedActions(
                 undoTask(it, intent.getStringExtra(MedActionReceiver.EXTRA_NEXT), intent.group())
             }
         }
-    }
-
-    private suspend fun later(intent: Intent, slot: Int) {
-        nm.cancel(MedAlarmPlanner.doseId(slot))
-        val laters = intent.getIntExtra(MedActionReceiver.EXTRA_LATERS, 0) + 1
-        val med = intent.getStringExtra(MedActionReceiver.EXTRA_MED) ?: return
-        coordinator.snooze(AlarmChannel.MED_DOSE, "$med:$laters", MedAlarmPlanner.LATER_MIN, false)
     }
 
     private fun Intent.group() = getStringExtra(app.kalil.data.journal.ChangeWriter.EXTRA_GROUP)
@@ -213,28 +216,64 @@ class MedActions(
         nm.cancel(MedAlarmPlanner.taskTag(id), MedAlarmPlanner.TASK_ID)
     }
 
-    /** „נלקח“ from the notification: one row per due (A-2); the suggested site for an injection. */
-    private suspend fun taken(intent: Intent, slot: Int) {
+    /**
+     * „נלקח“ / „לא לקחתי“ from the notification (FR-MA53, MA54): one row per due (A-2), TAKEN with the suggested site
+     * for an injection; then the answer notification with „בטל“ replaces the dose one. A-25: a due that can no longer
+     * be marked (the notification outlived its asking time) is never written — the answer says to mark it in the area.
+     */
+    private suspend fun answer(intent: Intent, slot: Int, status: DoseStatus) {
         val med = intent.getStringExtra(MedActionReceiver.EXTRA_MED) ?: return
         val date = intent.getStringExtra(MedActionReceiver.EXTRA_DUE_DATE)?.let { LocalDate.parse(it) } ?: return
         val dueAt = intent.getLongExtra(MedActionReceiver.EXTRA_DUE_AT, 0L).takeIf { it > 0 }
         val site = intent.getStringExtra(MedActionReceiver.EXTRA_SITE)?.let { n ->
             InjectionSite.entries.firstOrNull { it.name == n }
-        }
+        }.takeIf { status == DoseStatus.TAKEN }
         nm.cancel(MedAlarmPlanner.doseId(slot))
-        val text = when (val w = repo.answer(med, date, dueAt, DoseStatus.TAKEN, site = site)) {
+        nm.cancel(MedAlarmPlanner.eveId(slot))
+        val existing = db.medDoseDao().get(DoseIds.scheduled(med, date))?.takeIf { it.deletedAt == null }
+        if (existing == null && !canMark(med, date)) {
+            answer(slot, context.getString(R.string.medx_n_cant_mark), null)
+            return
+        }
+        val due = DueDose(med, date, dueAt ?: existing?.dueAt ?: clock.nowMillis())
+        val text = when (val w = repo.answerDue(med, due, status, site = site)) {
             is DoseWrite.Written -> {
-                val time = hhmm(clock.nowMillis())
-                val line = site?.let { context.getString(R.string.med_answer_taken_site, time, siteName(it)) }
-                    ?: context.getString(R.string.med_answer_taken, time)
+                val line = recorded(status, site)
                 val group = groupOf(app.kalil.core.journal.JournalTables.MED_DOSE, w.id)
                 answer(slot, line, MedActionReceiver.undo(context, slot, w.id, group))
+                coordinator.recompute()
                 return
             }
             is DoseWrite.AlreadyMarked ->
                 context.getString(R.string.med_already_marked, hhmm(w.row.takenAt ?: w.row.updatedAt))
         }
         answer(slot, text, null)
+    }
+
+    /** FR-MA53, MA54: „נרשם 10:03 · ירך ימין“, „נרשם · 10:03“ for a pill, „נרשם: לא נלקח“. */
+    private suspend fun recorded(status: DoseStatus, site: InjectionSite?): String {
+        val time = hhmm(clock.nowMillis())
+        return when {
+            status == DoseStatus.SKIPPED -> context.getString(R.string.medx_n_done_skip)
+            site != null -> context.getString(R.string.medx_n_done_taken, time, siteName(site))
+            else -> context.getString(R.string.med_answer_taken, time)
+        }
+    }
+
+    /** A-25: whether [date]'s due of [medId] still asks now (`MedWeek.canMark`, the schedule timeline). */
+    private suspend fun canMark(medId: String, date: LocalDate): Boolean {
+        val m = db.medicationDao().get(medId)?.takeIf { it.deletedAt == null } ?: return false
+        return MedWeek.canMark(
+            m.plan(),
+            m.schedules(),
+            repo.doses().map { it.mark() },
+            repo.offRanges(repo.settings()),
+            m.eveMin,
+            date,
+            clock.nowMillis(),
+            clock.zone(),
+            clock.dayStartHour(),
+        )
     }
 
     private suspend fun taskDone(id: String) {
@@ -269,19 +308,25 @@ class MedActions(
     private fun answer(slot: Int, text: String, undo: PendingIntent?) {
         if (!canNotify(context)) return
         val b = builder(text)
-        undo?.let { b.addAction(0, context.getString(R.string.action_undo), it) }
+        undo?.let {
+            b.setContentText(context.getString(R.string.medx_n_done_text))
+            b.addAction(0, context.getString(R.string.action_undo), it)
+        }
         nm.notify(MedAlarmPlanner.answerId(slot), b.build())
     }
 
     /** 013 A-27 (P13): medication notifications show the plain glyph — no bubble face — main and public alike. */
     private fun builder(text: String) = NotificationCompat.Builder(context, ModuleState.CHANNEL)
         .setSmallIcon(R.drawable.ic_stat_plain)
+        .setContentIntent( // 016 FR-MA03 (A-25): the answer opens the area too
+            app.kalil.ui.navigation.MedLinks.pending(context, app.kalil.ui.navigation.MedTarget.AREA),
+        )
         .setContentTitle(isolate(text))
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(
             NotificationCompat.Builder(context, ModuleState.CHANNEL).setSmallIcon(R.drawable.ic_stat_plain)
                 .setContentTitle(context.getString(R.string.med_notif_public)).build(),
         )
-        .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true)
+        .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true).setLocalOnly(true)
         .setTimeoutAfter(ReminderScheduler.UNDO_ANSWER_TIMEOUT_MS)
 }

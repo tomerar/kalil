@@ -49,6 +49,10 @@ fun ConfirmMorphButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     height: Dp = 56.dp,
+    /** 016 FR-MA45: an area's button roles; null = the theme's primary (the add flow, unchanged). */
+    colors: Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>? = null,
+    morphSpec: androidx.compose.animation.core.FiniteAnimationSpec<Float> = KalilMotion.Spatial.default(),
+    textStyle: androidx.compose.ui.text.TextStyle? = null,
 ) {
     val haptics = rememberKalilHaptics()
     val reduced = rememberReduceMotion()
@@ -57,13 +61,18 @@ fun ConfirmMorphButton(
     val finished by rememberUpdatedState(onFinished)
     val doneText = androidx.compose.ui.res.stringResource(app.kalil.R.string.cd_saved)
     LaunchedEffect(confirmed) {
-        if (!confirmed) return@LaunchedEffect
+        if (!confirmed) {
+            // 016: a pill that stays on screen comes back as a pill for the next job.
+            morph.snapTo(0f)
+            check.snapTo(0f)
+            return@LaunchedEffect
+        }
         haptics.perform(KalilHaptic.CONFIRM) // on commit, before any animation
         if (reduced) {
             morph.snapTo(1f)
             check.snapTo(1f)
         } else {
-            morph.animateTo(1f, KalilMotion.Spatial.default())
+            morph.animateTo(1f, morphSpec)
             check.animateTo(1f, KalilMotion.Tween.check())
         }
         finished()
@@ -73,6 +82,12 @@ fun ConfirmMorphButton(
         Button(
             onClick = { if (!confirmed) onClick() },
             enabled = enabled,
+            colors = colors?.let { (container, content) ->
+                androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = container,
+                    contentColor = content,
+                )
+            } ?: androidx.compose.material3.ButtonDefaults.buttonColors(),
             modifier = Modifier.width(width).heightIn(min = height).semantics {
                 if (confirmed) {
                     stateDescription = doneText
@@ -83,6 +98,7 @@ fun ConfirmMorphButton(
             if (morph.value < HIDE_TEXT_AT) {
                 Text(
                     text,
+                    style = textStyle ?: androidx.compose.material3.LocalTextStyle.current,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.graphicsLayer {
                         alpha =
@@ -90,7 +106,7 @@ fun ConfirmMorphButton(
                     },
                 )
             } else {
-                val color = MaterialTheme.colorScheme.onPrimary
+                val color = colors?.second ?: MaterialTheme.colorScheme.onPrimary
                 Canvas(Modifier.size(CHECK_SIZE)) {
                     val path = Path().apply {
                         moveTo(size.width * 0.15f, size.height * 0.55f)

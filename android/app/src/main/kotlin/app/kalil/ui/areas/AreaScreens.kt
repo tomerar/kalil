@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,7 +66,6 @@ import app.kalil.ui.food.DayHeader
 import app.kalil.ui.movement.MovementViewModel
 import app.kalil.ui.movement.WorkoutDialog
 import app.kalil.ui.movement.WorkoutsCard
-import app.kalil.ui.navigation.kalilShared
 import app.kalil.ui.progress.ProgressViewModel
 import app.kalil.ui.progress.WeighInEditor
 import app.kalil.ui.progress.WeighInsViewModel
@@ -100,12 +98,14 @@ fun AreaScaffold(
     subtitle: String? = null,
     background: Color = MaterialTheme.colorScheme.background,
     action: AreaAction? = null,
+    /** 016 A-16: the header's ⋮ (after 🕒); null = none. */
+    menu: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val onFrame = FrameAreaAction(action)
     Scaffold(
         containerColor = background,
-        topBar = { AreaHeader(title, subtitle, bubble, onBack, onOpenChanges) },
+        topBar = { AreaHeader(title, subtitle, bubble, onBack, onOpenChanges, menu) },
         bottomBar = {
             if (action != null && !onFrame) {
                 AreaActionPill(
@@ -134,6 +134,7 @@ private fun AreaHeader(
     bubble: BubbleKind?,
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
+    menu: (@Composable () -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
@@ -161,6 +162,7 @@ private fun AreaHeader(
         IconButton(onClick = onOpenChanges) {
             Icon(Icons.Rounded.History, stringResource(R.string.changes_title))
         }
+        menu?.invoke()
         bubble?.let { KalilBubble(it, BubbleSize.HEADER, Modifier.saveHop()) }
     }
 }
@@ -175,16 +177,12 @@ fun WaterAreaRoute(
     onBack: () -> Unit,
     onOpenChanges: (day: String) -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
-    medVm: app.kalil.ui.med.MedCardViewModel = hiltViewModel(),
     /** 014 T676: ⤢ opens the water full view. */
     onOpenChart: ((app.kalil.ui.navigation.ChartFullDest) -> Unit)? = null,
     /** The chart's days (400, for every range); null (a test rig) = the day's 7-day week from [viewModel]. */
     chartVm: app.kalil.ui.progress.ChartFullViewModel? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // 009 FR-RX25: the fluids line after vomiting or diarrhea today (module on, today only), as the 1.8 sheet had it.
-    val med by medVm.state.collectAsStateWithLifecycle()
-    val fluids = ModuleGate.visible(ModuleEntry.FLUIDS_LINE, med.on) && med.fluids
     LaunchedEffect(chartVm) { chartVm?.show(app.kalil.core.chart.ChartTopic.WATER) }
     val chart = chartVm?.state?.collectAsStateWithLifecycle()?.value
     // T414a–c: on an earlier day the cups log onto that day.
@@ -196,18 +194,16 @@ fun WaterAreaRoute(
         onEdit = viewModel::editDrink,
         onSaveCups = viewModel::saveCups,
     )
-    androidx.compose.runtime.CompositionLocalProvider(app.kalil.ui.today.LocalFluidsLine provides fluids) {
-        WaterAreaScreen(
-            state,
-            actions,
-            chart,
-            onBack = onBack,
-            onOpenChanges = { onOpenChanges(state.day) },
-            onPreviousDay = { viewModel.previousDay() },
-            onNextDay = { viewModel.nextDay() },
-            onOpenChart = onOpenChart,
-        )
-    }
+    WaterAreaScreen(
+        state,
+        actions,
+        chart,
+        onBack = onBack,
+        onOpenChanges = { onOpenChanges(state.day) },
+        onPreviousDay = { viewModel.previousDay() },
+        onNextDay = { viewModel.nextDay() },
+        onOpenChart = onOpenChart,
+    )
 }
 
 /** 014 T676 (ux §6): the Water area, stateless — the glass, his cups, the day's drinks, the week against his goal. */
@@ -733,37 +729,23 @@ internal const val STEPS_HERO_TAG = "steps_hero"
 internal const val WALK_SUGGEST_TAG = "walk_suggest"
 
 /**
- * P13 / D-80: „התרופה שלי“ — the 009 medication place, only while the module is on. With it off this destination
- * shows nothing and leaves at once (no entry anywhere: a stale deep link lands back where it came from).
+ * P13 / D-80, 016 T730b: „טיפול תרופתי“ — the medication area, only while the module is on. With it off this
+ * destination shows nothing and leaves at once (no entry anywhere: a stale deep link lands back where it came from).
  */
 @Composable
 fun MedAreaRoute(
     onBack: () -> Unit,
     onOpenChanges: () -> Unit,
+    onOpenTrend: () -> Unit = {},
+    /** 016 T734a (FR-MA94): the „כלים“ row → `MedToolsDest`. */
+    onOpenTools: () -> Unit = {},
     gate: MedGateViewModel = hiltViewModel(),
 ) {
     val module by gate.on.collectAsStateWithLifecycle()
     val on = module?.let { ModuleGate.visible(ModuleEntry.HUB_PLACE, it) }
     LaunchedEffect(on) { if (on == false) onBack() }
     if (on != true) return
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
-        // 014 T683 (FR-V50): More's „התרופה שלי“ tile grows into the place.
-        item {
-            androidx.compose.foundation.layout.Box(
-                Modifier.kalilShared(app.kalil.ui.navigation.SharedKeys.AREA_MED, area = true),
-            ) {
-                app.kalil.ui.med.MedicationPlace(
-                    about = false,
-                    onAboutDone = {},
-                    onSkip = onBack,
-                    onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
-                    week4 = app.kalil.ui.med.week4Offer(),
-                )
-            }
-        }
-    }
+    app.kalil.ui.med.area.MedAreaHost(onBack, onOpenChanges, onOpenTrend, onOpenTools)
 }
 
 /** P13: whether the medication module is on (null = not read yet, so nothing flashes or leaves early). */

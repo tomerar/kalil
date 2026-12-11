@@ -36,6 +36,13 @@ data class ChangeSummary(
     val revertsKind: Kind? = null,
     /** 011 T613 (A-19): a medication change's part — never a dose value (D-80). */
     val medPart: MedPart? = null,
+    /** 016 A-8: a DOSE answer's status (`TAKEN`·`SKIPPED`), real time and site — the bar's „נרשם 10:03 · ירך ימין“. */
+    val medStatus: String? = null,
+    val takenAt: Long? = null,
+    val site: String? = null,
+    /** 016 A-8: a HUNGER answer (0–10) or, for SUPPLY, the doses added; [medNow] the supply count after. */
+    val medValue: Int? = null,
+    val medNow: Int? = null,
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)
 

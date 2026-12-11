@@ -190,9 +190,16 @@ class CopyLintTest {
             "missed",
         )
         val mg = Regex("""(?i)(?<![a-z])mg(?![a-z])|מ״ג|מ"ג""")
-        val badHe = values("values-iw").filter { (_, text) -> he.any { it in text } || mg.containsMatchIn(text) }
-        val badEn = values("values").filter { (_, text) ->
-            en.any { it in text.lowercase() } || mg.containsMatchIn(text)
+        // 016 D-120 (amends D-80, T732): the estimated level and its „איך חישבתי“ name mg — only these keys; every
+        // other string keeps the 1.8 rule. The banned phrases apply to all of them. T734c: the form's own mg field
+        // (copy §K, FR-MA104); the backfill question takes its amount through medx_mg_value.
+        val mgKeys = setOf("medx_need_mg", "medx_unit_mg", "medx_mg_value", "medx_how_level_in", "medx_dose_mg")
+            .map { "\"$it\"" }
+        val badHe = values("values-iw").filter { (key, text) ->
+            he.any { it in text } || (mgKeys.none { it in key } && mg.containsMatchIn(text))
+        }
+        val badEn = values("values").filter { (key, text) ->
+            en.any { it in text.lowercase() } || (mgKeys.none { it in key } && mg.containsMatchIn(text))
         }
         assertWithMessage("Hebrew strings over the red line (FR-RX71)").that(badHe).isEmpty()
         assertWithMessage("English strings over the red line (FR-RX71)").that(badEn).isEmpty()
@@ -235,9 +242,10 @@ class CopyLintTest {
         }.toMap()
         val heKeys = byKey("values-iw")
         val enKeys = byKey("values")
-        assertThat(heKeys["med_feel"]).isEqualTo("איך אתה מרגיש?")
-        assertThat(enKeys["med_feel"]).isEqualTo("How are you feeling?")
-        assertThat(enKeys["med_feel_title"]).isEqualTo("How are you feeling today?")
+        // 016 T734d: the 1.8 keys left with the 1.8 screen; the area's pill and the feel sheet carry the same names.
+        assertThat(heKeys["medx_pp_feel"]).isEqualTo("איך אתה מרגיש?")
+        assertThat(enKeys["medx_pp_feel"]).isEqualTo("How are you feeling?")
+        assertThat(enKeys["medx_feel_title"]).isEqualTo("How are you feeling today?")
     }
 
     @Test

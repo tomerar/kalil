@@ -24,6 +24,20 @@ class MedDeviceEffects
             }
         }
 
+        /** 016 T732: the one-time level hint (device-local, never backed up). */
+        suspend fun levelHintHidden(): Boolean = runCatching { local.levelHintHidden() }.getOrDefault(false)
+
+        suspend fun hideLevelHint() {
+            runCatching { local.hideLevelHint() }
+        }
+
+        /** 016 T733 (A-2): the area's one-time line (device-local; it names nothing). */
+        suspend fun areaNewSeen(): Boolean = runCatching { local.medAreaNewSeen() }.getOrDefault(true)
+
+        suspend fun markAreaNewSeen() {
+            runCatching { local.markMedAreaNewSeen() }
+        }
+
         suspend fun clearCareCardShown() {
             runCatching { local.clearCareCardShown() }
         }

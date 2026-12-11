@@ -73,13 +73,15 @@ class T602JournalSchemaTest {
     }
 
     @Test
-    fun `T602 A-7 the backup keeps schemaVersion 5 - 1_8 can still restore a 1_9 backup`() = runTest {
+    fun `T602 A-7 the journal never moves the backup schema - 016 A-9 moves it to 7 with the v7 columns`() = runTest {
+        // on purpose (016 T722, A-9): schema 7 adds backup-visible columns, so files say schemaVersion 7 and format 5
+        // (≤ 1.9.6 refuses format 5 anyway). The journal (schema 6) itself still adds nothing to a backup (below).
         BackupSeed.seedV4(t.db)
         val s = serializer()
         val root = Json.parseToJsonElement(s.export(s.snapshot())).jsonObject
-        assertThat(root.getValue("schemaVersion").jsonPrimitive.int).isEqualTo(5)
-        assertThat(root.getValue("formatVersion").jsonPrimitive.int).isEqualTo(4)
-        assertThat(BackupSerializer.BACKUP_SCHEMA).isEqualTo(5)
+        assertThat(root.getValue("schemaVersion").jsonPrimitive.int).isEqualTo(7)
+        assertThat(root.getValue("formatVersion").jsonPrimitive.int).isEqualTo(5)
+        assertThat(BackupSerializer.BACKUP_SCHEMA).isEqualTo(7)
     }
 
     @Test

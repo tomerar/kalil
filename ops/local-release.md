@@ -79,7 +79,11 @@ only.
 **v1.9.6 (2026-12-09):** charts you can read (015), beta 1.9.6 run **120**, `app.kalil.beta` 1.9.6-beta.120 (code
 10906120), fixed key 3F:24:7B…, smoke by hand (no Python: aapt2 badging + apksigner; 21.1 MB; 22,169,852 bytes, +70,700
 vs 1.9.5-beta.119); sha256 55cdcc07…895ee8e2; schema 6 / backup format 4; built on `main` 927a0955; a chat file only.
-**Next run number: 121.**
+**v1.9.7 (2026-12-11):** the medication area (016), beta 1.9.7 run **121**, `app.kalil.beta` 1.9.7-beta.121 (code
+10907121), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,533,352 bytes, +363,500 vs 1.9.6-beta.120); sha256
+ae744570…3320c52d; schema 7 / backup format 5; built on `016-medication-area` 13b6903 before the merge, after a fresh
+gate (`clean`, `--rerun-tasks`); a chat file only.
+**Next run number: 122.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

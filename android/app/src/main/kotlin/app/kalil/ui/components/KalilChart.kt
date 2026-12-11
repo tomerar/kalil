@@ -101,7 +101,6 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
-import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.cartesian.marker.Interaction
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
@@ -210,6 +209,14 @@ fun KalilChart(
     energy: List<Double?>? = null,
     /** 015 FR-D14: the card's „פתח את הטבלה“ TalkBack action — the full view at „כל הנתונים“; null = none. */
     onOpenTable: (() -> Unit)? = null,
+    /** 016 FR-MA77 (A-16, plan §6.1): dose periods behind the line; empty = the 1.9.6 plot, byte-identical. */
+    bands: List<ChartBand> = emptyList(),
+    /** 016 FR-MA77: ▲ on the time axis at each of these days; empty = none. */
+    marks: List<LocalDate> = emptyList(),
+    /** 016 A-16: the points start at this day of the caller's (no range chips, no zoom); null = the range chips. */
+    customFrom: LocalDate? = null,
+    /** 016 A-16: the readout while no day is selected (a selected day keeps the topic's); null = the topic readout. */
+    readout: (@Composable () -> Unit)? = null,
 ) {
     // FR-G05: a new range, or a window that moved (a new day), clears the selection — never another date (BUG-168).
     var selected by rememberSaveable(range, points.size, points.firstOrNull()?.start?.toString()) {
@@ -225,7 +232,8 @@ fun KalilChart(
     }
     // A-7, A-40: WEEK never zooms; the window changes the plot only — readout, tiles and table keep the whole range.
     val minCount = ChartWindow.minCount(daily = points.all { it.start == it.end })
-    val zoomable = onWindowChange != null && range != ChartRange.WEEK && points.size > minCount
+    val zoomable =
+        customFrom == null && onWindowChange != null && range != ChartRange.WEEK && points.size > minCount
     val zoom = window?.clampedTo(points.size)?.takeIf { zoomable && !it.isFit(points.size) }
     val rangeControls: @Composable (Modifier) -> Unit = { m ->
         Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,7 +254,11 @@ fun KalilChart(
             horizontalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 0.dp),
         ) {
             val bandLine = !fullView && topic == ChartTopic.CALORIES && goal != null
-            ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, bandLine, Modifier.weight(1f))
+            if (readout != null && selected == null) {
+                Box(Modifier.weight(1f).heightIn(min = 72.dp)) { readout() }
+            } else {
+                ChartReadout(topic, range, points, goal, selected, firstWeek, lastTrend, bandLine, Modifier.weight(1f))
+            }
             if (wide) rangeControls(Modifier.weight(1f))
             if (onOpenFull != null) {
                 FilledTonalIconButton(onClick = onOpenFull, modifier = Modifier.size(48.dp)) {
@@ -254,7 +266,7 @@ fun KalilChart(
                 }
             }
         }
-        if (!wide) rangeControls(Modifier)
+        if (!wide && customFrom == null) rangeControls(Modifier)
         if (points.any { it.plotted(topic) != null || it.kind == ChartDayKind.FASTED }) {
             val interaction = remember { MutableInteractionSource() }
             val focused by interaction.collectIsFocusedAsState()
@@ -351,6 +363,8 @@ fun KalilChart(
                     maxTicks,
                     PlotZoom(zoomed = zoom != null, endsToday = zoom == null || zoom.end == points.lastIndex, geometry),
                     burn,
+                    bands = bands,
+                    doseMarks = marks,
                 )
             }
             if (fullView && topic == ChartTopic.CALORIES && goal != null) {
@@ -450,6 +464,9 @@ internal fun ChartPlot(
     axisSize: BaseAxis.Size = BaseAxis.Size.Auto(),
     /** 015 FR-D33: the pair's calories plot draws no band. */
     showBand: Boolean = true,
+    /** 016 FR-MA77: dose periods behind the plot and ▲ dose days on its base (plan §6.1). */
+    bands: List<ChartBand> = emptyList(),
+    doseMarks: List<LocalDate> = emptyList(),
 ) {
     val reduced = rememberReduceMotion()
     val n = points.size
@@ -473,32 +490,7 @@ internal fun ChartPlot(
     val selectedState = rememberUpdatedState(selected)
     val selectState = rememberUpdatedState(select)
     // A-12: Vico shows the marker only while the finger is down; the selection is ours and stays after it lifts.
-    val listener = remember {
-        object : CartesianMarkerVisibilityListener {
-            private var startedOnSelected = false
-            private var moved = false
-
-            private fun index(targets: List<CartesianMarker.Target>) = targets.firstOrNull()?.x?.plotIndex()
-
-            override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                val i = index(targets) ?: return
-                startedOnSelected = i == selectedState.value
-                moved = false
-                selectState.value(i)
-            }
-
-            override fun onUpdated(marker: CartesianMarker, targets: List<CartesianMarker.Target>) {
-                val i = index(targets) ?: return
-                if (i != selectedState.value) moved = true
-                selectState.value(i)
-            }
-
-            override fun onHidden(marker: CartesianMarker) {
-                // FR-G05: a tap on the selected day (no drag) clears it; otherwise the selection stays.
-                if (startedOnSelected && !moved) selectState.value(null)
-            }
-        }
-    }
+    val listener = remember { SelectListener(selectedState, selectState) }
     val dot = rememberShapeComponent(fill = Fill(muted.copy(alpha = 0.5f)), shape = CircleShape)
     val crosshair = rememberLineComponent(fill = Fill(ink.copy(alpha = 0.55f)), thickness = 1.dp)
     val cap = rememberShapeComponent(fill = Fill(accent), shape = androidx.compose.ui.graphics.RectangleShape)
@@ -652,6 +644,19 @@ internal fun ChartPlot(
     val scrub = remember(pressShow) { ScrubController(pressShow) }
     scrub.zoomed = zoom.zoomed
     val density = LocalDensity.current
+    val med = KalilTheme.area.med
+    val bandLabel = rememberTextComponent(
+        style = KalilTheme.type.axis.copy(color = med.text, fontWeight = FontWeight.Bold),
+        margins = com.patrykandpatrick.vico.compose.common.Insets(start = 6.dp, top = 4.dp),
+    )
+    val doseBands = remember(bands, points, med.container, med.accent, bandLabel) {
+        bands.takeIf { it.isNotEmpty() }?.let {
+            DoseBandDecoration(bandSpans(points, it), med.container, bandLabel, med.accent)
+        }
+    }
+    val doseTicks = remember(doseMarks, points, med.accent) {
+        doseMarks.takeIf { it.isNotEmpty() }?.let { DoseTickDecoration(markIndices(points, it), med.accent) }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val slot = maxWidth / n.coerceAtLeast(1)
         val thickness = minOf(MAX_BAR, slot * BAR_SHARE)
@@ -713,14 +718,27 @@ internal fun ChartPlot(
         val capHeight = with(density) { CAP.toPx() }
         val dotSize = with(density) { DOT.toPx() }
         val barPx = with(density) { thickness.toPx() }
-        val decorations = remember(band, goalLine, energyLine, plotMarks, capHeight, dotSize, barPx, zoom.geometry) {
+        val decorations = remember(
+            band,
+            goalLine,
+            energyLine,
+            plotMarks,
+            capHeight,
+            dotSize,
+            barPx,
+            zoom.geometry,
+            doseBands,
+            doseTicks,
+        ) {
             // 015 FR-D05: the crosshair on every topic, last (over the bars).
             listOfNotNull(
                 GeometryProbe(zoom.geometry),
+                doseBands,
                 band,
                 goalLine,
                 energyLine,
                 plotMarks.decoration(capHeight, dotSize, barPx),
+                doseTicks,
                 plotMarks.crosshairDecoration,
             )
         }
@@ -754,7 +772,7 @@ internal fun ChartPlot(
  * FR-G05: the press-and-drag scrub. A press shows the day under the finger; a drag that goes sideways keeps the
  * moves (the selection follows the finger); a drag that goes up or down first is left to the page's scroll.
  */
-private class ScrubController(private val inner: CartesianMarkerController) : CartesianMarkerController {
+internal class ScrubController(private val inner: CartesianMarkerController) : CartesianMarkerController {
     private var startX = 0f
     private var startY = 0f
     private var direction = 0 // 0 = not decided, 1 = sideways, -1 = vertical
@@ -869,12 +887,6 @@ private class PlotMarks(
             }
         }
     }
-}
-
-/** The y of [value] on the canvas (the end axis's range), as Vico's `HorizontalBox` computes it. */
-private fun canvasY(context: CartesianDrawingContext, value: Double): Float {
-    val r = context.ranges.getYRange(Axis.Position.Vertical.End)
-    return context.layerBounds.bottom - ((value - r.minY) / r.length).toFloat() * context.layerBounds.height
 }
 
 /**
@@ -1005,12 +1017,6 @@ private fun axisUnitOf(topic: ChartTopic): String = when (topic) {
     ChartTopic.MICRO -> stringResource(R.string.unit_times)
     else -> unitOf(topic).orEmpty()
 }
-
-/** The x of day [index] on the canvas (x step 1, from 0). */
-private fun canvasX(context: CartesianDrawingContext, index: Int): Float =
-    context.layerBounds.left + context.layerDimensions.startPadding +
-        ((index - context.ranges.minX) / context.ranges.xStep).toFloat() * context.layerDimensions.xSpacing -
-        context.scroll
 
 /** 015 T703 (FR-D07): models built so far; a test proves a scrub, a selection or a pan builds none. */
 internal var modelBuilds = 0

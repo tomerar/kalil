@@ -38,6 +38,12 @@ enum class Severity { MILD, MODERATE, SEVERE }
 
 enum class MedTaskKind { BLOOD_TEST, DIETITIAN, FOLLOW_UP, RENEWAL, OTHER }
 
+/**
+ * 016 FR-MA102 (D-120, A-16): the active ingredient he chose — used only to decide whether the estimated-level curve
+ * exists (FR-MA70). Null = other / not sure. Stored by name; an unknown name on restore becomes null.
+ */
+enum class Ingredient { TIRZEPATIDE, SEMAGLUTIDE }
+
 /** The `medication.sitesOff` column: sorted site names, comma-separated; "" = every site on. */
 object SitesOff {
     /** A-12: arms are present but off until he turns them on (the leaflet: when someone else injects). */
@@ -51,8 +57,16 @@ object SitesOff {
         .toSet()
 }
 
-/** One entry on a medication's dose timeline (FR-RX11): from [fromDay] the dose text read [text]. */
-data class DoseChange(val fromDay: LocalDate, val text: String)
+/**
+ * One entry on a medication's dose timeline (FR-RX11): from [fromDay] the dose text read [text]. 016 FR-MA106, A-17,
+ * A-30: the [mg] he typed and the [ingredient] in effect from that day (null = none given). Never parsed from [text].
+ */
+data class DoseChange(
+    val fromDay: LocalDate,
+    val text: String,
+    val mg: Double? = null,
+    val ingredient: Ingredient? = null,
+)
 
 /**
  * 010 FR-L44 (A-12): a schedule change in the same column — the plan in force from [fromDay]. Never carries a text,
@@ -72,6 +86,9 @@ object DoseChanges {
         val schedule: String? = null,
         val weekday: Int? = null,
         val timeMin: Int? = null,
+        /** 016: the mg and the ingredient of a text row; absent (not null-written) when not given. */
+        val mg: Double? = null,
+        val ing: String? = null,
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -80,7 +97,7 @@ object DoseChanges {
     /** Text rows first (byte-identical to 1.8.0 when there are no schedule rows), then the schedule rows. */
     fun encode(changes: List<DoseChange>, schedules: List<ScheduleChange> = emptyList()): String = json.encodeToString(
         list,
-        changes.map { Row(it.fromDay.toString(), it.text) } +
+        changes.map { Row(it.fromDay.toString(), it.text, mg = it.mg, ing = it.ingredient?.name) } +
             schedules.map { Row(it.fromDay.toString(), null, it.schedule.name, it.weekday, it.timeMin) },
     )
 
@@ -91,7 +108,24 @@ object DoseChanges {
 
     /** Bad rows (no day, no text, a bad date) and bad JSON are dropped, never fail. Schedule rows are not texts. */
     fun decode(text: String): List<DoseChange> = rows(text).mapNotNull { r ->
-        DoseChange(day(r) ?: return@mapNotNull null, r.text ?: return@mapNotNull null)
+        DoseChange(
+            day(r) ?: return@mapNotNull null,
+            r.text ?: return@mapNotNull null,
+            r.mg?.takeIf { it > 0 && it < MG_LIMIT },
+            Ingredient.entries.firstOrNull { it.name == r.ing },
+        )
+    }
+
+    /** FR-MA104: an mg number is > 0 and below this (never validated against a dose list, D-120). */
+    const val MG_LIMIT = 1000.0
+
+    /**
+     * 016 A-17: the entry in effect on [date] — the latest with `fromDay ≤ date`, else the earliest (a due before the
+     * first entry still belongs to the medication's first amount). Null when there are none.
+     */
+    fun inEffect(changes: List<DoseChange>, date: LocalDate): DoseChange? {
+        val sorted = changes.sortedBy { it.fromDay }
+        return sorted.lastOrNull { !it.fromDay.isAfter(date) } ?: sorted.firstOrNull()
     }
 
     /** 010 FR-L44: the schedule rows, oldest first; a row with a text or an unknown schedule is not one. */

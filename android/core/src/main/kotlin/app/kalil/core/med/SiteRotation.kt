@@ -27,9 +27,6 @@ enum class ModuleEntry {
     /** Settings hub › the module's place (after „יעד“) and its deep link. */
     HUB_PLACE,
 
-    /** Today › „התרופה שלי“ (and its collapsed one-line form, A-11). */
-    TODAY_CARD,
-
     /** The `medication` channel: dose, follow-up and task reminders. */
     NOTIFICATIONS,
 
@@ -47,9 +44,6 @@ enum class ModuleEntry {
 
     /** The fluids line on the water card after GI symptoms (FR-RX25). */
     FLUIDS_LINE,
-
-    /** The walking bar on the medication screen (the general bar in Movement is not the module's, NC-2 (a)). */
-    WALKING_IN_MODULE,
 
     /** What's new: the module line, only for users with it on. */
     WHATS_NEW_LINE,

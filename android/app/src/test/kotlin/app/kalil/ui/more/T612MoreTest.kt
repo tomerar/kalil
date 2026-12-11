@@ -78,7 +78,7 @@ class T612MoreTest {
         compose.setContent { KalilTheme { MoreScreen(MoreUi(med = true)) {} } }
         compose.onNodeWithText("עוד").assertExists()
         // 013 A-6 (T648): the About row is „על קליל“.
-        listOf("שתייה", "משקל", "תנועה", "התרופה שלי", "צום", "שינויים", "נמחקו לאחרונה", "הגדרות", "על קליל")
+        listOf("שתייה", "משקל", "תנועה", "טיפול תרופתי", "צום", "שינויים", "נמחקו לאחרונה", "הגדרות", "על קליל")
             .forEach { compose.onNode(hasContentDescription(it)).performScrollTo().assertExists() } // one node each
         moreItems(MoreUi(med = true)).forEach { compose.onNode(hasTestTag(moreTag(it))).performScrollTo() }
     }

@@ -26,8 +26,6 @@ import app.kalil.med.SummaryPdf
 import app.kalil.med.SummaryRange
 import app.kalil.med.SummarySource
 import app.kalil.ui.createHiltComposeRule
-import app.kalil.ui.navigation.SettingsSection
-import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -102,9 +100,12 @@ class F52VisitSummaryTest {
         compose.onNodeWithTag(tag).performScrollTo().performClick()
     }
 
+    private val summaryRow = app.kalil.ui.med.area.toolsRowTag(app.kalil.ui.med.area.ToolsRow.SUMMARY)
+
     private fun open() {
-        compose.setContent { KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) } }
-        compose.waitUntilAtLeastOneExists(hasTestTag("med_summary"), 10_000)
+        // 016 T734d: the summary is Tools › „סיכום לביקור“ (FR-MA94 row 6); its row is the first tap.
+        compose.setContent { KalilTheme { app.kalil.ui.med.area.MedToolsRoute(onBack = {}, onOpenChanges = {}) } }
+        compose.waitUntilAtLeastOneExists(hasTestTag(summaryRow), 10_000)
     }
 
     private fun pageHas(text: String) = compose.waitUntilAtLeastOneExists(
@@ -116,7 +117,7 @@ class F52VisitSummaryTest {
     fun `F52_G1 budget 2 - Summary, then Share as PDF - the file only in cache summary, else the plain fallback`() {
         open()
         taps = 0
-        tap("med_summary") // 1
+        tap(summaryRow) // 1
         compose.waitUntilAtLeastOneExists(hasTestTag("sum_screen"), 10_000)
         pageHas("Example injection")
         tap("sum_share_pdf") // 2
@@ -147,7 +148,7 @@ class F52VisitSummaryTest {
     @Test
     fun `F52_G1 F52_E1 Share as text - the same lines, the range and the other language change the page`() {
         open()
-        tap("med_summary")
+        tap(summaryRow)
         pageHas("Example injection")
         tap("sum_range_W12")
         tap("sum_lang_HE")
@@ -203,7 +204,7 @@ class F52VisitSummaryTest {
     fun `F52_B1 no weight in the range - the plain line, nothing invented`() {
         runBlocking { db.weightEntryDao().clear() }
         open()
-        tap("med_summary")
+        tap(summaryRow)
         pageHas("No weight data in this period")
     }
 
@@ -259,7 +260,7 @@ class F52VisitSummaryTest {
     @Test
     fun `F52_D1 a reminder's Prepare a summary opens the screen straight away`() {
         MedSummaryRequest.pending.value = true
-        compose.setContent { KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) } }
+        compose.setContent { KalilTheme { app.kalil.ui.med.area.MedToolsRoute(onBack = {}, onOpenChanges = {}) } }
         compose.waitUntilAtLeastOneExists(hasTestTag("sum_screen"), 10_000)
         assertThat(MedSummaryRequest.pending.value).isFalse()
     }

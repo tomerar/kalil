@@ -65,6 +65,8 @@ fun KalilApp(
     openFeedRequest: Int = 0,
     /** E-07: a weekly notification was tapped → Progress. */
     openProgressRequest: Int = 0,
+    /** 016 FR-MA03: a module notification was tapped (counter, target) → Today › More › the area. */
+    openMedRequest: Pair<Int, app.kalil.ui.navigation.MedTarget> = 0 to app.kalil.ui.navigation.MedTarget.AREA,
     /** "📷 Snap" from a meal reminder (counter) → the Claude app, where food is recognised (D-52). */
     snapRequest: Pair<Int, MealSlot?> = 0 to null,
     /** 008 FR-E20: the launcher shortcut „צלם ארוחה“ (counter) → Today, the camera, the meal by the clock. */
@@ -95,6 +97,9 @@ fun KalilApp(
                 launchSingleTop = true
             }
         }
+    }
+    androidx.compose.runtime.LaunchedEffect(openMedRequest.first, inOnboarding) {
+        if (openMedRequest.first > 0 && !inOnboarding) navController.openMed(openMedRequest.second)
     }
     androidx.compose.runtime.LaunchedEffect(openFeedRequest, inOnboarding) {
         if (openFeedRequest > 0 && !inOnboarding) {
@@ -371,6 +376,12 @@ fun KalilApp(
             changesOpen = false
             // 011 T608: a meal is edited in the Food area (FR-H22).
             navController.editInFood(row.rowId)
+        } else if (row.table == app.kalil.core.journal.JournalTables.MEDICATION ||
+            row.table == app.kalil.core.journal.JournalTables.MED_DOSE
+        ) {
+            // 016 review R-3: a medication or a dose changed since → its area (where its History and ⋮ are).
+            changesOpen = false
+            navController.navigate(app.kalil.ui.navigation.MedDest) { launchSingleTop = true }
         }
     }
     // 011 A-29: „בטל: …“ on the rows of the area where the bar's change happened.
@@ -410,6 +421,10 @@ fun KalilApp(
     val saveMoment = androidx.compose.runtime.remember { app.kalil.ui.components.SaveMomentController() }
     androidx.compose.runtime.LaunchedEffect(changeBar, saveMoment) { changeBar.moments.collect(saveMoment::fire) }
     val inAdd = destination?.hasRoute(AddFoodDest::class) == true
+    // 016 A-1: medication changes reach the bar only inside the medication area.
+    val inMedArea = destination?.hasRoute(app.kalil.ui.navigation.MedDest::class) == true ||
+        destination?.hasRoute(app.kalil.ui.navigation.MedToolsDest::class) == true
+    androidx.compose.runtime.SideEffect { changeBar.medAreaShown(inMedArea) }
     androidx.compose.runtime.LaunchedEffect(inAdd) { saveMoment.holdForAdd(inAdd) }
     app.kalil.ui.components.KalilScaffold(
         bubbleClock = bubbleClock,
@@ -429,7 +444,10 @@ fun KalilApp(
             {
                 app.kalil.ui.changes.ChangeBarHost(
                     changeBar,
-                    onOpenChanges = { openChanges(null, null) },
+                    // 016 A-1: in the medication area the bar's „שינויים“ lists the area's changes (its 🕒).
+                    onOpenChanges = {
+                        openChanges(if (inMedArea) app.kalil.core.journal.Area.MED else null, null)
+                    },
                     onOpenRow = openChangedRow,
                     floating = app.kalil.ui.components.LocalChangeBarFloats.current,
                 )
@@ -783,6 +801,21 @@ fun KalilApp(
                             app.kalil.ui.areas.MedAreaRoute(
                                 onBack = { navController.popBackStack() },
                                 onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
+                                onOpenTrend = { navController.openCalc(app.kalil.ui.about.CalcSection.TREND) },
+                                onOpenTools = {
+                                    navController.navigate(app.kalil.ui.navigation.MedToolsDest()) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    composable<app.kalil.ui.navigation.MedToolsDest> { entry ->
+                        ProvideNavScope {
+                            app.kalil.ui.med.area.MedToolsRoute(
+                                onBack = { navController.popBackStack() },
+                                onOpenChanges = { openChanges(app.kalil.core.journal.Area.MED, null) },
+                                target = entry.toRoute<app.kalil.ui.navigation.MedToolsDest>().target,
                             )
                         }
                     }
@@ -871,6 +904,10 @@ fun KalilApp(
                             onOpenChanges = { openChanges(null, null) },
                             onOpenSafetyCheck = { navController.navigate(app.kalil.ui.navigation.SafetyCheckDest) },
                             onOpenHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.CALORIES) },
+                            // 016 FR-MA04: the medication area on top of Settings (Back returns here).
+                            onOpenMedication = {
+                                navController.navigate(app.kalil.ui.navigation.MedDest) { launchSingleTop = true }
+                            },
                         )
                     }
                     // 013 FR-I01/I02: „על קליל“ — three pages; the links open page 2 at their section.
@@ -1045,6 +1082,24 @@ private fun NavHostController.openClaude() {
         restoreState = true
     }
     navigate(ClaudeRoute) { launchSingleTop = true }
+}
+
+/**
+ * 016 FR-MA03 (plan §5.4): the back stack Today › More › the area (› Tools for a TOOLS_TASKS / TOOLS_SUMMARY target,
+ * T734a).
+ */
+private fun NavHostController.openMed(target: app.kalil.ui.navigation.MedTarget) {
+    navigate(app.kalil.ui.navigation.MoreRoute) {
+        popUpToToday(save = true)
+        launchSingleTop = true
+    }
+    navigate(app.kalil.ui.navigation.MedDest) { launchSingleTop = true }
+    if (target != app.kalil.ui.navigation.MedTarget.AREA) {
+        if (target == app.kalil.ui.navigation.MedTarget.TOOLS_SUMMARY) {
+            app.kalil.ui.med.MedSummaryRequest.pending.value = true
+        }
+        navigate(app.kalil.ui.navigation.MedToolsDest(target.name)) { launchSingleTop = true }
+    }
 }
 
 /** 013 FR-I02: a „איך זה מחושב?“ link opens „איך קליל מחשב“ at [section]; Back returns to the link's screen. */

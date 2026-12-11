@@ -119,6 +119,7 @@ class BackupSerializer(
         medDoses = db.medDoseDao().all(),
         medSideEffects = db.medSideEffectDao().all(),
         medTasks = db.medTaskDao().all(),
+        medHunger = db.medHungerDao().all(),
     ).sorted()
 
     /** Full backup as compact JSON text. */
@@ -415,6 +416,10 @@ class BackupSerializer(
                 medSideEffectDao().clear()
             }, module = true),
             Table(medTaskDao(), { it.medTasks }, { medTaskDao().all() }, { medTaskDao().clear() }, module = true),
+            // 016 (format 5): one hunger answer per day (`hunger-<day>`), so a merge never duplicates one.
+            Table(medHungerDao(), { it.medHunger }, { medHungerDao().all() }, {
+                medHungerDao().clear()
+            }, module = true),
         )
     }
 
@@ -424,9 +429,10 @@ class BackupSerializer(
         /**
          * 011 STEP 0 A-7: the schema a backup file describes — it moves only when a backup-visible column changes
          * (schema 6 adds the device-only journal only, so files stay 5). A 1.8.x app keeps restoring a 1.9 file
-         * (rollback, R63); a file with a newer value is refused like a newer format.
+         * (rollback, R63); a file with a newer value is refused like a newer format. 016 A-9: schema 7 adds
+         * backup-visible columns → 7 (format 5 is refused by ≤ 1.9.6 anyway).
          */
-        const val BACKUP_SCHEMA = 5
+        const val BACKUP_SCHEMA = 7
 
         /** 009: the first format that can carry the medication module. */
         const val MODULE_FORMAT = 4
@@ -470,8 +476,10 @@ object FormatConverters {
      * `ESTIMATE`, `reminderConfigs[].type` may be `CLOSE_DAY` — 1.6's guard refuses it for the same reason.
      * v4 (1.8.0, 009 FR-RX50): the medication module's five keys and `stepDays[].walkMinutes` — 1.7's guard refuses it
      * (it would drop them).
+     * v5 (1.9.7, 016 FR-MA121): `medications[]` + `ingredient`, `doseMg`, `eveOn`, `eveMin`, `supplyPerPack`,
+     * `supplyCount`, `supplySetAt`; `medDoses[]` + `doseMg`; the module key `medHunger` — 1.9.6's guard refuses it.
      */
-    const val CURRENT = 4
+    const val CURRENT = 5
 
     /** The schema-3 columns a v1 record lacks, with their defaults (data-model.md, G5). */
     private val V2_DEFAULTS: Map<String, Map<String, JsonElement>> = mapOf(
@@ -523,7 +531,23 @@ object FormatConverters {
         return JsonObject(module + fill(data, V4_DEFAULTS))
     }
 
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, 3 to ::v3ToV4)
+    /** The schema-7 columns a v4 record lacks (data-model.md › Schema v7, 016 plan §2.2). */
+    private val V5_DEFAULTS: Map<String, Map<String, JsonElement>> = mapOf(
+        "medications" to nulls("ingredient", "doseMg", "supplyPerPack", "supplyCount", "supplySetAt") +
+            mapOf("eveOn" to JsonPrimitive(true), "eveMin" to JsonPrimitive(EVE_MIN_DEFAULT)),
+        "medDoses" to nulls("doseMg"),
+    )
+    private const val EVE_MIN_DEFAULT = 1200
+
+    /**
+     * 4 → 5 fills the v7 module columns (`eveOn = true`, `eveMin = 1200`, nulls) and `medHunger: []` (a value the file
+     * already has wins). A file without the module keeps having none: `carriesModule` reads the raw file.
+     */
+    private fun v4ToV5(data: JsonObject): JsonObject =
+        JsonObject(mapOf("medHunger" to JsonArray(emptyList())) + fill(data, V5_DEFAULTS))
+
+    private val steps: Map<Int, (JsonObject) -> JsonObject> =
+        mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, 3 to ::v3ToV4, 4 to ::v4ToV5)
 
     fun upgrade(data: JsonObject, from: Int): JsonObject {
         var current = data

@@ -56,6 +56,13 @@ class ChartsScreenshotTest {
     @Test
     fun `F81_G2 weight year - light and dark, en and he`() = line(ChartRange.YEAR)
 
+    /**
+     * 016 T736 F94_E2: the weight chart with no dose bands is the 1.9.6 chart — it verifies against the goldens
+     * recorded before 016 (`chart_weight_*` unchanged since `main` 1.9.6).
+     */
+    @Test
+    fun `F94_E2 the weight chart without dose bands is byte-identical to its 1_9_6 golden`() = line(ChartRange.MONTH)
+
     /** The 200 % font for one bar and one line chart: the readout and the range row wrap, nothing is cut. */
     @Test
     fun largeFont() {

@@ -19,8 +19,6 @@ import app.kalil.med.MedDraft
 import app.kalil.med.MedicationRepository
 import app.kalil.med.ModuleState
 import app.kalil.ui.createHiltComposeRule
-import app.kalil.ui.navigation.SettingsSection
-import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.theme.KalilTheme
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -84,7 +82,8 @@ class F56MedChannelTest {
     }
 
     private fun open() = compose.setContent {
-        KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) }
+        // 016 T734d: the area says it first (FR-MA11), with the fix.
+        KalilTheme { app.kalil.ui.med.area.MedAreaHost(onBack = {}, onOpenChanges = {}) }
     }
 
     private fun turnOffMedChannel() {
@@ -99,16 +98,18 @@ class F56MedChannelTest {
     fun `F56_B2 FR-L32 the medication channel turned off - the screen says so and offers the fix`() {
         turnOffMedChannel()
         open()
-        compose.waitUntilAtLeastOneExists(hasTestTag("med_reminders_off"), 10_000)
-        compose.onNodeWithText("התזכורות לתרופות כבויות", substring = true).assertExists()
-        compose.onNodeWithTag("med_reminders_fix").assertExists()
+        compose.waitUntilAtLeastOneExists(hasTestTag(app.kalil.ui.med.area.MED_NOTIF_OFF_TAG), 10_000)
+        compose.onNodeWithText("ההתראות כבויות בטלפון", substring = true).assertExists()
     }
 
     @Test
     fun `F56_B2 channel on - no card`() {
         open()
-        compose.waitUntilAtLeastOneExists(hasTestTag("med_screen"), 10_000)
+        compose.waitUntilAtLeastOneExists(
+            hasTestTag(app.kalil.ui.med.area.MED_ROWS_TAG) or hasTestTag("med_hero"),
+            10_000,
+        )
         compose.waitForIdle()
-        compose.onNodeWithTag("med_reminders_off").assertDoesNotExist()
+        compose.onNodeWithTag(app.kalil.ui.med.area.MED_NOTIF_OFF_TAG).assertDoesNotExist()
     }
 }

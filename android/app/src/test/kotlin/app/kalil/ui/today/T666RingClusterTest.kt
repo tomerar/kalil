@@ -56,12 +56,12 @@ class T666RingClusterTest {
     private var started = false
 
     /** One composition per test (the rule allows one `setContent`); later calls swap the state. */
-    private fun show(state: TodayUiState, reduce: Boolean = false, med: MedHero? = null) {
+    private fun show(state: TodayUiState, reduce: Boolean = false) {
         shown = state
         if (!started) {
             started = true
             compose.setContent {
-                CompositionLocalProvider(LocalReduceMotion provides reduce, LocalMedHero provides med) {
+                CompositionLocalProvider(LocalReduceMotion provides reduce) {
                     KalilTheme { TodayScreen(shown, {}) }
                 }
             }
@@ -190,20 +190,6 @@ class T666RingClusterTest {
         compose.onNodeWithText("The big ring: food eaten of today’s target, 57%").assertExists()
         compose.onNodeWithText("Past the target it goes on in a second, lighter lap of the same colour.").assertExists()
         compose.onNodeWithText("The small ring: protein of your target, 60%").assertExists()
-    }
-
-    @Test fun `FR-V20 the medication protein line and chips sit inside the hero card, above the Food part`() {
-        val gap = app.kalil.core.med.ProteinGapResult(
-            45,
-            listOf(app.kalil.core.med.ProteinFood("y", "Yogurt", 20.0, 150.0, 4, false, false)),
-        )
-        show(lunch, med = MedHero(firstMeal = true, gap = gap, onChip = {}))
-        val line = bounds(hasText("— start with protein", substring = true))
-        val chips = compose.onNode(androidx.compose.ui.test.hasTestTag("protein_gap")).fetchSemanticsNode().boundsInRoot
-        val food = bounds(hasContentDescription("Opens Food", substring = true))
-        val ring = bounds(hasContentDescription("820 kilocalories left of 1,950"))
-        assertThat(line.top).isAtLeast(ring.bottom)
-        assertThat(chips.bottom).isAtMost(food.top)
     }
 
     @Test fun `FR-V20 TalkBack - one hero node reads the calorie sentence, then the protein sentence`() {
