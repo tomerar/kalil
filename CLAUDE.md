@@ -302,4 +302,4 @@ Android project lives in `android/`.
   Schema 7 (`MIGRATION_6_7`, additive; `FROZEN_V7_SHA256` set) + backup format 5. Goldfish + fresh (R-1…R-7, R-1 an
   API 34 call in `:core` → `AndroidApiGuardTest`), EGM drift (D16-01…08), ponytail, design/a11y (DS-1…16) fixed or
   asked (#38–#43); QA 1227/1228 (F90 E1 = the phone), :core 1261, :app 3320. Local beta 1.9.7-beta.121 as a chat file;
-  next run number 122. Next: owner answers #1–#43, the one-week phone check (SC-MA9), then Actions › release.
+  next run number 122. Owner confirmed #1–#43 (a). Next: the one-week phone check (SC-MA9), then Actions › release.
