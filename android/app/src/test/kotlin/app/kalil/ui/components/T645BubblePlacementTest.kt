@@ -19,7 +19,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.dp
 import app.kalil.core.layout.LifeMode
-import app.kalil.screenshot.MedSamples
 import app.kalil.screenshot.MovementSamples
 import app.kalil.ui.areas.MovementAreaScreen
 import app.kalil.ui.areas.WeightAreaScreen
@@ -449,13 +448,7 @@ class T645BubblePlacementTest(private val fontScale: Float) {
     @Test fun `F72_E1 F77_E2 rows 18 30 31 E16 medication screens, tasks and intro - none`() {
         show {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                app.kalil.ui.med.MedicationScreen(
-                    MedSamples.state,
-                    app.kalil.ui.med.MedScreenActions(),
-                    zone = MedSamples.zone,
-                )
                 app.kalil.ui.med.MedIntro(onOk = {})
-                app.kalil.ui.med.MedEmptyState(onAdd = {}, onSkip = {})
             }
         }
         assertPlaced(null)

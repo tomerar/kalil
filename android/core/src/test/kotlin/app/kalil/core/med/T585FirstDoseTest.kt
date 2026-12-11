@@ -62,16 +62,6 @@ class T585FirstDoseTest {
     }
 
     @Test
-    fun `F53_R1 log a dose I took - the latest due of the last week, even before the start day`() {
-        val plan = daily(18 * 60, start = wednesday)
-        // 14:00: today's 18:00 is ahead, yesterday's 18:00 is the latest (before the start day).
-        assertThat(FirstDose.latest(plan, at(wednesday, 14), il, 4))
-            .isEqualTo(DueDose("p", wednesday.minusDays(1), at(wednesday.minusDays(1), 18)))
-        assertThat(FirstDose.latest(MedPlan("n", MedSchedule.NONE, null, null, wednesday), at(wednesday, 14), il, 4))
-            .isNull()
-    }
-
-    @Test
     fun `F53_B2 another time - the clock time nearest the due, never later than now`() {
         val due = DueDose("p", wednesday, at(wednesday, 9))
         val now = at(wednesday, 14)

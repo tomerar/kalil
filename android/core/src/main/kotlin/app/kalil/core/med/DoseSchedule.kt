@@ -39,6 +39,8 @@ data class DoseMark(
     val site: InjectionSite? = null,
     /** The dose text as recorded (the dose periods group by it when there is no mg, FR-MA77). */
     val doseText: String? = null,
+    /** SC-MA2: a 1.8 dose note, shown read only on its History line. */
+    val note: String? = null,
 )
 
 /** A-10: a stretch the module was off ([to] null = still off), epoch millis. */

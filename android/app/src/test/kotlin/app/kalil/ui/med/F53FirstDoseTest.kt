@@ -22,8 +22,10 @@ import app.kalil.med.MedSave
 import app.kalil.med.MedicationRepository
 import app.kalil.med.ModuleState
 import app.kalil.ui.createHiltComposeRule
-import app.kalil.ui.navigation.SettingsSection
-import app.kalil.ui.settings.SettingsScreen
+import app.kalil.ui.med.area.MED_FORM_DOSE_TAG
+import app.kalil.ui.med.area.MED_FORM_NAME_TAG
+import app.kalil.ui.med.area.MED_FORM_NEXT_TAG
+import app.kalil.ui.med.area.MED_FORM_SAVE_TAG
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue
@@ -76,6 +78,8 @@ class F53FirstDoseTest {
 
     @Inject lateinit var repo: MedicationRepository
 
+    @Inject lateinit var journal: app.kalil.data.journal.ChangeJournalRepository
+
     @Before fun setUp() {
         hilt.inject()
         runBlocking {
@@ -96,19 +100,34 @@ class F53FirstDoseTest {
         compose.onNodeWithTag(tag).performTextInput(it.toString())
     }
 
+    /** 016 T734d: the area (its empty pill, the 3-step form and the first-dose question after the save). */
     private fun open() = compose.setContent {
-        KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) }
+        KalilTheme { app.kalil.ui.med.area.MedAreaHost(onBack = {}, onOpenChanges = {}) }
+    }
+
+    private fun click(tag: String) = compose.onNodeWithTag(tag).also {
+        runCatching { it.performScrollTo() }
+    }.performClick()
+
+    /** The 3-step form from the empty area: a name, [weekday] for a weekly one, then the dose text and „סיום“. */
+    private fun addThroughForm(weekday: Int? = null) {
+        waitText("הוסף תרופה")
+        compose.onNode(hasText("הוסף תרופה")).performClick()
+        waitTag(MED_FORM_NAME_TAG)
+        type(MED_FORM_NAME_TAG, "תרופה לדוגמה")
+        click(MED_FORM_NEXT_TAG)
+        waitText("שלב 2 מתוך 3")
+        weekday?.let { click("med_form_day_$it") }
+        click(MED_FORM_NEXT_TAG)
+        waitText("שלב 3 מתוך 3")
+        type(MED_FORM_DOSE_TAG, "כפי שנרשם")
+        click(MED_FORM_SAVE_TAG)
     }
 
     @Test
     fun `F53_G1 a new weekly medication saved after today's 09_00 asks once - yes at 09_00 answers today's due`() {
         open()
-        waitTag("med_empty")
-        compose.onNodeWithText("הוסף תרופה").performClick()
-        waitTag("med_form")
-        type("med_form_name", "תרופה לדוגמה")
-        type("med_form_dose", "כפי שנרשם")
-        compose.onNodeWithTag("med_form_save").performScrollTo().performClick()
+        addThroughForm()
         waitTag("med_first")
         waitText("כבר לקחת את המנה של היום?")
         compose.onNodeWithText("כן, ב-", substring = true).assertExists()
@@ -126,57 +145,48 @@ class F53FirstDoseTest {
     @Test
     fun `F53_B1 not yet writes nothing and the question is not asked again`() {
         open()
-        waitTag("med_empty")
-        compose.onNodeWithText("הוסף תרופה").performClick()
-        waitTag("med_form")
-        type("med_form_name", "תרופה לדוגמה")
-        type("med_form_dose", "כפי שנרשם")
-        compose.onNodeWithTag("med_form_save").performScrollTo().performClick()
+        addThroughForm()
         waitTag("med_first")
         compose.onNodeWithText("עדיין לא").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("med_first")).fetchSemanticsNodes().isEmpty() }
         assertThat(runBlocking { repo.doses() }).isEmpty()
-        waitTag("med_screen")
+        waitTag(app.kalil.ui.med.area.MED_HERO_TAG) // back in the area
     }
 
     @Test
-    fun `F53_M1_R1 A-11 log a dose I took - a Thursday med added Saturday answers Thursday, Undo restores both`() {
-        val id = runBlocking {
-            val draft = MedDraft("תרופה לדוגמה", MedForm.INJECTION, MedSchedule.WEEKLY, 4, 9 * 60, "כפי שנרשם")
-            (repo.saveMedication(draft) as MedSave.Saved).id
-        }
+    fun `F53_M1_R1 A-11 first-dose question - a Thursday med added Saturday answers Thursday, Undo restores both`() {
         open()
-        waitTag("med_log_taken_$id")
-        compose.onNodeWithTag("med_log_taken_$id").performScrollTo().performClick()
+        addThroughForm(weekday = 4)
         waitTag("med_first")
         waitText("כבר לקחת את המנה של יום חמישי?")
         compose.onNodeWithTag("med_first_yes").performClick()
         val thursday = saturday.minusDays(2)
         compose.waitUntil(10_000) { runBlocking { repo.doses() }.size == 1 }
+        val id = runBlocking { repo.medications().single().id }
         runBlocking {
             assertThat(repo.doses().single().id).isEqualTo(DoseIds.scheduled(id, thursday))
             assertThat(repo.medications().single().startDay).isEqualTo(thursday.toString()) // A-11: a due, not extra
         }
-        waitText("בטל")
-        compose.onNodeWithText("בטל").performClick()
+        // The answer's own change: Undo (the bar's „בטל“ reverts this group) restores both.
+        runBlocking {
+            val group = db.changeJournalDao().latestGroupOf("med_dose", DoseIds.scheduled(id, thursday))!!
+            journal.revert(group)
+        }
         compose.waitUntil(10_000) { runBlocking { repo.doses() }.isEmpty() }
         runBlocking { assertThat(repo.medications().single().startDay).isEqualTo(saturday.toString()) }
     }
 
     @Test
     fun `F53_E2 FR-L43 an extra dose logs now by default`() {
-        val id = runBlocking {
+        runBlocking {
             val draft = MedDraft("כדור לדוגמה", MedForm.PILL, MedSchedule.NONE, null, null, "כפי שנרשם")
             (repo.saveMedication(draft) as MedSave.Saved).id
         }
         open()
-        waitTag("med_more_$id")
-        compose.onNodeWithTag("med_more_$id").performScrollTo().performClick()
-        waitTag("med_extra_$id")
-        compose.onNodeWithTag("med_extra_$id").performClick()
-        waitTag("med_extra_time")
-        compose.onNodeWithText("שעה: עכשיו").assertExists()
-        compose.onNodeWithTag("med_extra_save").performClick()
+        waitText("רשום מנה")
+        compose.onNode(hasText("רשום מנה")).also { runCatching { it.performScrollTo() } }.performClick()
+        waitTag(app.kalil.ui.med.area.MED_MARK_SHEET_TAG)
+        click(app.kalil.ui.med.area.MED_MARK_DONE_TAG)
         compose.waitUntil(10_000) { runBlocking { repo.doses() }.size == 1 }
         assertThat(runBlocking { repo.doses().single().takenAt }).isEqualTo(clock.millis())
     }

@@ -477,6 +477,8 @@ private fun historyText(line: HistoryLine, med: MedicationEntity, names: Boolean
     val shown = line.kind == HistoryLineKind.TAKEN || line.kind == HistoryLineKind.EXTRA
     val site = line.mark?.site?.takeIf { shown }?.let { siteText(it) }
     val dose = line.mark?.doseText?.takeIf { shown && it.isNotBlank() }?.let { isolate(it) }
+    // SC-MA2: a 1.8 dose note stays visible (read only) on its line.
+    val note = line.mark?.note?.takeIf { it.isNotBlank() }?.let { isolate(it) }
     val status = when (line.kind) {
         HistoryLineKind.TAKEN -> stringResource(R.string.medx_hist_taken)
         HistoryLineKind.SKIPPED -> stringResource(R.string.medx_hist_skipped)
@@ -485,7 +487,7 @@ private fun historyText(line: HistoryLine, med: MedicationEntity, names: Boolean
         HistoryLineKind.ASKING -> stringResource(R.string.medx_hist_open)
         HistoryLineKind.ANSWERED -> null
     }
-    return listOfNotNull(isolate(med.name).takeIf { names }, day, time, site, dose, status).joinToString(" · ")
+    return listOfNotNull(isolate(med.name).takeIf { names }, day, time, site, dose, status, note).joinToString(" · ")
 }
 
 /** G-20: the plan from that day — „שני ב-09:00“ as the 1.8 schedule words. */

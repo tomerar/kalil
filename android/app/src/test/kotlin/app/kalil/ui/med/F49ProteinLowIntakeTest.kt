@@ -406,8 +406,6 @@ class F49ProteinLowIntakeTest {
         show()
         val inArea = ModuleEntry.entries.mapNotNull { e ->
             when (e) {
-                // 016 FR-MA01: no Today card at all (T733TodayWithoutMedTest).
-                ModuleEntry.TODAY_CARD -> null
                 // 011 D11-04: in the Medication area (F52Week4CardTest), never on home.
                 ModuleEntry.SUMMARY_OFFER -> null
                 ModuleEntry.PROTEIN_CHIPS -> "protein_gap"
@@ -416,7 +414,7 @@ class F49ProteinLowIntakeTest {
                 ModuleEntry.LOW_INTAKE_LINE, ModuleEntry.PROTEIN_FIRST -> null
                 // Not in the feel sheet: F46ModuleSwitchTest (hub), F47DoseReminderTest F46_B1 (nothing armed),
                 // F46ModuleStateTest (each one gated in the code, the What's new list).
-                ModuleEntry.HUB_PLACE, ModuleEntry.NOTIFICATIONS, ModuleEntry.WALKING_IN_MODULE,
+                ModuleEntry.HUB_PLACE, ModuleEntry.NOTIFICATIONS,
                 ModuleEntry.WHATS_NEW_LINE,
                 -> null
             }

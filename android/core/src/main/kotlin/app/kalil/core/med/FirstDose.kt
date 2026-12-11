@@ -33,18 +33,6 @@ object FirstDose {
     }
 
     /**
-     * „רשום מנה שלקחתי“ (FR-L42): the latest due in the last week (the start day doesn't hide it), for a history
-     * that is still empty; null for NONE or a start day ahead.
-     */
-    fun latest(plan: MedPlan, now: Long, zone: ZoneId, dayStartHour: Int): DueDose? {
-        if (plan.schedule == MedSchedule.NONE || plan.timeMin == null) return null
-        val today = LogicalDay.of(now, zone, dayStartHour)
-        if (plan.startDay.isAfter(today)) return null
-        val open = plan.copy(startDay = minOf(plan.startDay, today.minusDays(WEEK_BACK_DAYS + 1)))
-        return DoseSchedule.previous(open, now, zone, dayStartHour)
-    }
-
-    /**
      * "Yes, at another time" (a clock [minute]): that time on the due's calendar day, the day before or after —
      * the one nearest the due that [acceptsTakenAt]; null when none is (a time later than now).
      */

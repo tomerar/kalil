@@ -898,6 +898,10 @@ fun KalilApp(
                             onOpenChanges = { openChanges(null, null) },
                             onOpenSafetyCheck = { navController.navigate(app.kalil.ui.navigation.SafetyCheckDest) },
                             onOpenHowCalculated = { navController.openCalc(app.kalil.ui.about.CalcSection.CALORIES) },
+                            // 016 FR-MA04: the medication area on top of Settings (Back returns here).
+                            onOpenMedication = {
+                                navController.navigate(app.kalil.ui.navigation.MedDest) { launchSingleTop = true }
+                            },
                         )
                     }
                     // 013 FR-I01/I02: „על קליל“ — three pages; the links open page 2 at their section.

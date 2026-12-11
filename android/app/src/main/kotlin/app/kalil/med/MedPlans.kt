@@ -33,6 +33,7 @@ fun MedDoseEntity.mark(): DoseMark = DoseMark(
     doseMg = doseMg,
     site = site,
     doseText = doseText,
+    note = note,
 )
 
 /** 016 A-23: the schedule timeline stored with the dose changes (empty = the current plan from the start day). */

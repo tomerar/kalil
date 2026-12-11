@@ -242,9 +242,10 @@ class CopyLintTest {
         }.toMap()
         val heKeys = byKey("values-iw")
         val enKeys = byKey("values")
-        assertThat(heKeys["med_feel"]).isEqualTo("איך אתה מרגיש?")
-        assertThat(enKeys["med_feel"]).isEqualTo("How are you feeling?")
-        assertThat(enKeys["med_feel_title"]).isEqualTo("How are you feeling today?")
+        // 016 T734d: the 1.8 keys left with the 1.8 screen; the area's pill and the feel sheet carry the same names.
+        assertThat(heKeys["medx_pp_feel"]).isEqualTo("איך אתה מרגיש?")
+        assertThat(enKeys["medx_pp_feel"]).isEqualTo("How are you feeling?")
+        assertThat(enKeys["medx_feel_title"]).isEqualTo("How are you feeling today?")
     }
 
     @Test

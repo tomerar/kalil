@@ -2380,3 +2380,10 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
     starts from the next mark, FR-MA106). (b) Keep the mg hidden but saved. — status: assumed (a), to confirm.
 35. **After the intro (FR-MA04, T734c).** (a) „הבנתי“ on the intro opens the form when he has no medication yet; „ביטול“
     on the form lands in the area's empty state. (b) Always land in the area first. — status: assumed (a), to confirm.
+36. **A dose note from 1.8 (screen-map row 19, T734d).** 1.8 let him add a note to a dose („אחרי ארוחת בוקר“); 016's
+    History edit is „נלקח“ / „לא נלקח“ and the time (FR-MA95). (a) As built: an existing note stays in the data and
+    shows read only at the end of its History line; no new notes. (b) Let him add or change the note from the History
+    edit sheet. — status: assumed (a), to confirm.
+37. **„כבה את הליווי“ from the area's ⋮ (FR-MA12, T734d).** (a) As built: the module turns off at once and the area
+    shows „הליווי הוסתר — הנתונים נשמרו“ with „בטל“ (the 1.8 Undo, P9); without Undo the area closes when the message ends.
+    (b) Close the area at once and show the message on the screen he lands on. — status: assumed (a), to confirm.

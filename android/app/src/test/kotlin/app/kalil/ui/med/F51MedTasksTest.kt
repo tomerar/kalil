@@ -3,7 +3,6 @@ package app.kalil.ui.med
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,8 +19,6 @@ import app.kalil.med.MedDraft
 import app.kalil.med.MedicationRepository
 import app.kalil.med.ModuleState
 import app.kalil.ui.createHiltComposeRule
-import app.kalil.ui.navigation.SettingsSection
-import app.kalil.ui.settings.SettingsScreen
 import app.kalil.ui.theme.KalilTheme
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -60,6 +57,8 @@ class F51MedTasksTest {
 
     @Inject lateinit var clock: DayClock
 
+    @Inject lateinit var journal: app.kalil.data.journal.ChangeJournalRepository
+
     private var taps = 0
 
     @Before fun setUp() {
@@ -80,7 +79,16 @@ class F51MedTasksTest {
     }
 
     private fun open() {
-        compose.setContent { KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) } }
+        // 016 T734d: tasks live in Tools › „משימות רפואיות“ (FR-MA94 row 5); the same section and tags.
+        compose.setContent {
+            KalilTheme {
+                app.kalil.ui.med.area.MedToolsRoute(
+                    onBack = {},
+                    onOpenChanges = {},
+                    target = app.kalil.ui.navigation.MedTarget.TOOLS_TASKS.name,
+                )
+            }
+        }
         waitTag("med_tasks")
     }
 
@@ -105,7 +113,8 @@ class F51MedTasksTest {
         val dietitian = tasks().single { it.kind == MedTaskKind.DIETITIAN }
         val other = compose.onAllNodes(hasTestTag("task_row_${dietitian.id}")).fetchSemanticsNodes()
         assertThat(rows.single().boundsInRoot.top).isLessThan(other.single().boundsInRoot.top) // the newest first
-        compose.waitUntilAtLeastOneExists(hasText("Saved · Blood test"), 10_000)
+        // 016 FR-MA14: the change bar says it (the 1.8 snackbar's job) — the save is one journaled change.
+        assertThat(runBlocking { db.changeJournalDao().latestGroupOf("med_task", blood.id) }).isNotNull()
     }
 
     @Test
@@ -151,8 +160,8 @@ class F51MedTasksTest {
         assertThat(taps).isEqualTo(1)
         assertThat(tasks().single { it.id == id }.doneAt).isNotNull()
         assertThat(tasks().single { it.id != id }.dueDay).isEqualTo(due.plusMonths(3).toString())
-        compose.waitUntilAtLeastOneExists(hasText("next on", substring = true), 10_000)
-        compose.onNodeWithText("Undo").performClick()
+        // 016 FR-MA14: one journaled change; the bar's Undo (a revert of that group) removes both.
+        runBlocking { journal.revert(db.changeJournalDao().latestGroupOf("med_task", id)!!) }
         until { tasks().size == 1 && tasks().single().doneAt == null }
     }
 

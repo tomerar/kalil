@@ -351,4 +351,86 @@ class T734cMedFormTest {
         assertThat(meds().single().supplyPerPack).isEqualTo(4)
         assertThat(meds().single().supplyCount).isEqualTo(4)
     }
+
+    // ---- 016 T734d: the 1.8 screen's form cases (F47MedicationScreenTest), now on the 016 form ----------------------
+
+    @Test
+    fun `F47_M3 editing the dose text - a timeline entry from today with Undo, earlier doses keep their text`() {
+        val id = medication()
+        taken(id, LocalDate.of(2026, 10, 15))
+        runBlocking {
+            // The first text began earlier: move its timeline entry back so today's change is a new one.
+            val m = rig.med.medications().single()
+            rig.t.db.medicationDao().upsert(
+                m.copy(
+                    doseChangesJson = app.kalil.core.med.DoseChanges.encode(
+                        app.kalil.core.med.DoseChanges.decode(m.doseChangesJson).map {
+                            it.copy(fromDay = it.fromDay.minusDays(14))
+                        },
+                    ),
+                ),
+            )
+        }
+        show(id)
+        until { shown(MED_FORM_DOSE_TAG) }
+        onScreen(MED_FORM_DOSE_TAG).performTextReplacement("")
+        type(MED_FORM_DOSE_TAG, "5 mg")
+        val before = rig.bar.state.value?.group?.groupId
+        click(MED_FORM_SAVE_TAG)
+        until { meds().single().doseText == "5 mg" }
+        runBlocking {
+            val m = rig.med.medications().single()
+            assertThat(app.kalil.core.med.DoseChanges.decode(m.doseChangesJson).map { it.text })
+                .containsExactly("2.5 mg", "5 mg").inOrder()
+            assertThat(rig.med.doses().single().doseText).isEqualTo("2.5 mg")
+        }
+        until { rig.bar.state.value?.group?.groupId.let { it != null && it != before } }
+        compose.waitForIdle()
+        compose.onNode(hasText("Undo"), true).performClick()
+        until { meds().single().doseText == "2.5 mg" }
+        assertThat(meds().single().id).isEqualTo(id)
+    }
+
+    @Test
+    fun `F47_E3 five medications - a sixth is refused with the reason, nothing written`() {
+        setUp()
+        runBlocking {
+            (1..5).forEach {
+                rig.med.saveMedication(
+                    MedDraft("Example $it", MedForm.PILL, MedSchedule.DAILY, null, 9 * 60, "1 tablet"),
+                )
+            }
+        }
+        show()
+        type(MED_FORM_NAME_TAG, "Example 6")
+        click(MED_FORM_NEXT_TAG)
+        until { textShown("Step 2 of 3") }
+        click(MED_FORM_NEXT_TAG)
+        until { textShown("Step 3 of 3") }
+        type(MED_FORM_DOSE_TAG, "1 tablet")
+        click(MED_FORM_SAVE_TAG)
+        until { textShown("Up to 5 medications") }
+        assertThat(meds()).hasSize(5)
+        assertThat(meds().none { it.name == "Example 6" }).isTrue()
+    }
+
+    @Test
+    fun `F47_M1 a time inside quiet hours says it rings anyway (NC-7 a) - outside, nothing`() {
+        val late = medication("Example late")
+        runBlocking {
+            val m = rig.med.medications().single { it.id == late }
+            rig.t.db.medicationDao().upsert(m.copy(timeMin = 23 * 60))
+        }
+        val early = medication("Example early")
+        val id = androidx.compose.runtime.mutableStateOf(late)
+        compose.setContent { androidx.compose.runtime.key(id.value) { rig.MedForm(id.value) } }
+        until { rig.formVm.ui.value.loaded }
+        scrollTo(MED_FORM_TIME_TAG)
+        until { textShown("inside quiet hours") }
+        id.value = early
+        compose.waitForIdle()
+        scrollTo(MED_FORM_TIME_TAG)
+        until { textShown("18:00") }
+        assertThat(textShown("inside quiet hours")).isFalse()
+    }
 }

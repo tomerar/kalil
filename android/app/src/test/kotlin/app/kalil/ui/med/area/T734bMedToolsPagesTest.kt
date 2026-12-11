@@ -120,7 +120,8 @@ class T734bMedToolsPagesTest {
         until { runBlocking { rig.med.tasks() }.size == 1 }
         val id = runBlocking { rig.med.tasks() }.single().id
         // Tap the task: the editor opens filled in; the change keeps the same row.
-        until { shown("task_row_$id") }
+        until { shown("task_row_$id") && textShown("Lab") }
+        compose.waitForIdle()
         compose.onNode(hasText("Lab", substring = true), true).performClick()
         until { shown("task_editor") && textShown("Change ·") }
         compose.onNode(hasTestTag("task_title"), true).performTextReplacement("")
@@ -129,7 +130,8 @@ class T734bMedToolsPagesTest {
         until { runBlocking { rig.med.tasks() }.singleOrNull()?.title == "Clinic" }
         assertThat(runBlocking { rig.med.tasks() }.single().id).isEqualTo(id)
         // Delete: a tombstone, and Undo in the area's bar brings it back.
-        until { shown("task_row_$id") }
+        until { shown("task_row_$id") && textShown("Clinic") }
+        compose.waitForIdle()
         compose.onNode(hasText("Clinic", substring = true), true).performClick()
         val beforeDelete = barGroup()
         click("task_delete")

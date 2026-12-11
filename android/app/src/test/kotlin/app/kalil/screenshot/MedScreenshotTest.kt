@@ -7,12 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.kalil.core.reminders.QuietHours
-import app.kalil.ui.med.MedEmptyState
 import app.kalil.ui.med.MedIntro
-import app.kalil.ui.med.MedScreenActions
-import app.kalil.ui.med.MedicationForm
-import app.kalil.ui.med.MedicationScreen
 import app.kalil.ui.med.ModulesContent
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,36 +26,6 @@ class MedScreenshotTest {
         Column {
             ModulesContent(on = false, highlighted = false, onChange = {})
             ModulesContent(on = true, highlighted = true, onChange = {})
-        }
-    }
-
-    /** T567 (FR-RX10, A-12): the form for a weekly injection at 23:00 — the quiet-hours line, arms off. */
-    @Test
-    fun `F47_M3 medication form`() = captureMatrix("med_form") {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            MedicationForm(
-                initial = MedSamples.injection.copy(timeMin = 23 * 60),
-                today = LocalDate.of(2026, 11, 7),
-                quiet = QuietHours(22 * 60 + 30, 7 * 60),
-                onSave = {},
-                onCancel = {},
-            )
-        }
-    }
-
-    /** T567 (FR-RX10, RX11, RX19): the medication screen — two medications, a dose change, doses with sites. */
-    @Test
-    fun `F47_M3 medication screen`() = captureMatrix("med_screen") {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            MedicationScreen(MedSamples.state, MedScreenActions(), zone = MedSamples.zone)
-        }
-    }
-
-    /** 010 T592 (FR-L32): the medication channel is off — the card on top of the screen. */
-    @Test
-    fun `F56_B2 medication reminders off card`() = captureMatrix("med_reminders_off") {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            MedicationScreen(MedSamples.state, MedScreenActions(), zone = MedSamples.zone, remindersOff = true)
         }
     }
 
@@ -167,8 +132,6 @@ class MedScreenshotTest {
         )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
             if (withControls) {
-                // 011 D11-04: the week-4 offer sits on top of the Medication area (no longer on home's card).
-                app.kalil.ui.med.Week4Offer(onOpen = {}, onLater = {})
                 app.kalil.ui.med.VisitSummaryScreen(ui)
             } else {
                 app.kalil.ui.med.SummaryPage(ui)
@@ -176,12 +139,11 @@ class MedScreenshotTest {
         }
     }
 
-    /** T562 (FR-RX03): the intro statement, then the empty place. */
+    /** T562 (FR-RX03): the intro statement (016 T734d: the 1.8 empty place is gone; the area's empty state: T730b). */
     @Test
     fun `F46_G1 intro and empty state`() = captureMatrix("med_intro") {
         Column {
             MedIntro(onOk = {})
-            MedEmptyState(onAdd = {}, onSkip = {})
         }
     }
 }
@@ -189,9 +151,6 @@ class MedScreenshotTest {
 /** Invented medications and doses for the module's screenshots and UI tests (no real person, no real prescription). */
 object MedSamples {
     val zone: java.time.ZoneId = java.time.ZoneId.of("Asia/Jerusalem")
-
-    private fun at(day: String, h: Int, m: Int = 0) =
-        LocalDate.parse(day).atTime(h, m).atZone(zone).toInstant().toEpochMilli()
 
     val injection = app.kalil.data.entity.MedicationEntity(
         id = "m1",
@@ -215,128 +174,5 @@ object MedSamples {
         reminderOn = true,
         notifSlot = 0,
         sortOrder = 0,
-    )
-    private val tablet = injection.copy(
-        id = "m2",
-        name = "Sample tablet",
-        form = app.kalil.core.med.MedForm.PILL,
-        schedule = app.kalil.core.med.MedSchedule.DAILY,
-        weekday = null,
-        timeMin = 8 * 60,
-        doseText = "1 tablet",
-        doseChangesJson = "[]",
-        instructions = null,
-        notifSlot = 1,
-        sortOrder = 1,
-    )
-    private val ended =
-        tablet.copy(id = "m3", name = "Old sample", endedDay = "2026-10-20", notifSlot = 2, sortOrder = 2)
-
-    private fun dose(
-        med: String,
-        day: String,
-        h: Int,
-        status: app.kalil.core.med.DoseStatus?,
-        site: app.kalil.core.med.InjectionSite? = null,
-    ) = app.kalil.data.entity.MedDoseEntity(
-        id = "dose-$med-$day",
-        createdAt = 0,
-        updatedAt = 0,
-        medicationId = med,
-        logicalDay = day,
-        dueAt = at(day, h),
-        takenAt = if (status == app.kalil.core.med.DoseStatus.TAKEN) at(day, h, 4) else null,
-        status = status,
-        doseText = "x",
-        site = site,
-    )
-
-    val state = app.kalil.ui.med.MedPlaceState(
-        loaded = true,
-        on = true,
-        introSeen = true,
-        medications = listOf(injection, tablet, ended),
-        doses = listOf(
-            dose("m2", "2026-11-07", 8, app.kalil.core.med.DoseStatus.TAKEN),
-            dose("m1", "2026-11-05", 18, app.kalil.core.med.DoseStatus.TAKEN, app.kalil.core.med.InjectionSite.THIGH_L),
-            dose("m2", "2026-11-04", 8, app.kalil.core.med.DoseStatus.SKIPPED),
-            dose(
-                "m1",
-                "2026-10-29",
-                18,
-                app.kalil.core.med.DoseStatus.TAKEN,
-                app.kalil.core.med.InjectionSite.ABDOMEN_R,
-            ),
-            dose("m1", "2026-10-22", 18, null),
-        ),
-        walk = app.kalil.movement.WalkWeek(minutes = 70, goal = 90, target = 150),
-        stepsOn = true,
-        today = LocalDate.parse("2026-11-07"),
-        sideEffects = listOf(
-            symptom("2026-11-07", app.kalil.core.med.Symptom.NAUSEA, app.kalil.core.med.Severity.MILD),
-            symptom("2026-11-05", app.kalil.core.med.Symptom.NAUSEA, app.kalil.core.med.Severity.MODERATE),
-            symptom("2026-11-01", app.kalil.core.med.Symptom.NAUSEA, app.kalil.core.med.Severity.SEVERE),
-            symptom("2026-10-29", app.kalil.core.med.Symptom.CONSTIPATION, app.kalil.core.med.Severity.MILD),
-        ),
-    )
-
-    private fun symptom(day: String, s: app.kalil.core.med.Symptom, sev: app.kalil.core.med.Severity) =
-        app.kalil.data.entity.MedSideEffectEntity("se-$day-$s", 0, 0, null, day, at(day, 12), s, sev)
-
-    private fun due(med: String, day: String, h: Int) =
-        app.kalil.core.med.DueDose(med, LocalDate.parse(day), at(day, h))
-
-    private fun card(
-        now: Long,
-        model: app.kalil.core.med.MedCardModel,
-        doses: List<app.kalil.data.entity.MedDoseEntity> = emptyList(),
-    ) =
-        app.kalil.ui.med.MedCardUi(
-            on = true,
-            model = model,
-            medications = listOf(injection.copy(leafletUrl = "example.org/leaflet"), tablet).associateBy { it.id },
-            doses = doses.associateBy { it.id },
-            suggestions = mapOf(
-                "m1" to
-                    app.kalil.core.med.SiteSuggestion(app.kalil.core.med.InjectionSite.THIGH_R, at("2026-10-22", 18)),
-            ),
-            now = now,
-            zone = zone,
-        )
-
-    /** Thursday 5.11: the pill unmarked since 08:00 and the injection due at 18:00; after it; Friday; empty. */
-    val cards = listOf(
-        card(
-            at("2026-11-05", 13),
-            app.kalil.core.med.MedCardModel(
-                listOf(
-                    app.kalil.core.med.MedCardLine.Unmarked("m2", due("m2", "2026-11-05", 8), at("2026-11-06", 4)),
-                    app.kalil.core.med.MedCardLine.Due("m1", due("m1", "2026-11-05", 18)),
-                ),
-                next = null,
-                noMedication = false,
-            ),
-        ),
-        card(
-            at("2026-11-05", 19),
-            app.kalil.core.med.MedCardModel(
-                listOf(
-                    app.kalil.core.med.MedCardLine.Answered(
-                        "m1",
-                        due("m1", "2026-11-05", 18),
-                        app.kalil.core.med.DoseStatus.TAKEN,
-                        due("m1", "2026-11-12", 18),
-                    ),
-                ),
-                next = null,
-                noMedication = false,
-            ),
-            listOf(dose("m1", "2026-11-05", 18, app.kalil.core.med.DoseStatus.TAKEN)),
-        ),
-        card(
-            at("2026-11-06", 10),
-            app.kalil.core.med.MedCardModel(emptyList(), due("m1", "2026-11-12", 18), noMedication = false),
-        ).copy(fluids = true),
-        card(at("2026-11-06", 10), app.kalil.core.med.MedCardModel(emptyList(), null, noMedication = true)),
     )
 }

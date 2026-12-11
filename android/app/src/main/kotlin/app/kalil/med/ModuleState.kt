@@ -83,9 +83,13 @@ class ModuleState
             return all
         }
 
-        /** FR-RX06 + A-8: every module row a scrubbed tombstone, the module off. */
-        suspend fun deleteAll() {
+        /**
+         * FR-RX06 + A-8: every module row a scrubbed tombstone, the module off. [deleted] runs once the data is gone,
+         * before the channel and the alarms settle (016 T734d: the area closes without waiting for them).
+         */
+        suspend fun deleteAll(deleted: suspend () -> Unit = {}) {
             repo.deleteAll()
+            deleted()
             settled(false)
         }
 

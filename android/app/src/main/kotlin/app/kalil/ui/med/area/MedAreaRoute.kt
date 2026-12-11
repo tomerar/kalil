@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,21 +31,18 @@ import app.kalil.core.notify.AlarmChannel
 import app.kalil.ui.areas.AreaScaffold
 import app.kalil.ui.med.DeleteDialog
 import app.kalil.ui.med.MedIntro
-import app.kalil.ui.med.MedicationPlace
-import app.kalil.ui.med.MedicationViewModel
 import app.kalil.ui.med.leafletOf
 import app.kalil.ui.med.withScheme
-import kotlinx.coroutines.launch
 
-/** What the area shows on top of the page. TOOLS is the 1.9.6 place (the extra dose, a row's log) until T734d. */
-private enum class MedMode { AREA, TOOLS, FORM, ABOUT }
+/** What the area shows on top of the page. */
+private enum class MedMode { AREA, FORM, ABOUT }
 
 /**
  * 016 T730b: the medication area — the intro once, then (with nothing yet) the form, then [MedAreaScreen] (FR-MA04).
  * The mark sheet (T731), the feel
- * sheet and „ידע קצר“ (T733) are the area's own; „כלים“ is `MedToolsDest` (T734a). Until T734d, „מנה נוספת“ and an
- * as-needed row's „רשום מנה“ open the 1.9.6 place (every 1.9.6 item stays reachable; T734d removes this bridge). The
- * add and edit entries open the form (T734c: [MedFormRoute], its questions in [MedFormDialogs]).
+ * sheet and „ידע קצר“ (T733) are the area's own; „כלים“ is `MedToolsDest` (T734a). „מנה נוספת“ and an as-needed
+ * row's „רשום מנה“ open the mark sheet for a dose with no due (T734d, replacing the 1.9.6 place). The add and edit
+ * entries open the form (T734c: [MedFormRoute], its questions in [MedFormDialogs]).
  */
 @Composable
 fun MedAreaHost(
@@ -57,14 +53,13 @@ fun MedAreaHost(
     /** FR-MA94: „כלים“ → `MedToolsDest` (T734a). */
     onOpenTools: () -> Unit = {},
     viewModel: MedAreaViewModel = hiltViewModel(),
-    legacy: MedicationViewModel = hiltViewModel(),
+    modules: app.kalil.ui.med.ModulesViewModel = hiltViewModel(),
     feelVm: MedFeelViewModel = hiltViewModel(),
     formVm: MedFormViewModel = hiltViewModel(key = MED_FORM_VM_KEY),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val feel by feelVm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     var mode by rememberSaveable { mutableStateOf(MedMode.AREA) }
@@ -78,11 +73,28 @@ fun MedAreaHost(
     LaunchedEffect(hebrew) { feelVm.setHebrew(hebrew) }
     // FR-MA40: the open mark sheet — "" the hero's, else a row's medication id.
     var sheetOf by rememberSaveable { mutableStateOf<String?>(null) }
+    // T734d: the open extra-dose sheet — the medication id.
+    var extraOf by rememberSaveable { mutableStateOf<String?>(null) }
     // FR-MA74 / FR-MA80 / FR-MA72: the chart's sheets — the level ones keyed by the medication id.
     var howLevelOf by rememberSaveable { mutableStateOf<String?>(null) }
     var tableOf by rememberSaveable { mutableStateOf<String?>(null) }
     var howWeight by rememberSaveable { mutableStateOf(false) }
     val notificationsOff = notificationsOff(ui)
+    // FR-RX04 kept (P9): ⋮ › „כבה את הליווי“ hides at once and offers Undo here; without Undo the area closes.
+    var hiddenUndo by remember { mutableStateOf<app.kalil.med.MedUndo?>(null) }
+    val hiddenText = stringResource(R.string.med_hidden_snack)
+    val undoLabel = stringResource(R.string.action_undo)
+    hiddenUndo?.let { token ->
+        LaunchedEffect(token) {
+            val r = snackbar.showSnackbar(
+                hiddenText,
+                actionLabel = undoLabel,
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+            )
+            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) modules.undo(token) else onBack()
+            hiddenUndo = null
+        }
+    }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         feelVm.refresh()
@@ -119,6 +131,23 @@ fun MedAreaHost(
             )
         }
     }
+    extraOf?.let { id ->
+        val sheet = remember(id) { viewModel.extraSheet(id) }
+        if (sheet == null) {
+            extraOf = null
+        } else {
+            MedMarkSheet(
+                sheet,
+                now = remember(id) { viewModel.now() },
+                zone = ui.zone,
+                onDone = { at, site ->
+                    viewModel.logExtra(sheet, at, site)
+                    extraOf = null
+                },
+                onDismiss = { extraOf = null },
+            )
+        }
+    }
     howLevelOf?.let { id ->
         ui.charts.firstOrNull { it.med.id == id }?.level?.let { HowLevelSheet(it) { howLevelOf = null } }
     }
@@ -148,20 +177,6 @@ fun MedAreaHost(
         return
     }
     when (mode) {
-        MedMode.TOOLS -> {
-            BackHandler { mode = MedMode.AREA }
-            AreaScaffold(R.string.medx_tools, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
-                item {
-                    MedicationPlace(
-                        about = false,
-                        onAboutDone = {},
-                        onSkip = { mode = MedMode.AREA },
-                        onMessage = { text, _ -> scope.launch { snackbar.showSnackbar(text) } },
-                        viewModel = legacy,
-                    )
-                }
-            }
-        }
         MedMode.FORM -> {
             val id = editing
             BackHandler { mode = MedMode.AREA }
@@ -176,7 +191,7 @@ fun MedAreaHost(
             }
         }
         MedMode.AREA -> {
-            val toTools = { mode = MedMode.TOOLS }
+            val extra = { id: String? -> extraOf = id }
             val heroSheet = { sheetOf = "" }
             val add = {
                 editing = null
@@ -203,14 +218,20 @@ fun MedAreaHost(
                     onTools = onOpenTools,
                     onAdd = add,
                     onRowMark = viewModel::markRowNow,
-                    onRow = { id -> if (ui.sheetFor(id) != null) sheetOf = id else toTools() },
+                    onRow = { id ->
+                        when {
+                            ui.sheetFor(id) != null -> sheetOf = id
+                            ui.medications.any { it.id == id && it.schedule == MedSchedule.NONE } -> extra(id)
+                            else -> onOpenTools() // nothing to mark: its History is in Tools
+                        }
+                    },
                     onBought = viewModel::bought,
                     onHowLevel = { level -> howLevelOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
                     onHowWeight = { howWeight = true },
                     onOpenTable = { level -> tableOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
                     onHideHint = viewModel::hideLevelHint,
                     onHideAreaNew = viewModel::hideAreaNew,
-                    onLog = { toTools() },
+                    onLog = { id -> extra(id) },
                     onFixNotifications = {
                         app.kalil.ui.handoff.SystemIntents.launch(
                             context,
@@ -230,11 +251,11 @@ fun MedAreaHost(
                             editing = ui.hero?.med?.id
                             mode = MedMode.FORM
                         },
-                        onExtra = toTools,
+                        onExtra = { extra(ui.hero?.med?.id ?: ui.medications.firstOrNull { it.endedDay == null }?.id) },
                         onAbout = { mode = MedMode.ABOUT },
                         onHelp = { help = true },
-                        onOff = { legacy.turnOff { onBack() } },
-                        onDelete = { legacy.deleteAll(onBack) },
+                        onOff = { modules.set(false) { token -> hiddenUndo = token } },
+                        onDelete = { modules.deleteAll(onBack) },
                     )
                 },
             )

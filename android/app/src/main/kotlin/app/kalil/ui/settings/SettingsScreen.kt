@@ -73,9 +73,6 @@ enum class SettingsPlace {
     PHOTO_AI,
     APPEARANCE,
     ADVANCED,
-
-    /** 009 (FR-RX02, P13): in the hub after „יעד“, only while the module is on. */
-    MEDICATION,
 }
 
 /** A deep-linked section lives in one place (Claude under Advanced; steps and scale weight under Workouts, N-07). */
@@ -91,7 +88,9 @@ fun placeOf(section: app.kalil.ui.navigation.SettingsSection): SettingsPlace = w
     app.kalil.ui.navigation.SettingsSection.LANGUAGE, app.kalil.ui.navigation.SettingsSection.APPEARANCE ->
         SettingsPlace.APPEARANCE
     app.kalil.ui.navigation.SettingsSection.CLAUDE -> SettingsPlace.ADVANCED
-    app.kalil.ui.navigation.SettingsSection.MEDICATION -> SettingsPlace.MEDICATION
+    // 016 FR-MA04: the medication place is the area now; an old link lands on the module switch (and, while the
+    // module is on, opens the area on top of it).
+    app.kalil.ui.navigation.SettingsSection.MEDICATION -> SettingsPlace.ADVANCED
 }
 
 /**
@@ -207,6 +206,8 @@ fun SettingsScreen(
     onOpenSafetyCheck: () -> Unit = {},
     /** 013 FR-I02 (A-15): „היעד שלי“ › „איך זה מחושב?“; null = not shown. */
     onOpenHowCalculated: (() -> Unit)? = null,
+    /** 016 FR-MA04: the medication area (`MedDest`) — the hub row, the switch turned on, an old link. */
+    onOpenMedication: () -> Unit = {},
 ) {
     // Deep link → that place directly; Back there returns to where he came from (never strands him, P4).
     var place by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(section?.let { placeOf(it) }) }
@@ -215,12 +216,21 @@ fun SettingsScreen(
     // 009 FR-RX02: the module's place exists only while it is on (a deep link, or off from elsewhere → Advanced).
     val modules: app.kalil.ui.med.ModulesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val moduleOn by modules.on.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(place, moduleOn) {
-        if (place == SettingsPlace.MEDICATION && moduleOn == false) place = SettingsPlace.ADVANCED
+    var linked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(moduleOn) {
+        if (section == app.kalil.ui.navigation.SettingsSection.MEDICATION && moduleOn == true && !linked) {
+            linked = true
+            onOpenMedication()
+        }
     }
     val current = place
     if (current == null) {
-        SettingsHub(onBack = onBack, onOpen = { place = it }, onOpenMyFoods = onOpenMyFoods)
+        SettingsHub(
+            onBack = onBack,
+            onOpen = { place = it },
+            onOpenMyFoods = onOpenMyFoods,
+            onOpenMedication = onOpenMedication,
+        )
     } else {
         SettingsPlaceScreen(
             current,
@@ -232,6 +242,7 @@ fun SettingsScreen(
             onOpenChanges = onOpenChanges,
             onOpenSafetyCheck = onOpenSafetyCheck,
             onOpenHowCalculated = onOpenHowCalculated,
+            onOpenMedication = onOpenMedication,
         )
     }
 }
@@ -242,6 +253,7 @@ private fun SettingsHub(
     onBack: () -> Unit,
     onOpen: (SettingsPlace) -> Unit,
     onOpenMyFoods: () -> Unit = {},
+    onOpenMedication: () -> Unit = {},
     viewModel: SettingsHubViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     val hub by viewModel.state.collectAsStateWithLifecycle()
@@ -256,9 +268,7 @@ private fun SettingsHub(
             HubRow(Icons.Rounded.CloudDone, R.string.hub_backup, hub.backup) { onOpen(SettingsPlace.BACKUP) }
             HubRow(Icons.Rounded.Flag, R.string.hub_goal_title, hub.goal) { onOpen(SettingsPlace.GOAL) }
             hub.medication?.let { line ->
-                HubRow(Icons.Rounded.MedicalServices, R.string.med_module_name, line) {
-                    onOpen(SettingsPlace.MEDICATION)
-                }
+                HubRow(Icons.Rounded.MedicalServices, R.string.med_module_name, line, onClick = onOpenMedication)
             }
             HubRow(Icons.Rounded.Notifications, R.string.hub_reminders, hub.reminders) {
                 onOpen(SettingsPlace.REMINDERS)
@@ -344,6 +354,7 @@ private fun SettingsPlaceScreen(
     onOpenChanges: () -> Unit = {},
     onOpenSafetyCheck: () -> Unit = {},
     onOpenHowCalculated: (() -> Unit)? = null,
+    onOpenMedication: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -372,18 +383,13 @@ private fun SettingsPlaceScreen(
             SettingsPlace.PHOTO_AI -> R.string.settings_ai
             SettingsPlace.APPEARANCE -> R.string.hub_appearance
             SettingsPlace.ADVANCED -> R.string.hub_advanced
-            SettingsPlace.MEDICATION -> R.string.med_module_name
         },
     )
-    var medAbout by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val hidden = stringResource(R.string.med_hidden_snack)
     val undoLabel = stringResource(R.string.action_undo)
-    val keptEnded = stringResource(R.string.med_undo_kept_ended)
-    val deleted = stringResource(R.string.med_deleted_snack)
     val modules: app.kalil.ui.med.ModulesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-    // FR-RX04: off hides the module at once — the place closes into Advanced, the snackbar offers Undo (P9).
+    // FR-RX04: off hides the module at once — the snackbar offers Undo (P9).
     val onHidden: (app.kalil.med.MedUndo) -> Unit = { token ->
-        if (place == SettingsPlace.MEDICATION) onOpenPlace(SettingsPlace.ADVANCED)
         scope.launch {
             val r = snackbar.showSnackbar(hidden, actionLabel = undoLabel, duration = SnackbarDuration.Long)
             if (r == SnackbarResult.ActionPerformed) modules.undo(token)
@@ -391,18 +397,7 @@ private fun SettingsPlaceScreen(
     }
     Scaffold(
         topBar = {
-            SettingsTopBar(title, onBack, placeBubble(place)) {
-                if (place == SettingsPlace.MEDICATION) {
-                    app.kalil.ui.med.MedicationMenu(
-                        onAbout = { medAbout = true },
-                        onHidden = onHidden,
-                        onDeleted = {
-                            onOpenPlace(SettingsPlace.ADVANCED)
-                            scope.launch { snackbar.showSnackbar(deleted) }
-                        },
-                    )
-                }
-            }
+            SettingsTopBar(title, onBack, placeBubble(place))
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -481,30 +476,10 @@ private fun SettingsPlaceScreen(
                     Anchor(S.LANGUAGE) { LanguageSection() }
                     Anchor(S.APPEARANCE) { AppearanceSection() }
                 }
-                SettingsPlace.MEDICATION -> Anchor(S.MEDICATION) {
-                    app.kalil.ui.med.MedicationPlace(
-                        about = medAbout,
-                        onAboutDone = { medAbout = false },
-                        onSkip = onBack,
-                        week4 = app.kalil.ui.med.week4Offer(),
-                        onMessage = { text, token ->
-                            scope.launch {
-                                val r = snackbar.showSnackbar(
-                                    text,
-                                    actionLabel = token?.let { undoLabel },
-                                    duration = if (token != null) SnackbarDuration.Long else SnackbarDuration.Short,
-                                )
-                                if (r == SnackbarResult.ActionPerformed && token != null) {
-                                    modules.undo(token) { scope.launch { snackbar.showSnackbar(keptEnded) } }
-                                }
-                            }
-                        },
-                    )
-                }
                 SettingsPlace.ADVANCED -> {
                     // 009 FR-RX02: „מודולים נוספים“ — a deep link to the module while off lands here, highlighted.
                     app.kalil.ui.med.ModulesSection(
-                        onOpened = { onOpenPlace(SettingsPlace.MEDICATION) },
+                        onOpened = onOpenMedication,
                         onHidden = onHidden,
                         highlighted = section == S.MEDICATION,
                     )

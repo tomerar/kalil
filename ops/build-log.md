@@ -4506,3 +4506,65 @@ the plugin portal (machine only, not in the repo).
 - The 1.9.6 `MedicationForm` stays for the 1.9.6 place until T734d.
 - Assumptions #32–#35.
 - Counts: :core 1272, :app 3269 (1 skipped), 0 failed; ktlint, detekt, lint green.
+
+### T734d Removals (plan §4.4) — 2026-12-11
+- Grep first: every 1.9.6 medication screen piece with no caller left after T730–T734c went; each deletion with the
+  test that now covers it:
+  - `MedicationScreen.kt`, `MedicationPlace.kt`, `MedicationViewModel.kt`, `MedCardViewModel.kt`, `MedicationForm.kt`
+    (the 1.9.6 place and the 1.8 Today card) → the area (T730b/T731 tests), Tools (T734a/T734b), the form (T734c).
+    What the rest of the app still uses moved to `ui/med/MedShared.kt` (the intro, the footer, the delete and
+    first-dose dialogs, the schedule line, `StartDay`, `withScheme`); the dialogs take the berry roles (P17).
+  - The Settings place (`SettingsPlace.MEDICATION`, its menu, about, ended list, delete): the hub row, the switch
+    turned on and an old `SettingsSection.MEDICATION` link open the area (`onOpenMedication` → `MedDest`, FR-MA04);
+    off and delete live in the area's ⋮ (FR-MA12). The switch stays in Settings › מתקדם.
+  - `week4Offer` (FR-MA96, screen-map row 7): `F52Week4CardTest` now proves no offer card is drawn anywhere and the
+    summary stays in Tools; `summaryOffers` stays in the data.
+  - `ModuleEntry.TODAY_CARD` / `WALKING_IN_MODULE` (the walking bar left the module; it stays in Movement):
+    `MedModelTest` asserts both are gone.
+  - `:core` `MedCard` (+ `MedCardTest`, T584's card case): the night dose's state is `MedWeekTest` F91_E5 (A-24).
+  - `SymptomDots`, `CareCardSheet`, `SideEffectSheet`, `symptomSaved` and `:core` `SideEffects.recent` (+
+    `SymptomDotsTest`): the dated table is Tools › Symptoms (T734aMedToolsTest, screen-map row 17); the help card is
+    `MedHelpSheet` (T733FeelSheetTest).
+  - Goldens `med_form_*` (1.8 form), `med_screen_*`, `med_reminders_off_*` → `med_form_new` / `med_form_edit`, the
+    area goldens (T730b, the notifications-off row FR-MA11).
+- New in the area (the 1.9.6 place's last jobs): an as-needed row's „רשום מנה“ and ⋮ › „מנה נוספת“ open the mark
+  sheet for a dose with no due (`extraSheet` / `logExtra`; title „מנה נוספת“ + „רק אם הרופא הורה כך“ for a scheduled
+  one; journaled, Undo in the bar; never answers a due, FR-MA46). ⋮ › „כבה את הליווי“ keeps the 1.8 Undo (P9) in
+  the area; delete closes the area once the data is gone (`ModuleState.deleteAll(deleted)`), not after the alarms.
+- Nothing lost (SC-MA2): a 1.8 dose note stays readable at the end of its History line (`DoseMark.note`); editing it
+  is question #36.
+- Tests changed on purpose (each with its replacement):
+  - `F47MedicationScreenTest` (deleted): D9-07 → T734aMedToolsTest FR-MA95 (time) + „SC-MA2 D9-07 a 1_8 dose note
+    stays readable“; F46_G1 / T567 → T734cMedFormTest FR-MA100 (3 steps, „Fill in a name…“); F47_M3 / F47_E3 / F47_M1
+    → T734cMedFormTest (same ids: dose-text timeline + Undo, a sixth refused, the quiet-hours line); F48_G1 →
+    F48SideEffectTest F48_G1 + T734a symptoms; F48_G3 → T733FeelSheetTest FR-MA88; F47_U1 → T734dExtraDoseTest
+    F47_U1.
+  - `F46ModuleSwitchTest`: G1 now lands in the area's intro, then the form; R3 opens the area from the hub row and
+    turns off from its ⋮ with Undo; a new R3 case for the old link; B2 deletes from the area's ⋮ and leaves it.
+  - `F52Week4CardTest`: three 1.8 card cases → two FR-MA96 checks (above).
+  - `F48SideEffectTest` F48_U1: the dot-row half removed with `SymptomDots` (the chip half stays).
+  - `MedScreenshotTest`: the 1.8 form / screen / reminders-off shots removed; the intro shot keeps only the intro.
+  - `T645BubblePlacementTest` row 18/30/31: the deleted screens leave the composition; the intro stays (no bubble).
+  - `MedModelTest`, `F49ProteinLowIntakeTest`: the two removed `ModuleEntry` values.
+  - The 1.8 flow tests that opened the Settings place now open the 016 home of the same job, same checks:
+    `F51MedTasksTest` → Tools › tasks (the 1.8 „Saved …“ / „next on“ snackbars → the save is one journaled change,
+    Undo = a revert of that group, FR-MA14); `F52VisitSummaryTest` → Tools › summary row (still tap 1) and a
+    pending request; `F56MedChannelTest` → the area's notifications-off row (FR-MA11); `F46FirstTimeTest` → the
+    switch opens the area's intro, „הבנתי“ then the form (FR-MA04); `F53FirstDoseTest` → the empty area's „הוסף
+    תרופה“, the 3-step form, the first-dose question (G1, B1, and A-11 for a Thursday med added Saturday; the 1.8
+    „רשום מנה שלקחתי“ button is gone, screen-map row 20) and an as-needed row's „רשום מנה“ (E2, now by default).
+  - `:core` `FirstDose.latest` (the 1.8 „רשום מנה שלקחתי“ button's only reader) removed with its T585 case.
+  - Full-run harness races fixed, no assertion changed: F48SideEffectTest F48_R1 and T734b row 5 wait for the bar's
+    own group / the row's text before clicking.
+  - Golden `med_intro` (only the intro now) and `med_summary` (no week-4 line) re-recorded, reviewed.
+- New: `T734dExtraDoseTest` (as-needed „רשום מנה“ + Undo; ⋮ extra with the doctor line, the due stays open; an ended
+  one has no sheet; F47_U1 TalkBack names).
+- Assumptions #36–#37.
+- Unused strings (lint UnusedResources, none referenced by a test): 81 1.8 `med_*` keys and two bare `medx_*`
+  formats, he + en. `CopyLintTest` D9-06 now checks the names on `medx_pp_feel` / `medx_feel_title` (the 1.8
+  `med_feel` / `med_feel_title` left with the screen; same words).
+- Lint caught `LocalDate.ofInstant` (API 34; min 29) in the new `extraSheet` — fixed before it shipped.
+- Gate (before the string cleanup): :core 1260, :app 3265 (1 skipped), 0 failed; ktlint, detekt green; lint green
+  after the cleanup.
+- For T736's design review: the visit summary page (Tools › summary, the 1.8 `VisitSummaryScreen`) still draws its
+  chips and the PDF button in the default mint, not the area's berry roles (P17).

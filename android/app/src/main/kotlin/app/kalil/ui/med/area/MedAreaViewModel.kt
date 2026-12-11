@@ -159,6 +159,36 @@ class MedAreaViewModel
             write(sheet.med.id, sheet.target, DoseStatus.TAKEN, site, takenAt)
         }
 
+        /**
+         * 016 T734d (FR-RX13, screen-map rows „מנה נוספת“ / as-needed „רשום מנה“): the mark sheet for a dose with no
+         * due — chips „עכשיו“ and „שעה אחרת“ (the target is a minute ahead, so no „במועד“), the last 24 h at most.
+         */
+        fun extraSheet(medicationId: String): MarkSheetUi? {
+            val u = ui.value
+            val med = u.medications.firstOrNull { it.id == medicationId && it.endedDay == null } ?: return null
+            val now = clock.nowMillis()
+            val today = java.time.Instant.ofEpochMilli(now).atZone(clock.zone()).toLocalDate()
+            val suggested = u.hero?.takeIf { it.med.id == medicationId }?.suggested
+                ?: u.rows.firstOrNull { it.med.id == medicationId }?.suggested
+            return MarkSheetUi(
+                med = med,
+                target = app.kalil.core.med.DueDose(med.id, today, now + 1),
+                late = false,
+                floor = now - EXTRA_BACK_MS,
+                suggested = suggested.takeIf { med.form == MedForm.INJECTION },
+                extra = true,
+            )
+        }
+
+        /** The extra sheet's „סיום“: an unscheduled TAKEN row at his time (journaled, undo in the bar). */
+        fun logExtra(sheet: MarkSheetUi, takenAt: Long, site: InjectionSite?) {
+            viewModelScope.launch {
+                if (repo.logExtra(sheet.med.id, takenAt, site) is DoseWrite.Written) {
+                    _events.emit(MedAreaEvent.Taken(takenAt, site))
+                }
+            }
+        }
+
         /** FR-MA64 „קניתי עט“ / „קניתי חבילה“: journaled; the change bar says „נוספו … · עכשיו …“. */
         fun bought(medicationId: String) {
             viewModelScope.launch { repo.boughtPack(medicationId) }
@@ -209,5 +239,6 @@ class MedAreaViewModel
             const val STOP_MS = 5_000L
             const val MIN_WAIT_MS = 1_000L
             const val MAX_WAIT_MS = 3_600_000L
+            const val EXTRA_BACK_MS = 24 * 3_600_000L
         }
     }

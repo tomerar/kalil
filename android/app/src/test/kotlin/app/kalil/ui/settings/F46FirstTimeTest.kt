@@ -1,5 +1,7 @@
 package app.kalil.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -58,8 +60,27 @@ class F46FirstTimeTest {
         runBlocking { BackupSeed.seed(db) }
     }
 
-    private fun open() =
-        compose.setContent { KalilTheme { SettingsScreen(onBack = {}, section = SettingsSection.MEDICATION) } }
+    /** 016 T734d: Settings opens the area (the switch turned on, an old link while on); the intro is the area's. */
+    private var inArea by androidx.compose.runtime.mutableStateOf(false)
+
+    private fun open() = compose.setContent {
+        val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+        KalilTheme {
+            if (inArea) {
+                saved.SaveableStateProvider("area") {
+                    app.kalil.ui.med.area.MedAreaHost(onBack = { inArea = false }, onOpenChanges = {})
+                }
+            } else {
+                saved.SaveableStateProvider("settings") {
+                    SettingsScreen(
+                        onBack = {},
+                        section = SettingsSection.MEDICATION,
+                        onOpenMedication = { inArea = true },
+                    )
+                }
+            }
+        }
+    }
 
     @Test
     @Config(fontScale = 2f)
@@ -91,7 +112,8 @@ class F46FirstTimeTest {
         assertThat(runBlocking { module.isOn() }).isTrue()
         assertThat(runBlocking { repo.settings()!!.introSeenAt }).isNull()
         compose.onNodeWithText("Got it").performClickSafe()
-        compose.waitUntilAtLeastOneExists(hasTestTag("med_empty"), 10_000)
+        // FR-MA04: nothing yet, so the form follows the intro.
+        compose.waitUntilAtLeastOneExists(hasTestTag(app.kalil.ui.med.area.MED_FORM_TAG), 10_000)
         assertThat(runBlocking { repo.settings()!!.introSeenAt }).isNotNull()
     }
 

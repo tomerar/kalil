@@ -279,21 +279,6 @@ class TodayRig(dir: File) {
         )
     }
 
-    /** The card's view model (a new one after [restartMed], as after a process death). */
-    var medVm by androidx.compose.runtime.mutableStateOf(newMedVm())
-        private set
-
-    private fun newMedVm() = app.kalil.ui.med.MedCardViewModel(
-        ApplicationProvider.getApplicationContext(),
-        med,
-        t.dayClock,
-        symptoms,
-    ).also { made += it }
-
-    fun restartMed() {
-        medVm = newMedVm()
-    }
-
     /** 016 T733: the feel sheet's view model (FR-MA81…MA90) on the same data. */
     var feelVm by androidx.compose.runtime.mutableStateOf(newFeelVm())
         private set
@@ -350,6 +335,35 @@ class TodayRig(dir: File) {
     val formVm by lazy {
         app.kalil.ui.med.area.MedFormViewModel(med, t.dayClock, app.kalil.notify.ReminderRepository(t.db, t.dayClock))
             .also { made += it }
+    }
+
+    /** 016 T734d: the area's module switch (⋮ › off and delete), on the same database. */
+    val modulesVm by lazy {
+        app.kalil.ui.med.ModulesViewModel(
+            app.kalil.med.testModuleState(ApplicationProvider.getApplicationContext(), t),
+            app.kalil.med.MedDeviceEffects(local, ApplicationProvider.getApplicationContext()),
+        ).also { made += it }
+    }
+
+    /** 016 T734d: the whole area host (its sheets, ⋮ and the form) on the rig's view models, with the bar. */
+    @Composable
+    fun MedAreaHost(onBack: () -> Unit = {}) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { bar.medAreaShown(true) }
+        KalilTheme {
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    app.kalil.ui.med.area.MedAreaHost(
+                        onBack = onBack,
+                        onOpenChanges = {},
+                        viewModel = areaVm,
+                        modules = modulesVm,
+                        feelVm = feelVm,
+                        formVm = formVm,
+                    )
+                }
+                app.kalil.ui.changes.ChangeBarHost(bar, onOpenChanges = {})
+            }
+        }
     }
 
     /** 016 T734c: the form as the area and Tools host it (its questions after a save included), with the bar. */

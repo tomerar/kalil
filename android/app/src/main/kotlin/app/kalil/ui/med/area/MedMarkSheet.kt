@@ -61,11 +61,13 @@ import app.kalil.core.med.DueDose
 import app.kalil.core.med.InjectionSite
 import app.kalil.core.med.MarkTime
 import app.kalil.core.med.MedForm
+import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.WhenChip
 import app.kalil.data.entity.MedicationEntity
 import app.kalil.med.enabledSites
 import app.kalil.notify.MedAlarmPlanner
 import app.kalil.ui.components.KalilSheet
+import app.kalil.ui.components.isolate
 import app.kalil.ui.theme.KalilShapeScale
 import app.kalil.ui.theme.KalilTheme
 import java.time.Instant
@@ -85,6 +87,8 @@ data class MarkSheetUi(
     val floor: Long,
     val suggested: InjectionSite? = null,
     val lastSite: InjectionSite? = null,
+    /** 016 T734d: an unscheduled dose („מנה נוספת“, an as-needed „רשום מנה“) — written by `logExtra`, no due. */
+    val extra: Boolean = false,
 )
 
 /**
@@ -131,15 +135,23 @@ internal fun MarkSheetContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            stringResource(titleOf(sheet.med.form)),
+            stringResource(if (sheet.extra) extraTitleOf(sheet.med.schedule) else titleOf(sheet.med.form)),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            stringResource(R.string.medx_mark_for, f.day(sheet.target.at), f.date(sheet.target.at)),
+            if (sheet.extra) {
+                isolate(sheet.med.name)
+            } else {
+                stringResource(R.string.medx_mark_for, f.day(sheet.target.at), f.date(sheet.target.at))
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // 1.8 FR-RX13, kept: an extra dose of a scheduled medication says once whose decision it is.
+        if (sheet.extra && sheet.med.schedule != MedSchedule.NONE) {
+            Text(stringResource(R.string.med_extra_line), style = MaterialTheme.typography.bodyMedium)
+        }
         if (sheet.late) {
             Text(stringResource(R.string.medx_mark_late_sub), style = MaterialTheme.typography.bodyMedium)
         }
@@ -194,6 +206,9 @@ internal fun MarkSheetContent(
         )
     }
 }
+
+private fun extraTitleOf(schedule: MedSchedule) =
+    if (schedule == MedSchedule.NONE) R.string.medx_row_log else R.string.med_extra
 
 private fun titleOf(form: MedForm) = when (form) {
     MedForm.INJECTION -> R.string.medx_mark_title

@@ -135,7 +135,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - Ingredient prefill, the mg field, counters (typed one character at a time).
   - The backfill question.
   - The schedule-change rule and line (A-5).
-- [ ] **T734d Removals** (plan §4.4)
+- [x] **T734d Removals** (plan §4.4)
   - Remove the Settings place (keep the switch), `MedicationScreen`, `MedicationPlace` leftovers, `week4Offer`, the WalkingBar use, `MedCard` if unused, and unused strings.
   - Grep and lint first; list every deletion and its replacement test.
 

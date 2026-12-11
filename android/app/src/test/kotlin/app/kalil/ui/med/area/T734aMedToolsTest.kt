@@ -153,6 +153,18 @@ class T734aMedToolsTest {
         assertThat(textShown("Week of")).isTrue()
     }
 
+    @Test
+    fun `SC-MA2 D9-07 a 1_8 dose note stays readable on its History line`() {
+        val id = medication()
+        fourWeeks(id)
+        val taken = lines().single { it.kind == HistoryLineKind.TAKEN }.mark!!
+        runBlocking { rig.med.editDose(taken.id, null, "after breakfast") }
+        until { lines().single { it.kind == HistoryLineKind.TAKEN }.mark?.note == "after breakfast" }
+        compose.onNodeWithTag(toolsRowTag(ToolsRow.HISTORY)).performClick()
+        until { textShown("after breakfast") || runCatching { scrollToText("after breakfast") }.isSuccess }
+        until { textShown("after breakfast") }
+    }
+
     private fun scrollToText(text: String) =
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
             .performScrollToNode(hasText(text, substring = true))

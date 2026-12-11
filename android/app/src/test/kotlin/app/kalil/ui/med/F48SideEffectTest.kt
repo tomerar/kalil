@@ -1,7 +1,6 @@
 package app.kalil.ui.med
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -169,9 +168,12 @@ class F48SideEffectTest {
     @Test
     fun `F48_R1 A-8 Undo of a logged symptom from the area's change bar - no row`() {
         show()
+        val before = rig.bar.state.value?.group?.groupId
         logFromArea(Symptom.NAUSEA, Severity.MILD)
         until { rows().size == 1 }
-        until { compose.onAllNodes(hasText("Undo"), true).fetchSemanticsNodes().isNotEmpty() }
+        // Full-run race: Undo only once the bar shows this write's own group.
+        until { rig.bar.state.value?.group?.groupId.let { it != null && it != before } }
+        compose.waitForIdle()
         compose.onNode(hasText("Undo"), true).performClick()
         until { rows().isEmpty() }
     }
@@ -211,28 +213,12 @@ class F48SideEffectChipsTest {
     }
 
     @Test
-    fun `F48_U1 a chip logged today shows its severity, each dot row is read as text`() {
+    fun `F48_U1 a chip logged today shows its severity`() {
+        // 016 T734d: the dot strip left with the 1.8 screen — the dated table is Tools › Symptoms (T734aMedToolsTest).
         val today = java.time.LocalDate.of(2026, 11, 7)
         val row = MedSideEffectEntity("se", 0, 0, null, today.toString(), 0, Symptom.NAUSEA, Severity.MODERATE)
-        compose.setContent {
-            KalilTheme {
-                androidx.compose.foundation.layout.Column {
-                    SideEffectChips(listOf(row), { _, _, _ -> })
-                    SymptomDots(
-                        app.kalil.core.med.SideEffects.recent(
-                            listOf(
-                                app.kalil.core.med.SymptomLog(today, Symptom.NAUSEA, Severity.MODERATE),
-                                app.kalil.core.med.SymptomLog(today.minusDays(2), Symptom.NAUSEA, Severity.MILD),
-                            ),
-                            today,
-                        ),
-                        today,
-                    )
-                }
-            }
-        }
+        compose.setContent { KalilTheme { SideEffectChips(listOf(row), { _, _, _ -> }) } }
         compose.onNode(hasText("Nausea · Moderate")).assertExists()
-        compose.onNode(hasContentDescription("Nausea: 2 days in the last 4 weeks, strongest Moderate")).assertExists()
     }
 
     @Test
