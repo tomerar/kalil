@@ -807,6 +807,11 @@ fun KalilApp(
                                         launchSingleTop = true
                                     }
                                 },
+                                onOpenHistory = {
+                                    navController.navigate(
+                                        app.kalil.ui.navigation.MedToolsDest(app.kalil.ui.med.area.MED_TOOLS_HISTORY),
+                                    ) { launchSingleTop = true }
+                                },
                             )
                         }
                     }

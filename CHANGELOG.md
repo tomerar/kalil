@@ -3,6 +3,19 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.9.8] — 2026-12-11 — the injection site is always yours
+Fixes from the owner's phone check of 1.9.7 (016 T737, A-38, BUG-207…BUG-210). No schema or backup change (schema 7,
+backup format 5).
+### Fixed
+- Correcting a past dose in History no longer changes its site and time: it opens on the dose's own time and site,
+  and the button says „שנה שעה או מקום“ (BUG-207, BUG-209).
+- An injection's „סימנתי שלקחתי“ opens the mark sheet with the suggested site selected, so the site you used is the one
+  saved; a pill is still one tap. The notification's „נלקח“ names the site it records (BUG-208).
+- The site chip on the main card opens the dose history (BUG-209).
+- Undoing a mark says „הסימון בוטל“ instead of an empty „הוסר שוב:“ (BUG-210).
+- מקום ההזרקה תמיד שלך: תיקון בהיסטוריה שומר את המקום והשעה, „סימנתי שלקחתי“ בזריקה מראה את המקום לפני השמירה,
+  וההתראה אומרת איזה מקום תרשום.
+
 ## [1.9.7] — 2026-12-11 — the medication area, from zero
 One weekly job on top; Kalil counts and reminds, the leaflet decides (P19, 016, D-119…D-127, T720–T736). Optional
 and off by default, as before. Schema 7 (additive) and backup format 5; every 1.8 dose, note and task is kept.

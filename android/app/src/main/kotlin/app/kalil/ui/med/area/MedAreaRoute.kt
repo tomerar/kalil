@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
+import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.notify.AlarmChannel
 import app.kalil.ui.areas.AreaScaffold
@@ -54,6 +55,8 @@ fun MedAreaHost(
     onOpenTrend: () -> Unit = {},
     /** FR-MA94: „כלים“ → `MedToolsDest` (T734a). */
     onOpenTools: () -> Unit = {},
+    /** 1.9.8 BUG-209: Tools opened on History (the hero's site chip). */
+    onOpenHistory: () -> Unit = {},
     viewModel: MedAreaViewModel = hiltViewModel(),
     modules: app.kalil.ui.med.ModulesViewModel = hiltViewModel(),
     feelVm: MedFeelViewModel = hiltViewModel(),
@@ -215,17 +218,28 @@ fun MedAreaHost(
                             onSheet = heroSheet,
                             onSkip = viewModel::skipHero,
                             onLeaflet = { url -> withScheme(url)?.let { runCatching { uri.openUri(it) } } },
+                            onHistory = onOpenHistory,
                         ),
                         onMarkNow = {
-                            pillPending = true
-                            viewModel.markHeroNow()
+                            // 1.9.8 BUG-208: an injection's site is his to see before it is saved — the pill opens the
+                            // mark sheet with the suggested site selected; a pill or other form still marks in one tap.
+                            if (ui.hero?.med?.form == MedForm.INJECTION) {
+                                heroSheet()
+                            } else {
+                                pillPending = true
+                                viewModel.markHeroNow()
+                            }
                         },
                         onSheet = heroSheet,
                         onFeel = { feelOpen = true },
                         onLearn = { learnOpen = true },
                         onTools = onOpenTools,
                         onAdd = add,
-                        onRowMark = viewModel::markRowNow,
+                        onRowMark = { id ->
+                            // BUG-208: the same for a row's circle.
+                            val injection = ui.medications.any { it.id == id && it.form == MedForm.INJECTION }
+                            if (injection && ui.sheetFor(id) != null) sheetOf = id else viewModel.markRowNow(id)
+                        },
                         onRow = { id ->
                             when {
                                 ui.sheetFor(id) != null -> sheetOf = id

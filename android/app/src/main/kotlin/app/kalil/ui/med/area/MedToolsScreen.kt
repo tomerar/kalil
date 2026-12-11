@@ -73,6 +73,7 @@ import app.kalil.core.med.HistoryLine
 import app.kalil.core.med.HistoryLineKind
 import app.kalil.core.med.HistoryWeek
 import app.kalil.core.med.InjectionSite
+import app.kalil.core.med.MedForm
 import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.ModuleEntry
 import app.kalil.core.med.ModuleGate
@@ -155,6 +156,7 @@ fun MedToolsHost(
     val start = when (target) {
         MedTarget.TOOLS_TASKS.name -> ToolsPage.TASKS
         MedTarget.TOOLS_SUMMARY.name -> ToolsPage.SUMMARY
+        MED_TOOLS_HISTORY -> ToolsPage.HISTORY // 1.9.8 BUG-209: the hero's „האחרונה“ chip
         else -> ToolsPage.LIST
     }
     var page by rememberSaveable { mutableStateOf(start) }
@@ -539,7 +541,19 @@ private fun HistoryEditSheet(
                 onClick = onTaken,
                 colors = ButtonDefaults.buttonColors(containerColor = roles.button, contentColor = roles.onButton),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(MED_HIST_TAKEN_TAG),
-            ) { Text(stringResource(R.string.medx_hist_taken)) }
+            ) {
+                // 1.9.8 BUG-209: a dose already taken is corrected here — its time, and an injection's site.
+                val taken = line.mark?.status == DoseStatus.TAKEN
+                Text(
+                    stringResource(
+                        when {
+                            !taken -> R.string.medx_hist_taken
+                            med.form == MedForm.INJECTION -> R.string.medx_hist_change_site
+                            else -> R.string.medx_hist_change_time
+                        },
+                    ),
+                )
+            }
             if (line.kind != HistoryLineKind.EXTRA && line.kind != HistoryLineKind.SKIPPED) {
                 OutlinedButton(
                     onClick = onSkipped,
@@ -789,3 +803,6 @@ const val MED_SYMPTOMS_SHEET_TAG = "med_symptoms_sheet"
 const val MED_HUNGER_SHEET_TAG = "med_hunger_sheet"
 
 private const val DISABLED_ALPHA = 0.38f
+
+/** 1.9.8 BUG-209: [MedToolsDest.target] that opens Tools on History (the hero's „האחרונה“ chip). */
+const val MED_TOOLS_HISTORY = "HISTORY"

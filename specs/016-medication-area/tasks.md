@@ -157,3 +157,10 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
     - `ops/questions.md` (one round at the end);
     - the roadmap.
   - **Release:** a local beta via kalil-release (`ops/local-release.md`, next run number 121). The public release only through Actions › release, by the owner (D-92).
+
+## Phase 6 — 1.9.8 fix pass (the owner's phone check of 1.9.7)
+- [x] **T737 The site is always his** (A-38; BUG-207…BUG-210, `ops/qa/bugs.md`)
+  - History correction keeps its own time and site; „שנה שעה או מקום“.
+  - An injection's „סימנתי שלקחתי“ opens the mark sheet; the notification's „נלקח“ names its site.
+  - The hero's site chip opens Tools › History; an undone mark says „הסימון בוטל“.
+  - `T737SiteFixesTest` (red first), goldens, local beta 1.9.8 (run 122).

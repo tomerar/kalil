@@ -27,7 +27,7 @@ listed under *Assets* (the first public release will be 1.8.1) · Android 10 or 
 1. Open the link on your phone and allow your browser to install apps when Android asks.
 2. To update later, install the new APK **over** the old one. Never uninstall first — uninstalling deletes your data.
 
-Kalil is not on Google Play. It is in active development (current version: 1.9.7): expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
+Kalil is not on Google Play. It is in active development (current version: 1.9.8): expect frequent updates. See [CHANGELOG.md](CHANGELOG.md)
 for what changed.
 
 ## Features

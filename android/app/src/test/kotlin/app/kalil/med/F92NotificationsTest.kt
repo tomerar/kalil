@@ -166,7 +166,7 @@ class F92NotificationsTest : FlowTest() {
         assertThat(plain(title(n))).isEqualTo("Example injection 2.5 mg · 18:00")
         assertThat(plain(big(n)))
             .isEqualTo("Your weekly injection · Suggested site: Abdomen right\nas prescribed")
-        assertThat(actions(n)).containsExactly("Taken", "Later", "Didn't take it").inOrder()
+        assertThat(actions(n)).containsExactly("Taken · Abdomen right", "Later", "Didn't take it").inOrder()
         assertThat(localOnly(n)).isTrue()
         assertThat(n.timeoutAfter).isEqualTo(at(18, 20) - at(12, 18)) // A-25: eveAt(next)
         act(n, 0)
@@ -201,7 +201,7 @@ class F92NotificationsTest : FlowTest() {
             val n = dose()!!
             assertThat(plain(title(n))).isEqualTo("Example injection · not marked yet today")
             assertThat(big(n)).isEqualTo("This is the last reminder today.")
-            assertThat(actions(n)).containsExactly("Taken", "Didn't take it").inOrder()
+            assertThat(actions(n)).containsExactly("Taken · Abdomen right", "Didn't take it").inOrder()
         }
 
     @Test

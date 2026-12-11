@@ -217,12 +217,20 @@ object ChangeSentence {
         else -> res.getString(R.string.change_generic)
     }
 
+    /** 1.9.8 BUG-210: an undone mark has no name to show (D-80) — „הסימון בוטל“, never „הוסר שוב:“ alone. */
+    private fun removedAgain(res: Resources, s: ChangeSummary, subject: String): String = when {
+        s.area == Area.MED && s.medPart == app.kalil.core.journal.MedPart.DOSE ->
+            res.getString(R.string.medx_bar_mark_undone)
+        subject.isBlank() -> res.getString(R.string.change_generic)
+        else -> res.getString(R.string.change_reverted_add, subject)
+    }
+
     /** An Undo's sentence names the effect: back where it was, removed again, the old value back. */
     private fun reverted(res: Resources, s: ChangeSummary, subject: String, amount: String): String =
         when (s.revertsKind) {
             Kind.DELETE -> s.slot?.let { res.getString(R.string.change_reverted, subject, res.getString(slotName(it))) }
                 ?: res.getString(R.string.change_restored, subject)
-            Kind.ADD, Kind.COPY -> res.getString(R.string.change_reverted_add, subject)
+            Kind.ADD, Kind.COPY -> removedAgain(res, s, subject)
             Kind.MOVE -> res.getString(R.string.change_moved, subject, place(res, s.slot, s.day))
             Kind.EDIT -> if (s.kcal != null && s.kcalBefore != null) {
                 res.getString(R.string.change_edited, subject, kcal(res, s.kcalBefore!!), isolate(s.kcal.toString()))

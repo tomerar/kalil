@@ -100,7 +100,7 @@ class F47DoseReminderTest : FlowTest() {
             assertThat(title(n)).isEqualTo("⁨Example injection⁩ ⁨as prescribed⁩ · 18:00")
             assertThat(n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
                 .isEqualTo("Your weekly injection · Suggested site: Abdomen right")
-            assertThat(actions(n)).containsExactly("Taken", "Later", "Didn't take it").inOrder()
+            assertThat(actions(n)).containsExactly("Taken · Abdomen right", "Later", "Didn't take it").inOrder()
             assertThat(n.visibility).isEqualTo(Notification.VISIBILITY_PRIVATE)
             assertThat(n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
                 .isEqualTo("Reminder from Kalil")
@@ -169,7 +169,7 @@ class F47DoseReminderTest : FlowTest() {
         fire(AlarmChannel.MED_FOLLOW_UP)
         val n = dose()!!
         assertThat(title(n)).isEqualTo("⁨Example injection⁩ · not marked yet today") // 016 FR-MA56
-        assertThat(actions(n)).containsExactly("Taken", "Didn't take it").inOrder()
+        assertThat(actions(n)).containsExactly("Taken · Abdomen right", "Didn't take it").inOrder()
         c.recompute()
         // The next follow-up is next week's, never a third for this due.
         assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(19, 20))

@@ -4632,3 +4632,28 @@ the plugin portal (machine only, not in the repo).
 - Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=121 :app:assembleRelease` → `app.kalil.beta` 1.9.7-beta.121 (10907121),
   fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 ae744570…3320c52d. Sent as a chat file; not published
   (D-92). Next run number 122. The public 1.9.7 only through Actions › release, by the owner, after the SC-MA9 week.
+
+## v1.9.8 (016 T737 — the owner's phone check of 1.9.7)
+
+### T737 The site is always his (A-38, BUG-207…BUG-210) — 2026-12-11
+- Owner's report (screenshot of 1.9.7-beta.121): he marked belly right, the area shows „האחרונה: … בטן שמאל“; no
+  visible way to fix it or to see the doses over time; the bar read „הוסר שוב:“ with nothing after it.
+- Causes found: (1) `MedToolsUi.sheetFor` opened a History correction like a new mark — the due time and the
+  rotation's next site preselected — so „סיום“ rewrote both (BUG-207, data); (2) FR-MA43's one-tap pill and the
+  notification's „נלקח“ saved the suggested site without showing it (BUG-208); (3) History only via ⋮ › כלים, and a
+  taken dose's button said „נלקח“ (BUG-209); (4) the undo sentence of a dose had no subject (D-80) (BUG-210).
+- Fixes: `MarkSheetUi.keepAt`/`keepSite` (a correction opens on its own time and site, no „מוצע“); an injection's pill
+  and row circle open the mark sheet with the suggested site selected (pills keep one tap); the notification's button
+  „נלקח · <site>“; the hero's site chip (48 dp now) opens `MedToolsDest("HISTORY")`; „שנה שעה או מקום“ / „שנה שעה“;
+  „הסימון בוטל“ (`removedAgain`). Spec A-38 amends FR-MA43 / SC-MA3 (2 taps for an injection; another site stays 3).
+- Red → green: `T737SiteFixesTest` (6) with each fix's behaviour switched off: 4 red (BUG-207 ×2, BUG-208, BUG-210);
+  the pill test and the chip test stay green either way (no-regression / wiring); all 6 green with the fixes.
+- Changed on purpose: F47DoseReminderTest G1/R1 and B2, F92NotificationsTest G2 and M1 — an injection's action is now
+  "Taken · Abdomen right" (was "Taken"); nothing else in those tests changed. Goldens: 16 `med_area_*` (the site chip
+  40 → 48 dp, reviewed side by side; nothing else moved).
+- Gate: ktlint, detekt (one complexity finding fixed by extracting `removedAgain`), `:core` 1261, `:app` 3326 (1 skipped),
+  verifyRoborazzi, lint, assembleDebug, `:benchmark` compile — green. No schema/backup change (schema 7, format 5).
+- Questions #44, #45 (assumed (a), the safer option, to confirm).
+- Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=122 :app:assembleRelease` → `app.kalil.beta` 1.9.8-beta.122 (10908122),
+  fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 ad19d9fc…f768def0. A chat file; not published (D-92).
+  Next run number 123.

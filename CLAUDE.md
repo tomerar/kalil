@@ -303,3 +303,8 @@ Android project lives in `android/`.
   API 34 call in `:core` → `AndroidApiGuardTest`), EGM drift (D16-01…08), ponytail, design/a11y (DS-1…16) fixed or
   asked (#38–#43); QA 1227/1228 (F90 E1 = the phone), :core 1261, :app 3320. Local beta 1.9.7-beta.121 as a chat file;
   next run number 122. Owner confirmed #1–#43 (a). Next: the one-week phone check (SC-MA9), then Actions › release.
+- 2026-12-11: 1.9.8 fix pass from the owner's first phone check of 1.9.7 (016 T737, A-38, BUG-207…210): the injection
+  site is always his — a History correction keeps its own time and site („שנה שעה או מקום“), an injection's „סימנתי
+  שלקחתי“ opens the mark sheet with the suggested site (pills one tap), the notification's „נלקח · <site>“, the hero's
+  site chip opens History, „הסימון בוטל“. No schema/backup change. :core 1261, :app 3326. Local beta 1.9.8-beta.122;
+  next run number 123. Open: questions #44–#45, the SC-MA9 week on 1.9.8, then Actions › release.
