@@ -4678,3 +4678,14 @@ the plugin portal (machine only, not in the repo).
 - Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=123 :app:assembleRelease` → `app.kalil.beta` 1.9.8-beta.123 (10908123),
   fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 3c3cafed…8ca2ef1b. A chat file; not published (D-92).
   Next run number 124.
+
+### T739 Icons in the main bar (A-40, amends 014 FR-V10) — 2026-12-11
+- Owner (screenshot of the 1.9.8 bar, text only): „מה עם הסרגל הראשי — היה לך גרסה עם אייקונים כזה יפה“ (the 1.9.3
+  bar had icon + name). `KalilScaffold.NavItem`: below font scale 1.5 every tab is a column — icon (24 dp, with the
+  Claude dot on „עוד“) above its name (`labelMedium`, bold when selected); the ≥ 1.5 layout is unchanged.
+  Progress: `BarChart` instead of the auto-mirrored `ShowChart` (in Hebrew the mirrored line read as falling; charts
+  keep today on the right, R-02).
+- Goldens re-recorded on purpose: `change_bar_docked_*` (4) and `home_walk_1/3_*` (the walk shows the bar); reviewed
+  side by side — only the bar changed. No test changed.
+- Gate: ktlint, detekt, `:app` 3329 (1 skipped, 0 failed), verifyRoborazzi, lint, assembleDebug, `:benchmark`
+  compile — green; `:core` untouched (1261). No schema/backup change.

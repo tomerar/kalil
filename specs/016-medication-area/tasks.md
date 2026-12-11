@@ -168,3 +168,6 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - History deletes an extra („נוספת“) entry: „מחק את הרישום“, journaled; „הרישום נמחק“ / Undo „הרישום הוחזר“.
   - The extra-dose sheet says „המנה של השבוע כבר נרשמה: …“ when this week's dose is already marked.
   - `T738ExtraEntryTest` (red first), local beta 1.9.8 (run 123).
+- [x] **T739 Icons in the main bar** (A-40, amends 014 FR-V10; owner 2026-12-11)
+  - Every tab: icon above its name; Progress = bars; ≥ 1.5 font scale as before.
+  - Goldens re-recorded (the docked change bar and the „הראה לי“ walk show the bar), local beta 1.9.8 (run 124).

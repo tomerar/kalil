@@ -1116,8 +1116,8 @@ automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
   3. Progress › Calories › ⤢: the dashed line, „מאזן משוער“, „לעומת …“, and „קלוריות ומשקל יחד“ below the split.
   4. Movement: the quick-exercises chart in the workouts card; Water: the 7-day line ends on the right.
 
-## Owner check 1.9.8 — the injection site and one entry per dose (T737–T738, BUG-207…BUG-212) · ~7 min
-1. Install 1.9.8-beta.123 **over** 1.9.8-beta.122 or 1.9.7 (never uninstall). [all data there]
+## Owner check 1.9.8 — the injection site and one entry per dose (T737–T739, BUG-207…BUG-212) · ~8 min
+1. Install 1.9.8-beta.124 **over** 1.9.8-beta.123 or 1.9.7 (never uninstall). [all data there]
 2. In the area tap the site chip („האחרונה: …“) → History opens. Tap last week's dose → „שנה שעה או מקום“ → the sheet
    shows its own time and site selected → pick the site you really used → „סיום“. [History shows that site; the time
    unchanged; the chip on the main card says the same]
@@ -1128,6 +1128,8 @@ automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
    bar says „הרישום נמחק“; „בטל“ brings it back with „הרישום הוחזר“; a scheduled dose shows no delete button]
 6. After this week's dose is marked: ⋮ / the row's „רשום מנה נוספת“. [the sheet says „המנה של השבוע כבר נרשמה: <day>
    <time>“ before „סיום“; close it without saving]
+7. The main bar (T739): every tab shows an icon above its name; Progress shows bars. [the selected tab in the light
+   pill; at the largest font the other tabs show icons only, nothing cut]
 
 ## QA pass 1.9.7 — the medication area (F91–F97 [D], T736, SC-MA9) · one real week + ~30 min
 Invented test names on a test phone; on his own phone, his own medication (never shared, never in the repo).

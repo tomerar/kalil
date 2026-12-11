@@ -712,3 +712,8 @@ From the builder's fresh-context Goldfish pass (`docs/reviews/2026-12-10_016-bui
   „הרישום נמחק“ and Undo says „הרישום הוחזר“. (2) The extra-dose sheet of a weekly medication whose dose was marked taken
   in the last six days says „המנה של השבוע כבר נרשמה: <day> <time>“ before „סיום“ — the fact only, never refused and
   never advice (D-80). BUG-211, BUG-212.
+- **A-40 (owner, 2026-12-11, 1.9.8 T739; amends 014 FR-V10):** the floating nav shows every tab's **icon above its
+  name**, as the 1.9.3 bar did (the owner: „היה לך גרסה עם אייקונים כזה יפה“); the selected tab keeps its
+  `primaryContainer` pill and bold name. Progress uses a bar-chart icon (not a line: the auto-mirrored line read as
+  falling in Hebrew, and charts keep today on the right, R-02). Font scale ≥ 1.5 is unchanged (unselected icon-only,
+  names in semantics, never ellipsized). The pill stays 64 dp; nothing else in the frame moves.
