@@ -307,4 +307,4 @@ Android project lives in `android/`.
   site is always his — a History correction keeps its own time and site („שנה שעה או מקום“), an injection's „סימנתי
   שלקחתי“ opens the mark sheet with the suggested site (pills one tap), the notification's „נלקח · <site>“, the hero's
   site chip opens History, „הסימון בוטל“. No schema/backup change. :core 1261, :app 3326. Local beta 1.9.8-beta.122;
-  next run number 123. Open: questions #44–#45, the SC-MA9 week on 1.9.8, then Actions › release.
+  next run number 123. Owner confirmed #44–#45 (a). Next: the SC-MA9 week on 1.9.8, then Actions › release.
