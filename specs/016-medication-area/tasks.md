@@ -140,7 +140,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - Grep and lint first; list every deletion and its replacement test.
 
 ## Phase 5 — close
-- [ ] **T735 Copy and nothing lost**
+- [x] **T735 Copy and nothing lost**
   - All he/en strings from copy.md.
   - `MedCopyTest` (banned words).
   - [screen-map.md](./screen-map.md) Test column filled: every row has a test or a manual case (SC-MA2).

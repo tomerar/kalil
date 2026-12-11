@@ -1894,6 +1894,9 @@
     <string name="med_sev_MILD">Mild</string>
     <string name="med_sev_MODERATE">Moderate</string>
     <string name="med_sev_SEVERE">Severe</string>
+    <string name="med_sev_f_MILD">Mild</string>
+    <string name="med_sev_f_MODERATE">Moderate</string>
+    <string name="med_sev_f_SEVERE">Severe</string>
     <string name="med_feel_chip">%1$s · %2$s</string>
     <string name="med_feel_how_strong">How strong?</string>
     <string name="med_feel_other_hint">A few words</string>

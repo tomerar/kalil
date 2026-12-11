@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -62,14 +63,34 @@ fun symptomRes(s: Symptom): Int =
         Symptom.OTHER -> R.string.med_sym_OTHER
     }
 
+/** The severity word agreeing with the symptom's name (T735: Hebrew „בחילה (קלה)“, „כאב ראש (קל)“). */
 @Composable
-fun severityName(s: Severity): String = stringResource(severityRes(s))
+fun severityName(s: Severity, of: Symptom): String =
+    stringResource(severityRes(s, LocalResources.current.getBoolean(feminineRes(of))))
 
-fun severityRes(s: Severity): Int = when (s) {
-    Severity.MILD -> R.string.med_sev_MILD
-    Severity.MODERATE -> R.string.med_sev_MODERATE
-    Severity.SEVERE -> R.string.med_sev_SEVERE
+fun severityRes(s: Severity, feminine: Boolean = false): Int = when (s) {
+    Severity.MILD -> if (feminine) R.string.med_sev_f_MILD else R.string.med_sev_MILD
+    Severity.MODERATE -> if (feminine) R.string.med_sev_f_MODERATE else R.string.med_sev_MODERATE
+    Severity.SEVERE -> if (feminine) R.string.med_sev_f_SEVERE else R.string.med_sev_SEVERE
 }
+
+/** Whether the symptom's name is grammatically feminine in his language (`bools.xml` in values and values-iw). */
+fun feminineRes(s: Symptom): Int =
+    when (s) {
+        Symptom.NAUSEA -> R.bool.med_sym_f_NAUSEA
+        Symptom.CONSTIPATION -> R.bool.med_sym_f_CONSTIPATION
+        Symptom.DIARRHEA -> R.bool.med_sym_f_DIARRHEA
+        Symptom.VOMITING -> R.bool.med_sym_f_VOMITING
+        Symptom.LOW_APPETITE -> R.bool.med_sym_f_LOW_APPETITE
+        Symptom.HEARTBURN -> R.bool.med_sym_f_HEARTBURN
+        Symptom.FATIGUE -> R.bool.med_sym_f_FATIGUE
+        Symptom.BLOATING -> R.bool.med_sym_f_BLOATING
+        Symptom.HEADACHE -> R.bool.med_sym_f_HEADACHE
+        Symptom.DIZZINESS -> R.bool.med_sym_f_DIZZINESS
+        Symptom.STOMACH_PAIN -> R.bool.med_sym_f_STOMACH_PAIN
+        Symptom.INJECTION_SITE -> R.bool.med_sym_f_INJECTION_SITE
+        Symptom.OTHER -> R.bool.med_sym_f_OTHER
+    }
 
 /**
  * 009 T569 (FR-RX30): the chips — tap one, then „קל · בינוני · חזק“, saved with Undo (2 taps). A chip logged today
@@ -94,7 +115,7 @@ fun SideEffectChips(
                     onClick = { open = if (open == s.name) null else s.name },
                     label = {
                         Text(
-                            logged?.let { stringResource(R.string.med_feel_chip, name, severityName(it.severity)) }
+                            logged?.let { stringResource(R.string.med_feel_chip, name, severityName(it.severity, s)) }
                                 ?: name,
                         )
                     },
@@ -135,7 +156,7 @@ fun SideEffectChips(
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("se_sev_${sev.name}"),
-                ) { Text(severityName(sev)) }
+                ) { Text(severityName(sev, symptom)) }
             }
         }
     }

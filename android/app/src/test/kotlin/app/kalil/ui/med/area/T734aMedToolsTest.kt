@@ -111,7 +111,7 @@ class T734aMedToolsTest {
     }
 
     @Test
-    fun `FR-MA94 Tools - eight rows in order, each with its line, History counts what was marked`() {
+    fun `F96_G1 FR-MA94 Tools - eight rows in order, each with its line, History counts what was marked`() {
         val id = medication()
         fourWeeks(id)
         ToolsRow.entries.forEach { row -> scrollTo(toolsRowTag(row)) }
@@ -274,9 +274,12 @@ class T734aMedToolsTest {
             runBlocking { rig.med.sideEffectsSince("2026-11-05") }.single { it.symptom == Symptom.FATIGUE }
                 .severity == Severity.MILD
         }
+        val before = rig.bar.state.value?.group?.groupId
         compose.onNodeWithTag(symptomRemoveTag("se-2026-11-05-NAUSEA")).performClick()
         until { runBlocking { rig.med.sideEffectsSince("2026-11-05") }.none { it.symptom == Symptom.NAUSEA } }
-        // Removing is journaled: Undo brings it back.
+        // Removing is journaled: Undo brings it back (the removal's own group, not the strength change's).
+        until { rig.bar.state.value?.group?.groupId.let { it != null && it != before } }
+        compose.waitForIdle()
         undo()
         until { runBlocking { rig.med.sideEffectsSince("2026-11-05") }.any { it.symptom == Symptom.NAUSEA } }
         rig.toolsVm.logSymptom(LocalDate.of(2026, 11, 5), Symptom.HEADACHE, Severity.SEVERE, null)

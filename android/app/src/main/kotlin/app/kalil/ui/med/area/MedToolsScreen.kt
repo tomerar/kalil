@@ -652,7 +652,7 @@ internal fun SymptomsContent(ui: MedToolsUi, onDay: (LocalDate) -> Unit) {
 @Composable
 private fun SymptomDayLine(d: app.kalil.core.med.SymptomDay, onTap: () -> Unit) {
     val items = d.rows.map {
-        stringResource(R.string.medx_sym_item, symptomName(it.symptom), severityName(it.severity))
+        stringResource(R.string.medx_sym_item, symptomName(it.symptom), severityName(it.severity, it.symptom))
     }
     Text(
         "${dayWords(d.day)} · ${items.joinToString(", ")}",
@@ -694,7 +694,7 @@ private fun ColumnScope.SymptomDayEditor(
                 FilterChip(
                     selected = row.severity == sev,
                     onClick = { viewModel.setSeverity(row, sev) },
-                    label = { Text(severityName(sev)) },
+                    label = { Text(severityName(sev, row.symptom)) },
                     leadingIcon = chosenMark(row.severity == sev),
                     enabled = row.symptom != app.kalil.core.med.Symptom.OTHER,
                     modifier = Modifier.heightIn(min = 48.dp),

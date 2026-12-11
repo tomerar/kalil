@@ -4568,3 +4568,29 @@ the plugin portal (machine only, not in the repo).
   after the cleanup.
 - For T736's design review: the visit summary page (Tools › summary, the 1.8 `VisitSummaryScreen`) still draws its
   chips and the PDF button in the default mint, not the area's berry roles (P17).
+
+### T735 Copy and nothing lost (2026-12-11)
+- copy.md against strings.xml, he + en (182 rows): every key exists except two on purpose — `medx_undo` is the app's
+  one `action_undo` („בטל“) and `medx_hero_a11y_between` is said in parts (the ring's day + the hero's lines, T730a).
+  Words that differ from copy.md follow the Amendments/spec that came later: `medx_instr_none` (A-14 "if a dose was
+  not taken"), `medx_early_line` (spec FR-MA „בקליל היום הקבוע עדיין“), `medx_supply_1/_0` (A-36: the count only).
+- New `MedCopyTest` (6): copy §L banned words over every medication string (`med_*`, `medx_*`, `change_med_*`,
+  `area_med`, `sum_h_medications`), he + en, plus „שכחת“ (copy.md's voice rule); „לא חובה“ allowed; the help card
+  (`med_help_*` / `medx_help_*`) is the one exception; a self-check that the scan catches a word; A-14 wording;
+  every copy.md key in both languages; the feminine symptom set. Result: no banned word anywhere (red first: the
+  scan's self-check).
+- Hebrew agreement: a feminine symptom name takes a feminine severity word („בחילה (קלה)“, „כאב ראש (קל)“) — in
+  the Tools symptom lines, the day editor's chips and the feel sheet's chips/buttons. `bools.xml` `med_sym_f_*`
+  (values: all false; values-iw: בחילה, עצירות, הקאה, צרבת, עייפות, נפיחות, סחרחורת) + `med_sev_f_*`; English
+  unchanged. The visit summary keeps „הכי חזק: …“ (the level, not the symptom; goldens unchanged).
+  New `T735SymptomWordsTest` (he + en). Goldens `med_tools_symptoms_light_he_{100,200}pct` re-recorded, reviewed.
+- Nothing lost (SC-MA2): `screen-map.md` Test column filled for all 40 rows; rows 30–32 also on the phone week
+  (SC-MA9). New `T735MenuEntriesTest` (5): ⋮ add → an empty form (row 12), ⋮ edit → the form with his medication
+  (row 9), ⋮ about → the intro and back (row 25), ⋮ help → the help sheet (row 26), and a scan that the area never
+  draws `WalkingBar` (row 23, G-18).
+- Changed on purpose: `T734aMedToolsTest` symptoms — a full-run race (Undo clicked the strength change's bar): it now
+  waits for the removal's own journal group before Undo; no assertion changed.
+
+- Gate (run with the first T736 edits in the tree): ktlint (one multiline condition in `MedCopyTest`, fixed), detekt,
+  :core 1260, :app 3278 (1 skipped), lint, assembleDebug, `:benchmark` compile green. The one failure was
+  `ScreenMapLedgerTest` citing a test T736 renamed (not in this commit; fixed with T736).

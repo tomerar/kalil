@@ -1930,6 +1930,9 @@
     <string name="med_sev_MILD">קל</string>
     <string name="med_sev_MODERATE">בינוני</string>
     <string name="med_sev_SEVERE">חזק</string>
+    <string name="med_sev_f_MILD">קלה</string>
+    <string name="med_sev_f_MODERATE">בינונית</string>
+    <string name="med_sev_f_SEVERE">חזקה</string>
     <string name="med_feel_chip">%1$s · %2$s</string>
     <string name="med_feel_how_strong">באיזו עוצמה?</string>
     <string name="med_feel_other_hint">כמה מילים</string>
