@@ -4623,3 +4623,12 @@ the plugin portal (machine only, not in the repo).
   under full-run load; it passes alone and 3 × `--rerun` (not changed; same class was green in the T735 full run).
 - Docs: design-system §T as built, risks R87–R90 as built, roadmap, `ops/manual-tests.md` "QA pass 1.9.7" (SC-MA9),
   questions #38–#43; no schema change since T721 (schema 7, `FROZEN_V7_SHA256`, backup format 5).
+
+### Release 1.9.7 (local beta, 2026-12-11)
+- Fresh gate on `016-medication-area` 13b6903 (`clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest
+  --rerun-tasks`): ktlint, detekt, lint, `:core` 1261 green; `:app:testDebugUnitTest` hit the 30-min task timeout
+  with lint running beside it (no test failed, no results written) → re-run on its own by `:app:verifyRoborazziDebug`:
+  `:app` 3320, 0 failed, 1 skipped, Roborazzi verified; assembleDebug, `:benchmark` compile, `buildSrc` tests green.
+- Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=121 :app:assembleRelease` → `app.kalil.beta` 1.9.7-beta.121 (10907121),
+  fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 ae744570…3320c52d. Sent as a chat file; not published
+  (D-92). Next run number 122. The public 1.9.7 only through Actions › release, by the owner, after the SC-MA9 week.
