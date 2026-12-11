@@ -1123,6 +1123,9 @@ Invented test names on a test phone; on his own phone, his own medication (never
      „טיפול תרופתי“ in berry with this week's state; Today shows no medication at all (SC-MA1)]
   2. Open the area once: the one-time „מה חדש כאן“ line (A-2), the hero, Tools › „היסטוריית מנות“ holds every 1.8
      dose (the 1.8 notes at the end of their lines). [nothing lost — `screen-map.md`]
+  3. Backup format 5, on a **test phone only** (never his own install): add a test medication and a mark, make a
+     Kalil backup, uninstall, install 1.9.7-beta.121, restore. [the medication, its marks, hunger and sites come back;
+     the data repo / Claude export holds no medication (`BackupScope.REPO`)]
 - **F91 U1 [D]** — A first-time user, given only the phone: "Mark this week's dose." [from More in ≤ 2 taps: the
   tile, then „סימנתי שלקחתי“; he says the ring counts the days since the last dose, not a value]
 - **F92 U1 [D]** — A real Thursday (or his dose day): the evening notice the day before (quiet), the dose
