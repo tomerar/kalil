@@ -1,5 +1,7 @@
 package app.kalil.ui.med
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -98,7 +100,7 @@ class T730aMedTileTest : FlowTest() {
     }
 
     @Test
-    fun `FR-MA02 module off - no tile state`() {
+    fun `F96_R1 FR-MA02 module off - no tile state`() {
         val vm = tile()
         scheduler.advanceUntilIdle()
         runBlocking(Dispatchers.IO) { delay(SETTLE) }
@@ -173,6 +175,30 @@ class T730aMedTileTest : FlowTest() {
         compose.onNode(hasTestTag("med_tile_ring"), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("more_med").performClick()
         assertThat(opened).isEqualTo(MoreItem.MED)
+    }
+
+    @Test
+    fun `F97_E2 the More tile shows no name or dose in any state`() {
+        // The tile's state has nowhere to hold a name or a dose: no text field at all (D-79).
+        listOf(MedTileUi::class.java, MedTileLine::class.java).forEach { type ->
+            assertThat(type.declaredFields.filter { it.type == String::class.java }).isEmpty()
+        }
+        var shown by androidx.compose.runtime.mutableStateOf<MedTileUi?>(null)
+        compose.setContent {
+            KalilTheme { MoreScreen(MoreUi(med = true), BackupLine.Never, medTile = shown, zone = bangkok) {} }
+        }
+        val states = MedTileKind.entries.map { MedTileUi(MedTileLine(it, at(12, 10)), ring = 3) } + MedTileUi(null)
+        states.forEach { ui ->
+            shown = ui
+            compose.waitForIdle()
+            val node = compose.onNodeWithTag("more_med").fetchSemanticsNode()
+            val read = node.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) {
+                emptyList()
+            }.joinToString() + node.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) {
+                emptyList()
+            }.joinToString()
+            listOf("Example", "mg", "tablet", "injection").forEach { assertThat(read).doesNotContain(it) }
+        }
     }
 
     @Test

@@ -93,7 +93,7 @@ class MedAreaActions(
 
 /**
  * 016 T730b (FR-MA10…MA13, FR-MA35): the area, in its fixed order — the notifications-off line, the hero, the other
- * medications, [extras] (the supply, low-intake and chart slots, T731–T733), the three rows „איך אתה מרגיש היום?“ ·
+ * medications, the supply and low-intake lines and the chart card (T731–T733), the three rows „איך אתה מרגיש היום?“ ·
  * „ידע קצר“ · „כלים“, and the one bottom pill. The header carries the hero medication in one line and the ⋮ [menu].
  * No bubble (FR-MA05). The empty state (FR-MA35) shows the empty hero, „ידע קצר“ and „הוסף תרופה“ only.
  */
@@ -106,7 +106,6 @@ fun MedAreaScreen(
     notificationsOff: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     menu: (@Composable () -> Unit)? = null,
-    extras: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
     /** FR-MA45: the DUE pill's mark landed — it stays on screen, morphs and draws its ✓, then [onConfirmed]. */
     confirming: Boolean = false,
     onConfirmed: () -> Unit = {},
@@ -157,7 +156,6 @@ fun MedAreaScreen(
             if (ui.rows.isNotEmpty()) item(key = "rows") { MedRows(ui, actions) }
             if (ui.supply.isNotEmpty()) item(key = "supply") { SupplyLines(ui, actions.onBought) }
             feel.lowIntake?.let { line -> item(key = "low_intake") { LowIntakeLine(line) } }
-            extras()
             if (ui.levelHint) {
                 item(key = "level_hint") { LevelHintRow(actions.onHideHint, Modifier.padding(horizontal = 16.dp)) }
             }

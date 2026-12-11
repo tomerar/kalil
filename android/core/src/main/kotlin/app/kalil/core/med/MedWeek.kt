@@ -200,11 +200,9 @@ object MedWeek {
         private val answers: Map<LocalDate, DoseMark> =
             own.mapNotNull { m -> DoseIds.dueDate(m.id, plan.id)?.let { it to m } }.toMap()
         private val latestAnswered: LocalDate? = answers.keys.maxOrNull()
-        private val sortedRows = schedules.sortedBy { it.fromDay }
 
-        fun kindOn(date: LocalDate): MedSchedule =
-            (sortedRows.lastOrNull { !it.fromDay.isAfter(date) } ?: sortedRows.firstOrNull())?.schedule
-                ?: plan.schedule
+        /** Ponytail PT-10: one rule — [MedWeek.kindOn]. */
+        fun kindOn(date: LocalDate): MedSchedule = MedWeek.kindOn(plan, schedules, date)
 
         private fun weekly(d: DueDose) = kindOn(d.date) != MedSchedule.DAILY
 

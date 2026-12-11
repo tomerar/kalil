@@ -85,8 +85,6 @@ class MedActionReceiver : BroadcastReceiver() {
         const val EXTRA_DUE_AT = "dueAt"
         const val EXTRA_SITE = "site"
 
-        /** 1.9.6 only: a „אחר כך“ count; read by nothing since 016 (A-11). */
-        const val EXTRA_LATERS = "laters"
         const val EXTRA_ID = "rowId"
         const val EXTRA_NEXT = "nextTaskId"
 
@@ -137,12 +135,6 @@ class MedActionReceiver : BroadcastReceiver() {
             doseCode(m.notifSlot, SKIP_ACTION),
             Intent(ACTION_SKIP).putExtra(EXTRA_MED, m.id).putExtra(EXTRA_SLOT, m.notifSlot)
                 .putExtra(EXTRA_DUE_DATE, due.date.toString()).putExtra(EXTRA_DUE_AT, due.at),
-        )
-
-        fun dismiss(context: Context, m: MedicationEntity) = broadcast(
-            context,
-            doseCode(m.notifSlot, 2),
-            Intent(ACTION_DISMISS).putExtra(EXTRA_SLOT, m.notifSlot),
         )
 
         fun undo(context: Context, slot: Int, rowId: String, group: String? = null) = broadcast(

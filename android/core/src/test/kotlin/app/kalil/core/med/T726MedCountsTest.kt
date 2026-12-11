@@ -50,7 +50,7 @@ class T726MedCountsTest {
     private fun answers(vararg pairs: Pair<LocalDate, Int>) = pairs.toMap()
 
     @Test
-    fun `MedHunger - the base is the first Sun-Sat week with 3 answers - shown from the second such week`() {
+    fun `F95_M1 MedHunger - the base is the first Sun-Sat week with 3 answers - shown from the second such week`() {
         // Week of Sun 29.11: three answers (7, 8, 6 → 7). Week of Sun 6.12: four answers (4, 4, 5, 3 → 4).
         val a = answers(
             day(11, 24) to 9, // Tuesday of an earlier week with only one answer: not the base
@@ -139,7 +139,7 @@ class T726MedCountsTest {
     // ---- LearnPick (FR-MA92, A-15) ----
 
     @Test
-    fun `LearnPick - DUE or EVE the site card, a change in 28 days the nausea card, the protein gap, else the week`() {
+    fun `F95_E1 LearnPick - DUE or EVE the site card, a 28-day change the nausea card, protein gap, else the week`() {
         val today = day(12, 10)
 
         fun pick(

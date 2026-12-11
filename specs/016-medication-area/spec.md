@@ -71,7 +71,7 @@ Medical tasks and the doctor summary matter less (he keeps a calendar). They sta
 - **FR-MA03 — Every module notification opens the area.** Dose, follow-up, evening-before and task notifications open `MedDest`, with the back stack Today › More › area. Back from the area goes to More; back again goes to Today.
   - A task notification opens Tools › tasks.
   - „הכן סיכום“ opens Tools › the summary.
-  - With the module off, a stale intent lands on Today (as 1.9.6).
+  - With the module off, a stale intent opens nothing: the app stays where it was (as built, T729; drift D16-06).
   - Only Kalil's own intents are trusted (`InternalIntents.trusted`, as for the summary).
 - **FR-MA04 — One home for medication.** Settings keeps only the module switch (Advanced › „מודולים נוספים“).
   - `SettingsPlace.MEDICATION` and every link to `SettingsSection.MEDICATION` now go to `MedDest`.
@@ -249,8 +249,8 @@ The hero is computed by `:core` `MedWeek` (plan §3). Terms:
   - Shown never below 0.
   - **The quiet line in the area** appears when left × interval ≤ 14 days (weekly: ≤ 2 doses; daily: ≤ 14):
     - „נשארו 2 מנות בעט“;
-    - „נשארה מנה אחת בעט · כדאי לדאוג לעט הבא“;
-    - at 0, „העט נגמר · לזריקה הבאה צריך עט חדש“.
+    - „נשארה מנה אחת בעט“;
+    - at 0, „העט נגמר“ (A-36: the count only).
     - For pills: „חבילה“ and „כדורים“.
   - **The line's button:** „קניתי עט“ (or „קניתי חבילה“).
 - **FR-MA64 — „קניתי עט“.** Sets `supplyCount` = max(left, 0) + `supplyPerPack` and `supplySetAt` = now (owner round 6: add to what is left; never "playing" with doses).
@@ -281,7 +281,7 @@ The chart card has a two-tab segmented control: „רמה משוערת“ and �
   | Ingredient | Half-life | ke | F | ka |
   |---|---|---|---|---|
   | Tirzepatide | ≈ 5 days, 120 h | ln2/120 | 0.80 | 0.10 /h (peak ≈ 30 h, inside the label's 8–72 h) |
-  | Semaglutide (injection) | ≈ 1 week, 165 h | ln2/165 | 0.89 | 0.05 /h (peak ≈ 54 h, inside the label's 1–3 days) |
+  | Semaglutide (injection) | ≈ 1 week, 168 h (A-37) | ln2/168 | 0.89 | 0.05 /h (peak ≈ 54 h, inside the label's 1–3 days) |
 
   - Only marked doses count. Unmarked, SKIPPED and extra-with-no-mg doses add nothing.
   - Nothing from the model is saved.
@@ -419,7 +419,7 @@ The chart card has a two-tab segmented control: „רמה משוערת“ and �
   | Role | Light | Dark |
   |---|---|---|
   | accent | `#A23670` | `#F29BC9` |
-  | container | `#F7DCE8` | `#3A1A2D` |
+  | container | `#F7DCEC` (A-19) | `#3A1A2D` |
   | onContainer | `#5E1A40` | `#FFD9EC` |
   | track | `#EEC3D7` | `#5A2645` |
   | text | `#8A1E58` | `#F29BC9` |
@@ -647,7 +647,7 @@ The full record is in [owner-answers.md](./owner-answers.md).
   - SC-MA3: "another site: 3 taps; another time and site: 4".
   - Plan §8 notifications = Robolectric content assertions, not screenshots.
   - F95 B1 is about hunger only (symptom chips save on tap, as 1.8).
-  - The notification tests are named `F92ActionsTest` and `F92TapTest`.
+  - The notification tests are named `F92NotificationsTest` and `F92NotificationTapTest` (as built; drift D16-07).
   - Macrobenchmark cases are [D] on the owner's phone.
 - **A-19 (G0-19, berry vs Movement):** T730a measures contrast **and** the distance to the other five areas: the container hue must be ≥ 20° from Movement's, checked on the More tile row in light and dark. If it fails, the berry container moves toward violet (e.g. light `#F1DDF0`, dark `#33193A`), logged in design-system §T. The accent stays `#A23670`.
 - **A-20 (G0-20, a watch):** module notifications use `setLocalOnly(true)`, so a paired watch gets none. This is assumed #7; the alternative is to bridge the public version only.

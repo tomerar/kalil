@@ -253,6 +253,20 @@ class SummaryOfTest {
     }
 
     @Test
+    fun `T736 R-7 a dose written with its medication row says DOSE, whichever row was journaled first`() {
+        val dose = row("id" to "d1", "logicalDay" to "2026-11-07", "deletedAt" to null, "status" to "TAKEN")
+        val medBefore = row("id" to "m1", "updatedAt" to 1L, "deletedAt" to null, "name" to "Examplora")
+        val medAfter = row("id" to "m1", "updatedAt" to 2L, "deletedAt" to null, "name" to "Examplora 2")
+        val med = c(JournalTables.MEDICATION, medBefore, medAfter)
+        val mark = c(JournalTables.MED_DOSE, null, dose)
+        val first = SummaryOf.rows(listOf(med, mark))
+        val second = SummaryOf.rows(listOf(mark, med))
+        assertThat(first.medPart).isEqualTo(MedPart.DOSE)
+        assertThat(first.medStatus).isEqualTo("TAKEN")
+        assertThat(second.medPart).isEqualTo(MedPart.DOSE)
+    }
+
+    @Test
     fun `BUG-102 RR3 deleting a damaged meal whose kcal add up to NaN summarizes as 0, never throws`() {
         val s = SummaryOf.rows(
             listOf(

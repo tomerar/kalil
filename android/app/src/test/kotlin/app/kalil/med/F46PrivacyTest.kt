@@ -186,7 +186,7 @@ class F46PrivacyTest {
     }
 
     @Test
-    fun `R7 a crash report also masks instructions, notes and task titles - and before the first Room read`() =
+    fun `F97_I1 R7 a crash report also masks instructions, notes and task titles - and before the first Room read`() =
         runTest {
             val file = java.io.File(tmp.newFolder(), MedNames.FILE)
             try {
@@ -287,7 +287,7 @@ class F46PrivacyTest {
     }
 
     @Test
-    fun `016 A-9 delete scrubs the numbers he typed too - mg, ingredient, supply, hunger - and their changes`() =
+    fun `F97_I1 016 A-9 delete scrubs the numbers he typed too - mg, ingredient, supply, hunger - and their changes`() =
         runTest {
             repo.setEnabled(true)
             val id = (

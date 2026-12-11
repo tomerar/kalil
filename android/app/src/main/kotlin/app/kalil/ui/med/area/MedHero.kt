@@ -52,6 +52,7 @@ import app.kalil.core.med.MedSchedule
 import app.kalil.core.med.MedTile
 import app.kalil.notify.MedAlarmPlanner
 import app.kalil.ui.components.STACK_FONT_SCALE
+import app.kalil.ui.components.byContent
 import app.kalil.ui.components.isolate
 import app.kalil.ui.theme.KalilShapeScale
 import app.kalil.ui.theme.KalilTheme
@@ -223,7 +224,10 @@ private fun HeroRing(hero: MedHeroUi) {
     }
 }
 
-/** FR-MA30: one dot per day for the last 7 days, newest on the right (R-02): TAKEN filled, SKIPPED hollow. */
+/**
+ * FR-MA30: one dot per day for the last 7 days, newest on the right (R-02): TAKEN filled, SKIPPED hollow, a day not
+ * marked a track-coloured dot (design review DS-10: never an invisible gap — as a missing chart day, D-106).
+ */
 @Composable
 private fun DailyDots(dots: List<DoseStatus?>) {
     val roles = KalilTheme.area.med
@@ -241,6 +245,7 @@ private fun DailyDots(dots: List<DoseStatus?>) {
             dots.forEach { status ->
                 val fill = when (status) {
                     DoseStatus.TAKEN -> roles.accent
+                    null -> roles.track
                     else -> androidx.compose.ui.graphics.Color.Transparent
                 }
                 val ring = if (status ==
@@ -292,7 +297,8 @@ private fun Instructions(text: String?, leaflet: String?, onLeaflet: (String) ->
                 )
                 Text(
                     text,
-                    style = MaterialTheme.typography.bodyMedium,
+                    // DS-3: his own words take their own direction (an English line ends with its period on the right).
+                    style = MaterialTheme.typography.bodyMedium.byContent(),
                     maxLines = if (open) Int.MAX_VALUE else INSTRUCTION_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )

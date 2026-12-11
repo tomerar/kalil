@@ -134,7 +134,7 @@ class T732MedChartTest {
     }
 
     @Test
-    fun `F94 G2 G3 weight by dose - two periods, since the start with the minus on the left, one line per period`() {
+    fun `F96_M1 F94 G2 G3 weight by dose - two periods, since the start, minus on the left, one line per period`() {
         // 2.5 mg 5.11 and 12.11 → 5 mg from 19.11 (three marks): two periods, each ≥ 14 days with trend points.
         val doses = s.history.mapIndexed { i, d -> d.copy(doseMg = if (i < 2) 2.5 else 5.0) }
         val ui = charted(doses = doses)

@@ -43,6 +43,8 @@ data class ChangeHint(
     val revertsGroupId: String? = null,
     /** [names] read inside the change's transaction (no extra suspension before the write starts). */
     val namesOf: (suspend () -> List<String>)? = null,
+    /** A fact only the writer knows, set on the summary after it is built (016 review R-2: the doses a pen added). */
+    val adjust: ((ChangeSummary) -> ChangeSummary)? = null,
 )
 
 /**
@@ -342,7 +344,7 @@ class ChangeWriter
             val names = hint.namesOf?.invoke() ?: hint.names
             val summary = (hint.summary ?: SummaryOf.rows(rows, hint.area, names)).let {
                 if (it.area == Area.MED && names.isEmpty()) it.copy(names = emptyList()) else it
-            }
+            }.let { hint.adjust?.invoke(it) ?: it }
             // F1-38 (H1-11): never behind the newest group — a clock set back can't put this change behind older ones
             // (the bar, „שינויים“ and a notification's Undo read the newest group by `at`).
             val at = changeAt(clock.nowMillis(), db.changeJournalDao().newestAt())

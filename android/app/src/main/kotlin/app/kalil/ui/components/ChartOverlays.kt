@@ -34,13 +34,17 @@ internal fun markIndices(points: List<ChartPoint>, days: List<LocalDate>): List<
 /**
  * 016 FR-MA77 (plan §6.1): the dose periods — under the layers (as [BandDecoration]), from half a slot before the
  * first day to half a slot after the last, the medication container at 45 %, the label at the band's top start.
+ * T736 design review DS-6: a label that does not fit its band is left out (the period's own line under the chart says
+ * it), and a hairline in [edge] marks each dose change, so two periods never read as one.
  */
 internal class DoseBandDecoration(
     private val spans: List<Triple<Int, Int, String>>,
     container: Color,
     private val label: com.patrykandpatrick.vico.compose.common.component.TextComponent,
+    edge: Color = container,
 ) : Decoration {
     private val box = ShapeComponent(fill = Fill(container.copy(alpha = SOFT_ALPHA)))
+    private val line = ShapeComponent(fill = Fill(edge))
 
     override fun drawUnderLayers(context: CartesianDrawingContext) {
         val b = context.layerBounds
@@ -50,15 +54,21 @@ internal class DoseBandDecoration(
             val right = (canvasX(context, last) + half).coerceIn(b.left, b.right)
             if (right <= left) return@forEach
             box.draw(context, left, b.top, right, b.bottom)
-            label.draw(
-                context,
-                text,
-                left,
-                b.top,
-                Position.Horizontal.End,
-                Position.Vertical.Bottom,
-                maxWidth = (right - left).toInt(),
-            )
+            if (first > 0) {
+                val hair = with(context.density) { BAND_EDGE.toPx() }
+                line.draw(context, left, b.top, left + hair, b.bottom)
+            }
+            if (label.getWidth(context, text) <= right - left) {
+                label.draw(
+                    context,
+                    text,
+                    left,
+                    b.top,
+                    Position.Horizontal.End,
+                    Position.Vertical.Bottom,
+                    maxWidth = (right - left).toInt(),
+                )
+            }
         }
     }
 
@@ -136,3 +146,6 @@ internal fun canvasX(context: CartesianDrawingContext, index: Int): Float =
     context.layerBounds.left + context.layerDimensions.startPadding +
         ((index - context.ranges.minX) / context.ranges.xStep).toFloat() * context.layerDimensions.xSpacing -
         context.scroll
+
+/** DS-6: the hairline at a dose change. */
+private val BAND_EDGE = 1.dp

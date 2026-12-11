@@ -46,7 +46,7 @@ object ScheduleTimeline {
         val gap = if (new.schedule == MedSchedule.WEEKLY) MIN_GAP_DAYS else 1L
         val earliest = latestAnswered?.plusDays(gap)
         val open = new.copy(
-            startDay = minOf(new.startDay, LocalDate.ofInstant(java.time.Instant.ofEpochMilli(now), zone).minusDays(1)),
+            startDay = minOf(new.startDay, java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate().minusDays(1)),
         )
         return DoseSchedule.dues(open, now + 1, now + LOOK_DAYS * DAY_MILLIS, zone, dayStartHour)
             .firstOrNull { earliest == null || !it.date.isBefore(earliest) }?.date

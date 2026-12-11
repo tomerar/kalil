@@ -131,7 +131,7 @@ class T733TodayWithoutMedTest {
     private fun image() = compose.onRoot().captureToImage().asAndroidBitmap()
 
     @Test
-    fun `SC-MA1 FR-MA01 Today with the module on is pixel for pixel Today with it off`() {
+    fun `F46_E2 F97_E1 SC-MA1 FR-MA01 Today with the module on is pixel for pixel Today with it off`() {
         profile()
         everything()
         runBlocking { rig.med.setEnabled(false) }
@@ -192,7 +192,7 @@ class T733TodayWithoutMedTest {
     }
 
     @Test
-    fun `SC-MA1 nothing on home reads the module - Today, Water, Food, Progress, widgets and the story`() {
+    fun `F46_E2 F97_E1 SC-MA1 nothing on home reads the module - Today, Water, Food, Progress, widgets, story`() {
         val roots = listOf("ui/today", "ui/food", "ui/progress", "ui/story", "widget")
             .map { File("src/main/kotlin/app/kalil/$it") }
         assertThat(roots.all { it.isDirectory }).isTrue()

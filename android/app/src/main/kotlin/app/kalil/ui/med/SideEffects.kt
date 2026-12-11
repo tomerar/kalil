@@ -167,46 +167,58 @@ fun SideEffectChips(
  * the footer and the sources; the leaflet link when one is saved. Never a diagnosis, never "stop" or "skip".
  */
 @Composable
-fun CareCardContent(leafletUrl: String?, modifier: Modifier = Modifier) {
-    Column(modifier.testTag("care_card"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(R.string.med_help),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        HelpBlock(R.string.med_help_now_title, listOf(R.string.med_help_now_1, R.string.med_help_now_2), "care_now")
-        HelpBlock(
-            R.string.med_help_soon_title,
-            listOf(
-                R.string.med_help_soon_1,
-                R.string.med_help_soon_2,
-                R.string.med_help_soon_3,
-                R.string.med_help_soon_4,
-                R.string.med_help_soon_5,
-                R.string.med_help_soon_6,
-            ),
-            "care_soon",
-        )
-        Text(stringResource(R.string.med_help_surgery), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.med_help_footer), style = MaterialTheme.typography.bodyMedium)
-        Text(
-            stringResource(R.string.med_help_sources),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        leafletUrl?.let(::withScheme)?.let { url ->
-            // FR-L53: only http, https, tel
-            val uri = LocalUriHandler.current
-            TextButton(
-                onClick = { runCatching { uri.openUri(url) } },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.med_card_open_leaflet)) }
+fun CareCardContent(
+    leafletUrl: String?,
+    modifier: Modifier = Modifier,
+    /** DS-5 (§O "the emergency block first"): the call button, inside the „מיד — חירום“ block. */
+    emergencyAction: (@Composable () -> Unit)? = null,
+) {
+    app.kalil.ui.med.MedColors {
+        Column(modifier.testTag("care_card"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                stringResource(R.string.med_help),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            HelpBlock(
+                R.string.med_help_now_title,
+                listOf(R.string.med_help_now_1, R.string.med_help_now_2),
+                "care_now",
+                emergencyAction,
+            )
+            HelpBlock(
+                R.string.med_help_soon_title,
+                listOf(
+                    R.string.med_help_soon_1,
+                    R.string.med_help_soon_2,
+                    R.string.med_help_soon_3,
+                    R.string.med_help_soon_4,
+                    R.string.med_help_soon_5,
+                    R.string.med_help_soon_6,
+                ),
+                "care_soon",
+            )
+            Text(stringResource(R.string.med_help_surgery), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.med_help_footer), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.med_help_sources),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            leafletUrl?.let(::withScheme)?.let { url ->
+                // FR-L53: only http, https, tel
+                val uri = LocalUriHandler.current
+                TextButton(
+                    onClick = { runCatching { uri.openUri(url) } },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.med_card_open_leaflet)) }
+            }
         }
     }
 }
 
 @Composable
-private fun HelpBlock(title: Int, lines: List<Int>, tag: String) {
+private fun HelpBlock(title: Int, lines: List<Int>, tag: String, action: (@Composable () -> Unit)? = null) {
     Surface(
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -219,6 +231,7 @@ private fun HelpBlock(title: Int, lines: List<Int>, tag: String) {
                 modifier = Modifier.semantics { heading() },
             )
             lines.forEach { Text("• " + stringResource(it), style = MaterialTheme.typography.bodyLarge) }
+            action?.invoke()
         }
     }
 }

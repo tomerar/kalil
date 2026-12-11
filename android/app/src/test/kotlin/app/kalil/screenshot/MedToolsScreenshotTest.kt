@@ -154,7 +154,10 @@ class MedToolsScreenshotTest {
             }
         }
 
-    @Test fun list() = captureMatrix("med_tools", variants) {
+    /** Design review DS-16: tall enough that the 200 % golden shows all eight rows, the last one not cut. */
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xxhdpi")
+    fun list() = captureMatrix("med_tools", variants) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(vertical = 16.dp)) { ToolsRows(ui) {} }
         }

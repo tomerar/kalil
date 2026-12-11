@@ -59,11 +59,13 @@ class ModuleState
                     db.medTaskDao().observeLive(), // T571: a new, done or deleted task re-plans its reminder
                 ) { m, d, t -> Triple(m, d, t) }
                     .distinctUntilChanged().drop(1)
-                    .collect { (_, doses, _) ->
+                    .collect { (meds, doses, _) ->
                         // FR-MA57 (A-11): a mark anywhere clears that due's dose, follow-up and evening notices.
                         runCatching {
                             app.kalil.notify.MedAlarmPlanner.clearAnswered(context, doses.map { it.id }.toSet())
                         }
+                        // Review R-5: ended, turned off or moved — its posted notices go too.
+                        runCatching { app.kalil.notify.MedAlarmPlanner.clearStale(context, meds) }
                         runCatching { alarms.get().recompute() }
                     }
             }

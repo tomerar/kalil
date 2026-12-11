@@ -346,68 +346,72 @@ internal fun RemindersContent(
     onForm: (String) -> Unit,
     onSet: (MedicationEntity, Boolean, Boolean, Int) -> Unit,
 ) {
-    var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    ui.active.firstOrNull { it.id == picking }?.let { med ->
-        TimeDialog(med.eveMin, onDismiss = { picking = null }) {
-            picking = null
-            onSet(med, med.reminderOn, med.eveOn, it)
+    app.kalil.ui.med.MedColors {
+        var picking by rememberSaveable { mutableStateOf<String?>(null) }
+        ui.active.firstOrNull { it.id == picking }?.let { med ->
+            TimeDialog(med.eveMin, onDismiss = { picking = null }) {
+                picking = null
+                onSet(med, med.reminderOn, med.eveOn, it)
+            }
         }
-    }
-    val roles = KalilTheme.area.med
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // FR-L32: the area's own line (Android has the reminders off); „הפעל“ opens the system page.
-        if (notificationsOff) NotificationsOff(onFixNotifications, Modifier)
-        ui.active.forEach { med ->
-            Surface(
-                shape = CardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                modifier = Modifier.fillMaxWidth().testTag(medReminderTag(med.id)),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(isolate(med.name), style = MaterialTheme.typography.titleMedium)
-                    val time = med.timeMin
-                    if (med.schedule == MedSchedule.NONE || time == null) {
-                        Text(stringResource(R.string.medx_rem_none), style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        SwitchRow(R.string.medx_rem_dose, med.reminderOn, medDoseSwitchTag(med.id)) {
-                            onSet(med, it, med.eveOn, med.eveMin)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(R.string.medx_rem_at, ltr(hhmm(time))),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            val changeCd = stringResource(R.string.medx_rem_change_cd, med.name)
-                            TextButton(
-                                onClick = { onForm(med.id) },
-                                colors = ButtonDefaults.textButtonColors(contentColor = roles.text),
-                                modifier = Modifier.heightIn(min = 48.dp).testTag(medTimeChangeTag(med.id)).semantics {
-                                    contentDescription = changeCd
-                                },
-                            ) { Text(stringResource(R.string.medx_rem_change)) }
-                        }
-                        if (med.schedule == MedSchedule.WEEKLY) {
-                            SwitchRow(R.string.medx_rem_eve, med.eveOn, medEveSwitchTag(med.id)) {
-                                onSet(med, med.reminderOn, it, med.eveMin)
+        val roles = KalilTheme.area.med
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // FR-L32: the area's own line (Android has the reminders off); „הפעל“ opens the system page.
+            if (notificationsOff) NotificationsOff(onFixNotifications, Modifier)
+            ui.active.forEach { med ->
+                Surface(
+                    shape = CardShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    modifier = Modifier.fillMaxWidth().testTag(medReminderTag(med.id)),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(isolate(med.name), style = MaterialTheme.typography.titleMedium)
+                        val time = med.timeMin
+                        if (med.schedule == MedSchedule.NONE || time == null) {
+                            Text(stringResource(R.string.medx_rem_none), style = MaterialTheme.typography.bodyMedium)
+                        } else {
+                            SwitchRow(R.string.medx_rem_dose, med.reminderOn, medDoseSwitchTag(med.id)) {
+                                onSet(med, it, med.eveOn, med.eveMin)
                             }
-                            if (med.eveOn) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.medx_rem_at, ltr(hhmm(time))),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                val changeCd = stringResource(R.string.medx_rem_change_cd, med.name)
                                 TextButton(
-                                    onClick = { picking = med.id },
+                                    onClick = { onForm(med.id) },
                                     colors = ButtonDefaults.textButtonColors(contentColor = roles.text),
-                                    modifier = Modifier.heightIn(min = 48.dp).testTag(medEveTimeTag(med.id)),
-                                ) { Text(stringResource(R.string.medx_rem_at, ltr(hhmm(med.eveMin)))) }
+                                    modifier = Modifier.heightIn(
+                                        min = 48.dp,
+                                    ).testTag(medTimeChangeTag(med.id)).semantics {
+                                        contentDescription = changeCd
+                                    },
+                                ) { Text(stringResource(R.string.medx_rem_change)) }
+                            }
+                            if (med.schedule == MedSchedule.WEEKLY) {
+                                SwitchRow(R.string.medx_rem_eve, med.eveOn, medEveSwitchTag(med.id)) {
+                                    onSet(med, med.reminderOn, it, med.eveMin)
+                                }
+                                if (med.eveOn) {
+                                    TextButton(
+                                        onClick = { picking = med.id },
+                                        colors = ButtonDefaults.textButtonColors(contentColor = roles.text),
+                                        modifier = Modifier.heightIn(min = 48.dp).testTag(medEveTimeTag(med.id)),
+                                    ) { Text(stringResource(R.string.medx_rem_at, ltr(hhmm(med.eveMin)))) }
+                                }
                             }
                         }
                     }
                 }
             }
+            Text(
+                stringResource(R.string.medx_rem_follow_info),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(
-            stringResource(R.string.medx_rem_follow_info),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

@@ -25,6 +25,7 @@ FLOWS = [
     ROOT / "specs/013-bubble-brand/qa-flows.md",  # F71–F76 (013 T650, v1.9.3)
     ROOT / "specs/014-pro-redesign/qa-flows.md",  # F77–F84 (014 T687, v1.9.4)
     ROOT / "specs/015-data-charts/qa-flows.md",  # F85–F90 (015 T716, v1.9.6)
+    ROOT / "specs/016-medication-area/qa-flows.md",  # F91–F97 (016 T736, v1.9.7)
 ]
 # 002 flows whose phase isn't built yet: listed, never fail --check. Remove a flow when its phase starts.
 PLANNED: set[str] = set()  # emptied at T419 (v1.4.0): every flow F01–F28 is covered

@@ -90,11 +90,12 @@ class T735MenuEntriesTest {
     }
 
     @Test
-    fun `row 25 - the menu's „About“ shows the intro, and its button returns to the area`() {
+    fun `row 25 D16-03 - the menu's „About“ shows the intro with the 1-9-6 footer, its button returns to the area`() {
         showWithOne()
         click(MED_MENU_TAG)
         click("med_menu_about")
         until { shown("med_intro") }
+        until { shown(MED_FOOTER_TAG) }
         assertThat(shown(MED_HERO_TAG)).isFalse()
         compose.onNode(hasText("Got it"), true).also { runCatching { it.performScrollTo() } }.performClick()
         until { shown(MED_HERO_TAG) }

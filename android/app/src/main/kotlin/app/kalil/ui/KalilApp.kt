@@ -376,6 +376,12 @@ fun KalilApp(
             changesOpen = false
             // 011 T608: a meal is edited in the Food area (FR-H22).
             navController.editInFood(row.rowId)
+        } else if (row.table == app.kalil.core.journal.JournalTables.MEDICATION ||
+            row.table == app.kalil.core.journal.JournalTables.MED_DOSE
+        ) {
+            // 016 review R-3: a medication or a dose changed since → its area (where its History and ⋮ are).
+            changesOpen = false
+            navController.navigate(app.kalil.ui.navigation.MedDest) { launchSingleTop = true }
         }
     }
     // 011 A-29: „בטל: …“ on the rows of the area where the bar's change happened.

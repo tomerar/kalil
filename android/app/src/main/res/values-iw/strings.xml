@@ -1846,6 +1846,8 @@
     <string name="medx_n_eve_supply0">העט נגמר</string>
     <string name="medx_n_dose_title">%1$s %2$s · %3$s</string>
     <string name="medx_n_dose_shot">הזריקה השבועית · מקום מוצע: %1$s</string>
+    <string name="medx_n_dose_shot_daily">הגיע הזמן לזריקה · מקום מוצע: %1$s</string>
+    <string name="medx_n_dose_shot_daily_nosite">הגיע הזמן לזריקה</string>
     <string name="medx_n_dose_pill">הגיע הזמן לכדור</string>
     <string name="medx_n_only_one">זו התזכורת היחידה היום.</string>
     <string name="medx_n_follow_title">%1$s · עוד לא סומן היום</string>
@@ -2536,6 +2538,7 @@
     <string name="medx_bar_taken">נרשם %1$s · %2$s</string>
     <string name="medx_bar_taken_nosite">נרשם %1$s</string>
     <string name="medx_bar_skipped">נרשם: לא נלקח</string>
+    <string name="medx_revert_too_many">כבר יש 5 תרופות פעילות</string>
     <string name="medx_bar_feel">נשמר: רעב %1$s</string>
     <plurals name="medx_bar_bought">
         <item quantity="one">נוספה מנה אחת · עכשיו %2$d</item>
@@ -2707,6 +2710,7 @@
     <string name="medx_mark_title_dose">סימון המנה</string>
     <string name="medx_mark_for">זה יירשם למנה של %1$s %2$s</string>
     <string name="medx_mark_late_sub">בחר מתי זה היה באמת.</string>
+    <string name="medx_mark_early_note">התזכורת של %1$s %2$s לא תצלצל.</string>
     <string name="medx_when">מתי</string>
     <string name="medx_when_now">עכשיו, %1$s</string>
     <string name="medx_when_due">במועד, %1$s</string>

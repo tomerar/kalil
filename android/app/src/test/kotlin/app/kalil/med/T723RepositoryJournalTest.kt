@@ -101,7 +101,7 @@ class T723RepositoryJournalTest {
     }
 
     @Test
-    fun `A-6 a medication brought back takes the lowest free slot - with 5 active the revert is refused`() = runTest {
+    fun `F97_I2 A-6 a medication brought back takes the lowest free slot - 5 active refuse it`() = runTest {
         val a = save(draft(name = "Alpha"))
         assertThat(med(a).notifSlot).isEqualTo(0)
         repo.endMedication(a)
@@ -125,7 +125,7 @@ class T723RepositoryJournalTest {
     }
 
     @Test
-    fun `A-6 a weekday change is not reverted once a dose was written after it - a text change still is`() = runTest {
+    fun `F97_I2 A-6 a weekday change is not reverted after a later dose - a text change still is`() = runTest {
         val id = save()
         t.advance(60_000)
         save(draft(weekday = 1), id)
@@ -145,7 +145,7 @@ class T723RepositoryJournalTest {
     }
 
     @Test
-    fun `A-16 A-17 answerDue snapshots the amount in effect on the due's date - a second answer is refused`() =
+    fun `F96_M1 A-16 A-17 answerDue snapshots the amount in effect on the due's date - a second answer is refused`() =
         runTest {
             val id = save(draft(mg = 2.5, ing = Ingredient.TIRZEPATIDE))
             t.advance(60_000)
@@ -238,7 +238,7 @@ class T723RepositoryJournalTest {
     }
 
     @Test
-    fun `FR-MA105 the backfill sets mg only on TAKEN marks with that text and no mg - one revert takes it back`() =
+    fun `F94_M1 FR-MA105 the backfill sets mg only on TAKEN marks with that text, no mg - one revert takes it back`() =
         runTest {
             val id = save()
             val a = repo.answerDue(id, due(id, LocalDate.of(2026, 10, 24)), DoseStatus.TAKEN) as DoseWrite.Written

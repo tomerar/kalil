@@ -270,18 +270,20 @@ private fun HowLink(onClick: () -> Unit) {
 /** plan §2.1: the one-time row for a weekly injection without an ingredient or mg, with „הבנתי“. */
 @Composable
 internal fun LevelHintRow(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth().testTag(MED_HINT_TAG),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    app.kalil.ui.med.MedColors {
+        Surface(
+            modifier = modifier.fillMaxWidth().testTag(MED_HINT_TAG),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            Text(stringResource(R.string.medx_need_mg), Modifier.weight(1f), fontSize = 14.sp)
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag(MED_HINT_OK_TAG)) {
-                Text(stringResource(R.string.medx_hint_ok))
+            Row(
+                Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.medx_need_mg), Modifier.weight(1f), fontSize = 14.sp)
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag(MED_HINT_OK_TAG)) {
+                    Text(stringResource(R.string.medx_hint_ok))
+                }
             }
         }
     }

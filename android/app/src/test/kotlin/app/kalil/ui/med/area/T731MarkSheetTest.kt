@@ -53,7 +53,7 @@ class T731MarkSheetTest {
     private fun absent(text: String) = assertThat(compose.onAllNodes(reads(text)).fetchSemanticsNodes()).isEmpty()
 
     @Test
-    fun `F91 G2 SC-MA3 DUE - another site in 2 more taps - the time now, the site he chose`() {
+    fun `F93_G2 F91 G2 SC-MA3 DUE - another site in 2 more taps - the time now, the site he chose`() {
         val ui = MedAreaSamples.due // Thursday 10.12, 09:00 — before the time
         sheet(ui)
         seen("Mark the injection")
@@ -113,7 +113,7 @@ class T731MarkSheetTest {
     }
 
     @Test
-    fun `A-15 a pill - its own title, no site grid`() {
+    fun `F93_E2 A-15 a pill - its own title, no site grid`() {
         val ui = MedAreaSamples.daily
         sheet(ui)
         seen("Mark the pill")
@@ -123,7 +123,7 @@ class T731MarkSheetTest {
     }
 
     @Test
-    fun `FR-MA42 arms off - no arm row and the leaflet line - buttons 60 dp - TalkBack reads site and tag`() {
+    fun `F93_G2 FR-MA42 arms off - no arm row and the leaflet line - buttons 60 dp - TalkBack reads site and tag`() {
         val med = MedAreaSamples.med().copy(sitesOff = SitesOff.encode(SitesOff.DEFAULT_OFF))
         val ui = MedAreaSamples.build(MedAreaSamples.at(12, 10, 9), meds = listOf(med))
         sheet(ui)

@@ -275,7 +275,7 @@ class T734cMedFormTest {
     }
 
     @Test
-    fun `FR-MA105 the first mg asks about the earlier marks with the same text - yes sets them, Undo clears`() {
+    fun `F94_M1 FR-MA105 the first mg asks about the earlier marks with the same text - yes sets them, Undo clears`() {
         val id = medication()
         taken(id, LocalDate.of(2026, 10, 15), LocalDate.of(2026, 10, 22))
         show(id)

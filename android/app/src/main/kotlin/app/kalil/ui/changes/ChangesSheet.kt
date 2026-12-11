@@ -146,7 +146,7 @@ private fun ChangeRow(res: Resources, ui: ChangeRowUi, onRevert: (String) -> Uni
     val row = ui.row
     val zone = ZoneId.systemDefault()
     val sentence = if (ui.changedSince != null) {
-        res.getString(R.string.change_changed_since, ChangeSentence.subjectOf(res, ui.summary))
+        ChangeSentence.refused(res, ui.summary, ui.refusal)
     } else {
         ChangeSentence.of(res, ui.summary, row.group.madeDay)
     }

@@ -163,6 +163,16 @@ object ChangeSentence {
         }
     }
 
+    /**
+     * An Undo that could not run (nothing was written): „<name> נערך אחרי זה“, or for a medication rule its reason
+     * (016 A-6, review R-3: „כבר יש 5 תרופות פעילות“).
+     */
+    fun refused(res: Resources, summary: ChangeSummary?, reason: app.kalil.data.journal.RevertRefusal?): String =
+        when (reason) {
+            app.kalil.data.journal.RevertRefusal.TOO_MANY_ACTIVE -> res.getString(R.string.medx_revert_too_many)
+            null -> res.getString(R.string.change_changed_since, subjectOf(res, summary))
+        }
+
     /** What the change was about — its names, else its amount (for „<name> נערך אחרי זה“). */
     fun subjectOf(res: Resources, summary: ChangeSummary?): String = summary
         ?.let { names(res, it) ?: amount(res, it) }

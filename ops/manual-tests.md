@@ -1115,3 +1115,30 @@ automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
      share reads „0.5%“ — the test pictures show the minus after the number; the phone is the real check]
   3. Progress › Calories › ⤢: the dashed line, „מאזן משוער“, „לעומת …“, and „קלוריות ומשקל יחד“ below the split.
   4. Movement: the quick-exercises chart in the workouts card; Water: the 7-day line ends on the right.
+
+## QA pass 1.9.7 — the medication area (F91–F97 [D], T736, SC-MA9) · one real week + ~30 min
+Invented test names on a test phone; on his own phone, his own medication (never shared, never in the repo).
+- **Owner check 1.9.7** — ~10 min, first.
+  1. Install 1.9.7-beta.121 **over** 1.9.6 (never uninstall). [all data there; with the module on, More shows
+     „טיפול תרופתי“ in berry with this week's state; Today shows no medication at all (SC-MA1)]
+  2. Open the area once: the one-time „מה חדש כאן“ line (A-2), the hero, Tools › „היסטוריית מנות“ holds every 1.8
+     dose (the 1.8 notes at the end of their lines). [nothing lost — `screen-map.md`]
+- **F91 U1 [D]** — A first-time user, given only the phone: "Mark this week's dose." [from More in ≤ 2 taps: the
+  tile, then „סימנתי שלקחתי“; he says the ring counts the days since the last dose, not a value]
+- **F92 U1 [D]** — A real Thursday (or his dose day): the evening notice the day before (quiet), the dose
+  notification at the time, „נלקח“ from it. Lock the phone first. [the lock screen shows „תזכורת מקליל“ only — no
+  name, no dose; the answer notification offers „בטל“; no follow-up afterwards]
+- **F93 U1 [D]** — Mark with another site. [the site grid only — no body drawing anywhere; buttons easy to hit]
+- **F94 U1 [D]** — Read „רמה משוערת“ › „איך חישבתי“. Ask him what the line is. [an estimate from the leaflet's
+  half-life and his marks, not a measurement; no "low/high", no advice]
+- **F95 U1 [D]** — "Today is a hard day — find help." [≤ 2 taps from the area: „איך אתה מרגיש?“ › „קשה לי היום“; the
+  help card ends with „מתי לפנות לעזרה“]
+- **F96 U1 [D]** — Delete the test medication's data, then add a medication from zero. [≤ 3 screens: name, dose and
+  schedule, reminders; the first-dose question once]
+- **F97 U1 [D] / SC-MA9** — One real week with a weekly injection: at least one early or late mark (the sheet names
+  the dose it answers before „סיום“) and one notification action („אחר כך“ or „לא לקחתי“). Write down anything that
+  felt like advice, anything missing from 1.9.6, and any reminder that came at a wrong time.
+- **Performance 1.9.7 (plan §9)** — device only, ~15 min. Turn the module on with one medication in the benchmark
+  build, then: `./gradlew :benchmark:connectedBenchmarkAndroidTest
+  -P android.testInstrumentationRunnerArguments.class=app.kalil.benchmark.MedAreaOpen`. [`openMedArea` frames ≤
+  `openWeightArea` on the same phone; no frozen frames]

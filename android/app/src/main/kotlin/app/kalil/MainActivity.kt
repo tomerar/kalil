@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     /** 016 FR-MA03: a module notification opens the medication area (counter, target). */
     private val openMed = androidx.compose.runtime.mutableStateOf(0 to app.kalil.ui.navigation.MedTarget.AREA)
 
-    /** 016 FR-MA03: a stale intent with the module off lands on Today (as 1.9.6). */
+    /** 016 FR-MA03: a stale intent with the module off opens nothing — the app stays where it was. */
     @Inject lateinit var medModule: app.kalil.med.ModuleState
 
     /** E-07: a weekly summary / target notification opens Progress, where the week is. */

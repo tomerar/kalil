@@ -294,3 +294,12 @@ Android project lives in `android/`.
 - Claude messages in the app must be accurate, timely, well-structured and concise.
 - Product goals and the problems Kalil solves: `docs/product-brief.md`. Personal context stays out of the repo.
 - 2026-12-10: 016 the medication area, from zero → v1.9.7 specced (P19, D-119…D-127): deep research (GLP-1 trackers, lived experience, labels), six owner rounds, an interactive prototype + 24 approved screens. Home shows no medication; More tile with live state; the hero answers "this week" (LATE/DUE/EVE/TAKEN/EARLY/SKIPPED/BETWEEN) with one action; a mark answers the nearest open dose; reminders = quiet evening-before + dose with „נלקח · אחר כך · לא לקחתי“ + one follow-up (+2 h, not after 22:00); berry area colour; estimated mg level with guardrails (D-120 amends D-80) + weight by dose; hunger 0–10; hard-day help on request; Tools holds the rest; supply count. Schema 7 (`MIGRATION_6_7`, additive) + backup format 5. Next: the builder runs STEP 0 Goldfish (T720), then T721…T736.
+- 2026-12-11: 016 the medication area → v1.9.7 (T720–T736, P19, D-119…D-127, Amendments A-1…A-37): the area from
+  zero — More tile with live state, the week hero (LATE/DUE/EVE/TAKEN/EARLY/SKIPPED/BETWEEN) with one action, the mark
+  sheet (nearest open dose, sites, other time), evening-before + dose reminders with „נלקח · אחר כך · לא לקחתי“ and one
+  follow-up, estimated mg level + weight by dose (D-120), hunger 0–10, the feel sheet and hard-day help, Tools (History,
+  Sites, Symptoms, Hunger, Tasks, Summary, My medications, Reminders), the form, supply count; nothing on home (SC-MA1).
+  Schema 7 (`MIGRATION_6_7`, additive; `FROZEN_V7_SHA256` set) + backup format 5. Goldfish + fresh (R-1…R-7, R-1 an
+  API 34 call in `:core` → `AndroidApiGuardTest`), EGM drift (D16-01…08), ponytail, design/a11y (DS-1…16) fixed or
+  asked (#38–#43); QA 1227/1228 (F90 E1 = the phone), :core 1261, :app 3320. Local beta 1.9.7-beta.121 as a chat file;
+  next run number 122. Next: owner answers #1–#43, the one-week phone check (SC-MA9), then Actions › release.

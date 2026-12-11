@@ -184,6 +184,17 @@ internal fun MarkSheetContent(
             SiteGrid(enabled, site, sheet.suggested, sheet.lastSite) { site = it }
         }
         val takenAt = MarkTime.timeOf(chip, sheet.target, now) ?: picked ?: now
+        // A-26 (D16-01): an early mark more than a day before its due says, before „סיום“, that its reminder won't
+        // ring — the fact only, never advice.
+        val markedOn = java.time.Instant.ofEpochMilli(MarkTime.clamp(takenAt, sheet.floor, now)).atZone(zone)
+            .toLocalDate()
+        if (!sheet.extra && sheet.med.reminderOn && markedOn.isBefore(sheet.target.date.minusDays(1))) {
+            Text(
+                stringResource(R.string.medx_mark_early_note, f.day(sheet.target.at), f.date(sheet.target.at)),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag(MED_MARK_EARLY_NOTE_TAG),
+            )
+        }
         Button(
             onClick = { onDone(MarkTime.clamp(takenAt, sheet.floor, now), site.takeIf { injection }) },
             shape = CircleShape,
@@ -257,14 +268,7 @@ private fun TimePick(
     var date by rememberSaveable { mutableStateOf(if (day) null else today.toString()) }
     val chosen = date
     if (chosen == null) {
-        val dates = androidx.compose.runtime.remember(first, today) {
-            object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                    val d = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
-                    return !d.isBefore(first) && !d.isAfter(today)
-                }
-            }
-        }
+        val dates = androidx.compose.runtime.remember(first, today) { markDates(first, today) }
         val state = rememberDatePickerState(
             initialSelectedDateMillis = Instant.ofEpochMilli(sheet.target.at).atZone(zone).toLocalDate()
                 .atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
@@ -297,6 +301,17 @@ private fun TimePick(
         title = { Text(stringResource(if (day) R.string.medx_when_other_day else R.string.medx_when_other)) },
         text = { TimeInput(picker) },
     )
+}
+
+/** F93 B1 (A-17): the picker offers the days from the floor's day ([first]) to [today] — never a future day. */
+@OptIn(ExperimentalMaterial3Api::class)
+internal fun markDates(first: LocalDate, today: LocalDate): SelectableDates = object : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val d = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+        return !d.isBefore(first) && !d.isAfter(today)
+    }
+
+    override fun isSelectableYear(year: Int): Boolean = year in first.year..today.year
 }
 
 /**
@@ -426,6 +441,7 @@ private fun SiteButton(
 
 const val MED_MARK_SHEET_TAG = "med_mark_sheet"
 const val MED_MARK_DONE_TAG = "med_mark_done"
+const val MED_MARK_EARLY_NOTE_TAG = "med_mark_early_note"
 const val MED_SITE_GRID_TAG = "med_site_grid"
 
 fun whenTag(chip: WhenChip) = "med_when_${chip.name}"

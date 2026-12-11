@@ -179,7 +179,7 @@ class ScreenMapLedgerTest {
             // 016 FR-MA01 (D-119) supersedes T44: Today carries no medication; the area opens from More's tile in one tap.
             "T44" to
                 listOf(
-                    "T733TodayWithoutMedTest#SC-MA1 FR-MA01 Today with the module on is pixel for pixel Today with it off",
+                    "T733TodayWithoutMedTest#F46_E2 F97_E1 SC-MA1 FR-MA01 Today with the module on is pixel for pixel Today with it off",
                     "T730aMedTileTest#FR-MA02 the tile - title, line and ring in one TalkBack sentence, one tap opens the area",
                 ),
             "T45" to

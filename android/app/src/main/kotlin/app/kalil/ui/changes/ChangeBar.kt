@@ -100,7 +100,7 @@ fun ChangeBar(
     val res = LocalContext.current.resources
     val blocked = ui.changedSince
     val sentence = if (blocked != null) {
-        res.getString(R.string.change_changed_since, ChangeSentence.subjectOf(res, ui.summary))
+        ChangeSentence.refused(res, ui.summary, ui.refusal)
     } else {
         ChangeSentence.of(res, ui.summary, ui.group.madeDay)
     }

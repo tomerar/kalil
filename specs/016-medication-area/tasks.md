@@ -144,7 +144,7 @@ The open points are spec §8 Assumed #1–#8. **Spec › Amendments A-1…A-22 b
   - All he/en strings from copy.md.
   - `MedCopyTest` (banned words).
   - [screen-map.md](./screen-map.md) Test column filled: every row has a test or a manual case (SC-MA2).
-- [ ] **T736 QA gate and release 1.9.7**
+- [x] **T736 QA gate and release 1.9.7**
   - **kalil-qa:** F91–F97 in seven shapes, plus F46–F56 re-run (the 1.8 module flows stay green or are replaced, and listed).
   - Add `specs/016-medication-area/qa-flows.md` to `qa_coverage.py` `FLOWS`.
   - **Macrobenchmark** `MedAreaOpen` (plan §9).

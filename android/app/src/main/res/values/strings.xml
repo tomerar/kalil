@@ -1810,6 +1810,8 @@
     <string name="medx_n_eve_supply0">The pen is empty</string>
     <string name="medx_n_dose_title">%1$s %2$s · %3$s</string>
     <string name="medx_n_dose_shot">Your weekly injection · Suggested site: %1$s</string>
+    <string name="medx_n_dose_shot_daily">Time for your injection · Suggested site: %1$s</string>
+    <string name="medx_n_dose_shot_daily_nosite">Time for your injection</string>
     <string name="medx_n_dose_pill">Time for your pill</string>
     <string name="medx_n_only_one">This is today\'s only reminder.</string>
     <string name="medx_n_follow_title">%1$s · not marked yet today</string>
@@ -2481,6 +2483,7 @@
     <string name="medx_bar_taken">Recorded %1$s · %2$s</string>
     <string name="medx_bar_taken_nosite">Recorded %1$s</string>
     <string name="medx_bar_skipped">Recorded: not taken</string>
+    <string name="medx_revert_too_many">You already have 5 active medications</string>
     <string name="medx_bar_feel">Saved: hunger %1$s</string>
     <plurals name="medx_bar_bought">
         <item quantity="one">Added 1 dose · now %2$d</item>
@@ -2645,6 +2648,7 @@
     <string name="medx_mark_title_dose">Mark the dose</string>
     <string name="medx_mark_for">This counts for the %1$s %2$s dose</string>
     <string name="medx_mark_late_sub">Pick when it really happened.</string>
+    <string name="medx_mark_early_note">The %1$s %2$s reminder won\'t ring.</string>
     <string name="medx_when">When</string>
     <string name="medx_when_now">Now, %1$s</string>
     <string name="medx_when_due">On time, %1$s</string>

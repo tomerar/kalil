@@ -23,7 +23,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -386,14 +385,15 @@ private fun InfoCard(title: Int, text: Int, source: String, tag: String) {
  */
 @Composable
 fun HelpCard(leaflet: String?, modifier: Modifier = Modifier) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shape = CardShape,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            CareCardContent(leaflet)
-            if (hebrew()) DialButton()
+    app.kalil.ui.med.MedColors {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            shape = CardShape,
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CareCardContent(leaflet, emergencyAction = if (hebrew()) ({ DialButton() }) else null)
+            }
         }
     }
 }
@@ -401,7 +401,8 @@ fun HelpCard(leaflet: String?, modifier: Modifier = Modifier) {
 @Composable
 private fun DialButton() {
     val context = LocalContext.current
-    OutlinedButton(
+    // DS-5: a filled button inside the emergency block (it only opens the dialler, never calls).
+    Button(
         onClick = {
             runCatching {
                 context.startActivity(
@@ -410,7 +411,7 @@ private fun DialButton() {
                 )
             }
         },
-        modifier = Modifier.heightIn(min = 48.dp).testTag(MED_DIAL_TAG),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(MED_DIAL_TAG),
     ) { Text(stringResource(R.string.medx_help_dial)) }
 }
 

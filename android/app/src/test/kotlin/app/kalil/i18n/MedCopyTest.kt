@@ -27,8 +27,19 @@ class MedCopyTest {
 
     /** Copy §L (+ „שכחת“, copy.md's voice rule). */
     private val bannedHe = listOf(
-        "חובה", "אסור", "דלג על", "קח עוד", "מנה כפולה", "החמצת", "פספסת", "שכחת",
-        "נמוך מדי", "גבוה מדי", "יעיל", "לא יעיל", "טיפולית",
+        "חובה",
+        "אסור",
+        "דלג על",
+        "קח עוד",
+        "מנה כפולה",
+        "החמצת",
+        "פספסת",
+        "שכחת",
+        "נמוך מדי",
+        "גבוה מדי",
+        "יעיל",
+        "לא יעיל",
+        "טיפולית",
     )
     private val bannedEn =
         listOf("must", "skip your", "double", "missed", "too low", "too high", "effective", "therapeutic")
@@ -97,7 +108,13 @@ class MedCopyTest {
         fun feminine(dir: String) = bool.findAll(File(res, "$dir/bools.xml").readText())
             .filter { it.groupValues[2] == "true" }.map { it.groupValues[1] }.toSet()
         assertThat(feminine("values-iw")).containsExactly(
-            "NAUSEA", "CONSTIPATION", "VOMITING", "HEARTBURN", "FATIGUE", "BLOATING", "DIZZINESS",
+            "NAUSEA",
+            "CONSTIPATION",
+            "VOMITING",
+            "HEARTBURN",
+            "FATIGUE",
+            "BLOATING",
+            "DIZZINESS",
         )
         assertThat(feminine("values")).isEmpty()
         val he = values("values-iw")

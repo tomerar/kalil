@@ -133,7 +133,7 @@ class T733FeelSheetTest {
     }
 
     @Test
-    fun `FR-MA82 FR-MA81 a saved answer - one row for today, journaled, the row says it, again replaces it`() {
+    fun `F95_G1 FR-MA82 FR-MA81 a saved answer - one row for today, journaled, the row says it, again replaces it`() {
         medication()
         show()
         openFeel()
@@ -155,7 +155,7 @@ class T733FeelSheetTest {
     }
 
     @Test
-    fun `FR-MA83 the week's line - this week and the first week with 3 answers, whole numbers, else nothing`() {
+    fun `F95_M1 FR-MA83 the week's line - this week and the first week with 3 answers, whole numbers, else nothing`() {
         medication()
         runBlocking {
             listOf("2026-10-04" to 7, "2026-10-05" to 6, "2026-10-06" to 8)
@@ -185,6 +185,21 @@ class T733FeelSheetTest {
         save()
         assertThat(hungers()).isEmpty()
         assertThat(runBlocking { rig.med.sideEffectsSince("2026-01-01") }).isEmpty()
+    }
+
+    @Test
+    fun `F95_B1 the sheet closed without Save writes no hunger - no notification ever asks about hunger`() {
+        medication()
+        show()
+        openFeel()
+        setHunger(6)
+        androidx.test.espresso.Espresso.pressBack() // the sheet's own window has the focus: Back, no „שמור“
+        until { !shown(MED_FEEL_SHEET_TAG) }
+        assertThat(hungers()).isEmpty()
+        val sources = listOf(java.io.File("src/main/kotlin"), java.io.File("app/src/main/kotlin"))
+            .first { it.isDirectory }.resolve("app/kalil/notify")
+        val notify = sources.walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        assertThat(notify.lowercase()).doesNotContain("hunger")
     }
 
     @Test
@@ -229,7 +244,7 @@ class T733FeelSheetTest {
     }
 
     @Test
-    fun `A-7 FR-MA88 every 1_8 help line is in the help sheet - English has no dial (A-14)`() {
+    fun `F95_G3 A-7 FR-MA88 every 1_8 help line is in the help sheet - English has no dial (A-14)`() {
         compose.setContent { KalilTheme { MedHelpSheet("example.org/leaflet") {} } }
         until { shown(MED_HELP_SHEET_TAG) }
         val keys = R.string::class.java.fields.filter { it.name.startsWith("med_help") }
@@ -261,10 +276,17 @@ class T733FeelSheetTest {
 
     @Test
     @Config(qualifiers = "iw-w411dp-h891dp-xxhdpi")
-    fun `FR-MA88 A-14 in Hebrew the help card dials 101 - ACTION_DIAL, never a call`() {
+    fun `F95_G3 FR-MA88 A-14 DS-5 in Hebrew the help card dials 101 from the now block - ACTION_DIAL, never a call`() {
         compose.setContent { KalilTheme { MedHelpSheet(null) {} } }
         until { shown(MED_DIAL_TAG) }
         compose.onNodeWithTag(MED_DIAL_TAG).performScrollTo()
+        // Design review DS-5: the dial sits inside the „מיד“ block, under its lines — not after the whole card.
+        val now = compose.onNode(hasTestTag("care_now"), true).fetchSemanticsNode().boundsInRoot
+        val dial = compose.onNode(hasTestTag(MED_DIAL_TAG), true).fetchSemanticsNode().boundsInRoot
+        assertThat(now.contains(dial.center)).isTrue()
+        assertThat(
+            dial.top,
+        ).isLessThan(compose.onNode(hasTestTag("care_soon"), true).fetchSemanticsNode().boundsInRoot.top)
         compose.onNodeWithTag(MED_DIAL_TAG).performClick()
         val intent = Shadows.shadowOf(compose.activity).nextStartedActivity
         assertThat(intent.action).isEqualTo(android.content.Intent.ACTION_DIAL)

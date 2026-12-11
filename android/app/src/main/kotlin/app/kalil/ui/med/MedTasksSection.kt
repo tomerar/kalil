@@ -15,7 +15,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,65 +79,67 @@ fun MedTasksSection(
     actions: MedTaskActions,
     modifier: Modifier = Modifier,
 ) {
-    var adding by rememberSaveable { mutableStateOf<MedTaskKind?>(null) }
-    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
-    val row: @Composable (MedTaskEntity) -> Unit = { task ->
-        val edit = actions.onEdit
-        if (edit != null && editingId == task.id) {
-            TaskEditor(
-                task.kind,
-                today,
-                onSave = {
-                    editingId = null
-                    edit(task.id, it)
-                },
-                onCancel = { editingId = null },
-                initial = task,
-                onDelete = actions.onDelete?.let { delete ->
-                    {
+    app.kalil.ui.med.MedColors {
+        var adding by rememberSaveable { mutableStateOf<MedTaskKind?>(null) }
+        var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+        val row: @Composable (MedTaskEntity) -> Unit = { task ->
+            val edit = actions.onEdit
+            if (edit != null && editingId == task.id) {
+                TaskEditor(
+                    task.kind,
+                    today,
+                    onSave = {
                         editingId = null
-                        delete(task.id)
-                    }
+                        edit(task.id, it)
+                    },
+                    onCancel = { editingId = null },
+                    initial = task,
+                    onDelete = actions.onDelete?.let { delete ->
+                        {
+                            editingId = null
+                            delete(task.id)
+                        }
+                    },
+                )
+            } else {
+                TaskRowView(task, today, actions, onOpen = edit?.let { { editingId = task.id } })
+            }
+        }
+        Column(modifier.fillMaxWidth().testTag("med_tasks"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val rows = MedTasks.order(
+                tasks.map {
+                    TaskRow(it.id, it.dueDay?.let(LocalDate::parse), it.createdAt, it.doneAt)
                 },
             )
-        } else {
-            TaskRowView(task, today, actions, onOpen = edit?.let { { editingId = task.id } })
-        }
-    }
-    Column(modifier.fillMaxWidth().testTag("med_tasks"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val rows = MedTasks.order(
-            tasks.map {
-                TaskRow(it.id, it.dueDay?.let(LocalDate::parse), it.createdAt, it.doneAt)
-            },
-        )
-        val byId = tasks.associateBy { it.id }
-        val open = rows.filter { it.doneAt == null }.mapNotNull { byId[it.id] }
-        val done = rows.filter { it.doneAt != null }.mapNotNull { byId[it.id] }
-        if (tasks.isEmpty() && adding == null) {
-            Text(stringResource(R.string.med_tasks_empty), style = MaterialTheme.typography.bodyMedium)
-        }
-        open.forEach { row(it) }
-        val kind = adding
-        if (kind == null) {
-            Text(stringResource(R.string.med_tasks_add_hint), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MedTaskKind.entries.forEach { k ->
-                    AssistChip(
-                        onClick = { adding = k },
-                        label = { Text(stringResource(MedAlarmPlanner.taskKindName(k))) },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("task_kind_${k.name}"),
-                    )
-                }
+            val byId = tasks.associateBy { it.id }
+            val open = rows.filter { it.doneAt == null }.mapNotNull { byId[it.id] }
+            val done = rows.filter { it.doneAt != null }.mapNotNull { byId[it.id] }
+            if (tasks.isEmpty() && adding == null) {
+                Text(stringResource(R.string.med_tasks_empty), style = MaterialTheme.typography.bodyMedium)
             }
-        } else {
-            TaskEditor(kind, today, onSave = {
-                adding = null
-                actions.onSave(it)
-            }, onCancel = { adding = null })
-        }
-        if (done.isNotEmpty()) {
-            Text(stringResource(R.string.med_task_done_title), style = MaterialTheme.typography.labelLarge)
-            done.forEach { row(it) }
+            open.forEach { row(it) }
+            val kind = adding
+            if (kind == null) {
+                Text(stringResource(R.string.med_tasks_add_hint), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MedTaskKind.entries.forEach { k ->
+                        AssistChip(
+                            onClick = { adding = k },
+                            label = { Text(stringResource(MedAlarmPlanner.taskKindName(k))) },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("task_kind_${k.name}"),
+                        )
+                    }
+                }
+            } else {
+                TaskEditor(kind, today, onSave = {
+                    adding = null
+                    actions.onSave(it)
+                }, onCancel = { adding = null })
+            }
+            if (done.isNotEmpty()) {
+                Text(stringResource(R.string.med_task_done_title), style = MaterialTheme.typography.labelLarge)
+                done.forEach { row(it) }
+            }
         }
     }
 }
@@ -251,12 +252,12 @@ private fun TaskEditor(
                 ),
                 style = MaterialTheme.typography.titleSmall,
             )
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it.take(TITLE_MAX) },
-                label = { Text(stringResource(R.string.med_task_title_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("task_title"),
+            // FR-MA103 (drift D16-04): a visible limit, never a silent cut.
+            app.kalil.ui.med.area.LimitedField(
+                title,
+                { title = it },
+                TITLE_MAX,
+                app.kalil.ui.med.area.FieldLook(R.string.med_task_title_hint, "task_title"),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

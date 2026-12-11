@@ -2387,3 +2387,27 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
 37. **„כבה את הליווי“ from the area's ⋮ (FR-MA12, T734d).** (a) As built: the module turns off at once and the area
     shows „הליווי הוסתר — הנתונים נשמרו“ with „בטל“ (the 1.8 Undo, P9); without Undo the area closes when the message ends.
     (b) Close the area at once and show the message on the screen he lands on. — status: assumed (a), to confirm.
+38. **„בטל“ when a sixth medication would come back (A-6, review R-3, T736).** A change that brings back a medication
+    while 5 are active is refused (nothing is written). (a) As built: the bar and „שינויים“ say „כבר יש 5 תרופות
+    פעילות“, and the row opens the medication area. (b) The general „נערך אחרי זה“ line. — status: assumed (a), to
+    confirm.
+39. **„קניתי עט“ / „יש לי עכשיו“ in the bar (review R-2, T736).** (a) As built: „קניתי עט“ says what the pen added to
+    what was left („נוספו 4 מנות · עכשיו 5“); a typed count is a correction and says „יש לי עכשיו 3 מנות“, never „נוספו“.
+    (b) Both say „נוספו“. — status: assumed (a), to confirm.
+40. **An early mark's line in the mark sheet (A-26, drift D16-01, T736).** (a) As built: a mark two or more days before
+    its due (and the dose reminder on) says before „סיום“: „התזכורת של חמישי 10.12 לא תצלצל.“ — the fact only. (b) No
+    line (the hero's EARLY state already says it after the mark). — status: assumed (a), to confirm.
+41. **The visit summary's signed numbers (design review DS-11, from 1.8).** The weight line reads „(-4.8 ק״ג, -5.1%)“:
+    the sign stays with its number, but in Hebrew the „%“ sits outside the left-to-right run, so some renderers show it
+    on the other side. (a) Keep as is in 1.9.7 (the summary is 1.8 text, unchanged by 016, and goes to a doctor as
+    text/PDF), fix with the next summary change. (b) Fix now (the % inside the run; changes the summary text). —
+    status: assumed (a), to confirm.
+42. **Small design notes kept as built (design review DS-7, DS-8, DS-12…DS-15, T736).** (a) Kept: the hero's subtitle
+    may wrap between its two parts at 200 %; a help line's bullet can end a line; „שנה“ on the reminder row (as in the
+    rest of Kalil); „ג׳“ in tight numbers and „גרם“ in sentences; the hunger slider shows its thumb in the middle until
+    touched, with „—“ as its value and „לא נבחר“ for TalkBack (FR-MA82: nothing is saved until touched); the dark hero's second pill is the
+    outlined style used everywhere. (b) Tell me which to change. — status: assumed (a), to confirm.
+43. **Review items deferred as refactors (ponytail PT-01, PT-05, PT-07, PT-08, PT-11, PT-12, T736).** (a) Kept: the
+    1.8 dose-state code stays as the tested definition of the F47/F54 cases (T584NightDoseTest, MedModelTest), and
+    `editDose` stays for the 1.8 note tests and #36 (b); the rest are refactors with no behaviour change, left for a
+    quiet release. (b) Remove them now. — status: assumed (a), to confirm.

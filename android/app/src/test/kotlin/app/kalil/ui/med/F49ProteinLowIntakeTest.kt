@@ -216,6 +216,23 @@ class F49ProteinLowIntakeTest {
     }
 
     @Test
+    fun `F95_G2 the hard day - the chips, today's protein and water, the gap chips, what helps, the red flags`() {
+        threeOwnFoods()
+        eat("Lunch", 500.0, 30.0, MealSlot.LUNCH)
+        rig.t.advance(2 * hour + 30 * 60_000L) // 15:30, 110 g behind: the 1.8 rule holds
+        show()
+        until { shown("protein_gap") }
+        listOf(
+            "se_chip_NAUSEA",
+            app.kalil.ui.med.area.MED_TODAY_PROTEIN_TAG,
+            app.kalil.ui.med.area.MED_HELPS_TAG,
+            "care_card",
+        ).forEach { tag -> until { shown(tag) } } // composed in the sheet's one scrolling column
+        // Water shows against his goal whenever he has one (a read-only line; the sheet writes nothing).
+        assertThat(shown(app.kalil.ui.med.area.MED_TODAY_WATER_TAG)).isEqualTo(feel().intake.waterGoalMl > 0)
+    }
+
+    @Test
     fun `F49_R1 Undo of a chip log - no entry, the chips come back`() {
         threeOwnFoods()
         rig.t.advance(2 * hour + 30 * 60_000L)

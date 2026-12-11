@@ -63,6 +63,30 @@ object MedSummaryRequest {
 /** 010 FR-L42: „כבר לקחת את המנה של <יום>?“ — the medication and the due asked about (never the dose). */
 data class FirstDoseAsk(val medicationId: String, val name: String, val due: DueDose)
 
+/**
+ * 016 T736 design review DS-1/DS-2 (P17, §T): inside the medication area every default Material part — a filled
+ * button, a selected chip, a focused field, a switch — takes the berry roles instead of the app's green. The data
+ * colours and the rest of the scheme stay as they are.
+ */
+@Composable
+fun MedColors(content: @Composable () -> Unit) {
+    val roles = KalilTheme.area.med
+    val scheme = MaterialTheme.colorScheme
+    MaterialTheme(
+        colorScheme = scheme.copy(
+            primary = roles.button,
+            onPrimary = roles.onButton,
+            primaryContainer = roles.container,
+            onPrimaryContainer = roles.onContainer,
+            secondaryContainer = roles.container,
+            onSecondaryContainer = roles.onContainer,
+        ),
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography,
+        content = content,
+    )
+}
+
 /** The plain statement (FR-RX03, the red line in words), once. */
 @Composable
 fun MedIntro(onOk: () -> Unit) {

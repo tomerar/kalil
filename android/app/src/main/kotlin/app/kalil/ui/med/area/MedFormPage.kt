@@ -553,9 +553,18 @@ private fun <T> Chips(
                 selected = item == selected,
                 onClick = { onPick(item) },
                 label = { Text(label(item)) },
+                // DS-4: the chosen chip says so with a ✓ and the accent edge, never with its fill alone.
+                leadingIcon = app.kalil.ui.med.chosenMark(item == selected),
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = roles.container,
                     selectedLabelColor = roles.onContainer,
+                    selectedLeadingIconColor = roles.onContainer,
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = item == selected,
+                    selectedBorderColor = roles.accent,
+                    selectedBorderWidth = 1.5.dp,
                 ),
                 modifier = Modifier.heightIn(min = 48.dp).testTag(tag(item)),
             )

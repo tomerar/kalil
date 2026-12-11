@@ -2,6 +2,7 @@ package app.kalil.ui.med.area
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kalil.R
@@ -57,208 +59,217 @@ fun MedAreaHost(
     feelVm: MedFeelViewModel = hiltViewModel(),
     formVm: MedFormViewModel = hiltViewModel(key = MED_FORM_VM_KEY),
 ) {
-    val ui by viewModel.ui.collectAsStateWithLifecycle()
-    val feel by feelVm.ui.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val uri = LocalUriHandler.current
-    var mode by rememberSaveable { mutableStateOf(MedMode.AREA) }
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    var help by rememberSaveable { mutableStateOf(false) }
-    // FR-MA81 / FR-MA91: the feel sheet and „ידע קצר“.
-    var feelOpen by rememberSaveable { mutableStateOf(false) }
-    var learnOpen by rememberSaveable { mutableStateOf(false) }
-    val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
-        .let { it == "iw" || it == "he" }
-    LaunchedEffect(hebrew) { feelVm.setHebrew(hebrew) }
-    // FR-MA40: the open mark sheet — "" the hero's, else a row's medication id.
-    var sheetOf by rememberSaveable { mutableStateOf<String?>(null) }
-    // T734d: the open extra-dose sheet — the medication id.
-    var extraOf by rememberSaveable { mutableStateOf<String?>(null) }
-    // FR-MA74 / FR-MA80 / FR-MA72: the chart's sheets — the level ones keyed by the medication id.
-    var howLevelOf by rememberSaveable { mutableStateOf<String?>(null) }
-    var tableOf by rememberSaveable { mutableStateOf<String?>(null) }
-    var howWeight by rememberSaveable { mutableStateOf(false) }
-    val notificationsOff = notificationsOff(ui)
-    // FR-RX04 kept (P9): ⋮ › „כבה את הליווי“ hides at once and offers Undo here; without Undo the area closes.
-    var hiddenUndo by remember { mutableStateOf<app.kalil.med.MedUndo?>(null) }
-    val hiddenText = stringResource(R.string.med_hidden_snack)
-    val undoLabel = stringResource(R.string.action_undo)
-    hiddenUndo?.let { token ->
-        LaunchedEffect(token) {
-            val r = snackbar.showSnackbar(
-                hiddenText,
-                actionLabel = undoLabel,
-                duration = androidx.compose.material3.SnackbarDuration.Long,
-            )
-            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) modules.undo(token) else onBack()
-            hiddenUndo = null
-        }
-    }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        viewModel.refresh()
-        feelVm.refresh()
-        onPauseOrDispose {}
-    }
-    // FR-MA45: a mark from the DUE pill plays the confirm moment once it is written (never for „already marked“).
-    var pillPending by remember { mutableStateOf(false) }
-    var confirming by remember { mutableStateOf(false) }
-    MarkLines(viewModel, snackbar) { written ->
-        if (pillPending && written) confirming = true
-        pillPending = false
-    }
-    if (feelOpen) {
-        // 1.8 FR-RX34, kept (the safer choice): a red-flag symptom opens the help card by itself, once.
-        MedFeelHost(feelVm, ui.learn.glp1, leafletOf(ui.medications), onDismiss = { feelOpen = false }) { help = true }
-    }
-    if (learnOpen) MedLearnSheet(ui.learn.cards, ui.learn.pick(feel.gap != null)) { learnOpen = false }
-    if (help) MedHelpSheet(leafletOf(ui.medications)) { help = false }
-    MedFormDialogs(formVm, snackbar)
-    sheetOf?.let { which ->
-        val sheet = ui.sheetFor(which.ifEmpty { null })
-        if (sheet == null) {
-            sheetOf = null
-        } else {
-            MedMarkSheet(
-                sheet,
-                now = androidx.compose.runtime.remember(which) { viewModel.now() },
-                zone = ui.zone,
-                onDone = { at, site ->
-                    viewModel.markFromSheet(sheet, at, site)
-                    sheetOf = null
-                },
-                onDismiss = { sheetOf = null },
-            )
-        }
-    }
-    extraOf?.let { id ->
-        val sheet = remember(id) { viewModel.extraSheet(id) }
-        if (sheet == null) {
-            extraOf = null
-        } else {
-            MedMarkSheet(
-                sheet,
-                now = remember(id) { viewModel.now() },
-                zone = ui.zone,
-                onDone = { at, site ->
-                    viewModel.logExtra(sheet, at, site)
-                    extraOf = null
-                },
-                onDismiss = { extraOf = null },
-            )
-        }
-    }
-    howLevelOf?.let { id ->
-        ui.charts.firstOrNull { it.med.id == id }?.level?.let { HowLevelSheet(it) { howLevelOf = null } }
-    }
-    tableOf?.let { id ->
-        ui.charts.firstOrNull { it.med.id == id }?.level?.let { LevelTableSheet(it) { tableOf = null } }
-    }
-    if (howWeight) {
-        HowWeightSheet(onDismiss = { howWeight = false }, onOpenTrend = {
-            howWeight = false
-            onOpenTrend()
-        })
-    }
-    if (!ui.loaded) return
-    if (!ui.introSeen) {
-        AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
-            // FR-MA04: the intro once, then the form (when there is nothing yet), then the area.
-            item {
-                MedIntro(onOk = {
-                    viewModel.introSeen()
-                    if (ui.medications.isEmpty()) {
-                        editing = null
-                        mode = MedMode.FORM
-                    }
-                })
+    app.kalil.ui.med.MedColors {
+        val ui by viewModel.ui.collectAsStateWithLifecycle()
+        val feel by feelVm.ui.collectAsStateWithLifecycle()
+        val snackbar = remember { SnackbarHostState() }
+        val context = LocalContext.current
+        val uri = LocalUriHandler.current
+        var mode by rememberSaveable { mutableStateOf(MedMode.AREA) }
+        var editing by rememberSaveable { mutableStateOf<String?>(null) }
+        var help by rememberSaveable { mutableStateOf(false) }
+        // FR-MA81 / FR-MA91: the feel sheet and „ידע קצר“.
+        var feelOpen by rememberSaveable { mutableStateOf(false) }
+        var learnOpen by rememberSaveable { mutableStateOf(false) }
+        val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+            .let { it == "iw" || it == "he" }
+        LaunchedEffect(hebrew) { feelVm.setHebrew(hebrew) }
+        // FR-MA40: the open mark sheet — "" the hero's, else a row's medication id.
+        var sheetOf by rememberSaveable { mutableStateOf<String?>(null) }
+        // T734d: the open extra-dose sheet — the medication id.
+        var extraOf by rememberSaveable { mutableStateOf<String?>(null) }
+        // FR-MA74 / FR-MA80 / FR-MA72: the chart's sheets — the level ones keyed by the medication id.
+        var howLevelOf by rememberSaveable { mutableStateOf<String?>(null) }
+        var tableOf by rememberSaveable { mutableStateOf<String?>(null) }
+        var howWeight by rememberSaveable { mutableStateOf(false) }
+        val notificationsOff = notificationsOff(ui)
+        // FR-RX04 kept (P9): ⋮ › „כבה את הליווי“ hides at once and offers Undo here; without Undo the area closes.
+        var hiddenUndo by remember { mutableStateOf<app.kalil.med.MedUndo?>(null) }
+        val hiddenText = stringResource(R.string.med_hidden_snack)
+        val undoLabel = stringResource(R.string.action_undo)
+        hiddenUndo?.let { token ->
+            LaunchedEffect(token) {
+                val r = snackbar.showSnackbar(
+                    hiddenText,
+                    actionLabel = undoLabel,
+                    duration = androidx.compose.material3.SnackbarDuration.Long,
+                )
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) modules.undo(token) else onBack()
+                hiddenUndo = null
             }
         }
-        return
-    }
-    when (mode) {
-        MedMode.FORM -> {
-            val id = editing
-            BackHandler { mode = MedMode.AREA }
-            AreaScaffold(R.string.area_med, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
-                item(key = "form") { MedFormRoute(id, { mode = MedMode.AREA }, formVm) }
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+            viewModel.refresh()
+            feelVm.refresh()
+            onPauseOrDispose {}
+        }
+        // FR-MA45: a mark from the DUE pill plays the confirm moment once it is written (never for „already marked“).
+        var pillPending by remember { mutableStateOf(false) }
+        var confirming by remember { mutableStateOf(false) }
+        MarkLines(viewModel, snackbar) { written ->
+            if (pillPending && written) confirming = true
+            pillPending = false
+        }
+        if (feelOpen) {
+            // 1.8 FR-RX34, kept (the safer choice): a red-flag symptom opens the help card by itself, once.
+            MedFeelHost(feelVm, ui.learn.glp1, leafletOf(ui.medications), onDismiss = { feelOpen = false }) {
+                help =
+                    true
             }
         }
-        MedMode.ABOUT -> {
-            BackHandler { mode = MedMode.AREA }
-            AreaScaffold(R.string.area_med, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
-                item { MedIntro(onOk = { mode = MedMode.AREA }) }
-            }
-        }
-        MedMode.AREA -> {
-            val extra = { id: String? -> extraOf = id }
-            val heroSheet = { sheetOf = "" }
-            val add = {
-                editing = null
-                mode = MedMode.FORM
-            }
-            MedAreaScreen(
-                ui,
-                feel = feel,
-                actions = MedAreaActions(
-                    onBack = onBack,
-                    onOpenChanges = onOpenChanges,
-                    hero = MedHeroActions(
-                        onSheet = heroSheet,
-                        onSkip = viewModel::skipHero,
-                        onLeaflet = { url -> withScheme(url)?.let { runCatching { uri.openUri(it) } } },
-                    ),
-                    onMarkNow = {
-                        pillPending = true
-                        viewModel.markHeroNow()
+        if (learnOpen) MedLearnSheet(ui.learn.cards, ui.learn.pick(feel.gap != null)) { learnOpen = false }
+        if (help) MedHelpSheet(leafletOf(ui.medications)) { help = false }
+        MedFormDialogs(formVm, snackbar)
+        sheetOf?.let { which ->
+            val sheet = ui.sheetFor(which.ifEmpty { null })
+            if (sheet == null) {
+                sheetOf = null
+            } else {
+                MedMarkSheet(
+                    sheet,
+                    now = androidx.compose.runtime.remember(which) { viewModel.now() },
+                    zone = ui.zone,
+                    onDone = { at, site ->
+                        viewModel.markFromSheet(sheet, at, site)
+                        sheetOf = null
                     },
-                    onSheet = heroSheet,
-                    onFeel = { feelOpen = true },
-                    onLearn = { learnOpen = true },
-                    onTools = onOpenTools,
-                    onAdd = add,
-                    onRowMark = viewModel::markRowNow,
-                    onRow = { id ->
-                        when {
-                            ui.sheetFor(id) != null -> sheetOf = id
-                            ui.medications.any { it.id == id && it.schedule == MedSchedule.NONE } -> extra(id)
-                            else -> onOpenTools() // nothing to mark: its History is in Tools
+                    onDismiss = { sheetOf = null },
+                )
+            }
+        }
+        extraOf?.let { id ->
+            val sheet = remember(id) { viewModel.extraSheet(id) }
+            if (sheet == null) {
+                extraOf = null
+            } else {
+                MedMarkSheet(
+                    sheet,
+                    now = remember(id) { viewModel.now() },
+                    zone = ui.zone,
+                    onDone = { at, site ->
+                        viewModel.logExtra(sheet, at, site)
+                        extraOf = null
+                    },
+                    onDismiss = { extraOf = null },
+                )
+            }
+        }
+        howLevelOf?.let { id ->
+            ui.charts.firstOrNull { it.med.id == id }?.level?.let { HowLevelSheet(it) { howLevelOf = null } }
+        }
+        tableOf?.let { id ->
+            ui.charts.firstOrNull { it.med.id == id }?.level?.let { LevelTableSheet(it) { tableOf = null } }
+        }
+        if (howWeight) {
+            HowWeightSheet(onDismiss = { howWeight = false }, onOpenTrend = {
+                howWeight = false
+                onOpenTrend()
+            })
+        }
+        if (!ui.loaded) return@MedColors
+        if (!ui.introSeen) {
+            AreaScaffold(R.string.area_med, onBack, onOpenChanges, snackbar) {
+                // FR-MA04: the intro once, then the form (when there is nothing yet), then the area.
+                item {
+                    MedIntro(onOk = {
+                        viewModel.introSeen()
+                        if (ui.medications.isEmpty()) {
+                            editing = null
+                            mode = MedMode.FORM
                         }
-                    },
-                    onBought = viewModel::bought,
-                    onHowLevel = { level -> howLevelOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
-                    onHowWeight = { howWeight = true },
-                    onOpenTable = { level -> tableOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
-                    onHideHint = viewModel::hideLevelHint,
-                    onHideAreaNew = viewModel::hideAreaNew,
-                    onLog = { id -> extra(id) },
-                    onFixNotifications = {
-                        app.kalil.ui.handoff.SystemIntents.launch(
-                            context,
-                            app.kalil.ui.handoff.SystemIntents.channel(context, app.kalil.med.ModuleState.CHANNEL),
+                    })
+                }
+            }
+            return@MedColors
+        }
+        when (mode) {
+            MedMode.FORM -> {
+                val id = editing
+                BackHandler { mode = MedMode.AREA }
+                AreaScaffold(R.string.area_med, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
+                    item(key = "form") { MedFormRoute(id, { mode = MedMode.AREA }, formVm) }
+                }
+            }
+            MedMode.ABOUT -> {
+                BackHandler { mode = MedMode.AREA }
+                AreaScaffold(R.string.area_med, { mode = MedMode.AREA }, onOpenChanges, snackbar) {
+                    item { MedIntro(onOk = { mode = MedMode.AREA }) }
+                    // SC-MA2 row 25 (drift D16-03): the 1.8 footer line lives in „על הליווי“.
+                    item { app.kalil.ui.med.MedFooter(Modifier.padding(horizontal = 16.dp).testTag(MED_FOOTER_TAG)) }
+                }
+            }
+            MedMode.AREA -> {
+                val extra = { id: String? -> extraOf = id }
+                val heroSheet = { sheetOf = "" }
+                val add = {
+                    editing = null
+                    mode = MedMode.FORM
+                }
+                MedAreaScreen(
+                    ui,
+                    feel = feel,
+                    actions = MedAreaActions(
+                        onBack = onBack,
+                        onOpenChanges = onOpenChanges,
+                        hero = MedHeroActions(
+                            onSheet = heroSheet,
+                            onSkip = viewModel::skipHero,
+                            onLeaflet = { url -> withScheme(url)?.let { runCatching { uri.openUri(it) } } },
+                        ),
+                        onMarkNow = {
+                            pillPending = true
+                            viewModel.markHeroNow()
+                        },
+                        onSheet = heroSheet,
+                        onFeel = { feelOpen = true },
+                        onLearn = { learnOpen = true },
+                        onTools = onOpenTools,
+                        onAdd = add,
+                        onRowMark = viewModel::markRowNow,
+                        onRow = { id ->
+                            when {
+                                ui.sheetFor(id) != null -> sheetOf = id
+                                ui.medications.any { it.id == id && it.schedule == MedSchedule.NONE } -> extra(id)
+                                else -> onOpenTools() // nothing to mark: its History is in Tools
+                            }
+                        },
+                        onBought = viewModel::bought,
+                        onHowLevel = { level -> howLevelOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
+                        onHowWeight = { howWeight = true },
+                        onOpenTable = { level -> tableOf = ui.charts.firstOrNull { it.level === level }?.med?.id },
+                        onHideHint = viewModel::hideLevelHint,
+                        onHideAreaNew = viewModel::hideAreaNew,
+                        onLog = { id -> extra(id) },
+                        onFixNotifications = {
+                            app.kalil.ui.handoff.SystemIntents.launch(
+                                context,
+                                app.kalil.ui.handoff.SystemIntents.channel(context, app.kalil.med.ModuleState.CHANNEL),
+                            )
+                        },
+                    ),
+                    notificationsOff = notificationsOff,
+                    snackbar = snackbar,
+                    confirming = confirming,
+                    onConfirmed = { confirming = false },
+                    menu = {
+                        MedAreaMenu(
+                            heroName = ui.hero?.med?.name,
+                            onAdd = add,
+                            onEdit = {
+                                editing = ui.hero?.med?.id
+                                mode = MedMode.FORM
+                            },
+                            onExtra = {
+                                extra(ui.hero?.med?.id ?: ui.medications.firstOrNull { it.endedDay == null }?.id)
+                            },
+                            onAbout = { mode = MedMode.ABOUT },
+                            onHelp = { help = true },
+                            onOff = { modules.set(false) { token -> hiddenUndo = token } },
+                            onDelete = { modules.deleteAll(onBack) },
                         )
                     },
-                ),
-                notificationsOff = notificationsOff,
-                snackbar = snackbar,
-                confirming = confirming,
-                onConfirmed = { confirming = false },
-                menu = {
-                    MedAreaMenu(
-                        heroName = ui.hero?.med?.name,
-                        onAdd = add,
-                        onEdit = {
-                            editing = ui.hero?.med?.id
-                            mode = MedMode.FORM
-                        },
-                        onExtra = { extra(ui.hero?.med?.id ?: ui.medications.firstOrNull { it.endedDay == null }?.id) },
-                        onAbout = { mode = MedMode.ABOUT },
-                        onHelp = { help = true },
-                        onOff = { modules.set(false) { token -> hiddenUndo = token } },
-                        onDelete = { modules.deleteAll(onBack) },
-                    )
-                },
-            )
+                )
+            }
         }
     }
 }
@@ -365,3 +376,4 @@ fun MedAreaMenu(
 }
 
 const val MED_MENU_TAG = "med_menu"
+const val MED_FOOTER_TAG = "med_footer"

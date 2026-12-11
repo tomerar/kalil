@@ -29,7 +29,7 @@ There is no new dependency.
 | Layer | New | Changed | Removed |
 |---|---|---|---|
 | `:core` `med/` | `MedWeek.kt`, `DoseLevel.kt`, `Supply.kt`, `MedHunger.kt`, `LearnPick.kt`, `DosePeriods.kt`, `MedReminderPlan.kt`, `Ingredient` (in `MedEnums.kt`) | `MedEnums.kt` (`DoseChanges` gains `mg`), `MedNameSuggestions.kt` (+ `ingredientOf(name)`), `DoseSchedule.kt` (the `ANSWER_AHEAD_MIN` rule is no longer used by the area; the constant stays only if a remaining caller needs it, logged) | `MedCard.kt` and its test, once nothing calls them (the Today card was the only caller; grep first) |
-| `:core` `chart/` | `ChartBand`, `ChartMark` (data only) | — | — |
+| `:app` `ui/components/ChartOverlays.kt` (as built; drift D16-08) | `ChartBand`, `ChartMark` | — | — |
 | `:core` `journal/` | — | `JournalTables.MED` += `MEDICATION`, `MED_HUNGER` | — |
 | `:core` `notify/` | `NotificationKind.MEDICATION_EVE` | `NotificationGate` (MEDICATION_EVE → `Post(silent = true)`; FR-MA51) | — |
 | data | `MedHungerEntity`, `MedHungerDao`, `MIGRATION_6_7` | `MedicationEntity`, `MedDoseEntity`, `KalilDatabase` (VERSION 7), `MedicationRepository` | — |
@@ -203,7 +203,7 @@ A pure plan function the planner calls, so the whole reminder table is a `:core`
   - at ≥ 150 % font the ring moves under the text;
   - the state swap animation per FR-MA45.
 - **`WeekRing`:**
-  - a Canvas with 7 arcs; the gap is 0.12 rad at 118 dp and 0.16 at 64 dp; stroke 10/8 dp; round caps only on filled arcs;
+  - a Canvas with 7 arcs; the gap is 16° (as built); stroke 10 dp at 118 dp and 6 dp at 64 dp; round caps only on filled arcs;
   - the centre text is a `Column(horizontalAlignment = CenterHorizontally)` inside a `Box(contentAlignment = Center)`;
   - an `Animatable` per segment, with a 40 ms stagger;
   - a Compose screenshot test at both sizes, light and dark, with the ring centre measured (bounds of the centre block inside the inner radius − 4 dp).
@@ -292,7 +292,7 @@ On the first start of 1.9.7 (and after every restore), cancel all ids `DOSE_BASE
   - an early mark (EVE, DOSE and FOLLOW all gone);
   - two medications in different slots;
   - DST.
-- **`F91NotificationActionsTest`:** taken / skip / later / undo, and the updated text in place.
+- **`F92NotificationsTest`** (as built; drift D16-07): taken / skip / later / undo, and the updated text in place.
 - **`F92NotificationTapTest`:** the back stack.
 - **`NotificationIdsTest`:** no id clash across 8100–8150.
 

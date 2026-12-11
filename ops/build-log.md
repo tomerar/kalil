@@ -4292,8 +4292,8 @@ the plugin portal (machine only, not in the repo).
   „איך אתה מרגיש?“, tonal; nothing yet → „הוסף תרופה“). The header names the hero medication in one line (FR-MA10) and
   carries the new `AreaHeader` menu slot after 🕒 (A-16): add, edit, extra, about, help, turn off, delete (two steps,
   the 1.9.6 `DeleteDialog`). `MedHero` speaks every state (LATE, DUE, EVE, EARLY, TAKEN, SKIPPED, BETWEEN; the night
-  wording before the day start, A-24; the previous late mark, A-26; his own instructions in LATE, „עוד“ after 3
-  lines): words on the start side, the 118 dp `WeekRing` on the end side with one centred block in dp-sized text
+  wording before the day start, A-24; the previous late mark, A-26; his own instructions in LATE, „עוד“ after 4
+  lines, FR-MA21; drift D16-08): words on the start side, the 118 dp `WeekRing` on the end side with one centred block in dp-sized text
   (never meets the stroke at 200 %, measured), stacked at ≥ 150 %. The daily hero shows 7 dots, newest on the right
   (R-02), no ring; an as-needed medication alone gets a plain hero with „רשום מנה“. A row: name, the tile line, a 48 dp
   circle that marks the open dose now (`answerDue`, journaled). Empty: „עוד אין תרופה כאן“ + only „ידע קצר“; all ended:
@@ -4594,3 +4594,32 @@ the plugin portal (machine only, not in the repo).
 - Gate (run with the first T736 edits in the tree): ktlint (one multiline condition in `MedCopyTest`, fixed), detekt,
   :core 1260, :app 3278 (1 skipped), lint, assembleDebug, `:benchmark` compile green. The one failure was
   `ScreenMapLedgerTest` citing a test T736 renamed (not in this commit; fixed with T736).
+
+### T736 QA gate, reviews and release 1.9.7 (2026-12-11)
+- **Reviews** (`docs/reviews/2026-12-11_016-reviews.md`): fresh R-1…R-7 all fixed (R-1 High: `LocalDate.ofInstant`
+  is API 34 → a crash on 29–33; new `:core` `AndroidApiGuardTest`); EGM drift D16-01…D16-05 fixed in code,
+  D16-06…08 docs; ponytail PT-02/03/04/06/09/10 fixed, PT-01/05/07/08/11/12 kept (#43); design/a11y DS-1…6, DS-10,
+  DS-16 fixed, DS-9 docs, DS-7/8/11/12/13/14/15 kept (#41, #42).
+- **Red → green** (each fix undone, the test red, restored): R-7 `SummaryOfTest`; R-2 `T736ToolsCasesTest` F96_G3
+  (after a taken dose the bar's added count was wrong; now "Added 4 doses · now 5"); R-4 `F92NotificationsTest` at 22:10 (22:45 sits
+  in quiet hours and stayed green without the fix, so the case moved to 22:10).
+- **QA F91–F97 in seven shapes** + F46–F56 re-run: `qa_coverage.py` FLOWS has 016; coverage 1227/1228 (the one
+  missing case is F90 E1, the 1.9.6 Macrobenchmark on the phone, #9 of 1.9.6). New: `MedAreaCasesTest` (F91 B1/I1/R1,
+  F94 I1/R1), `F91RingTest` (ring centre inside the stroke at 100/200 %, en/he; an empty ring has no accent pixels),
+  `F93MarkSheetCasesTest` (G1/B1/M1/E1/I1 + the D16-01 early note), `T736ToolsCasesTest` (F92_B1, F96_G2/G3/B1/I1,
+  R-2, R-6, D16-04), `MedScreenMapLedgerTest` (F97_R1: all 40 screen-map rows cite a test that exists, or manual),
+  and cases added to F92Notifications (F47_B1, F47_I2, R-4, R-5, F96_E1/E2, D16-05), F48 (M1, F95_R1), F49 (F95_G2),
+  T733Feel (F95_B1), T730a (F97_E2), Charts screenshot F94_E2 (the weight chart without bands = its 1.9.6 golden).
+- **Macrobenchmark** `MedAreaOpen` (compiles; runs on the phone, `ops/manual-tests.md` "QA pass 1.9.7").
+- **Tests changed on purpose — renames only, assertions unchanged** (a QA id added, or shortened to 120 columns):
+  F46ModuleState G1, F46Privacy ×2, F92 A-11, T723 ×4, F48_M2, T730a FR-MA02, T733TodayWithoutMed ×2 (+
+  `ScreenMapLedgerTest` row), T731 ×3, T732 weight by dose, T733Feel ×4, T734c FR-MA105, T734d FR-MA12,
+  T726 MedHunger + LearnPick. `T735MenuEntriesTest` row 25 renamed and now also asserts the About footer (D16-03).
+  `MedCopyTest` lists one word per line (ktlint), the same words. `MedToolsScreenshotTest.list()` is taller (DS-16).
+- **Goldens** re-recorded, reviewed as montages: 48, all `med_*` (area daily/late, care, chart weight, feel hard,
+  form edit/new, help, level hint, summary, tasks, tools, tools reminders). No other golden changed.
+- **Gate:** ktlint, detekt, `:core` 1261, `:app` 3320 (1 skipped), verifyRoborazzi, lint, assembleDebug, `:benchmark`
+  compile green. One full-run failure: `BUG191WalkRotationAppTest` timed out waiting 10 s for the walk's first step
+  under full-run load; it passes alone and 3 × `--rerun` (not changed; same class was green in the T735 full run).
+- Docs: design-system §T as built, risks R87–R90 as built, roadmap, `ops/manual-tests.md` "QA pass 1.9.7" (SC-MA9),
+  questions #38–#43; no schema change since T721 (schema 7, `FROZEN_V7_SHA256`, backup format 5).

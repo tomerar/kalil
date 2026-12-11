@@ -85,7 +85,7 @@ class F46ModuleStateTest {
     }
 
     @Test
-    fun `F46_G1 on creates the channel (A-5) - off keeps every row and deletes the channel - on again shows all`() =
+    fun `F46_G1 F96_R1 on creates the channel (A-5) - off keeps every row, deletes the channel - on shows all`() =
         runTest {
             module.setEnabled(true)
             assertThat(module.isOn()).isTrue()

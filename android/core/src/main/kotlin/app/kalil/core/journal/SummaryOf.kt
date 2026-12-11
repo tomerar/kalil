@@ -53,10 +53,14 @@ object SummaryOf {
         }
     }
 
+    /**
+     * The first medication table touched — but a dose wins (review R-7: a mark that also moves the start day back
+     * writes the medication row first, and its line is still „נרשם …“).
+     */
     private fun medPart(rows: List<RowChange>): MedPart? = when (
-        rows.map {
-            it.table
-        }.firstOrNull(JournalTables.MED::contains)
+        rows.map { it.table }.let { t ->
+            JournalTables.MED_DOSE.takeIf { it in t } ?: t.firstOrNull(JournalTables.MED::contains)
+        }
     ) {
         JournalTables.MED_DOSE -> MedPart.DOSE
         JournalTables.MED_SIDE_EFFECT -> MedPart.SIDE_EFFECT

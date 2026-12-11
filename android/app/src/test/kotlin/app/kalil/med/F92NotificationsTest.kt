@@ -23,6 +23,7 @@ import app.kalil.notify.ReminderRepository
 import app.kalil.qa.FakeAlarms
 import app.kalil.qa.FlowTest
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -373,7 +374,7 @@ class F92NotificationsTest : FlowTest() {
         }
 
     @Test
-    fun `F92 A-11 the module off deletes both channels and every notice`() = runTest {
+    fun `F92 F96_R1 A-11 the module off deletes both channels and every notice`() = runTest {
         weekly()
         val system = ctx.getSystemService(NotificationManager::class.java)
         assertThat(system.getNotificationChannel(MedAlarmPlanner.QUIET_CHANNEL)).isNotNull()
@@ -381,5 +382,161 @@ class F92NotificationsTest : FlowTest() {
         assertThat(system.getNotificationChannel(MedAlarmPlanner.QUIET_CHANNEL)).isNull()
         assertThat(system.getNotificationChannel(ModuleState.CHANNEL)).isNull()
         assertThat(FakeAlarms.keys().keys.filter { it.startsWith("MED_") }).isEmpty()
+    }
+
+    @Test
+    fun `F47_B1 a second Taken for the same due - one row, the second answer is refused with the first`() = runTest {
+        val id = weekly()
+        c.recompute()
+        goTo(12, 18)
+        c.fireNow(AlarmChannel.MED_DOSE)
+        act(dose()!!, 0) // Taken from the notification
+        val first = repo.doses().single()
+        goTo(12, 18, 5)
+        val again = repo.answerDue(id, DueDose(id, LocalDate.of(2026, 11, 12), at(12, 18)), DoseStatus.TAKEN)
+        assertThat(again).isInstanceOf(DoseWrite.AlreadyMarked::class.java)
+        assertThat((again as DoseWrite.AlreadyMarked).row.takenAt).isEqualTo(first.takenAt)
+        assertThat(repo.doses()).containsExactly(first)
+    }
+
+    @Test
+    fun `F47_I2 the process dies after Taken - one row, and Undo from the answer still works`() = runTest {
+        weekly()
+        c.recompute()
+        goTo(12, 18)
+        c.fireNow(AlarmChannel.MED_DOSE)
+        act(dose()!!, 0)
+        assertThat(repo.doses()).hasSize(1)
+        val a = answer()!!
+        // A new process: a new coordinator and a new action handler read the same database and ledger.
+        val fresh = AlarmCoordinator.local(ctx, t.db, t.dayClock)
+        MedAlarmPlanner(ctx, t.db, t.dayClock, local, fresh)
+        MedActions(ctx, t.db, t.dayClock, fresh, local).handle(shadowOf(a.actions[0].actionIntent).savedIntent)
+        assertThat(repo.doses()).isEmpty()
+        fresh.recompute()
+        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(12, 20))
+    }
+
+    @Test
+    fun `T736 R-4 a follow-up delivered late, after 22_00, posts nothing`() = runTest {
+        weekly()
+        c.recompute()
+        goTo(12, 18)
+        c.fireNow(AlarmChannel.MED_DOSE)
+        act(dose()!!, 1) // „Later“
+        assertThat(FakeAlarms.keys()["MED_FOLLOW_UP"]).isEqualTo(at(12, 20))
+        goTo(12, 22, 10) // Doze held the 20:00 alarm: past the 22:00 cap, before quiet hours (22:30)
+        c.fireNow(AlarmChannel.MED_FOLLOW_UP, app.kalil.notify.FireContext(t.clock.millis(), at(12, 20)))
+        assertThat(dose()).isNull()
+        assertThat(repo.doses()).isEmpty()
+    }
+
+    @Test
+    fun `T736 R-5 a medication ended, its evening notice off or its weekday moved - the posted notice goes`() =
+        runTest {
+            val ended = weekly()
+            c.recompute()
+            goTo(12, 18)
+            c.fireNow(AlarmChannel.MED_DOSE)
+            assertThat(dose()).isNotNull()
+            repo.endMedication(ended)
+            MedAlarmPlanner.clearStale(ctx, t.db.medicationDao().observeLive().first()) // ModuleState's observer
+            assertThat(dose()).isNull()
+            // The evening notice of a medication whose evening notice is turned off.
+            val quiet = weekly(name = "Example two")
+            val slot = t.db.medicationDao().get(quiet)!!.notifSlot
+            c.recompute()
+            goTo(18, 20)
+            c.fireNow(AlarmChannel.MED_EVE)
+            assertThat(eve(slot)).isNotNull()
+            val m = t.db.medicationDao().get(quiet)!!
+            repo.setReminders(quiet, m.reminderOn, eveOn = false, eveMin = m.eveMin)
+            MedAlarmPlanner.clearStale(ctx, t.db.medicationDao().observeLive().first())
+            assertThat(eve(slot)).isNull()
+            // A live medication whose due is still a due keeps its notice.
+            val kept = weekly(name = "Example three")
+            val keptSlot = t.db.medicationDao().get(kept)!!.notifSlot
+            c.recompute()
+            goTo(25, 20)
+            c.fireNow(AlarmChannel.MED_EVE)
+            assertThat(eve(keptSlot)).isNotNull()
+            MedAlarmPlanner.clearStale(ctx, t.db.medicationDao().observeLive().first())
+            assertThat(eve(keptSlot)).isNotNull()
+        }
+
+    @Test
+    fun `F96_E1 the evening line of an empty pen - never negative - and an empty pack for a pill (D16-05)`() =
+        runTest {
+            val id = (
+                repo.saveMedication(
+                    MedDraft(
+                        "Example injection",
+                        MedForm.INJECTION,
+                        MedSchedule.WEEKLY,
+                        4,
+                        18 * 60,
+                        "2.5 mg",
+                        supplyPerPack = 1,
+                        supplyLeft = 1,
+                    ),
+                ) as MedSave.Saved
+            ).id
+            goTo(12, 18, 5)
+            repo.answerDue(id, DueDose(id, LocalDate.of(2026, 11, 12), at(12, 18)), DoseStatus.TAKEN)
+            repo.logExtra(id, t.clock.millis(), null) // one more than the pen held
+            assertThat(repo.supplyLeft(t.db.medicationDao().get(id)!!)).isEqualTo(-1)
+            c.recompute()
+            goTo(18, 20)
+            c.fireNow(AlarmChannel.MED_EVE)
+            assertThat(text(eve()!!)).contains("The pen is empty")
+            assertThat(text(eve()!!)).doesNotContain("-1")
+            repo.endMedication(id)
+            val pill = (
+                repo.saveMedication(
+                    MedDraft(
+                        "Example pill",
+                        MedForm.PILL,
+                        MedSchedule.WEEKLY,
+                        4,
+                        18 * 60,
+                        "1 tablet",
+                        supplyPerPack = 4,
+                        supplyLeft = 0,
+                    ),
+                ) as MedSave.Saved
+            ).id
+            val slot = t.db.medicationDao().get(pill)!!.notifSlot
+            c.recompute()
+            goTo(25, 20)
+            c.fireNow(AlarmChannel.MED_EVE)
+            assertThat(text(eve(slot)!!)).isEqualTo("The pack is empty")
+        }
+
+    @Test
+    fun `D16-05 A-15 a daily injection's dose says Time for your injection with the suggested site`() = runTest {
+        repo.saveMedication(
+            MedDraft("Example daily shot", MedForm.INJECTION, MedSchedule.DAILY, null, 18 * 60, "1 mg"),
+        )
+        c.recompute()
+        goTo(7, 18)
+        c.fireNow(AlarmChannel.MED_DOSE)
+        assertThat(plain(big(dose()!!))).startsWith("Time for your injection · Suggested site: Abdomen right")
+    }
+
+    @Test
+    fun `F96_E2 end treatment - its reminders go - undo - active again with its reminders re-planned`() = runTest {
+        val id = weekly()
+        c.recompute()
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(12, 18))
+        repo.endMedication(id)
+        c.recompute()
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isNull()
+        val group = t.db.changeJournalDao().latestGroupOf(app.kalil.core.journal.JournalTables.MEDICATION, id)!!
+        assertThat(app.kalil.data.journal.ChangeWriter.forDatabase(t.db, t.dayClock).revert(group))
+            .isInstanceOf(app.kalil.data.journal.RevertResult.Reverted::class.java)
+        assertThat(t.db.medicationDao().get(id)!!.endedDay).isNull()
+        c.recompute()
+        assertThat(FakeAlarms.keys()["MED_DOSE"]).isEqualTo(at(12, 18))
+        assertThat(FakeAlarms.keys()["MED_EVE"]).isEqualTo(at(11, 20))
     }
 }

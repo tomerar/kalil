@@ -183,12 +183,20 @@ class MedAlarmPlanner
                 .forEach { r ->
                     val m = meds[r.medicationId] ?: return@forEach
                     if (!unanswered(r.due) || ctx.now >= (r.until ?: Long.MAX_VALUE)) return@forEach
+                    if (kind == ReminderKind.FOLLOW && !followStillAllowed(ctx.now)) return@forEach
                     when (kind) {
                         ReminderKind.EVE -> postEve(m, r)
                         ReminderKind.DOSE, ReminderKind.FOLLOW -> postDose(m, r, ctx.now)
                     }
                 }
         }
+
+        /**
+         * FR-MA56 (review R-4): a follow-up delivered late (Doze, inexact alarms, a catch-up) is re-checked at the
+         * minute it fires — never at or after 22:00, never in quiet hours or a stretch the module was off.
+         */
+        private suspend fun followStillAllowed(now: Long): Boolean =
+            MedReminderPlan.followAllowed(now, reminders.quietHours(), repo.offRanges(repo.settings()), clock.zone())
 
         private suspend fun unanswered(due: DueDose): Boolean {
             val row = db.medDoseDao().get(due.id)
@@ -252,8 +260,14 @@ class MedAlarmPlanner
                 isolate(dose),
                 hhmm(r.due.at),
             )
+            // A-15 (drift D16-05): the pen words for an injection, the pack words (as the area's line) otherwise.
             val supply = repo.supplyLeft(m)?.let { Supply.eveLine(it) }?.let {
-                context.getString(if (it == 1) R.string.medx_n_eve_supply1 else R.string.medx_n_eve_supply0)
+                when {
+                    m.form == MedForm.INJECTION ->
+                        context.getString(if (it == 1) R.string.medx_n_eve_supply1 else R.string.medx_n_eve_supply0)
+                    it == 0 -> context.getString(R.string.medx_supply_pill_0)
+                    else -> context.resources.getQuantityString(R.plurals.medx_supply_pill_n, it, it)
+                }
             }
             val text = listOfNotNull(
                 site(m, doses)?.let { context.getString(R.string.medx_n_eve_text, context.getString(siteName(it))) },
@@ -320,6 +334,10 @@ class MedAlarmPlanner
             m.form == MedForm.PILL -> context.getString(R.string.medx_n_dose_pill)
             site != null && m.schedule == MedSchedule.WEEKLY ->
                 context.getString(R.string.medx_n_dose_shot, context.getString(siteName(site)))
+            // A-15 (drift D16-05): a daily injection says „הגיע הזמן לזריקה“.
+            m.form == MedForm.INJECTION && m.schedule == MedSchedule.DAILY -> site?.let {
+                context.getString(R.string.medx_n_dose_shot_daily, context.getString(siteName(it)))
+            } ?: context.getString(R.string.medx_n_dose_shot_daily_nosite)
             site != null -> context.getString(R.string.medx_n_eve_text, context.getString(siteName(site)))
             else -> null
         }
@@ -468,6 +486,29 @@ class MedAlarmPlanner
                 val ids = (0 until MedicationRepository.MAX_ACTIVE).flatMap { listOf(doseId(it), eveId(it)) }.toSet()
                 runCatching { nm.activeNotifications }.getOrDefault(emptyList())
                     .filter { it.id in ids && it.notification.extras.getString(EXTRA_DUE_ID) in answered }
+                    .forEach { nm.cancel(it.tag, it.id) }
+            }
+
+            /**
+             * Review R-5: a posted dose, follow-up or evening notice whose medication was ended, deleted, had that
+             * reminder turned off, or no longer has that due (a new weekday or schedule) is taken down at once — it
+             * must not offer „נלקח“ for a dose that is no longer asked about.
+             */
+            fun clearStale(context: Context, meds: List<app.kalil.data.entity.MedicationEntity>) {
+                val nm = NotificationManagerCompat.from(context)
+                val doseIds = (0 until MedicationRepository.MAX_ACTIVE).map { doseId(it) }.toSet()
+                val eveIds = (0 until MedicationRepository.MAX_ACTIVE).map { eveId(it) }.toSet()
+                val live = meds.filter { it.deletedAt == null && it.endedDay == null }
+                runCatching { nm.activeNotifications }.getOrDefault(emptyList())
+                    .filter { it.id in doseIds || it.id in eveIds }
+                    .filterNot { posted ->
+                        val due = posted.notification.extras.getString(EXTRA_DUE_ID) ?: return@filterNot true
+                        live.any { m ->
+                            val date = app.kalil.core.med.DoseIds.dueDate(due, m.id) ?: return@any false
+                            val wanted = if (posted.id in eveIds) m.eveOn else m.reminderOn
+                            wanted && app.kalil.core.med.DoseSchedule.isDueDate(m.plan(), date)
+                        }
+                    }
                     .forEach { nm.cancel(it.tag, it.id) }
             }
 

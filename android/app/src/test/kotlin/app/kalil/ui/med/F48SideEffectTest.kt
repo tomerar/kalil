@@ -1,6 +1,8 @@
 package app.kalil.ui.med
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -153,7 +155,7 @@ class F48SideEffectTest {
     }
 
     @Test
-    fun `F48_M2 A-2 vomiting - the fluids line in the feel sheet for that day only, the fluid goal unchanged`() {
+    fun `F48_M2 F95_I1 A-2 vomiting - the fluids line in the feel sheet for that day only, the fluid goal unchanged`() {
         show()
         val goal = runBlocking { rig.t.db.profileDao().get()?.waterGoalMl }
         assertThat(shown(app.kalil.ui.med.area.MED_FLUIDS_TAG)).isFalse()
@@ -163,6 +165,47 @@ class F48SideEffectTest {
         rig.t.advance(day)
         rig.feelVm.refresh()
         until { !shown(app.kalil.ui.med.area.MED_FLUIDS_TAG) }
+    }
+
+    @Test
+    fun `F48_M1 nausea mild then severe the same day - one row, the higher severity`() {
+        show()
+        logFromArea(Symptom.NAUSEA, Severity.MILD)
+        until { rows().singleOrNull()?.severity == Severity.MILD }
+        logFromArea(Symptom.NAUSEA, Severity.SEVERE)
+        until { rows().singleOrNull()?.severity == Severity.SEVERE }
+        assertThat(rows().single().id).isEqualTo("se-2026-11-07-NAUSEA")
+    }
+
+    @Test
+    fun `F95_R1 a symptom saved in the feel sheet is the same row in Tools - Symptoms, editable there`() {
+        var tools by androidx.compose.runtime.mutableStateOf(false)
+        runBlocking {
+            rig.med.setEnabled(true)
+            rig.med.saveMedication(
+                MedDraft("Example injection", MedForm.INJECTION, MedSchedule.WEEKLY, 4, 18 * 60, "x"),
+            )
+        }
+        compose.setContent { if (tools) rig.MedTools() else rig.MedArea() }
+        until {
+            runCatching {
+                compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                    .performScrollToNode(hasTestTag(app.kalil.ui.med.area.MED_FEEL_TAG))
+            }.isSuccess
+        }
+        logFromArea(Symptom.NAUSEA, Severity.MODERATE)
+        until { rows().singleOrNull()?.id == "se-2026-11-07-NAUSEA" }
+        compose.dismissOpenSheet()
+        tools = true
+        until { rig.toolsVm.ui.value.loaded }
+        compose.onNodeWithTag(app.kalil.ui.med.area.toolsRowTag(app.kalil.ui.med.area.ToolsRow.SYMPTOMS)).performClick()
+        val day = app.kalil.ui.med.area.symptomDayTag(java.time.LocalDate.of(2026, 11, 7))
+        until { shown(day) }
+        compose.onNodeWithTag(day).performClick()
+        until { shown(app.kalil.ui.med.area.symptomRemoveTag("se-2026-11-07-NAUSEA")) }
+        rig.toolsVm.setSeverity(rows().single(), Severity.MILD)
+        until { rows().singleOrNull()?.severity == Severity.MILD }
+        assertThat(rows().single().id).isEqualTo("se-2026-11-07-NAUSEA")
     }
 
     @Test

@@ -49,7 +49,7 @@
 | medx_next_line | הבאה: {day} {date}, {time} | Next: {day} {date}, {time} |
 | medx_early_kick | נלקח מוקדם, {day} {time} | Taken early, {day} {time} |
 | medx_early_big | נרשם ל{day} | Counted for {day} |
-| medx_early_line | התזכורת של {day} לא תצלצל. היום הקבוע נשאר {day}. | The {day} reminder won't ring. Your usual day stays {day}. |
+| medx_early_line | התזכורת של {day} לא תצלצל. בקליל היום הקבוע עדיין {day}. | The {day} reminder won't ring. In Kalil your usual day is still {day}. |
 | medx_skipped_kick | השבוע | This week |
 | medx_skipped_big | לא נלקח | Not taken |
 | medx_skipped_line | נרשם כמו שהיה. הבאה: {day} {date}, {time}. | Recorded as it was. Next: {day} {date}, {time}. |
@@ -133,8 +133,8 @@
 | Key | he | en |
 |---|---|---|
 | medx_supply_2 | נשארו {n} מנות בעט (plural) | {n} doses left in the pen |
-| medx_supply_1 | נשארה מנה אחת בעט · כדאי לדאוג לעט הבא | One dose left in the pen · time to sort out the next one |
-| medx_supply_0 | העט נגמר · לזריקה הבאה צריך עט חדש | The pen is empty · the next injection needs a new pen |
+| medx_supply_1 | נשארה מנה אחת בעט | One dose left in the pen |
+| medx_supply_0 | העט נגמר | The pen is empty |
 | medx_supply_pill_n | נשארו {n} כדורים (plural) | {n} pills left |
 | medx_supply_pill_0 | החבילה נגמרה | The pack is empty |
 | medx_bought_pen | קניתי עט | I bought a pen |

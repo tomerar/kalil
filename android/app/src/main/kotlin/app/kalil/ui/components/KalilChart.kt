@@ -649,8 +649,10 @@ internal fun ChartPlot(
         style = KalilTheme.type.axis.copy(color = med.text, fontWeight = FontWeight.Bold),
         margins = com.patrykandpatrick.vico.compose.common.Insets(start = 6.dp, top = 4.dp),
     )
-    val doseBands = remember(bands, points, med.container, bandLabel) {
-        bands.takeIf { it.isNotEmpty() }?.let { DoseBandDecoration(bandSpans(points, it), med.container, bandLabel) }
+    val doseBands = remember(bands, points, med.container, med.accent, bandLabel) {
+        bands.takeIf { it.isNotEmpty() }?.let {
+            DoseBandDecoration(bandSpans(points, it), med.container, bandLabel, med.accent)
+        }
     }
     val doseTicks = remember(doseMarks, points, med.accent) {
         doseMarks.takeIf { it.isNotEmpty() }?.let { DoseTickDecoration(markIndices(points, it), med.accent) }

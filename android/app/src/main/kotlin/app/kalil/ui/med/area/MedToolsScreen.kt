@@ -120,11 +120,13 @@ fun MedToolsRoute(
     target: String? = null,
     gate: MedGateViewModel = hiltViewModel(),
 ) {
-    val module by gate.on.collectAsStateWithLifecycle()
-    val on = module?.let { ModuleGate.visible(ModuleEntry.HUB_PLACE, it) }
-    LaunchedEffect(on) { if (on == false) onBack() }
-    if (on != true) return
-    MedToolsHost(onBack, onOpenChanges, target)
+    app.kalil.ui.med.MedColors {
+        val module by gate.on.collectAsStateWithLifecycle()
+        val on = module?.let { ModuleGate.visible(ModuleEntry.HUB_PLACE, it) }
+        LaunchedEffect(on) { if (on == false) onBack() }
+        if (on != true) return@MedColors
+        MedToolsHost(onBack, onOpenChanges, target)
+    }
 }
 
 /**

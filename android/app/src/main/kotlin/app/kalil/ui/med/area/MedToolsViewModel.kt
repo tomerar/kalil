@@ -85,7 +85,10 @@ data class MedToolsUi(
     val active: List<MedicationEntity> get() = meds.filter { it.endedDay == null }
     val ended: List<MedicationEntity> get() = meds.filter { it.endedDay != null }
 
-    /** FR-MA95: the mark sheet for a History line — its due (an extra: its own time), floored a week before it. */
+    /**
+     * FR-MA95: the mark sheet for a History line — its due (an extra: its own time). A-17 floor (review R-6): at
+     * most 6 days before it and after the previous answered dose of this medication — the repository's own rule.
+     */
     fun sheetFor(med: MedicationEntity, line: HistoryLine): MarkSheetUi {
         val target = line.due ?: app.kalil.core.med.DueDose(med.id, line.day, line.at)
         val lastSite = doses.filter { it.medicationId == med.id && it.site != null && it.id != line.mark?.id }
@@ -94,7 +97,11 @@ data class MedToolsUi(
             med = med,
             target = target,
             late = true,
-            floor = target.at - WEEK_MILLIS,
+            floor = app.kalil.core.med.MarkTime.floor(
+                target,
+                doses.filter { it.medicationId == med.id && it.id != line.mark?.id }
+                    .mapNotNull { it.takenAt }.filter { it < target.at }.maxOrNull(),
+            ),
             suggested = suggestSite(med, doses)?.site.takeIf { med.form == MedForm.INJECTION },
             lastSite = lastSite,
         )
@@ -335,5 +342,3 @@ class MedToolsViewModel
             const val LAST_SITES = 8
         }
     }
-
-private const val WEEK_MILLIS = 7 * 86_400_000L

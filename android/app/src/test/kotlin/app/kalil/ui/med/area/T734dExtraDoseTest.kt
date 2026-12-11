@@ -98,7 +98,7 @@ class T734dExtraDoseTest {
     }
 
     @Test
-    fun `FR-MA12 FR-MA46 the menu's extra dose - the doctor line, one taken dose, the week's due stays open`() {
+    fun `F93_R1 FR-MA12 FR-MA46 the menu's extra dose - the doctor line, one taken dose, the week's due stays open`() {
         val id = save(
             MedDraft(
                 "Example injection",

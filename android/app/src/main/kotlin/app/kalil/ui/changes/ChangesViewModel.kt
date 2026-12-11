@@ -21,7 +21,13 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /** One row as the sheet draws it: the core row, its sentence data, and the rows changed since a refused Undo. */
-data class ChangeRowUi(val row: SheetRow, val summary: ChangeSummary?, val changedSince: List<RowKey>? = null)
+data class ChangeRowUi(
+    val row: SheetRow,
+    val summary: ChangeSummary?,
+    val changedSince: List<RowKey>? = null,
+    /** 016 A-6 (review R-3): why its Undo was refused, said instead of "changed since". */
+    val refusal: app.kalil.data.journal.RevertRefusal? = null,
+)
 
 /** The sheet (ux §7): the shown day, its rows, the days with changes, and whether a restore emptied the history. */
 data class ChangesUi(
@@ -50,7 +56,7 @@ class ChangesViewModel
     ) : ViewModel() {
         private val today = MutableStateFlow<String?>(null)
         private val filters = MutableStateFlow(Filters(null, deletedOnly = false, area = null))
-        private val blocked = MutableStateFlow<Map<String, List<RowKey>>>(emptyMap())
+        private val blocked = MutableStateFlow<Map<String, Blocked>>(emptyMap())
         private val restoredRecently = MutableStateFlow(false)
 
         val state: StateFlow<ChangesUi?> = combine(
@@ -70,7 +76,12 @@ class ChangesViewModel
                     today = now,
                     day = day,
                     rows = ChangeGroups.sheet(metas, day, f.deletedOnly, f.area, medOn).map { row ->
-                        ChangeRowUi(row, summaries[row.group.groupId], b[row.group.groupId])
+                        ChangeRowUi(
+                            row,
+                            summaries[row.group.groupId],
+                            b[row.group.groupId]?.rows,
+                            b[row.group.groupId]?.reason,
+                        )
                     },
                     days = ChangeGroups.days(metas.filter { medOn || it.area != Area.MED }),
                     deletedOnly = f.deletedOnly,
@@ -119,7 +130,7 @@ class ChangesViewModel
                 try {
                     val result = journal.revert(groupId)
                     blocked.value = if (result is RevertResult.Changed) {
-                        blocked.value + (groupId to result.rows)
+                        blocked.value + (groupId to Blocked(result.rows, result.reason))
                     } else {
                         blocked.value - groupId
                     }

@@ -558,7 +558,12 @@ class MedicationRepository
          * null). Journaled.
          */
         suspend fun setSupply(medicationId: String, perPack: Int?, left: Int?): MedUndo =
-            changes.record(ChangeHint(area = Area.MED, namesOf = { medNames(medicationId) })) {
+            // Review R-2: a typed count is a correction — its line is „יש לי עכשיו …“, never „נוספו …“.
+            changes.record(
+                ChangeHint(area = Area.MED, namesOf = {
+                    medNames(medicationId)
+                }, adjust = { it.copy(medValue = null) }),
+            ) {
                 db.withTransaction {
                     val old = db.medicationDao().get(medicationId)?.takeIf { it.deletedAt == null }
                         ?: return@withTransaction undoOf()
@@ -586,16 +591,25 @@ class MedicationRepository
          * FR-MA64 „קניתי עט“: count = max(left, 0) + per pack, from now (owner round 6: added to what is left).
          * Journaled; nothing when the medication isn't counting.
          */
-        suspend fun boughtPack(medicationId: String): MedUndo =
-            changes.record(ChangeHint(area = Area.MED, namesOf = { medNames(medicationId) })) {
+        suspend fun boughtPack(medicationId: String): MedUndo {
+            // Review R-2: the bar says what the pen added (now − what was left), not now − the old stored count.
+            var added: Int? = null
+            val hint = ChangeHint(
+                area = Area.MED,
+                namesOf = { medNames(medicationId) },
+                adjust = { s -> added?.let { s.copy(medValue = it) } ?: s },
+            )
+            return changes.record(hint) {
                 db.withTransaction {
                     val old = db.medicationDao().get(medicationId)?.takeIf { it.deletedAt == null }
                         ?: return@withTransaction undoOf()
                     val pack = old.supplyPerPack ?: return@withTransaction undoOf()
-                    val left = supplyLeft(old) ?: 0
+                    val left = maxOf(supplyLeft(old) ?: 0, 0)
+                    val now = (left + pack).coerceAtMost(SUPPLY_MAX)
+                    added = now - left
                     db.medicationDao().upsert(
                         old.copy(
-                            supplyCount = (maxOf(left, 0) + pack).coerceAtMost(SUPPLY_MAX),
+                            supplyCount = now,
                             supplySetAt = clock.nowMillis(),
                             updatedAt = stamps.stamp(old.updatedAt),
                         ),
@@ -603,6 +617,7 @@ class MedicationRepository
                     undoOf(medications = mapOf(medicationId to old))
                 }
             }
+        }
 
         /**
          * FR-MA63: what is left = the count − the TAKEN doses (scheduled and extra) taken since it was set; derived,
@@ -708,7 +723,7 @@ class MedicationRepository
             val now = clock.nowMillis()
             val at = stamps.stamp(old?.updatedAt ?: Long.MIN_VALUE)
             val taken = if (status == DoseStatus.TAKEN) takenAt ?: now else null
-            val amount = med?.amountOn(dueDate)
+            val amount = med?.doseOn(dueDate)
             val row = MedDoseEntity(
                 id = id,
                 createdAt = old?.createdAt ?: now,
@@ -844,7 +859,7 @@ class MedicationRepository
                 status = status,
                 takenAt = taken,
                 site = (site ?: keptSite).takeIf { med?.form == MedForm.INJECTION },
-                doseMg = old.doseMg ?: med?.amountOn(dueDate)?.mg,
+                doseMg = old.doseMg ?: med?.doseOn(dueDate)?.mg,
                 logicalDay = clock.stamp(taken).logicalDay,
             )
         }
@@ -873,7 +888,7 @@ class MedicationRepository
             }
             val med = db.medicationDao().get(medicationId)
             val day = clock.stamp(takenAt).logicalDay
-            val amount = med?.amountOn(LocalDate.parse(day))
+            val amount = med?.doseOn(LocalDate.parse(day))
             val row = MedDoseEntity(
                 id = id,
                 createdAt = clock.nowMillis(),
@@ -1256,8 +1271,8 @@ class MedicationRepository
             /** 016 FR-MA80: hunger 0–10. */
             const val HUNGER_MAX = 10
 
-            /** 016 A-17: a mark's time is never more than this before its due (= `FirstDose.WEEK_BACK_DAYS`). */
-            const val WEEK_BACK_DAYS = 6L
+            /** 016 A-17: a mark's time is never more than this before its due (one rule: `MarkTime`). */
+            const val WEEK_BACK_DAYS = app.kalil.core.med.MarkTime.WEEK_BACK_DAYS
             private const val DAY_MILLIS = 86_400_000L
             private const val MINUTES_PER_DAY = 24 * 60
             private const val TAG = "MedicationRepository"
@@ -1283,9 +1298,6 @@ class MedicationRepository
 
             /** FR-MA104: > 0 and < 1,000, else none. */
             fun validMg(mg: Double?): Double? = mg?.takeIf { it > 0 && it < DoseChanges.MG_LIMIT && !it.isNaN() }
-
-            /** 016 A-17: the amount (text and mg) in effect on [date]; the current values when there is no entry. */
-            internal fun MedicationEntity.amountOn(date: LocalDate): DoseChange = doseOn(date)
 
             private fun MedicationEntity.hasModuleNumbers() =
                 ingredient != null ||
