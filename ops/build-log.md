@@ -4675,3 +4675,6 @@ the plugin portal (machine only, not in the repo).
   assembleDebug, `:benchmark` compile — green. Two full runs each had one load timeout in a different test
   (T738 BUG-211 guard under an OOM kill; F46_R3 the next run); each passes 3/3 alone; no test changed.
   No schema/backup change (schema 7, format 5).
+- Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=123 :app:assembleRelease` → `app.kalil.beta` 1.9.8-beta.123 (10908123),
+  fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 3c3cafed…8ca2ef1b. A chat file; not published (D-92).
+  Next run number 124.
