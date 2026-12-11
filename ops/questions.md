@@ -2411,3 +2411,9 @@ Spec §8 Assumed #1–#8 plus the builder's STEP 0 choices (A-23…A-37). Asked 
     1.8 dose-state code stays as the tested definition of the F47/F54 cases (T584NightDoseTest, MedModelTest), and
     `editDose` stays for the 1.8 note tests and #36 (b); the rest are refactors with no behaviour change, left for a
     quiet release. (b) Remove them now. — status: assumed (a), to confirm.
+
+## 2026-12-11 — owner round (1.9.7), AskUserQuestion
+- 1.9.7 assumptions #1–#43: all confirmed as built (a).
+- Asked on their own and confirmed (a): #10 a dose right after a late mark shows „הקודמת נרשמה …“ and his
+  instructions, the pill opens the sheet; #12 semaglutide 168 h (the label); #41 the visit summary's „%“ stays as in
+  1.8 in 1.9.7, fixed with the next summary change.
