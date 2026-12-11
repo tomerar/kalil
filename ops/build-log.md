@@ -4657,3 +4657,21 @@ the plugin portal (machine only, not in the repo).
 - Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=122 :app:assembleRelease` → `app.kalil.beta` 1.9.8-beta.122 (10908122),
   fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 ad19d9fc…f768def0. A chat file; not published (D-92).
   Next run number 123.
+
+### T738 One dose, one entry (A-39, BUG-211, BUG-212) — 2026-12-11
+- Owner's report (History screenshot of 1.9.8-beta.122): Thursday 10.12 shows „10:00 • בטן שמאל • נלקח“ and „12:57 •
+  בטן שמאל • נוספת“ — "why twice". Cause: two writes, not a copy — the week's dose answered at 10:00 and an unscheduled
+  extra log („רשום מנה נוספת“, a UUID row → „נוספת“) at 12:57, both on Thursday (still 1.9.6 then). Gaps: History could
+  only re-time an extra entry, never delete it (BUG-211); nothing said this week's dose was already recorded (BUG-212);
+  a dose deleted or restored would have said „הוסר:“ / „הוחזר:“ with no name (D-80).
+- Fixes: `MedicationRepository.removeExtraDose` (tombstone through `ChangeWriter`; refuses a scheduled id —
+  `DoseIds.dueDate` must be null); History's edit sheet „מחק את הרישום“ for a „נוספת“ line only; the bar says „הרישום
+  נמחק“, Undo „הרישום הוחזר“ (`ChangeSentence.restored`; a blank subject says „בוצע שינוי“); `MarkSheetUi.weekTakenAt`
+  — the extra sheet of a weekly medication with a TAKEN mark in the last 6 days says „המנה של השבוע כבר נרשמה: <day>
+  <time>“ (the fact only, the log stays his).
+- Red → green: `T738ExtraEntryTest` (3) with the fixes off: 2 red (BUG-211 delete + bar, BUG-212); the scheduled-dose
+  guard test stays green either way (a no-regression guard on the repository); all 3 green with the fixes.
+- Gate: ktlint, detekt, `:core` 1261, `:app` 3329 (1 skipped), verifyRoborazzi (no golden changed), lint,
+  assembleDebug, `:benchmark` compile — green. Two full runs each had one load timeout in a different test
+  (T738 BUG-211 guard under an OOM kill; F46_R3 the next run); each passes 3/3 alone; no test changed.
+  No schema/backup change (schema 7, format 5).

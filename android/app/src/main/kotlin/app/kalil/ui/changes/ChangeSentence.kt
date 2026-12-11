@@ -120,6 +120,7 @@ object ChangeSentence {
         )
         app.kalil.core.journal.MedPart.DOSE -> when {
             s.kind == Kind.ADD -> marked(res, s) // else „נרשם: <name>“ (change_med_taken)
+            s.kind == Kind.DELETE -> res.getString(R.string.medx_bar_entry_deleted) // 1.9.8 T738
             else -> names(res, s)?.let { res.getString(R.string.change_med_dose, it) }
         }
         // 016 A-8 (copy §H): „נשמר: רעב 4“.
@@ -225,11 +226,19 @@ object ChangeSentence {
         else -> res.getString(R.string.change_reverted_add, subject)
     }
 
+    /** A deletion undone: back in its meal, or „הוחזר: …“; a dose entry has no name (D-80) — „הרישום הוחזר“. */
+    private fun restored(res: Resources, s: ChangeSummary, subject: String): String = when {
+        s.area == Area.MED && s.medPart == app.kalil.core.journal.MedPart.DOSE ->
+            res.getString(R.string.medx_bar_entry_back)
+        s.slot != null -> res.getString(R.string.change_reverted, subject, res.getString(slotName(s.slot!!)))
+        subject.isBlank() -> res.getString(R.string.change_generic)
+        else -> res.getString(R.string.change_restored, subject)
+    }
+
     /** An Undo's sentence names the effect: back where it was, removed again, the old value back. */
     private fun reverted(res: Resources, s: ChangeSummary, subject: String, amount: String): String =
         when (s.revertsKind) {
-            Kind.DELETE -> s.slot?.let { res.getString(R.string.change_reverted, subject, res.getString(slotName(it))) }
-                ?: res.getString(R.string.change_restored, subject)
+            Kind.DELETE -> restored(res, s, subject)
             Kind.ADD, Kind.COPY -> removedAgain(res, s, subject)
             Kind.MOVE -> res.getString(R.string.change_moved, subject, place(res, s.slot, s.day))
             Kind.EDIT -> if (s.kcal != null && s.kcalBefore != null) {

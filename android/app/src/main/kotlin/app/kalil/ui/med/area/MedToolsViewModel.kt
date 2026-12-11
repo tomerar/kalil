@@ -342,6 +342,11 @@ class MedToolsViewModel
             viewModelScope.launch { repo.removeSymptom(id) }
         }
 
+        /** 1.9.8 T738 (BUG-211): „מחק את הרישום“ on an extra dose in History — journaled, undo in the bar. */
+        fun removeExtra(id: String) {
+            viewModelScope.launch { repo.removeExtraDose(id) }
+        }
+
         private companion object {
             const val STOP_MS = 5_000L
             const val LAST_SITES = 8

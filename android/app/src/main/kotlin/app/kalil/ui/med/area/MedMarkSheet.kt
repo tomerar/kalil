@@ -95,7 +95,14 @@ data class MarkSheetUi(
      */
     val keepAt: Long? = null,
     val keepSite: InjectionSite? = null,
+    /**
+     * 1.9.8 T738 (BUG-212): an extra dose of a weekly medication whose dose was already marked taken in the last six
+     * days — the sheet says when, before „סיום“. The fact only, never advice (D-80).
+     */
+    val weekTakenAt: Long? = null,
 )
+
+const val MED_EXTRA_WEEK_LINE_TAG = "med_extra_week_line"
 
 /**
  * 016 T731 (FR-MA40…MA42, A-15, A-17; ux §3, screens 05/12): „מתי“ chips and, for an injection, „איפה“ — the site
@@ -159,6 +166,13 @@ internal fun MarkSheetContent(
         // 1.8 FR-RX13, kept: an extra dose of a scheduled medication says once whose decision it is.
         if (sheet.extra && sheet.med.schedule != MedSchedule.NONE) {
             Text(stringResource(R.string.med_extra_line), style = MaterialTheme.typography.bodyMedium)
+        }
+        sheet.weekTakenAt?.takeIf { sheet.extra }?.let { at ->
+            Text(
+                stringResource(R.string.medx_extra_week_line, f.day(at), f.time(at)),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag(MED_EXTRA_WEEK_LINE_TAG),
+            )
         }
         if (sheet.late) {
             Text(stringResource(R.string.medx_mark_late_sub), style = MaterialTheme.typography.bodyMedium)

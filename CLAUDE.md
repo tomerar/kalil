@@ -308,3 +308,7 @@ Android project lives in `android/`.
   שלקחתי“ opens the mark sheet with the suggested site (pills one tap), the notification's „נלקח · <site>“, the hero's
   site chip opens History, „הסימון בוטל“. No schema/backup change. :core 1261, :app 3326. Local beta 1.9.8-beta.122;
   next run number 123. Owner confirmed #44–#45 (a). Next: the SC-MA9 week on 1.9.8, then Actions › release.
+- 2026-12-11: 1.9.8 T738 (A-39, BUG-211/212) from the owner's History (two Thursday entries „נלקח“ + „נוספת“): History
+  deletes an extra entry („מחק את הרישום“, journaled, „הרישום נמחק“ / Undo „הרישום הוחזר“; a scheduled dose never), the
+  extra-dose sheet says „המנה של השבוע כבר נרשמה: …“ (the fact only, D-80). No schema/backup change. Local beta
+  1.9.8-beta.123; next run number 124.
