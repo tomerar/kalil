@@ -1,8 +1,10 @@
 # Decision Log (ADR-lite)
 
-Every significant decision made with the owner during the architecture session
-(2026-11-07), with the reason. Builders: these are settled — don't re-litigate them; if
-one looks wrong, write it in `ops/questions.md` and follow it anyway.
+Every significant decision made with the owner, from the architecture session (2026-11-07) to the medication area
+(D-127, 2026-12-10), with the reason. Builders: these are settled — don't re-litigate them; if one looks wrong, write
+it in `ops/questions.md` and follow it anyway. A later decision that replaces an earlier one says so ("supersedes"),
+and the earlier row is marked. Smaller rulings made during a feature live in that feature's spec (Clarifications) or
+tasks (Amendments A-n).
 
 | # | Decision | Why | Where it lives |
 |---|---|---|---|
@@ -13,7 +15,7 @@ one looks wrong, write it in `ops/questions.md` and follow it anyway.
 | D-05 | Restore-first onboarding (offer restore before anything else) | Reinstalls must never start empty by accident | `ux-flows.md` §9 |
 | D-06 | Deterministic core in pure-Kotlin `:core`, test-first; AI only proposes | Owner asked for "AI + deterministic processes"; numbers must be trustworthy | Constitution II |
 | D-07 | Adaptive TDEE (MacroFactor-style) implemented as plain code, weekly, ±150 kcal/week clamp, 1%/week pace cap, 1,500 kcal floor | Static formulas are often hundreds of kcal off; safety for a regain-prone owner | `plan.md` §2 |
-| D-08 | Photo AI = **Gemini Flash free tier**, behind a swappable `AiProvider` | Best free vision API; Claude subscription cannot be used as an app API key | `research.md` D4 |
+| D-08 | ~~Photo AI = **Gemini Flash free tier**, behind a swappable `AiProvider`~~ — **superseded by D-52** (1.3.0: recognition in the owner's Claude app; no AI in the app) | Best free vision API; Claude subscription cannot be used as an app API key | `research.md` D4 |
 | D-09 | Photo estimates always need confirmation + "oil/butter/sauce?" step + personal food library | Research: photo apps underestimate ~⅓; hidden oil is the main error | `spec.md` US1 |
 | D-10 | **Claude companion = hourly scheduled task (07:00–23:00) on the owner's Claude plan**, reading/writing the private `kalil-data` repo | Uses the existing subscription at $0 extra; Claude acts as the "dietitian" reviewing Gemini, water, fasting, workouts | `spec.md` US8, `contracts/data-repo-layout.md`, `ops/claude-review-prompt.md` |
 | D-11 | Claude's messages are delivered **only inside Kalil** (notifications + feed), as structured cards | Owner wants accurate info, at the right time, in the right structure | `spec.md` FR-082–084 |
@@ -42,7 +44,7 @@ one looks wrong, write it in `ops/questions.md` and follow it anyway.
 | D-34 | Rings never mirror in RTL; bidi-isolated signs; localized compact numbers | Correct Hebrew reading | design-system-v2 §G |
 | D-35 | Value spring (no overshoot) for numbers; CONFIRM haptic on commit; KalilHaptics API table | Data integrity in motion; responsiveness | design-system-v2 §C–D |
 | D-36 | Life modes change logic in a small, tested way (exclude non-normal days from adaptive TDEE, pause streaks) | Kindness without corrupting the algorithm | 002 FR-D09 |
-| D-37 | Builder flow: 001 → Phase 12 stable → 002 Phases 13–16 → v1.0.0 in one continuous plan | Owner: no waiting period | `ops/finish-all-prompt.md` |
+| D-37 | Builder flow: 001 → Phase 12 stable → 002 Phases 13–16 → v1.0.0 in one continuous plan | Owner: no waiting period | `docs/roadmap.md` (the prompt was removed in 1.10.0; git history) |
 | D-38 | Weekly summary Sunday 21:00; daily summary 22:00 (outside quiet hours); 23:00 run = bookkeeping | Owner choice + quiet-hours conflict found in QA | `ops/architect-answers-2026-11-08.md` A1–A2 |
 | D-39 | Claude corrections carry `basedOn.entryUpdatedAt`; exact staleness, time-window fallback | Never apply a correction to a meal the owner already changed | `contracts/data-repo-layout.md` |
 | D-40 | Tombstones and photos kept forever by default | Old backups must never resurrect deleted data; storage is cheap | `data-model.md` |
@@ -54,7 +56,7 @@ one looks wrong, write it in `ops/questions.md` and follow it anyway.
 | D-46 | Crash reports: local, no service (storage amended by D-93) — written on crash to internal storage, exported on next start to `Download/Kalil/` and `<backup>/logs/` (`app.kalil.diagnostics.CrashLog`). Crashlytics/Sentry rejected for now: account + third-party data, and the architect can't read their consoles; the file can be attached in chat. | Owner 2026-11-08 after the onboarding crash | `ops/install-guide.md` |
 | D-47 | 003 Easy Mode approved: principles P1–P7 (no guessing, app fixes what it can compute, errors are help, never strand in Settings, visible not hidden, nothing half-set-up shown as working, one name). Photo-key step in onboarding; Claude tab hidden until set up. Phase 17 → v1.1.0, Phase 18 → v1.2.0, by the builder | Owner's first install of 1.0.1; audit of 63 findings | `specs/003-easy-mode/` |
 | D-48 | Seventh QA shape "first-time" + input realism (real touches, per-keystroke typing, double permission denial, Hebrew) | 1.0 passed 176 correctness cases yet failed comprehension | `docs/qa-strategy.md` |
-| D-49 | Photo AI stays Gemini free tier only for now. Backlog (after 1.2.0, only if Gemini quota/quality becomes a problem): generic OpenAI-compatible provider with automatic fallback (Groq first; NVIDIA/GLM/OmniRoute possible via Advanced), validated on real meal photos. OmniRoute rejected as a requirement: needs a self-hosted always-on server | Owner 2026-11-08 after comparing NVIDIA, Groq, Z.ai, OmniRoute | `docs/decisions.md` |
+| D-49 | ~~Photo AI stays Gemini free tier only for now.~~ (superseded by D-52) Backlog (after 1.2.0, only if Gemini quota/quality becomes a problem): generic OpenAI-compatible provider with automatic fallback (Groq first; NVIDIA/GLM/OmniRoute possible via Advanced), validated on real meal photos. OmniRoute rejected as a requirement: needs a self-hosted always-on server | Owner 2026-11-08 after comparing NVIDIA, Groq, Z.ai, OmniRoute | `docs/decisions.md` |
 | D-50 | When GitHub Actions minutes run out (Nov 2026) and the owner chooses not to pay: the builder gates locally (fresh, `--rerun-tasks`), merges via REST, builds the beta locally with the fixed key (run numbers 100+) and publishes it as Latest via REST; fallback = APK as a chat file *(Amended by D-92: the public app is `app.kalil`, signed and published only by `release.yml`.)* | Owner 2026-11-09, after Actions quota ran out right after 1.2.0 | `ops/local-release.md` |
 | D-51 | Gemini reliability hotfix (003 Phase 19, v1.2.2): classify every AI failure and show it plainly with diagnostics; control thinking per model family; stable default model with tested fallback; fatal vs retryable per kind | Owner's valid key failed with an ambiguous "no internet or quota"; review G1–G10 | `specs/003-easy-mode/gemini-review.md` |
 | D-52 | Food recognition moves to the owner's Claude app: skill `kalil-meal` returns a `kalil` JSON block; Kalil imports it via Share (clipboard fallback), validates and asks to confirm. Gemini is removed from the app (supersedes D-49, Phase 19c) | Owner 2026-11-09: Claude recognizes better; $0 on Max; no keys | `contracts/claude-meal-share.md` |

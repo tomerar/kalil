@@ -3,8 +3,32 @@
 All notable changes to Kalil. Format: [Keep a Changelog](https://keepachangelog.com/),
 versions follow SemVer. Each entry: English + one Hebrew summary line.
 
+## [1.10.0] — 2026-12-11 — the first stable release
+The first public release of Kalil (`app.kalil`, signed with Kalil's private release key). It is the app of 1.9.8 —
+everything below, from 0.1 on — checked as one release. No schema or backup change (schema 7, backup format 5).
+Later updates install over it and keep your data. If you used an internal beta build (`app.kalil.beta`), move your
+data once with a backup and restore — see `ops/install-guide.md`.
+### What Kalil does
+- A calm home: calories and protein left, the next meal and one card per area; four tabs and a „+“ on every tab.
+- Logging in seconds: usual foods for this hour, same as yesterday, a search over your foods and 246 basic foods,
+  barcodes, quick calories, photo logging with your own Claude app, snap for later and closing the day in one tap per
+  meal.
+- Every change can be undone, from the bar or from a 30-day list of changes.
+- A weight trend and a calorie target that adapt to what you eat and weigh, explained in „איך קליל מחשב“; charts with
+  pace, an estimated goal date and comparisons.
+- Water, steps, workouts (also from the watch), fasting, habits, reminders that respect quiet hours, and widgets.
+- An optional medication area (off by default): this week's dose, injection sites, reminders, an estimated level,
+  hunger and a visit summary — never advice, never on the home screen, never in the GitHub sync or sent to Claude.
+- English and full Hebrew, light and dark, large text and TalkBack.
+### Changed
+- The documentation was brought up to date for developers: README, PRIVACY, SECURITY, CONTRIBUTING, the install
+  guide, a spec index (`specs/README.md`) and an ops index (`ops/README.md`); one-off build prompts were removed.
+- 1.10.0 is the first version published on GitHub Releases as Latest; earlier versions were internal test builds.
+- הגרסה היציבה הראשונה של קליל לציבור: כל מה שנבנה עד 1.9.8 בגרסה אחת חתומה, בלי שינוי בפורמט הנתונים; עדכונים
+  הבאים מותקנים מעליה ושום דבר לא נמחק.
+
 ## [1.9.8] — 2026-12-11 — the injection site is always yours
-Fixes from the owner's phone check of 1.9.7 (016 T737–T738, A-38/A-39, BUG-207…BUG-212). No schema or backup change (schema 7,
+Fixes from the owner's phone check of 1.9.7 (016 T737–T739, A-38…A-40, BUG-207…BUG-212). No schema or backup change (schema 7,
 backup format 5).
 ### Fixed
 - Correcting a past dose in History no longer changes its site and time: it opens on the dose's own time and site,

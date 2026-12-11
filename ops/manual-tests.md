@@ -1116,6 +1116,21 @@ automated (`ops/qa/coverage.md`, report `ops/qa/report-1.9.4.md`).
   3. Progress › Calories › ⤢: the dashed line, „מאזן משוער“, „לעומת …“, and „קלוריות ומשקל יחד“ below the split.
   4. Movement: the quick-exercises chart in the workouts card; Water: the 7-day line ends on the right.
 
+## Owner check 1.10.0 — the first public release (D-92) · ~20 min
+Do this after **Actions › release** is green and Releases › Latest shows `v1.10.0`.
+1. On the phone open github.com/tomerar/kalil/releases/latest. [the release is `v1.10.0`; `kalil.apk` and
+   `kalil.apk.sha256` are listed; the notes are the CHANGELOG 1.10.0 section]
+2. **Kalil beta** (your current app): Settings › My backup › **Back up now**. [the backup card says just now]
+3. Install `kalil.apk` — **next to** the beta, never uninstall the beta first. [two apps: "Kalil" and "Kalil beta"]
+4. Open **Kalil**: at the start choose „Restore from backup“ → the same folder → the beta's file
+   (`kalil-app.kalil.beta-latest.json`) → Restore. [Today, Food, Progress and the medication area show your data;
+   More › About Kalil says 1.10.0]
+5. Set again what a backup does not carry (`ops/install-guide.md` step 4): notifications and alarms, Battery ›
+   Don't optimize, Settings › Health & watch, the GitHub token if you use the sync, widgets, Settings › Advanced ›
+   Medication support. [a test reminder arrives; the medication area opens from More]
+6. Only after 2–3 days of normal use: uninstall **Kalil beta**. [Kalil keeps all data]
+7. Update check (any later release): install the next `kalil.apk` **over** Kalil. [no uninstall, data kept]
+
 ## Owner check 1.9.8 — the injection site and one entry per dose (T737–T739, BUG-207…BUG-212) · ~8 min
 1. Install 1.9.8-beta.124 **over** 1.9.8-beta.123 or 1.9.7 (never uninstall). [all data there]
 2. In the area tap the site chip („האחרונה: …“) → History opens. Tap last week's dose → „שנה שעה או מקום“ → the sheet

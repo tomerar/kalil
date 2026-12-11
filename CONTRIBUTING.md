@@ -17,28 +17,32 @@ constitution → spec → plan → tasks → code → QA → release
 
 - [`.specify/memory/constitution.md`](.specify/memory/constitution.md): the principles every change must respect —
   no data loss, calculations in a tested pure-Kotlin module, accessibility, i18n, supportive wording.
-- Each feature has a folder in [`specs/`](specs/) with its spec, plan, tasks and QA flows. Feature code traces back to
-  a task there.
+- Each feature has a folder in [`specs/`](specs/) with its spec, plan, tasks and QA flows (index:
+  [`specs/README.md`](specs/README.md)). Feature code traces back to a task there; amendments (A-n) in a feature's
+  tasks or spec bind over its first draft.
 - Settled decisions are in [`docs/decisions.md`](docs/decisions.md). Please don't re-open them in a PR — open an issue.
 
 ## Project map
 | Path | What |
 |---|---|
-| `android/app` | The Android app (Kotlin, Jetpack Compose, Material 3, Hilt, Room, WorkManager) |
-| `android/core` | Pure Kotlin: targets, trend, reminder rules, search — no Android, written test-first |
-| `android/buildSrc` | Build logic (versioning, the food bank asset) |
-| `android/app/schemas` | Exported Room schemas — released versions are frozen |
-| `specs/` | Feature specs, plans, tasks and QA flows |
-| `docs/` | Stack, design system, copy guidelines, decisions, risks, QA strategy |
-| `data/food-bank/` | The bundled food bank's source list and build script |
+| `android/app` | The Android app (Kotlin, Jetpack Compose, Material 3, Hilt, Room, WorkManager, Vico) |
+| `android/core` | Pure Kotlin: targets, trend, charts' data, medication week and level, reminder rules, search — no Android, written test-first |
+| `android/benchmark` | Macrobenchmark (start-up and scrolling; run on a phone) |
+| `android/buildSrc` | Build logic: the food bank asset, the bundled Claude instructions, the release signing guard |
+| `android/app/schemas` | Exported Room schemas (1–7) — released versions are frozen |
+| `android/scripts` | `qa_coverage.py` (every QA case has a test) and `release_smoke.py` (APK checks) |
+| `specs/` | Feature specs, plans, tasks and QA flows — [index](specs/README.md) |
+| `docs/` | Stack, design system, copy guidelines, decisions, risks, QA strategy, the nutrition and medication methods |
+| `data/food-bank/` | The bundled food bank's sources; `scripts/food_bank/build_bank.py` builds it |
 | `skills/` | Instructions used by the Claude app for photo logging |
-| `ops/` | Build log, release steps, manual test scripts |
+| `.specify/`, `.claude/skills/` | The constitution and the project's agent skills (task, screen, migration, checkpoint, QA, release) |
+| `ops/` | Build log, release steps, manual test scripts, QA reports — [index](ops/README.md) |
 
 Start with [`docs/stack.md`](docs/stack.md) (architecture and conventions) and
 [`docs/design-system.md`](docs/design-system.md) (UI).
 
 ## Build and test
-Requirements: JDK 17 or newer (21 recommended) and the Android SDK (compile SDK 37). From `android/`:
+Requirements: JDK 21 (Robolectric runs on API 36) and the Android SDK (platform 37.1). From `android/`:
 
 ```bash
 ./gradlew :app:assembleDebug                      # debug APK
@@ -68,6 +72,12 @@ pass.
 - Wording is short, kind and never judgmental — see [`docs/copy-guidelines.md`](docs/copy-guidelines.md).
 - Health copy must not give medical advice or recommend doses.
 - A changed screen needs updated screenshot goldens: `./gradlew :app:recordRoborazziDebug`, and check each changed image.
+
+## Releases
+Version numbers live in `android/version.properties`. The public app (`app.kalil`) is built, signed and published only
+by the **release** workflow on GitHub Actions, run by the maintainer: it refuses a missing `CHANGELOG.md` section, an
+existing tag or the public debug certificate. Beta and dev builds are internal artifacts, never a release. The local
+check list before a release is in [`ops/local-release.md`](ops/local-release.md).
 
 ## Pull requests
 - One focused change per PR, against `main`, with tests.

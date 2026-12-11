@@ -1,7 +1,10 @@
-# Local release — when GitHub Actions can't run (D-50, amended by D-92)
+# Local release — the normal path (D-50, amended by D-92)
 
-Use when Actions jobs fail with "spending limit / payments" (free minutes used up) and the owner chose
-not to pay. The builder session has the Android SDK; GitHub's REST API still works.
+Since the owner's ruling of 2026-12-04 (save Actions minutes) `ci` and `dev-build` run only by hand, so this local gate
+is the merge check for every release. The builder session has the Android SDK; GitHub's REST API still works.
+
+**Before a public release** (`release.yml` refuses otherwise): `android/version.properties` holds a version with no
+`v<version>` tag yet, and `CHANGELOG.md` has a `## [<version>]` section (its text becomes the release notes).
 
 1. **Gate locally** on the PR branch, fresh (no cached test results):
    `./gradlew --console=plain clean ktlintCheck detekt lint :core:test :app:testDebugUnitTest --rerun-tasks`
@@ -93,7 +96,10 @@ file only.
 **v1.9.8 run 124 (2026-12-11):** icons in the main bar (016 T739, A-40), `app.kalil.beta` 1.9.8-beta.124 (code
 10908124), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,553,444 bytes); sha256 f042c61f…8b818805; schema 7 / backup
 format 5; built on `016-medication-area` 39925011 before the merge; a chat file only.
-**Next run number: 125.**
+**v1.10.0 run 125 (2026-12-11):** the first stable release (code of 1.9.8 + docs), `app.kalil.beta` 1.10.0-beta.125
+(code 11000125), fixed key 3F:24:7B…, smoke OK (21.5 MB; 22,553,448 bytes); sha256 0f47dfe2…a47da1f3; schema 7 /
+backup format 5; a chat file only. The public `v1.10.0` comes only from Actions › release (D-92).
+**Next run number: 126.**
 
 **README (since 2026-12-03, public repo):** at each release update only the version in README's Download/Status lines;
 the details go to CHANGELOG.md. The download link stays `releases/latest` (D-92).

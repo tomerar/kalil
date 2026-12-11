@@ -81,11 +81,11 @@ daily use easier.
 - Platform: Android only. Kotlin, Jetpack Compose, Material 3.
 - Persistence: Room (SQLite). Secrets in encrypted storage, excluded from backups.
 - Background work: WorkManager; exact reminders via AlarmManager.
-- AI access goes through a single `AiProvider` interface so the model/vendor can be
-  swapped without touching features.
-- Photos are stored locally and compressed. They leave the phone only to (a) the AI
-  provider for analysis and (b) the owner's private GitHub data repo for Claude review
-  (opt-in setting, default on). Never to any other destination.
+- The app calls no AI service. Food recognition runs in the user's own Claude app; Kalil imports its answer and
+  saves nothing until the user confirms (D-52).
+- Photos are stored locally and compressed. They leave the phone only (a) when the user explicitly shares one to
+  their own Claude app, and (b) to the user's private GitHub data repo for Claude review (opt-in, off by default).
+  Never to any other destination.
 - External AI reviewers (e.g., the hourly Claude task) follow Principle II: they may only
   write *messages and proposals*; the app applies a change only after the owner confirms.
 
@@ -94,8 +94,8 @@ daily use easier.
 - Flow per feature: `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` →
   `/speckit.tasks` → `/speckit.implement`, one feature branch per `specs/###-name`.
 - Versioning: Semantic Versioning (`MAJOR.MINOR.PATCH`). `versionCode` increases
-  monotonically. Every git tag `v*` builds a signed APK in GitHub Actions and attaches
-  it to a GitHub Release with changelog notes.
+  monotonically. The public APK is built and signed only by the `release` workflow on GitHub Actions, started by
+  the owner; it creates the `v*` tag and publishes the release with the CHANGELOG section as notes (D-92).
 - `main` is always installable. Work happens on feature branches merged via PR.
 
 ## Governance
@@ -112,16 +112,19 @@ Check that passes before implementation starts.
   AndroidX/Compose → existing dependency → new code. Never at the cost of tests,
   validation, security, accessibility, i18n or data safety.
 - Work in small, verified steps using the project skills in `.claude/skills/`
-  (`kalil-task`, `kalil-checkpoint`, `kalil-screen`, `kalil-migration`, `kalil-release`).
+  (`kalil-task`, `kalil-checkpoint`, `kalil-screen`, `kalil-migration`, `kalil-qa`, `kalil-release`).
 - UI follows `docs/design-system.md` and `ux-flows.md`; stack and conventions follow
   `docs/stack.md`.
 
-**Version**: 1.3.1 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-04
+**Version**: 1.3.2 | **Ratified**: 2026-11-07 | **Last Amended**: 2026-12-11
 
 *1.2.0 — English default + Hebrew i18n (replaces Hebrew-only); added Principle VII.*
 *1.3.0 — IV: the calorie floor bounds weight-loss targets but a target never exceeds maintenance; per-body default
 floor, settable with a warning (D-91, owner-requested research ruling, 010).*
 *1.3.1 — PATCH wording: IV opens with a general sentence instead of a personal one (public repo, 010 drift fix).*
+*1.3.2 — PATCH wording (1.10.0 docs refresh): the technical constraints and release lines now state decisions the
+owner already made — no AI in the app (D-52), photos shared only on an explicit tap (D-64), the public APK only from
+the release workflow (D-92) — and VII lists `kalil-qa`. No principle changed; no open spec conflicts.*
 
 *1.1.0 — Photos may be synced to the private data repo (opt-in) for Claude review;
 external AI reviewers limited to messages/proposals.*

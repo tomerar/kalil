@@ -4693,3 +4693,25 @@ the plugin portal (machine only, not in the repo).
 - Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=124 :app:assembleRelease` → `app.kalil.beta` 1.9.8-beta.124 (10908124),
   fixed key 3F:24:7B…, `release_smoke.py` OK, 21.5 MB, sha256 f042c61f…8b818805. A chat file; not published (D-92).
   Next run number 125.
+
+## v1.10.0 — the first stable public release (2026-12-11)
+- Owner: "update all the docs, delete what is no longer relevant, and release 1.10.0 as the latest stable version;
+  update the README and the public docs for other developers". Code = 1.9.8 (T720–T739); `version.properties` 1.10.0.
+- Two read-only audits (public claims vs code; developer docs vs build) found ~50 stale statements; all fixed:
+  README (features since 1.9.0, the medication area, charts, status, 6 new screenshots from the goldens), PRIVACY
+  (scanner, Health Connect distance/background, what backups leave out, crash report path and contents), SECURITY,
+  CONTRIBUTING (JDK 21, SDK 37.1, project map, releases), install guide (current menu names), bug template, food-bank
+  README, `docs/stack.md` (no Gemini/`AiProvider`, workflows, packages), `docs/roadmap.md` (rewritten),
+  `docs/risks.md`, `docs/qa-strategy.md`, `docs/decisions.md` (header; D-08/D-49 superseded), constitution 1.3.2
+  (PATCH wording: D-52/D-64/D-92, `kalil-qa`), `ops/local-release.md`, `ci.yml` header, the maintenance prompt.
+- New indexes: `specs/README.md`, `ops/README.md`. CLAUDE.md "Current state" → the current state + a history table.
+- Removed (finished one-off files, in git history): 19 builder prompts and handoffs in `ops/`, `ops/acceptance-1.9.4.md`,
+  `ops/morning-report.md`, `ops/qa/release-chain.json`. Kept as evidence: reviews, QA reports, fix plans, build log.
+- Kept the in-app What's new as 1.9.6–1.9.8 did (question #23 (a)); asked again (#46).
+- Gate (fresh, `clean --rerun-tasks`): ktlint, detekt, `:core` 1261, `:app` 3329 (1 skipped, 0 failed), Roborazzi,
+  lint, assembleDebug, `:benchmark` compile, buildSrc tests; `qa_coverage` 1227/1228 (F90 E1 = the phone). QA report
+  `ops/qa/report-v1.10.0.md`.
+- Beta: `KALIL_CHANNEL=beta GITHUB_RUN_NUMBER=125 :app:assembleRelease` → 1.10.0-beta.125 (11000125), fixed key,
+  smoke OK, 21.5 MB, sha256 0f47dfe2…a47da1f3. A chat file. Next run number 126. Public release: the owner's
+  Actions › release (D-92).
+

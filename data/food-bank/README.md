@@ -2,13 +2,13 @@
 
 A small, read-only list of generic Israeli everyday foods that ships with the app
 (`specs/006-food-bank/spec.md`, FR-B01–FR-B03, FR-B11, D-66, D-67). It is the cold-start
-answer before the owner has his own history.
+answer before you have your own history.
 
 | File | What it is | Edit by hand? |
 |---|---|---|
 | `picks.csv` | The curated list: which foods, their Hebrew names, groups, meals, portions, aliases | **Yes**, this is the only source file |
 | `bank.csv` | Generated: values per 100 g and portions in grams. The app's asset is built from this file | No |
-| `REVIEW.md` | Generated: the owner's review table in Hebrew (FR-B03) | No |
+| `REVIEW.md` | Generated: the maintainer's review table in Hebrew (FR-B03) | No |
 | `ids.txt` | Every bank id ever shipped, append-only (A-5). The script appends new ids; retire one by appending `-<id>` | Append only |
 | `deny.txt` | The brand deny-list, one name per line (A-18) | Yes |
 | `../../scripts/food_bank/build_bank.py` | The maintenance script that turns `picks.csv` into `bank.csv` + `REVIEW.md` | n/a |
@@ -42,7 +42,7 @@ calls for the bank.
    | `name_en` | A short English name. No brands |
    | `group` | `fruit-veg`, `staples`, `protein-dairy` or `fats-snacks` |
    | `meals` | A subset of `breakfast\|lunch\|dinner\|snack` |
-   | `portions` | 2–4 portions separated by `\|`. The **first is the main portion**. A bare Hebrew unit name (`יחידה בינונית`, `כוס`, `כף`, `פרוסה`) is looked up in that food's rows of the Israeli grams-per-unit table. `name=grams` is a hand-set portion: required for USDA foods, and allowed for a common measure the table lacks (for example `חופן=28` for nuts). Hand-set portions are marked ✎ in `REVIEW.md` |
+   | `portions` | 1–5 portions separated by `\|`. The **first is the main portion**. A bare Hebrew unit name (`יחידה בינונית`, `כוס`, `כף`, `פרוסה`) is looked up in that food's rows of the Israeli grams-per-unit table. `name=grams` is a hand-set portion: required for USDA foods, and allowed for a common measure the table lacks (for example `חופן=28` for nuts). Hand-set portions are marked ✎ in `REVIEW.md` |
    | `aliases` | Extra Hebrew or English synonyms and spelling variants, separated by `\|` |
    | `cold_rank` | Optional (A-18): the order "usual now" offers it on a fresh install, per meal, e.g. `breakfast:1\|snack:3` (1 = first). Only for meals in `meals`; one food per rank per meal |
 
@@ -105,7 +105,7 @@ calls it `sourceDate` (A-18).
 - **USDA FoodData Central**, SR Legacy (April 2018). Public domain (CC0); USDA asks to be credited.
 - **Never** FoodsDictionary (its terms forbid copying) or crowdsourced dumps (D-66).
 
-Credit lines (FR-B11; Settings › About and each bank food's detail):
+Credit lines (FR-B11; More › About Kalil and each bank food's detail):
 
 > מקור: מאגר התזונה הלאומי, משרד הבריאות (data.gov.il)
 >
